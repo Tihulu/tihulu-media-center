@@ -1,37 +1,75 @@
 {
   "version": "v0.2.4-playback-20261128",
-  "title": "Playback Seek & Buffering + Live Appearance Polish",
-  "date": "2026-11-28",
+  "title": "Playback Seek & Buffering + Live Appearance — Source Distribution",
+  "date": "2026-11-29",
   "status": "prerelease",
-  "branch": "fix/playback-buffer-clock-local",
-  "commit": "5e2761f6468b6d33230ee79873628d327b72f412",
+  "erratum": "This release manifest supersedes the manifest.json embedded in the git tag v0.2.4-playback-20261128 (which listed commit=5e2761f). The correct release commit is c12128a.",
+  "release_commit": "c12128a2a534e2ef8c3fda4cadcc5e431d9ad583",
+  "base_commit": "5e2761f6468b6d33230ee79873628d327b72f412",
+  "tag_commit": "c12128a2a534e2ef8c3fda4cadcc5e431d9ad583",
   "upstream": {
     "name": "KDE Kaffeine",
+    "tag": "v2.0.19",
     "commit": "e7ea15b86dafed3b20b151cbcb080578ab8e2d5c",
-    "source": "workspace/kaffeine-acceptance-upstream",
+    "source": "https://github.com/KDE/kaffeine.git",
     "patch_script": "source/installed-package/kaffeine_next/patch_upstream.py",
-    "verified": "ZERO differences vs native build source"
+    "verified": "verification-upstream/ — ZERO differences vs native build source"
   },
-  "artifact": {
-    "file": "current.AppDir.tar",
-    "format": "gzip AppDir archive (tar suffix)",
-    "sha256": "91f2314f610689918ee14af8a938ed5f564db57bd5043bf229f1d2034cc11591",
-    "size_bytes": 1629529,
-    "entry_point": "AppDir/AppRun",
-    "binary": "AppDir/usr/bin/tihulu-media-center"
-  },
+  "release_commit_parent": "5e2761f6468b6d33230ee79873628d327b72f412",
+  "artifacts": [
+    {
+      "name": "current.AppDir.tar",
+      "type": "binary",
+      "sha256": "91f2314f610689918ee14af8a938ed5f564db57bd5043bf229f1d2034cc11591",
+      "size_bytes": 1629529,
+      "entry_point": "AppDir/AppRun",
+      "binary": "AppDir/usr/bin/tihulu-media-center"
+    },
+    {
+      "name": "install.sh",
+      "type": "install_script",
+      "sha256": "04d280fec64839042d465739c33320580f3ab4645b5fac240c31eb37edcf94d4"
+    },
+    {
+      "name": "manifest.json",
+      "type": "metadata",
+      "sha256": "485973af65a5ec5befc57c4f15f60472a78d35405edd2b28edb5601537e9ebad"
+    },
+    {
+      "name": "SHA256SUMS",
+      "type": "checksums",
+      "sha256": "60460281a51b6019eba7b8c9e430eeeef9a0ae30c7cc37e9722c7e2075da8c30"
+    },
+    {
+      "name": "tihulu-media-source-v0.2.4-playback-20261128.tar.gz",
+      "type": "corresponding_source",
+      "sha256": "9426ce67e35c45efcc1e02ec223d635e6b36922b8c29c64412a7ad8c2883f71d",
+      "includes": [
+        "verification-upstream/ — fully patched KDE Kaffeine 2.0.19 source",
+        "tihulu-media-center-source-c12128a/ — git project source from tag",
+        "LICENSE, NOTICE, LICENSES/, README.md",
+        "SOURCE-BUILD-INSTRUCTIONS.md"
+      ],
+      "excludes": [
+        "No AI model weights, recordings, settings, build caches, or private logs"
+      ]
+    },
+    {
+      "name": "SOURCE-PROVENANCE.md",
+      "type": "provenance_documentation"
+    }
+  ],
+  "scope": "Playback seek buffering + live Appearance. Owner-accepted v4. Does not replace v0.2.3-appimage (latest stable).",
   "dependencies": {
     "runtime": "Host Qt5 / KF5 / VLC / Python 3 / FFmpeg; not universal standalone installer",
     "ci_depends": "g++, pkg-config, qtbase5-dev, python3-pytest, python3-pyqt5, python3-numpy, ffmpeg, fonts-dejavu-core"
   },
   "evidence": {
-    "tests": "tests/test_file_caption_status.py, tests/test_file_caption_clock.py, tests/test_media_owner_round3.py, tests/test_stable_first_feature_parity.py (89 tests, offscreen PASS)",
+    "tests": "89 PASS (QT_QPA_PLATFORM=offscreen, pytest)",
     "e2e": "tests/owner_round3/playback_seek_e2e.py (native player + caption service, ASR delayed stub)",
-    "owner_approval": "Owner-accepted v4, playback works well"
+    "owner_approval": "Owner-accepted v4, playback works well",
+    "ci_url": "https://github.com/Tihulu/tihulu-media-center/actions/runs/46199904821"
   },
-  "contents": {
-    "includes": "patched upstream source, Git project source, LICENSE/NOTICE/build instructions",
-    "excludes": "No bundled models, recordings, settings, test logs"
-  },
-  "note": "Scoped Playback checkpoint. Does not replace v0.2.3-appimage (latest stable)."
+  "tags_untouched": ["v1.0-stable-baseline", "v1.1-round3", "v0.2.3-appimage (latest)"],
+  "not_a_release": "This is a scoped Playback checkpoint/prerelease, not a full public release. General device acceptance remains limited."
 }
