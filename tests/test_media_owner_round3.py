@@ -585,8 +585,9 @@ class FileCaptionService(unittest.TestCase):
         patch = read("kaffeine_next/patch_upstream.py")
         self.assertIn("BUFFER ANALYSIS (offline files)",patch)
         self.assertIn('obj.value(QLatin1String("buffer_ready")).toBool()',patch)
-        self.assertIn("qBound(qint64(2000),windowMs,qint64(60000))",patch)
-        self.assertIn("if(getPlaybackStatus()!=MediaWidget::Playing)togglePause();",patch)
+        self.assertIn('obj.value(QLatin1String("file_epoch")).toInt(-1)==tihuluFileEpoch',patch)
+        self.assertIn("if(getPlaybackStatus()==MediaWidget::Paused)togglePause();",patch)
+        self.assertNotIn("if(ready || timedOut)",patch)
         # The service publishes the real window and its readiness.
         timing = read("kaffeine_next/caption_timing.py")
         self.assertIn('"buffer_seconds"',timing)
@@ -595,39 +596,16 @@ class FileCaptionService(unittest.TestCase):
         overlay = read("kaffeine_next/captions_overlay.py")
         self.assertIn("ipc.set_buffer_state(",overlay)
 
-    def test_marq_is_enforced_as_an_spu_filter(self):
-        """Owner's live log showed:
-
-            main subpicture error: Failed to create sub filter 'marq'
-
-        'marq' and 'logo' are SPU filters in libVLC 3, so the option is
-        --spu-filter; --sub-filter is the legacy alias. Enforcing only the
-        legacy name makes libVLC drop the filter, so the in-video captions
-        never render - exactly what the owner kept reporting.
-        """
+    def test_rejected_spu_option_is_not_injected(self):
+        """Owner's actual libVLC rejects --spu-filter and drops ALL extras."""
         patch = read("kaffeine_next/patch_upstream.py")
-        self.assertIn("--spu-filter=marq", patch)
-        # The SPU enforcement must be INDEPENDENT of the sub-filter chain
-        # handling: inside that if/else it only runs for a custom chain.
-        self.assertIn('if (!args.contains(QLatin1String("--spu-filter")))',
-                      patch.replace("\\t", ""))
+        self.assertNotIn('args.append(QLatin1String(" --spu-filter=marq"))', patch)
 
-    def test_in_video_captions_have_a_real_vlc_filter_to_render_through(self):
-        """Owner report: live captions never appeared inside the video.
-
-        The in-video renderer writes through libVLC's marquee subpicture
-        filter, but the enforced libVLC argument chain never contained that
-        filter, so every set_marquee_* call was silently dropped and the text
-        only ever reached the separate panel.
-        """
+    def test_native_marquee_is_enabled_via_api_not_wrong_filter_category(self):
         patch = read("kaffeine_next/patch_upstream.py")
-        self.assertIn("args.indexOf(QLatin1String(\"--sub-filter=\"))",
-                      patch.replace("\\t", ""))
-        self.assertIn("tihuluChain+QLatin1String(\",marq\")",
-                      patch.replace("\\t", ""))
-        self.assertIn("--sub-filter=marq", patch)
-        # The caption renderer must keep using the marquee, not a widget that
-        # freezes pixels over the video surface.
+        self.assertNotIn('args.append(QLatin1String(" --sub-filter=marq"))', patch)
+        self.assertNotIn('tihuluChain+QLatin1String(",marq")', patch)
+        self.assertIn("libvlc_marquee_Enable, 1", patch)
         self.assertIn("setTihuluNativeCaption(text,", patch)
 
     def test_caption_strip_is_bounded_to_a_quarter_of_the_player(self):
@@ -985,8 +963,9 @@ class ThreeCaptionServices(unittest.TestCase):
         # Live-TV receiver telemetry is not polled for a file.
         self.assertIn(">= 1.0 and not file_media:", code)
         # The DVB-only pipeline-health messages are unreachable in file mode.
-        self.assertIn("elif file_media:", code)
-        self.assertIn('"Local file source · waiting for the player "', code)
+        self.assertIn("from .file_caption_status import file_analysis_status", code)
+        self.assertIn('message=file_status["message"]', code)
+        self.assertNotIn('"Local file source · playback paused; resume to "', code)
 
     def test_overlay_mode_is_read_on_every_poll(self):
         """Switching the overlay off/compact/full must not need a restart."""

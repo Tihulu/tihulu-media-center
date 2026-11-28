@@ -25,7 +25,10 @@
 #include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QProcess>
-#include <QLocalSocket>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#include <cstring>
 #include <QLabel>
 #include <QMimeData>
 #include <QMimeDatabase>
@@ -322,11 +325,18 @@ private:
         const QString ctl=runtime+QLatin1String("/tihulu-captions-control-")+
             QString::number(QCoreApplication::applicationPid())+QLatin1String("-file.sock");
         if(!QFileInfo::exists(ctl))return;
-        QLocalSocket stop;stop.connectToServer(ctl);
-        if(stop.waitForConnected(300)) {
-            stop.write("STOP");stop.flush();stop.waitForBytesWritten(300);
-            stop.disconnectFromServer();
-        }
+        // CaptionServiceControl listens on AF_UNIX/SOCK_DGRAM, not a
+        // QLocalSocket stream. A stream connection never delivered STOP.
+        const QByteArray address=QFile::encodeName(ctl);
+        sockaddr_un endpoint{};endpoint.sun_family=AF_UNIX;
+        if(address.size()>=int(sizeof(endpoint.sun_path)))return;
+        std::memcpy(endpoint.sun_path,address.constData(),address.size()+1);
+        const int fd=::socket(AF_UNIX,SOCK_DGRAM|SOCK_NONBLOCK|SOCK_CLOEXEC,0);
+        if(fd<0)return;
+        const auto sent=::sendto(fd,"STOP",4,0,
+            reinterpret_cast<const sockaddr*>(&endpoint),sizeof(endpoint));
+        ::close(fd);
+        if(sent!=4)return;
         // Wait for the controller to release its socket. Without this, the
         // next "start captions" still sees a live-looking controller (its
         // published state is fresh for a moment) and only focuses the dying
@@ -337,6 +347,7 @@ private:
         }
     }
     void stopAi(bool releasePlayback=true) {
+        if(releasePlayback)player_->tihuluSetFileCaptionHold(false);
         cancelled_=true;resumeAfter_=false;process_.stopJob();
         stopCaptionWindow();
         captions_->setSticky(false);captions_->clearCues();
@@ -382,10 +393,11 @@ private:
         const auto doc=QJsonDocument::fromJson(file.read(16385));
         if(!doc.isObject())return false;
         const qint64 expires=doc.object().value(QLatin1String("expires_ms")).toDouble();
-        return expires<=0 || (QDateTime::currentMSecsSinceEpoch()-expires)<maxAgeMs;
+        return expires>0 && (QDateTime::currentMSecsSinceEpoch()-expires)<maxAgeMs;
     }
     void startLive() {
         if(path_.isEmpty() || process_.state()!=QProcess::NotRunning)return;
+        player_->tihuluSetFileCaptionHold(true);
         const QString socket=fileCaptionSocket();
         if(socket.isEmpty()) {
             message_->setText(tr("XDG_RUNTIME_DIR is missing; cannot start the caption service."));return;

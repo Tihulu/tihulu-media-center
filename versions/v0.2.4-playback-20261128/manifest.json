@@ -1,0 +1,37 @@
+{
+  "version": "v0.2.4-playback-20261128",
+  "title": "Playback Seek & Buffering + Live Appearance Polish",
+  "date": "2026-11-28",
+  "status": "prerelease",
+  "branch": "fix/playback-buffer-clock-local",
+  "commit": "5e2761f6468b6d33230ee79873628d327b72f412",
+  "upstream": {
+    "name": "KDE Kaffeine",
+    "commit": "e7ea15b86dafed3b20b151cbcb080578ab8e2d5c",
+    "source": "workspace/kaffeine-acceptance-upstream",
+    "patch_script": "source/installed-package/kaffeine_next/patch_upstream.py",
+    "verified": "ZERO differences vs native build source"
+  },
+  "artifact": {
+    "file": "current.AppDir.tar",
+    "format": "gzip AppDir archive (tar suffix)",
+    "sha256": "91f2314f610689918ee14af8a938ed5f564db57bd5043bf229f1d2034cc11591",
+    "size_bytes": 1629529,
+    "entry_point": "AppDir/AppRun",
+    "binary": "AppDir/usr/bin/tihulu-media-center"
+  },
+  "dependencies": {
+    "runtime": "Host Qt5 / KF5 / VLC / Python 3 / FFmpeg; not universal standalone installer",
+    "ci_depends": "g++, pkg-config, qtbase5-dev, python3-pytest, python3-pyqt5, python3-numpy, ffmpeg, fonts-dejavu-core"
+  },
+  "evidence": {
+    "tests": "tests/test_file_caption_status.py, tests/test_file_caption_clock.py, tests/test_media_owner_round3.py, tests/test_stable_first_feature_parity.py (89 tests, offscreen PASS)",
+    "e2e": "tests/owner_round3/playback_seek_e2e.py (native player + caption service, ASR delayed stub)",
+    "owner_approval": "Owner-accepted v4, playback works well"
+  },
+  "contents": {
+    "includes": "patched upstream source, Git project source, LICENSE/NOTICE/build instructions",
+    "excludes": "No bundled models, recordings, settings, test logs"
+  },
+  "note": "Scoped Playback checkpoint. Does not replace v0.2.3-appimage (latest stable)."
+}

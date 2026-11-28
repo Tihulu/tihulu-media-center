@@ -635,6 +635,30 @@ class CueQueue:
         self._recent.clear()
 
 
+
+class FileCueQueue(CueQueue):
+    """Local-file cues use the seekable media clock, never monotonic uptime.
+
+    Late cues from an old scene must not be replayed in a catch-up burst.
+    Pause freezes this clock; seeking is invalidated by the file generation.
+    """
+    def add(self, result, config, captured_start, captured_end, finished):
+        cue = super().add(result, config, captured_start, captured_end,
+                          captured_start)
+        cue["clock"] = "media"
+        return cue
+
+    def poll(self, position, revision):
+        self.items = [item for item in self.items
+                      if item["revision"] == revision and item["expires"] > position]
+        if not self.items or self.items[0]["due"] > position:
+            return None
+        due = [item for item in self.items if item["due"] <= position]
+        selected = due[-1]
+        self.items = [item for item in self.items if item["due"] > position]
+        self.last_shown_at = position
+        return selected
+
 class SpeakerLineHistory:
     """Keep the previous actually transcribed voice on a separate line.
 
@@ -872,6 +896,7 @@ class KaffeineOSD:
         # uses this to FREEZE playback at the start (as live TV does) until a
         # caption exists for the position playback resumes from.
         self._buffer = {"seconds": 8, "ready": False}
+        self._file_clock = {}
         self.delay = runtime / f"tihulu-playback-delay-{pid}.txt"
         self.effective = runtime / f"tihulu-playback-effective-{pid}.txt"
         self.last_delay = 0
@@ -897,6 +922,13 @@ class KaffeineOSD:
         self._buffer = {"seconds": max(2, min(60, int(seconds))),
                         "ready": bool(ready)}
 
+    def set_file_clock(self, path, epoch, generation, start, end):
+        self._file_clock = {
+            "file_path": str(path), "file_epoch": epoch,
+            "buffer_generation": str(generation),
+            "analyzed_start_ms": start*1000 if start is not None else -1,
+            "analyzed_end_ms": end*1000 if end is not None else -1}
+
     def publish(self, text, config: CaptionConfig, ttl_ms=2000):
         config.validate()
         if not config.on_video or config.mode == "off":
@@ -913,6 +945,7 @@ class KaffeineOSD:
                "panel":bool(config.show_panel),
                "expires_ms":int(time.time()*1000) + min(max(int(ttl_ms),0),15000)}
         obj.update(self._backlog)
+        obj.update(self._file_clock)
         self._atomic(self.path, json.dumps(obj,ensure_ascii=False,separators=(",",":")))
 
     def set_playback_delay(self, config: CaptionConfig):

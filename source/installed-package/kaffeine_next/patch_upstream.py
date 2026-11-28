@@ -1145,25 +1145,8 @@ void DvbLiveView::replay()
 \t\t// A user-supplied sub-filter chain keeps every entry it asked
 \t\t// for; marq is ADDED to it, never substituted for it, or an owner
 \t\t// who configured a chain silently loses in-video captions again.
-\t\tconst int tihuluSubFilterAt=args.indexOf(QLatin1String("--sub-filter="));
-\t\tif (tihuluSubFilterAt < 0) {
-\t\t\targs.append(QLatin1String(" --sub-filter=marq"));
-\t\t} else {
-\t\t\tconst QString tihuluChainPrefix(QLatin1String("--sub-filter="));
-\t\t\tconst int tihuluValueStart=tihuluSubFilterAt+tihuluChainPrefix.size();
-\t\t\tint tihuluValueEnd=args.indexOf(QLatin1Char(' '),tihuluValueStart);
-\t\t\tif (tihuluValueEnd < 0) tihuluValueEnd = args.size();
-\t\t\tconst QString tihuluChain=args.mid(tihuluValueStart,tihuluValueEnd-tihuluValueStart);
-\t\t\tif (!tihuluChain.split(QLatin1Char(','),QString::SkipEmptyParts).contains(QLatin1String("marq")))
-\t\t\t\targs.replace(tihuluValueStart,tihuluChain.size(),tihuluChain+QLatin1String(",marq"));
-\t\t}
-\t\t// 'marq' and 'logo' are SPU filters in libVLC 3: the option is
-\t\t// --spu-filter, and --sub-filter is the legacy alias. Enforcing the
-\t\t// legacy name makes libVLC fail with "Failed to create sub filter
-\t\t// 'marq'" and the in-video captions never render. Enforce both so an
-\t\t// owner config using either name still ends up with the filter.
-\t\tif (!args.contains(QLatin1String("--spu-filter")))
-\t\t\targs.append(QLatin1String(" --spu-filter=marq"));
+\t\t// The marquee API enables its own sub-source. Never force marq
+\t\t// into --sub-filter (wrong category) or unsupported --spu-filter.
 \t\tif (tihuluProfile == "software-no-audio" &&
 \t\t    !args.contains(QLatin1String("--no-audio")))
 \t\t\targs.append(QLatin1String(" --no-audio"));
@@ -1566,6 +1549,7 @@ void OsdWidget::showObject(OsdObject *osdObject_, int duration)
 \tbool tihuluBufferHolding_ = false;
 \tqint64 tihuluBufferHoldStart_ = 0;
 \tbool tihuluBufferSessionDone_ = false;
+\tQString tihuluBufferGeneration_;
 \tbool tihuluAiCaptionAvailable = false;
 \tbool tihuluAiCaptionSelected = false;
 \tbool tihuluAiCaptionUserOverride = false;''')
@@ -1578,8 +1562,12 @@ void OsdWidget::showObject(OsdObject *osdObject_, int duration)
 {
 \ttihuluFileCaptionHoldEnabled = enabled;
 \tif (!enabled) {
+\t\tconst bool resume=tihuluBufferHolding_ && getPlaybackStatus()==MediaWidget::Paused;
 \t\ttihuluBufferHolding_=false;
 \t\ttihuluBufferHoldStart_=0;
+\t\tif(resume)togglePause();
+\t} else {
+\t\ttihuluBufferSessionDone_=false;
 \t}
 }
 
@@ -1633,7 +1621,7 @@ void MediaWidget::currentSubtitleChanged(int currentSubtitle)''')
     change(mediac, '#include <QComboBox>\n',
            '#include <QComboBox>\n#include <QCoreApplication>\n'
            '#include <QDateTime>\n#include <QFile>\n#include <QJsonDocument>\n'
-           '#include <QJsonObject>\n#include <QStandardPaths>\n#include <QSharedPointer>\n')
+           '#include <QJsonObject>\n#include <QSaveFile>\n#include <QStandardPaths>\n#include <QSharedPointer>\n')
     change(mediac, '''\tosdWidget = new OsdWidget(this);
 ''',
     '''\tosdWidget = new OsdWidget(this);
@@ -1664,6 +1652,16 @@ void MediaWidget::currentSubtitleChanged(int currentSubtitle)''')
 \t\t\t\tif (auto *vlc = qobject_cast<VlcMediaWidget *>(backend))
 \t\t\t\t\tvlc->setTihuluNativeCaption(QString(),false,25,0,QLatin1String("#FFFFFF"));
 \t\t\t};
+\t\t\tif(source->getType()==MediaSource::Url && source->getUrl().isLocalFile())
+\t\t\t\twriteFilePositionState();
+\t\t\tauto releaseFileHold=[this]() {
+\t\t\t\tif(source->getType()==MediaSource::Url && tihuluBufferHolding_) {
+\t\t\t\t\ttihuluBufferHolding_=false;
+\t\t\t\t\ttihuluBufferHoldStart_=0;
+\t\t\t\t\ttihuluBufferSessionDone_=true;
+\t\t\t\t\tif(getPlaybackStatus()==MediaWidget::Paused)togglePause();
+\t\t\t\t}
+\t\t\t};
 \t\t\t// The overlay mode is re-read on EVERY poll, so the owner can
 \t\t\t// switch the overlay off / compact / full during playback
 \t\t\t// without restarting Kaffeine. "off" keeps the captions in
@@ -1671,7 +1669,7 @@ void MediaWidget::currentSubtitleChanged(int currentSubtitle)''')
 \t\t\tQSettings overlay(QLatin1String("TIHULU"),QLatin1String("CaptionOverlay"));
 \t\t\tconst QString overlayMode=overlay.value(QLatin1String("mode"),QLatin1String("compact")).toString();
 \t\t\tif(overlayMode==QLatin1String("off")) {
-\t\t\t\tclearCaption();
+\t\t\t\treleaseFileHold();clearCaption();
 \t\t\t\treturn;
 \t\t\t}
 \t\t\t// "compact" and "full" only change the caption TEXT size.
@@ -1681,7 +1679,8 @@ void MediaWidget::currentSubtitleChanged(int currentSubtitle)''')
 \t\t\t\treturn overlayMode==QLatin1String("compact")
 \t\t\t\t\t? qBound(16,saved,28) : qBound(24,saved*2,48);
 \t\t\t};
-\t\t\tauto setAiAvailability = [this](bool available) {
+\t\t\tauto setAiAvailability = [this,releaseFileHold](bool available) {
+\t\t\t\tif(!available)releaseFileHold();
 \t\t\t\tif (tihuluAiCaptionAvailable == available) return;
 \t\t\t\ttihuluAiCaptionAvailable = available;
 \t\t\t\tif (available && !tihuluAiCaptionUserOverride) {
@@ -1738,7 +1737,7 @@ void MediaWidget::currentSubtitleChanged(int currentSubtitle)''')
 \t\t\t// with the rest of its settings, so there is a single control
 \t\t\t// and no second, silently different switch.
 \t\t\tif(!obj.value(QLatin1String(\"panel\")).toBool(true)) {
-\t\t\t\tclearCaption();
+\t\t\t\treleaseFileHold();clearCaption();
 \t\t\t\treturn;
 \t\t\t}
 \t\t\tif (!obj.value(QLatin1String("enabled")).toBool(false)) {
@@ -1767,37 +1766,37 @@ void MediaWidget::currentSubtitleChanged(int currentSubtitle)''')
 \t\t\t// same position, as live TV does. It runs for EVERY entry point that
 \t\t\t// opened the caption window: the panel button, the Whisper button and
 \t\t\t// the TIHULU AI menu. Live DVB is never held.
-\t\t\tif(source->getType()!=MediaSource::Dvb && tihuluFileCaptionHoldEnabled &&
-\t\t\t\t!tihuluBufferSessionDone_) {
-\t\t\t\tconst bool ready=obj.value(QLatin1String("buffer_ready")).toBool();
-\t\t\t\tqint64 windowMs=obj.value(QLatin1String("buffer_seconds")).toInt(8)*1000;
-\t\t\t\twindowMs=qBound(qint64(2000),windowMs,qint64(60000));
-\t\t\t\t\t// togglePause() is a queued action: the backend still reports Playing
-\t\t\t\t\t// until the next event-loop turn, so releasing in the SAME tick as
-\t\t\t\t\t// the freeze would skip the resume and leave the video frozen.
-\t\t\t\t\tconst bool justFroze=(tihuluBufferHoldStart_==now);
-\t\t\t\tif(getPlaybackStatus()==MediaWidget::Playing) {
+\t\t\tconst bool localFile=source->getType()==MediaSource::Url && source->getUrl().isLocalFile();
+\t\t\tconst bool fileClockMatches=!localFile || (
+\t\t\t\tobj.value(QLatin1String("file_epoch")).toInt(-1)==tihuluFileEpoch &&
+\t\t\t\tobj.value(QLatin1String("file_path")).toString()==source->getUrl().toLocalFile());
+\t\t\tconst QString generation=obj.value(QLatin1String("buffer_generation")).toString();
+\t\t\tif(localFile && fileClockMatches && generation!=tihuluBufferGeneration_) {
+\t\t\t\ttihuluBufferGeneration_=generation;
+\t\t\t\ttihuluBufferSessionDone_=false;
+\t\t\t}
+\t\t\tconst qint64 position=getPosition();
+\t\t\tconst bool ready=fileClockMatches && obj.value(QLatin1String("buffer_ready")).toBool() &&
+\t\t\t\tobj.value(QLatin1String("analyzed_start_ms")).toDouble(-1)<=position &&
+\t\t\t\tobj.value(QLatin1String("analyzed_end_ms")).toDouble(-1)>position;
+\t\t\t// Every seek/new analysis generation requires current-position ACK.
+\t\t\t// Never release merely because a configured number of seconds passed.
+\t\t\tif(localFile && tihuluFileCaptionHoldEnabled && !tihuluBufferSessionDone_) {
+\t\t\t\tbool justFroze=false;
+\t\t\t\tif(getPlaybackStatus()==MediaWidget::Playing && !tihuluBufferHolding_) {
 \t\t\t\t\ttihuluBufferHoldStart_=now;
 \t\t\t\t\ttihuluBufferHolding_=true;
+\t\t\t\t\tjustFroze=true;
 \t\t\t\t\ttogglePause();
 \t\t\t\t}
-\t\t\t\tif(tihuluBufferHolding_ && !justFroze) {
-\t\t\t\t\tconst bool timedOut=tihuluBufferHoldStart_>0 &&
-\t\t\t\t\t\t(now-tihuluBufferHoldStart_)>=windowMs;
-\t\t\t\t\tif(ready || timedOut) {
-\t\t\t\t\t\t// MediaSource::replay() is a no-op for local files, so the
-\t\t\t\t\t\t// frozen position is restored with an explicit seek.
-\t\t\t\t\t\ttihuluBufferHolding_=false;
-\t\t\t\t\t\ttihuluBufferHoldStart_=0;
-\t\t\t\t\t\ttihuluBufferSessionDone_=true;
-\t\t\t\t\t\t// Resume with the SAME action that froze playback. Re-opening
-\t\t\t\t\t\t// the file would move the playhead to zero and re-trigger the
-\t\t\t\t\t\t// panel's new-source handling, so the frozen position is kept
-\t\t\t\t\t\t// by simply unpausing instead.
-\t\t\t\t\t\tif(getPlaybackStatus()!=MediaWidget::Playing)togglePause();
-\t\t\t\t\t}
+\t\t\t\tif(tihuluBufferHolding_ && !justFroze && ready) {
+\t\t\t\t\ttihuluBufferHolding_=false;
+\t\t\t\t\ttihuluBufferHoldStart_=0;
+\t\t\t\t\ttihuluBufferSessionDone_=true;
+\t\t\t\t\tif(getPlaybackStatus()==MediaWidget::Paused)togglePause();
 \t\t\t\t}
 \t\t\t}
+\t\t\tif(!fileClockMatches) {clearCaption();return;}
 \t\t\tconst QString text = obj.value(QLatin1String("text")).toString();
 \t\t\tconst QString renderMode = obj.value(QLatin1String("render_mode"))
 \t\t\t\t.toString(QLatin1String("native"));
@@ -1808,6 +1807,7 @@ void MediaWidget::currentSubtitleChanged(int currentSubtitle)''')
 \t\t\t\tif (vlc)
 \t\t\t\t\tvlc->setTihuluNativeCaption(text,
 \t\t\t\t\t\tobj.value(QLatin1String("position")).toString()==QLatin1String("top"),
+\t\t\t\t\t\tlocalFile ? qBound(16,obj.value(QLatin1String("size")).toInt(25),44) :
 \t\t\t\t\t\tcaptionFontSize(obj.value(QLatin1String("size")).toInt(25)),
 \t\t\t\t\t\tobj.value(QLatin1String("text_opacity")).toInt(100),
 \t\t\t\t\t\tobj.value(QLatin1String("text_color")).toString(QLatin1String("#FFFFFF")),
