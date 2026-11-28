@@ -18,6 +18,8 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QElapsedTimer>
+#include <QThread>
+#include <QEventLoop>
 #include <QSaveFile>
 #include <QMap>
 #include <QHBoxLayout>
@@ -303,13 +305,17 @@ private:
         return runtime+QStringLiteral("/tihulu-file-")+
             QString::number(QCoreApplication::applicationPid())+QStringLiteral(".sock");
     }
-    bool fileCaptionRunning() const {
+    // Raw socket check: a controller was started for this session and has not
+    // released its control socket yet.
+    bool fileCaptionSocketAlive() const {
         const QString sock=fileCaptionSocket();
         if(sock.isEmpty())return false;
         const QString runtime=QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
         return QFileInfo::exists(runtime+QStringLiteral("/tihulu-captions-control-")+
             QString::number(QCoreApplication::applicationPid())+QStringLiteral("-file.sock"));
     }
+    // A controller counts as running only when it still publishes state.
+    bool fileCaptionRunning() const {return fileCaptionSocketAlive() && captionStateFresh();}
     void stopCaptionWindow() {
         const QString runtime=QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
         if(runtime.isEmpty())return;
@@ -320,6 +326,14 @@ private:
         if(stop.waitForConnected(300)) {
             stop.write("STOP");stop.flush();stop.waitForBytesWritten(300);
             stop.disconnectFromServer();
+        }
+        // Wait for the controller to release its socket. Without this, the
+        // next "start captions" still sees a live-looking controller (its
+        // published state is fresh for a moment) and only focuses the dying
+        // process, which is why Stop then Start appeared to do nothing.
+        for(int attempt=0;attempt<30 && QFileInfo::exists(ctl);++attempt) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents,10);
+            QThread::msleep(80);
         }
     }
     void stopAi(bool releasePlayback=true) {
@@ -356,16 +370,29 @@ private:
         run_->setEnabled(false);liveButton_->setEnabled(false);cancel_->setEnabled(true);
         progress_->setRange(0,0);progress_->show();message_->setText(tr("Preparing local subtitles…"));
     }
+    // A live caption service is proven by its published state, not by the
+    // control socket alone: a crashed service leaves the socket behind and the
+    // panel would then only focus a dead process forever.
+    bool captionStateFresh(int maxAgeMs=4000) const {
+        const QString runtime=QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+        if(runtime.isEmpty())return false;
+        QFile file(runtime+QLatin1String("/tihulu-caption-")+
+            QString::number(QCoreApplication::applicationPid())+QLatin1String(".json"));
+        if(!file.exists() || !file.open(QIODevice::ReadOnly))return false;
+        const auto doc=QJsonDocument::fromJson(file.read(16385));
+        if(!doc.isObject())return false;
+        const qint64 expires=doc.object().value(QLatin1String("expires_ms")).toDouble();
+        return expires<=0 || (QDateTime::currentMSecsSinceEpoch()-expires)<maxAgeMs;
+    }
     void startLive() {
         if(path_.isEmpty() || process_.state()!=QProcess::NotRunning)return;
-        if(player_->getPlaybackStatus()==MediaWidget::Idle || player_->tihuluLocalMediaPath()!=path_) {
-            message_->setText(tr("Play this file in the built-in player first."));return;
-        }
         const QString socket=fileCaptionSocket();
         if(socket.isEmpty()) {
             message_->setText(tr("XDG_RUNTIME_DIR is missing; cannot start the caption service."));return;
         }
-        // Focus the running controller instead of starting a second one.
+        // Starting captions does not depend on the playhead: the service reads
+        // the player clock and waits for a position, so it works from any
+        // point in the file, whether the video is playing, paused or idle.
         if(fileCaptionRunning()) {
             QProcess::startDetached(QLatin1String("tihulu-tv-center"),
                 QStringList{QStringLiteral("kaffeine-captions-file"),QStringLiteral("--socket"),socket,
@@ -373,6 +400,16 @@ private:
             cancel_->setEnabled(true);
             message_->setText(tr("Caption window is already open · playback pauses for its buffer."));
             return;
+        }
+        if(fileCaptionSocketAlive()) {
+            stopCaptionWindow();
+            // A new instance would only focus the dying controller and exit,
+            // which is why Stop then Start appeared to do nothing. Wait for
+            // the old one to release its control socket.
+            for(int attempt=0;attempt<30 && fileCaptionSocketAlive();++attempt) {
+                QCoreApplication::processEvents(QEventLoop::AllEvents,10);
+                QThread::msleep(80);
+            }
         }
         const QString window=QString::number(liveWindow_?liveWindow_->value():8);
         const QStringList args{QStringLiteral("kaffeine-captions-file"),
@@ -383,7 +420,8 @@ private:
         // QProcess owned by this widget closed the controller's own GUI.
         if(QProcess::startDetached(QLatin1String("tihulu-tv-center"),args)) {
             cancel_->setEnabled(true);
-            message_->setText(tr("Opening the caption window for this file…"));
+            message_->setText(tr("Opening the caption window for this file %1 · playback pauses for its buffer.")
+                .arg(window));
         } else {
             message_->setText(tr("Could not open the caption window."));
         }
