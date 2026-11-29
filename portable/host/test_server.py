@@ -5,7 +5,7 @@ import threading
 import unittest
 from http.server import HTTPServer
 
-from server import Bridge, BridgeError, Handler, encode_command
+from server import Bridge, BridgeError, Handler, encode_command, MediaSource
 
 
 class EncodingTests(unittest.TestCase):
@@ -113,6 +113,7 @@ class HTTPTests(unittest.TestCase):
     def setUp(self):
         self.server = HTTPServer(("127.0.0.1", 0), Handler)
         self.server.bridge = FakeBridge()
+        self.server.media = MediaSource(None)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.port = self.server.server_port

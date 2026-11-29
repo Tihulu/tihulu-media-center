@@ -27,6 +27,7 @@ portable/ui/
 ├── bridge-cleanup.test.js       # In-flight stop, error recovery (5 tests)
 ├── bridge-adapter.test.js       # Functional adapter vs host-shaped mock (8 tests)
 ├── bridge-seek.test.js          # Seek/play-resume event regressions (8 tests)
+├── bridge-configured.test.js    # Host-configured media discovery/lifecycle (8 tests)
 └── README.md            # This file
 ```
 
@@ -64,8 +65,8 @@ When connected, status bar shows: "Rust core connected; media:browser; ASR:not i
 ```bash
 cd portable/ui
 node --test
-# all *.test.js discovered: 153 tests
-# (47 state + 52 DOM contract + 54 bridge client/adapter)
+# all *.test.js discovered: 160 tests
+# (49 state + 53 DOM contract + 58 bridge client/adapter/configured)
 ```
 
 Syntax check only:
@@ -165,8 +166,8 @@ node --test
 # Example output:
 # ▶ State Module (47 tests)
 # ▶ DOM Contract Tests (52 tests)
-# ▶ Bridge client + adapter suites (54 tests)
-# ✓ 153 passed, 0 failed, 0 cancelled
+# ▶ Bridge client + adapter suites (58 tests)
+# ✓ 160 passed, 0 failed, 0 cancelled
 ```
 
 Tests cover:

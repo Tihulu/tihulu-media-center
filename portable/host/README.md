@@ -11,6 +11,22 @@ cargo build --offline --locked --manifest-path portable/bridge/Cargo.toml
 python3 portable/host/server.py --bridge portable/bridge/target/debug/tihulu-playback-bridge
 ```
 
+Optional explicit media (development only, no uploads):
+
+```sh
+python3 portable/host/server.py --bridge ... --media /explicit/regular/file.wav
+```
+
+Only one explicitly selected regular file is served, under an opaque
+`/media/<token>` handle with the fixed reserved media id
+`18446744073709551615`. URLs, stdin, devices and directories are rejected
+before opening (short code, no raw path). The descriptor is `/api/media`
+(custom header required); video requests are authorized by exact loopback
+Host, the unguessable token and origin policy only, never a custom header.
+Single byte ranges only (no multipart), 64 KiB bounded streaming from a
+retained read-only descriptor; CORP `same-origin` on all media responses; no
+CORS. A large full-file stream still occupies the single-threaded host.
+
 On Windows use `python` and the `.exe` executable suffix. Open the printed
 `http://127.0.0.1:PORT` address. The host binds only IPv4 loopback, with an
 ephemeral port by default. Stop with Ctrl+C; it terminates only its own worker.
