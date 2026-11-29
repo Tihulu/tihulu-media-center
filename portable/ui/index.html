@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TIHULU Portable — Media Player Prototype</title>
+  <link rel="stylesheet" href="system-font.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header" role="banner">
+    <nav class="main-nav" role="navigation" aria-label="Primary navigation">
+      <button class="nav-btn" data-mode="media" aria-pressed="true" aria-controls="media-panel">
+        Media
+      </button>
+      <button class="nav-btn" data-mode="tv" aria-pressed="false" aria-controls="tv-panel" disabled>
+        TV
+      </button>
+      <button class="nav-btn" data-mode="radio" aria-pressed="false" aria-controls="radio-panel" disabled>
+        Radio
+      </button>
+    </nav>
+    <div class="header-actions">
+      <button id="open-file-btn" class="primary-btn" aria-label="Open media file">
+        Open File
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main" role="main">
+    <section id="media-panel" class="content-panel" role="region" aria-label="Media playback">
+      <div class="video-container" role="region" aria-label="Video player">
+        <video id="video-player" class="video-element" playsinline aria-label="Media playback"></video>
+        <div id="empty-state" class="empty-state" aria-live="polite">
+          <p>No media loaded</p>
+          <p class="empty-hint">Select <kbd>Open File</kbd> to choose a local media file</p>
+        </div>
+        <div id="error-state" class="error-state" aria-live="assertive" hidden>
+          <p class="error-message"></p>
+          <button class="secondary-btn" id="retry-btn">Try Another File</button>
+        </div>
+      </div>
+
+      <div class="transport-controls" role="group" aria-label="Playback controls">
+        <button id="rewind-btn" class="transport-btn" aria-label="Rewind 10 seconds" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+        </button>
+        <button id="play-pause-btn" class="transport-btn primary-transport" aria-label="Play" disabled>
+          <svg id="play-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="pause-icon" aria-hidden="true" viewBox="0 0 24 24" hidden><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+        <button id="forward-btn" class="transport-btn" aria-label="Forward 10 seconds" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6l8.5 6-8.5 6V6zm9 12V6l8.5 6-8.5 6v12z"/></svg>
+        </button>
+        <div class="time-display" role="group" aria-label="Media time">
+          <span id="current-time" aria-live="off">0:00</span>
+          <span aria-hidden="true">/</span>
+          <span id="duration" aria-live="off">0:00</span>
+        </div>
+        <input type="range" id="seek-slider" class="seek-slider" min="0" max="100" value="0" step="0.1" aria-label="Seek position" disabled>
+      </div>
+
+      <div class="caption-controls" role="group" aria-label="Caption controls">
+        <fieldset class="caption-fieldset">
+          <legend>Captions</legend>
+          <label class="toggle-label">
+            <input type="checkbox" id="caption-enabled" disabled>
+            <span class="toggle-slider"></span>
+            <span class="toggle-text">Show captions</span>
+          </label>
+          <select id="caption-track" disabled aria-label="Caption track">
+            <option value="">No captions available</option>
+          </select>
+        </fieldset>
+        <button id="caption-options-btn" class="secondary-btn" aria-expanded="false" aria-controls="caption-options-panel" disabled>
+          Caption Options
+        </button>
+      </div>
+
+      <div id="caption-options-panel" class="options-panel" role="region" aria-label="Caption appearance options" hidden>
+        <fieldset class="appearance-fieldset">
+          <legend>Appearance <span class="demo-badge">DEMO / PREVIEW</span></legend>
+          <p class="demo-notice">Preview only — does not affect processing settings</p>
+          <div class="option-row">
+            <label for="caption-size">Size</label>
+            <input type="range" id="caption-size" min="50" max="200" value="100" step="10" aria-label="Caption font size percentage">
+            <output id="caption-size-value" for="caption-size">100%</output>
+          </div>
+          <div class="option-row">
+            <label for="caption-color">Color</label>
+            <input type="color" id="caption-color" value="#ffffff" aria-label="Caption text color">
+          </div>
+          <div class="option-row">
+            <label for="caption-backing">Backing</label>
+            <select id="caption-backing" aria-label="Caption background style">
+              <option value="none">None</option>
+              <option value="shadow">Text shadow</option>
+              <option value="box">Semi-transparent box</option>
+            </select>
+          </div>
+          <div class="option-row">
+            <label for="caption-position">Position</label>
+            <select id="caption-position" aria-label="Caption vertical position">
+              <option value="bottom">Bottom</option>
+              <option value="top">Top</option>
+              <option value="center">Center</option>
+            </select>
+          </div>
+          <div class="demo-caption-preview" aria-label="Caption style preview">
+            <p class="preview-text">Sample caption text</p>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="status-bar" role="status" aria-live="polite" aria-label="Playback status">
+        <span id="playback-status" class="status-item">Stopped</span>
+        <span id="analysis-status" class="status-item analysis-status">Analysis: unsupported (ASR not implemented)</span>
+        <span id="buffering-status" class="status-item buffering-status" hidden>Buffering…</span>
+        <span id="backend-status" class="status-item backend-status">Backend: browser (native formats only)</span>
+      </div>
+    </section>
+
+    <section id="tv-panel" class="content-panel" role="region" aria-label="TV" hidden>
+      <div class="unavailable-notice">
+        <h2>TV Mode</h2>
+        <p>TV backend (DVB/SDR) is not implemented in this prototype.</p>
+        <p class="limitation-notice">This capability requires platform-specific hardware integration and is not available in the browser-based UX prototype.</p>
+      </div>
+    </section>
+
+    <section id="radio-panel" class="content-panel" role="region" aria-label="Radio" hidden>
+      <div class="unavailable-notice">
+        <h2>Radio Mode</h2>
+        <p>Radio backend (FM/DAB+) is not implemented in this prototype.</p>
+        <p class="limitation-notice">This capability requires platform-specific hardware integration and is not available in the browser-based UX prototype.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer" role="contentinfo">
+    <p>TIHULU Portable — UX Prototype v0.3.0-alpha.1</p>
+    <p class="footer-notice">ASR, translation, TV, Radio and native codecs: NOT IMPLEMENTED</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

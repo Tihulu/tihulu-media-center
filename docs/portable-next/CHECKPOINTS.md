@@ -28,3 +28,21 @@
   is pending. Neither agent's unverified implementation is part of this
   documentation/CI checkpoint.
 - No installation, model download, hardware access, merge, tag or publication.
+
+## CP1 — static UI prototype, 2026-11-29
+
+- Nemotron implemented dependency-free `portable/ui/`; coordinator independently
+  ran `node --test`: 116 tests passed, zero failures. These include state tests
+  and static DOM contracts, not 116 end-to-end browser interactions.
+- `node --check state.js` and `node --check app.js` passed independently.
+- Actual Chromium reload verified the initial Media panel is visible, no
+  `[hidden]` element has a visible computed display, and the analysis label
+  truthfully says ASR is unsupported. Earlier visibility failures are preserved
+  in CP0.1 rather than reclassified as successful.
+- Changes include safe caption-option DOM creation, percentage seek bounds,
+  boolean hidden styling, guarded keyboard shortcuts, distinct buffering status,
+  and explicit demo/prototype capability labels.
+- HOLD: selected-file playback, full keyboard/pointer interaction coverage,
+  accessibility audit, native desktop bridge, Rust integration and platform
+  runtime acceptance. Static handler-pattern tests do not prove those behaviors.
+- No owner file was selected and no model, tuner or installed app was started.
