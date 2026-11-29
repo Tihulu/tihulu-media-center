@@ -22,4 +22,4 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          /usr/bin/python3 -m pytest tests/test_file_caption_status.py tests/test_file_caption_clock.py tests/test_media_owner_round3.py tests/test_stable_first_feature_parity.py -q
+          /usr/bin/python3 -m pytest tests/test_file_caption_status.py tests/test_file_caption_clock.py tests/test_media_owner_round3.py tests/test_stable_first_feature_parity.py tests/test_playback_checkpoint_installer.py tests/test_stable_first_contract.py tests/test_stable_first_mode_parity.py -q
