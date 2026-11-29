@@ -123,7 +123,7 @@ is never disturbed.
 ## Building and testing
 
 ```
-cargo test --offline                 # 47 tests + 1 doctest
+cargo test --offline                 # 49 unit tests + 1 doctest
 cargo fmt --check
 cargo clippy --offline --all-targets -- -D warnings
 ```

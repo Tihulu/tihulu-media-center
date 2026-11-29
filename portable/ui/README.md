@@ -2,23 +2,37 @@
 
 Dependency-free local media/caption interface prototype for TIHULU Media Center.
 Phase 1: honest reusable UX prototype for later Rust desktop shell.
+Phase 2: optional same-origin Rust backend bridge (bridge-client.js).
 
 ## Files
 
 ```
 portable/ui/
-├── index.html          # Main HTML entry point
-├── system-font.css     # System font stack, reduced motion
-├── styles.css          # Complete responsive styling
-├── state.js            # Pure ES module state management
-├── app.js              # DOM binding, event handling
-├── state.test.js       # node:test suite for state logic
-└── README.md           # This file
+├── index.html           # Main HTML entry point
+├── system-font.css      # System font stack, reduced motion
+├── styles.css           # Complete responsive styling
+├── state.js             # Pure ES module state management
+├── app.js               # DOM binding, event handling
+├── bridge-client.js     # Optional Rust backend HTTP bridge
+├── state.test.js        # node:test suite for state logic (47 tests)
+├── dom-contract.test.js # Offline HTML/CSS/JS contract tests (52 tests)
+├── bridge-client.js     # Optional Rust backend HTTP bridge
+├── bridge-validation.test.js    # Bridge parsing/identity helpers (3 tests)
+├── bridge-queue.test.js         # Bounded queue + coalescing (7 tests)
+├── bridge-lifecycle.test.js     # Media lifecycle, stop/open (10 tests)
+├── bridge-connection.test.js    # Connection status, pollState (4 tests)
+├── bridge-video.test.js         # Video event correlation (3 tests)
+├── bridge-late-response.test.js# Late/stale response handling (3 tests)
+├── bridge-concurrent.test.js    # Concurrent operations (3 tests)
+├── bridge-cleanup.test.js       # In-flight stop, error recovery (5 tests)
+├── bridge-adapter.test.js       # Functional adapter vs host-shaped mock (8 tests)
+├── bridge-seek.test.js          # Seek/play-resume event regressions (8 tests)
+└── README.md            # This file
 ```
 
 ## Quick Start
 
-### Open in Browser (Local Static Server Required)
+### Standalone Mode (No Backend)
 
 ES modules require a server for CORS. Use Python's built-in server (no network dependencies):
 
@@ -30,18 +44,34 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 Do not use `npx serve` or similar — they may fetch network dependencies. Opening `index.html` directly via file:// will block ES module loads.
 
+### With Rust Backend (Optional)
+
+The host server serves both static assets and the bridge API on the same origin:
+
+```bash
+# From repository root
+python3 portable/host/server.py --bridge /path/to/rust-bridge-executable
+# Prints ephemeral port, e.g. http://127.0.0.1:XXXXX
+```
+
+Host serves: `index.html`, `app.js`, `state.js`, `bridge-client.js`, `styles.css`, `system-font.css`
+API endpoints: `GET /api/state` (header `X-Tihulu-Client: 1`), `POST /api/command` (same header + `Content-Type: application/json`)
+
+When connected, status bar shows: "Rust core connected; media:browser; ASR:not implemented"
+
 ### Run Tests
 
 ```bash
 cd portable/ui
-node --test state.test.js
+node --test
+# all *.test.js discovered: 153 tests
+# (47 state + 52 DOM contract + 54 bridge client/adapter)
 ```
 
 Syntax check only:
 
 ```bash
-node --check state.js
-node --check app.js
+node --check state.js app.js bridge-client.js
 ```
 
 ## Features Implemented
@@ -74,8 +104,22 @@ node --check app.js
 
 ### Status Bar
 - **Playback status** — Stopped/Playing/Paused/Error/Empty (live)
-- **Analysis status** — Idle/Analyzing/Hold/Unsupported (shows when active)
-- **Backend status** — "Backend: browser (native formats only)"
+- **Analysis status** — "Analysis: unsupported (ASR not implemented)" initially
+- **Buffering status** — "Buffering…" during media wait
+- **Backend status** — "Backend: browser (native formats only)" or "Rust core connected; media:browser; ASR:not implemented"
+
+### Bridge Client (bridge-client.js)
+- Same-origin HTTP, no CORS
+- Commands: `open`, `play`, `pause`, `resume`, `position`, `seek`, `appearance`, `stop`, `state`
+- Opaque media ID as decimal string (no JS u64 rounding)
+- Position coalescing (50ms timer, avoids IPC/frame)
+- Bounded command queue, sequential processing
+- Video event correlation: `timeupdate`→`position`, `play`/`pause`/`seeked`→commands
+- Source token guards against stale events from old media
+- Late bridge responses discarded (request_id tracking)
+- User pause distinguished from analysis-owned pause
+- Cleanup on stop/reopen: revokes blob URL, clears queue/timers
+- No ASR commands, no fake analysis
 
 ### Accessibility
 - Semantic HTML5: header, nav, main, section, footer
@@ -94,7 +138,7 @@ node --check app.js
 
 | Capability | Status | Notice Location |
 |------------|--------|-----------------|
-| ASR (speech recognition) | NOT IMPLEMENTED | Footer, caption track empty state |
+| ASR (speech recognition) | NOT IMPLEMENTED | Footer, caption track empty state, analysis status |
 | Translation | NOT IMPLEMENTED | Footer |
 | TV (DVB/SDR) | NOT IMPLEMENTED | TV panel, disabled nav button |
 | Radio (FM/DAB+) | NOT IMPLEMENTED | Radio panel, disabled nav button |
@@ -108,6 +152,7 @@ node --check app.js
 
 - **state.js** — Pure state, zero DOM dependencies, fully testable in Node.js
 - **app.js** — Thin DOM binding layer, subscribes to state changes
+- **bridge-client.js** — Optional Rust backend bridge, testable with stub fetch
 - **styles.css** — Complete responsive layout, CSS custom properties for theming
 - **system-font.css** — Font stack, reduced motion, dark mode support
 
@@ -115,18 +160,13 @@ node --check app.js
 
 ```bash
 # Run all tests
-node --test state.test.js
+node --test
 
 # Example output:
-# ▶ State Module
-#   ▶ Mode Changes
-#     ✓ should set mode to media (1.2ms)
-#     ✓ should throw for TV mode (not implemented) (0.8ms)
-#     ...
-#   ▶ Time Formatting
-#     ✓ should format seconds to M:SS (0.5ms)
-#     ...
-# ✓ 47 tests passed
+# ▶ State Module (47 tests)
+# ▶ DOM Contract Tests (52 tests)
+# ▶ Bridge client + adapter suites (54 tests)
+# ✓ 153 passed, 0 failed, 0 cancelled
 ```
 
 Tests cover:
@@ -138,6 +178,8 @@ Tests cover:
 - Invalid input handling
 - Subscription/notification
 - Constants verification
+- Bridge: validation, queue, coalescing, lifecycle, connection, video correlation, cleanup
+- DOM contract: HTML structure, CSS rules, JS patterns, cross-file consistency
 
 ## Browser Compatibility
 

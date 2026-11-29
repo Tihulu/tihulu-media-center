@@ -9,6 +9,8 @@ contains a new isolated library/prototype, not a replacement desktop release.
 - `bridge/`: actual owned Rust process exposing core state through bounded stdio.
 - `host/`: Python-standard-library loopback HTTP bridge; no owner media upload.
 - `ui/`: browser media prototype with optional local Rust state integration.
+- `analysis/`: isolated optional ASR worker; real inference and host wiring
+  remain unverified.
 
 Real inference, native media integration, desktop packaging and application
 performance/feature parity are separate unfinished gates. No automatic model
