@@ -1,0 +1,41 @@
+import importlib.util
+from pathlib import Path
+import subprocess
+import unittest
+from unittest.mock import patch
+
+
+spec = importlib.util.spec_from_file_location("portable_checks", Path(__file__).with_name("check.py"))
+checks = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(checks)
+
+
+class CheckRunnerTests(unittest.TestCase):
+    def test_each_runtime_module_checked_separately(self):
+        syntax = [args for name, args in checks.checks() if name.startswith("syntax-")]
+        self.assertEqual(len(syntax), 3)
+        self.assertTrue(all(len(args) == 3 for args in syntax))
+
+    def test_success_requires_actual_bridge(self):
+        with patch.object(checks.subprocess, "run",
+                          return_value=subprocess.CompletedProcess([], 0, "", "")) as run:
+            self.assertTrue(checks.run()["passed"])
+            for call in run.call_args_list:
+                self.assertEqual(call.kwargs["env"]["TIHULU_REQUIRE_BRIDGE"], "1")
+
+    def test_failure_stops_remaining_stages(self):
+        with patch.object(checks.subprocess, "run",
+                          return_value=subprocess.CompletedProcess([], 1, "failure\n", "")) as run:
+            self.assertFalse(checks.run()["passed"])
+            self.assertEqual(run.call_count, 1)
+
+    def test_timeout_fails_without_raw_output(self):
+        with patch.object(checks.subprocess, "run",
+                          side_effect=subprocess.TimeoutExpired("tool", 120)):
+            result = checks.run()
+            self.assertFalse(result["passed"])
+            self.assertNotIn("diagnostic_tail", result["stages"][0])
+
+
+if __name__ == "__main__":
+    unittest.main()

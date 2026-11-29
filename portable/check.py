@@ -1,0 +1,73 @@
+"""Run isolated portable gates without models, downloads, or installed-app access."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def checks(lint=False):
+    stages = []
+    for crate in ("core", "bridge"):
+        manifest = f"portable/{crate}/Cargo.toml"
+        stages.append((f"{crate}-tests",
+                       ["cargo", "test", "--offline", "--locked",
+                        "--manifest-path", manifest, "--quiet"]))
+        if lint:
+            stages.append((f"{crate}-format",
+                           ["cargo", "fmt", "--manifest-path", manifest, "--", "--check"]))
+            stages.append((f"{crate}-clippy",
+                           ["cargo", "clippy", "--offline", "--locked",
+                            "--manifest-path", manifest, "--all-targets", "--", "-D", "warnings"]))
+    for module in ("state.js", "app.js", "bridge-client.js"):
+        stages.append((f"syntax-{module}", ["node", "--check", f"portable/ui/{module}"]))
+    stages.extend([
+        ("ui-tests", ["node", "--test", "portable/ui/state.test.js",
+                      "portable/ui/dom-contract.test.js", "portable/ui/bridge.test.js"]),
+        ("bridge-build", ["cargo", "build", "--offline", "--locked",
+                          "--manifest-path", "portable/bridge/Cargo.toml"]),
+        ("host-real-rust-tests", [sys.executable, "-B", "-m", "unittest",
+                                 "discover", "-s", "portable/host", "-p", "test_*.py", "-q"]),
+    ])
+    return stages
+
+
+def run(lint=False):
+    evidence = {"scope": "portable synthetic contracts and host/Rust integration",
+                "application_runtime_acceptance": False, "stages": []}
+    environment = dict(os.environ, TIHULU_REQUIRE_BRIDGE="1", PYTHONDONTWRITEBYTECODE="1")
+    for name, command in checks(lint):
+        start = time.perf_counter()
+        try:
+            result = subprocess.run(command, cwd=ROOT, env=environment,
+                                    capture_output=True, text=True, timeout=120)
+            item = {"name": name, "exit_code": result.returncode,
+                    "seconds": round(time.perf_counter()-start, 3)}
+            if result.returncode:
+                # Small diagnostics only; never dump full logs or private machine state.
+                item["diagnostic_tail"] = (result.stdout + result.stderr).splitlines()[-12:]
+        except (OSError, subprocess.TimeoutExpired):
+            item = {"name": name, "exit_code": 1,
+                    "error": "tool_missing_or_stage_timed_out"}
+        evidence["stages"].append(item)
+        if item["exit_code"]:
+            evidence["passed"] = False
+            return evidence
+    evidence["passed"] = True
+    return evidence
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lint", action="store_true",
+                        help="also run offline Rust Clippy and formatting gates")
+    args = parser.parse_args()
+    report = run(args.lint)
+    print(json.dumps(report, indent=2))
+    sys.exit(0 if report["passed"] else 1)
