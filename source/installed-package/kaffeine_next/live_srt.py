@@ -76,8 +76,10 @@ class LiveSRTRecorder:
         result = cue.get("result", {})
         if not isinstance(result, dict):
             return
-        begin = max(0.0, float(cue["due"]) - self.started_at)
-        finish = max(begin + 1.0, float(cue["expires"]) - self.started_at)
+        media_clock = cue.get("clock") == "media"
+        origin = 0.0 if media_clock else self.started_at
+        begin = max(0.0, float(cue["due"]) - origin)
+        finish = max(begin + 1.0, float(cue["expires"]) - origin)
         captions: dict[str, str] = {}
         original = subtitle_line(result.get("original"))
         if original and config.show_original:
@@ -91,7 +93,7 @@ class LiveSRTRecorder:
                         captions["translation-" + lang.lower()] = translated
         for track, line in captions.items():
             previous = self.previous_end.get(track, 0.0)
-            start = max(begin, previous)
+            start = begin if media_clock else max(begin, previous)
             end = max(start + 0.8, min(start + 8.0, finish))
             if track not in self.files:
                 # Exclusive creation: never overwrite manually supplied subtitles.

@@ -83,26 +83,37 @@ private slots:
         QTest::qWait(400);QCOMPARE(player.state,MediaWidget::Idle);QVERIFY(run->isEnabled());
         QVERIFY(!QFile::exists(dir.filePath("drop.srt")));
     }
-    void audioCaptionStripStaysOpenWhileServiceIsOn() {
-        QTemporaryDir dir;QFile file(dir.filePath("stay.wav"));QVERIFY(file.open(QIODevice::WriteOnly));file.write("fixture");file.close();
+    void captionOptionsOpensTheSharedCaptionWindowForTheFile() {
+        QTemporaryDir dir;qputenv("TIHULU_TEST_WORK",dir.path().toUtf8());
+        QFile video(dir.filePath("clip.mkv"));QVERIFY(video.open(QIODevice::WriteOnly));video.write("fixture");video.close();
         MediaWidget player;TihuluMediaPanel panel(&player);player.show();panel.show();
         auto *source=panel.findChild<QComboBox *>("captionInputLanguage");QTRY_VERIFY_WITH_TIMEOUT(source->count()>1,3000);
-        player.play(QUrl::fromLocalFile(file.fileName()));player.state=MediaWidget::Playing;
-        QLabel *strip=player.findChild<QLabel *>("tihuluFileCaptionStrip");QVERIFY(strip);
-        QPushButton *live=nullptr;for(auto *button:panel.findChildren<QPushButton *>())if(button->text()=="AI captions panel")live=button;
+        auto *buffer=panel.findChild<QSpinBox *>("tihuluFileBuffer");QVERIFY(buffer);buffer->setValue(5);
+        player.play(QUrl::fromLocalFile(video.fileName()));
+        QPushButton *live=nullptr;for(auto *b:panel.findChildren<QPushButton *>())if(b->objectName()=="tihuluStartFileCaptions")live=b;
         QVERIFY(live);live->click();
-        // Wait for the caption job to actually start, not only the click.
-        QPushButton *cancel=nullptr;for(auto *button:panel.findChildren<QPushButton *>())if(button->text()=="Stop AI")cancel=button;
-        QVERIFY(cancel);QTRY_VERIFY_WITH_TIMEOUT(cancel->isEnabled(),3000);
-        QTRY_COMPARE_WITH_TIMEOUT(strip->text(),QString("Live captions \u00b7 listening on the current playback position"),3000);
-        QVERIFY(!strip->isHidden());
-        // Between phrases and while paused, the strip must NOT close and reopen.
-        player.state=MediaWidget::Paused;QTest::qWait(250);
-        QVERIFY(!strip->isHidden());
-        QCOMPARE(strip->text(),QString("Live captions \u00b7 listening on the current playback position"));
-        player.state=MediaWidget::Playing;QTest::qWait(250);QVERIFY(!strip->isHidden());
-        // Only an explicit stop releases the service and closes the strip.
-        player.stop();QTest::qWait(300);QVERIFY(strip->isHidden());
+        QFile argv(dir.filePath("argv.txt"));
+        QTRY_VERIFY_WITH_TIMEOUT(argv.exists(),3000);
+        QVERIFY(argv.open(QIODevice::ReadOnly));const auto args=QString::fromUtf8(argv.readAll());
+        QVERIFY(args.contains("kaffeine-captions-file"));
+        QVERIFY(args.contains("--file "));QVERIFY(args.contains("--window 5"));
+        // No second settings system: reading/appearance live in the window.
+        QVERIFY(!panel.findChild<QComboBox *>("tihuluFileReading"));
+        QVERIFY(!panel.findChild<QComboBox *>("tihuluFileSpeakers"));
+    }
+    void bufferHoldFreezesPlaybackUntilTheServiceHasAnalysedAWindow() {
+        QTemporaryDir dir;QFile video(dir.filePath("clip2.mkv"));QVERIFY(video.open(QIODevice::WriteOnly));video.write("fixture");video.close();
+        MediaWidget player;TihuluMediaPanel panel(&player);player.show();panel.show();
+        auto *source=panel.findChild<QComboBox *>("captionInputLanguage");QTRY_VERIFY_WITH_TIMEOUT(source->count()>1,3000);
+        player.play(QUrl::fromLocalFile(video.fileName()));player.position=4200;
+        // The player, not the panel, performs the freeze: every entry point
+        // that opened the caption window gets the same behaviour.
+        player.tihuluSetFileCaptionHold(true);
+        QCOMPARE(player.reportedPlaybackStatus(),MediaWidget::Paused);
+        QCOMPARE(player.position,4200);            // nothing re-opened
+        player.tihuluSetFileCaptionHold(false);     // service stopped
+        QTRY_COMPARE_WITH_TIMEOUT(player.reportedPlaybackStatus(),MediaWidget::Playing,2000);
+        QCOMPARE(player.position,4200);
     }
     void fileTypeSelectsTvOrRadioServiceAndCanBeOverridden() {
         QTemporaryDir dir;QFile audio(dir.filePath("song.wav"));QVERIFY(audio.open(QIODevice::WriteOnly));audio.write("fixture");audio.close();
@@ -135,6 +146,8 @@ private slots:
         player.state=MediaWidget::Playing;player.position=2000;
         QTRY_COMPARE(captions.text(),QString("first line\n… second line"));
         player.position=5000;QTRY_COMPARE(captions.text(),QString("second line"));
+        captions.setLyricOffset(3000);
+        QTRY_VERIFY(captions.text().startsWith("first line"));
         captions.setKaraoke(false);QTRY_COMPARE(captions.text(),QString("second line"));
     }
     void serviceArgumentsReachTheCaptionWindow() {
@@ -142,16 +155,20 @@ private slots:
         QFile audio(dir.filePath("song2.wav"));QVERIFY(audio.open(QIODevice::WriteOnly));audio.write("fixture");audio.close();
         MediaWidget player;TihuluMediaPanel panel(&player);player.show();panel.show();
         auto *source=panel.findChild<QComboBox *>("captionInputLanguage");QTRY_VERIFY_WITH_TIMEOUT(source->count()>1,3000);
-        auto *window=panel.findChildren<QSpinBox *>().value(0);QVERIFY(window);window->setValue(12);
+        auto *buffer=panel.findChild<QSpinBox *>("tihuluFileBuffer");QVERIFY(buffer);buffer->setValue(12);
         player.play(QUrl::fromLocalFile(audio.fileName()));
-        QPushButton *live=nullptr;for(auto *button:panel.findChildren<QPushButton *>())if(button->text()=="AI captions panel")live=button;
+        QPushButton *live=nullptr;for(auto *button:panel.findChildren<QPushButton *>())if(button->objectName()=="tihuluStartFileCaptions")live=button;
         QVERIFY(live);live->click();
         QFile argv(dir.filePath("argv.txt"));
         QTRY_VERIFY_WITH_TIMEOUT(argv.exists(),3000);
         QVERIFY(argv.open(QIODevice::ReadOnly));const auto args=QString::fromUtf8(argv.readAll());
-        QVERIFY(args.contains("kaffeine-captions"));QVERIFY(args.contains("--file "));
-        QVERIFY(args.contains("--source "));QVERIFY(args.contains("--targets "));QVERIFY(args.contains("--window 12"));
-        // Seeking must not move the player or kill the caption service.
+        // The full caption window, started exactly like the TV menu: detached,
+        // on the file socket, with this file and the chosen buffer window.
+        QVERIFY(args.contains("kaffeine-captions-file"));
+        QVERIFY(args.contains("--file "));QVERIFY(args.contains("--window 12"));
+        QVERIFY(args.contains("tihulu-file-"));       // file socket, never the TV one
+        QVERIFY(!args.contains("--live"));            // the window reads the player clock
+        // Seeking must not move the player or kill the caption session.
         player.position=20000;QTest::qWait(300);QCOMPARE(player.position,20000);
         QPushButton *cancel=nullptr;for(auto *button:panel.findChildren<QPushButton *>())if(button->text()=="Stop AI")cancel=button;
         QVERIFY(cancel);QVERIFY(cancel->isEnabled());

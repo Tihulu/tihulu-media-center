@@ -17,14 +17,26 @@
 #include <QDropEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QElapsedTimer>
+#include <QThread>
+#include <QEventLoop>
+#include <QSaveFile>
+#include <QMap>
 #include <QHBoxLayout>
 #include <QJsonDocument>
+#include <QProcess>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#include <cstring>
 #include <QLabel>
 #include <QMimeData>
 #include <QMimeDatabase>
 #include <QProgressBar>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -32,108 +44,90 @@
 class TihuluMediaPanel final : public QWidget {
 public:
     explicit TihuluMediaPanel(MediaWidget *player,QWidget *parent=nullptr)
-        :QWidget(parent),player_(player),process_(this),live_(this),exportProcess_(this) {
+        :QWidget(parent),player_(player),process_(this),exportProcess_(this) {
         setObjectName(QStringLiteral("tihuluMediaPanel"));setAcceptDrops(true);
         auto *root=new QVBoxLayout(this);root->setContentsMargins(8,4,8,4);root->setSpacing(3);
         auto *row=new QHBoxLayout();
         file_=new QLabel(tr("Drop a video or audio file here"),this);
         file_->setTextFormat(Qt::PlainText);file_->setMinimumWidth(80);
         row->addWidget(file_,1);
-        liveButton_=new QPushButton(tr("AI captions panel"),this);
+        liveButton_=new QPushButton(tr("Live captions…"),this);
+        liveButton_->setObjectName(QStringLiteral("tihuluStartFileCaptions"));
+        liveButton_->setToolTip(tr("Opens the full caption window for this file: appearance, source "
+            "sync, reading modes, voice separation, SRT recording and diagnostics."));
+        cancel_=new QPushButton(tr("Stop AI"),this);cancel_->setEnabled(false);
+        cancel_->setToolTip(tr("Stops caption recognition and every local AI worker."));
+        row->addWidget(liveButton_);row->addWidget(cancel_);
+        root->addLayout(row);
+
+        auto *fileTools=new QHBoxLayout();
         run_=new QPushButton(tr("Transcribe file"),this);
         karaoke_=new QPushButton(tr("Karaoke / lyrics"),this);
-        karaoke_->setToolTip(tr("Audio only: time-coded lyrics from a matching local .lrc beside the file, "
-            "or optionally from LRCLIB by title/artist. No invented timings."));
+        karaoke_->setToolTip(tr("Audio only: real time-coded lyrics from a matching local .lrc beside "
+            "the file, or from a file you choose. Nothing is invented."));
         karaoke_->setEnabled(false);
-        cancel_=new QPushButton(tr("Stop AI"),this);cancel_->setEnabled(false);
+        importLyrics_=new QPushButton(tr("Open lyrics TXT / LRC…"),this);importLyrics_->setEnabled(false);
         mpvButton_=new QPushButton(tr("Open in mpv"),this);
         mpvButton_->setToolTip(tr("Hands the current media (local file or stream) to the mpv player "
             "with its subtitles. The built-in VLC engine stays default."));
-        row->addWidget(liveButton_);row->addWidget(run_);row->addWidget(karaoke_);row->addWidget(cancel_);row->addWidget(mpvButton_);
-        root->addLayout(row);
-        message_=new QLabel(tr("Local AI · choose languages and an installed model in Options."),this);
-        message_->setTextFormat(Qt::PlainText);message_->setWordWrap(true);root->addWidget(message_);
-        progress_=new QProgressBar(this);progress_->hide();root->addWidget(progress_);
-        captions_=new TihuluFileCaptions(player);
-        // The full caption window owns languages, model, appearance and the
-        // File tab (whole-file transcribe, karaoke, SRT, export). This panel
-        // keeps only the quick delivery/player switches.
-        choices_=new TihuluCaptionOptions(this);
-        choices_->hide();
+        for(auto *button:{run_,karaoke_,importLyrics_,mpvButton_})fileTools->addWidget(button);
+        lyricsOffset_=new QSpinBox(this);lyricsOffset_->setRange(-10000,10000);
+        lyricsOffset_->setSingleStep(100);lyricsOffset_->setSuffix(tr(" ms"));
+        lyricsOffset_->setToolTip(tr("Positive values show lyrics later. This changes only the "
+            "on-screen karaoke display, never the exported SRT timestamps."));
+        connect(lyricsOffset_,QOverload<int>::of(&QSpinBox::valueChanged),
+                this,[this](int ms){captions_->setLyricOffset(ms);});
+        fileTools->addWidget(new QLabel(tr("Lyrics offset:"),this));
+        fileTools->addWidget(lyricsOffset_);
+        fileTools->addStretch(1);root->addLayout(fileTools);
+
         serviceMode_=new QComboBox(this);
-        serviceMode_->addItem(tr("Auto · video uses TV service, audio uses Radio service"),QStringLiteral("auto"));
-        serviceMode_->addItem(tr("TV caption service (all settings)"),QStringLiteral("tv"));
-        serviceMode_->addItem(tr("Radio caption service (all settings)"),QStringLiteral("radio"));
-        serviceMode_->setToolTip(tr("File type decides the default. TV and Radio use their own saved languages, models and tools."));
-        liveWindow_=new QSpinBox(this);liveWindow_->setRange(2,20);liveWindow_->setSuffix(tr(" s"));
-        liveWindow_->setValue(8);liveWindow_->setToolTip(tr("Live audio window used by the local speech model. Larger = more context, slower first caption."));
+        serviceMode_->addItem(tr("Auto · file type"),QStringLiteral("auto"));
+        serviceMode_->addItem(tr("TV language preset"),QStringLiteral("tv"));
+        serviceMode_->addItem(tr("Radio language preset"),QStringLiteral("radio"));
+        serviceMode_->setToolTip(tr("Only chooses which saved language preset the caption window starts "
+            "from. All caption settings live in the caption window."));
+        liveWindow_=new QSpinBox(this);liveWindow_->setObjectName(QStringLiteral("tihuluFileBuffer"));
+        liveWindow_->setRange(2,20);liveWindow_->setSuffix(tr(" s"));liveWindow_->setValue(8);
+        liveWindow_->setToolTip(tr("Buffer analysis window. Playback pauses for this many seconds while "
+            "the speech model analyses that much audio, then resumes from the same position with "
+            "subtitles already synchronized. Larger = more context, slower first caption."));
         externalPlayer_=new QCheckBox(tr("Play local files with mpv"),this);
         QSettings playerPrefs(QStringLiteral("TIHULU"),QStringLiteral("MediaPlayer"));
         externalPlayer_->setChecked(playerPrefs.value(QStringLiteral("externalPlayerMpv"),false).toBool() &&
                                    !QStandardPaths::findExecutable(QStringLiteral("mpv")).isEmpty());
-        externalPlayer_->setToolTip(tr("Optional: local video/audio opens in mpv together with its subtitles. "
-            "TV, radio and streams keep the built-in VLC engine."));
+        externalPlayer_->setToolTip(tr("Optional: local video/audio opens in mpv together with its "
+            "subtitles. TV, radio and streams keep the built-in VLC engine."));
         embedVideo_=new QCheckBox(tr("Video: embed the SRT (.mkv copy)"),this);
-        embedVideo_->setChecked(true);embedVideo_->setToolTip(tr("Default for video files. The generated .mkv keeps your original "
-            "file untouched and carries the SRT as a selectable track."));
+        embedVideo_->setChecked(true);embedVideo_->setToolTip(tr("Default for video files. The generated "
+            ".mkv keeps your original file untouched and carries the SRT as a selectable track."));
         preprocess_=new QCheckBox(tr("Transcribe before opening a file"),this);
         QSettings config("TIHULU","MediaPlayer");preprocess_->setChecked(config.value("transcribeBeforeOpen",false).toBool());
         wait_=new QCheckBox(tr("Wait for subtitles before playback"),this);wait_->setChecked(true);
         auto *fileOptions=new QHBoxLayout();
-        fileOptions->addWidget(new QLabel(tr("Service:"),this));
-        fileOptions->addWidget(serviceMode_);
-        fileOptions->addWidget(new QLabel(tr("Buffer:"),this));
-        fileOptions->addWidget(liveWindow_);
-        fileOptions->addWidget(externalPlayer_);
-        fileOptions->addWidget(embedVideo_);
-        fileOptions->addWidget(preprocess_);
-        fileOptions->addWidget(wait_);
-        overlayMode_=new QComboBox(this);
-        overlayMode_->addItem(tr("Caption overlay: compact (default)"),QStringLiteral("compact"));
-        overlayMode_->addItem(tr("Caption overlay: off"),QStringLiteral("off"));
-        overlayMode_->addItem(tr("Caption overlay: full"),QStringLiteral("full"));
-        QSettings overlayPrefs(QStringLiteral("TIHULU"),QStringLiteral("CaptionOverlay"));
-        const QString overlayKey=overlayPrefs.value(QStringLiteral("mode"),QStringLiteral("compact")).toString();
-        overlayMode_->setCurrentIndex(overlayMode_->findData(overlayKey));
-        overlayMode_->setToolTip(tr("Video overlay size. Off keeps captions in the caption window only; "
-            "compact shows a strip of at most a quarter of the video."));
-        fileOptions->addWidget(new QLabel(tr("Overlay:"),this));
-        fileOptions->addWidget(overlayMode_);
-        connect(overlayMode_,QOverload<int>::of(&QComboBox::currentIndexChanged),this,[this](int){
-            QSettings saved(QStringLiteral("TIHULU"),QStringLiteral("CaptionOverlay"));
-            saved.setValue(QStringLiteral("mode"),overlayMode_->currentData().toString());
-            saved.sync();
-        });
-        // Hold for AI analysis: while the AI is still analysing a real audio
-        // interval, hold the video so the captions stay accurate, then resume.
-        holdForAnalysis_=new QCheckBox(this);
-        holdForAnalysis_->setText(tr("Hold for AI analysis"));
-        {
-            QSettings holdPrefs(QStringLiteral("TIHULU"),QStringLiteral("CaptionHold"));
-            holdForAnalysis_->setChecked(
-                holdPrefs.value(QStringLiteral("enabled"),false).toBool());
-        }
-        holdForAnalysis_->setToolTip(tr(
-            "While Whisper still has audio windows to analyse, playback is held "
-            "so the captions stay accurate, then it resumes. A long analysis "
-            "never freezes the video."));
-        connect(holdForAnalysis_,&QCheckBox::toggled,this,[](bool value){
-            QSettings saved(QStringLiteral("TIHULU"),QStringLiteral("CaptionHold"));
-            saved.setValue(QStringLiteral("enabled"),value);
-            saved.sync();
-        });
-        fileOptions->addWidget(holdForAnalysis_);
+        fileOptions->addWidget(new QLabel(tr("Service:"),this));fileOptions->addWidget(serviceMode_);
+        fileOptions->addWidget(new QLabel(tr("Buffer:"),this));fileOptions->addWidget(liveWindow_);
         fileOptions->addStretch(1);
+        for(auto *option:{externalPlayer_,embedVideo_,preprocess_,wait_})fileOptions->addWidget(option);
         root->addLayout(fileOptions);
+
+        message_=new QLabel(tr("Local AI · choose languages and an installed model in the caption window."),this);
+        message_->setTextFormat(Qt::PlainText);message_->setWordWrap(true);root->addWidget(message_);
+        progress_=new QProgressBar(this);progress_->hide();root->addWidget(progress_);
+        captions_=new TihuluFileCaptions(player);
+        choices_=new TihuluCaptionOptions(this);choices_->hide();   // catalog for one-shot jobs
+
         connect(preprocess_,&QCheckBox::toggled,this,[](bool value){QSettings("TIHULU","MediaPlayer").setValue("transcribeBeforeOpen",value);});
         connect(externalPlayer_,&QCheckBox::toggled,this,[](bool value){QSettings("TIHULU","MediaPlayer").setValue("externalPlayerMpv",value);});
         connect(serviceMode_,QOverload<int>::of(&QComboBox::currentIndexChanged),this,[this](int){applyServiceMode();});
         connect(karaoke_,&QPushButton::clicked,this,[this](){generateKaraoke();});
+        connect(importLyrics_,&QPushButton::clicked,this,[this](){importLocalLyrics();});
         connect(run_,&QPushButton::clicked,this,[this](){generate(false);});
         connect(mpvButton_,&QPushButton::clicked,this,[this](){openInMpv();});
         connect(liveButton_,&QPushButton::clicked,this,[this](){startLive();});
+        connect(player_,&MediaWidget::tihuluFileCaptionsRequested,this,[this](){startLive();});
         connect(cancel_,&QPushButton::clicked,this,[this](){stopAi();});
-        connect(player_,&MediaWidget::stopRequested,this,[this](){if(!internalStop_)stopAi();});
+        connect(player_,&MediaWidget::stopRequested,this,[this](){if(!internalStop_)stopAi(false);});
         connect(player_,&MediaWidget::sourceOpened,this,[this](const QUrl &url){setLocalFile(url);});
         connect(player_,&MediaWidget::fileOpenRequested,this,[this](const QUrl &url,bool *handled){
             setLocalFile(url);if(!resuming_)*handled=prepareLocalFileOpen(url);
@@ -154,7 +148,10 @@ public:
             }
         });
         connect(&process_,QOverload<int,QProcess::ExitStatus>::of(&QProcess::finished),this,[this](int code,QProcess::ExitStatus exit){
-            progress_->hide();cancel_->setEnabled(false);run_->setEnabled(!path_.isEmpty());liveButton_->setEnabled(!path_.isEmpty());
+            progress_->hide();cancel_->setEnabled(false);run_->setEnabled(!path_.isEmpty());
+            liveButton_->setEnabled(!path_.isEmpty());
+            karaoke_->setEnabled(!path_.isEmpty() && !isVideo_ && !tvMode_);
+            importLyrics_->setEnabled(!path_.isEmpty() && !isVideo_ && !tvMode_);
             if(cancelled_)return;
             result_+=process_.readAllStandardOutput();
             if(code || exit!=QProcess::NormalExit || !QFileInfo(srt_).isFile()) {
@@ -170,26 +167,6 @@ public:
             const auto details=result.value("translation_warnings").toArray();
             message_->setText(warnings?tr("SRT saved; %1 translation warnings. %2").arg(warnings).arg(details.isEmpty()?QString():details.first().toObject().value("warning").toString()):tr("Captions ready · %1").arg(srt_));
         });
-        connect(&live_,&QProcess::readyReadStandardOutput,this,[this](){
-            while(live_.canReadLine()) {
-                const auto reply=QJsonDocument::fromJson(live_.readLine()).object();
-                if(reply.isEmpty())continue;
-                pending_=false;
-                if(reply.value("revision").toInt()!=revision_)continue;
-                if(reply.contains("error")) {stopLive(false);message_->setText(tr("Live captions: %1").arg(reply.value("error").toString()));}
-                else {
-                    captions_->append(reply.value("cues").toArray());nextMs_=reply.value("end").toDouble();
-                    const QString warning=reply.value("warning").toString();
-                    message_->setText(!warning.isEmpty()?warning:nextMs_<player_->getPosition()?tr("AI is behind playback; skipping stale captions."):tr("Live captions · local audio · synchronized to playback position"));
-                    if(reply.value("eof").toBool())stopLive(false);
-                }
-            }
-        });
-        connect(&live_,QOverload<int,QProcess::ExitStatus>::of(&QProcess::finished),this,[this](int code,QProcess::ExitStatus){
-            liveClock_.stop();pending_=false;cancel_->setEnabled(false);
-            if(code && !cancelled_)message_->setText(tr("Live captions stopped: %1").arg(QString::fromUtf8(live_.readAllStandardError()).right(240)));
-        });
-        connect(&liveClock_,&QTimer::timeout,this,[this](){tickLive();});
         connect(&exportProcess_,QOverload<int,QProcess::ExitStatus>::of(&QProcess::finished),this,[this](int code,QProcess::ExitStatus status){
             if(code==0 && status==QProcess::NormalExit) {
                 message_->setText(tr("Subtitled file ready: %1").arg(exportPath_));
@@ -203,13 +180,17 @@ public:
         });
         run_->setEnabled(false);liveButton_->setEnabled(false);
     }
-    ~TihuluMediaPanel() override {cancelled_=true;process_.stopJob();live_.stopJob();exportProcess_.stopJob();}
+    ~TihuluMediaPanel() override {cancelled_=true;process_.stopJob();exportProcess_.stopJob();stopCaptionWindow();}
+    void leavePlayback() {stopCaptionWindow();captions_->setSticky(false);captions_->clearCues();}
     void setLocalFile(const QUrl &url) {
         const QString candidate=url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile()?url.toLocalFile():QString();
         if(candidate==path_)return;
-        stopAi();captions_->setSticky(false);captions_->clearCues();path_=candidate;srt_.clear();
-        run_->setEnabled(!path_.isEmpty());liveButton_->setEnabled(!path_.isEmpty());
-        if(path_.isEmpty()) {file_->setText(tr("Drop a video or audio file here"));return;}
+        stopAi(false);captions_->setSticky(false);captions_->clearCues();path_=candidate;srt_.clear();
+        const bool ready=!path_.isEmpty();
+        run_->setEnabled(ready);liveButton_->setEnabled(ready);
+        karaoke_->setEnabled(ready && !isVideo_ && !tvMode_);
+        importLyrics_->setEnabled(ready && !isVideo_ && !tvMode_);
+        if(!ready) {file_->setText(tr("Drop a video or audio file here"));return;}
         const QFileInfo info(path_);file_->setText(info.fileName());file_->setToolTip(path_);
         isVideo_=!QMimeDatabase().mimeTypeForFile(path_).name().startsWith("audio/");
         applyServiceMode();
@@ -242,18 +223,32 @@ public:
             message_->setText(tr("Opened in mpv · VLC playback stays untouched."));
     }
     // Radio-style karaoke for audio files: real time-coded lyrics only.
-    void generateKaraoke() {
-        if(path_.isEmpty() || process_.state()!=QProcess::NotRunning || tvMode_)return;
-        stopLive();cancelled_=false;result_.clear();
+    void importLocalLyrics() {
+        const auto chosen=QFileDialog::getOpenFileName(this,tr("Open local lyrics"),QFileInfo(path_).absolutePath(),tr("Lyrics (*.lrc *.txt)"));
+        if(chosen.isEmpty())return;
+        if(chosen.endsWith(QStringLiteral(".lrc"),Qt::CaseInsensitive)) {generateKaraoke(chosen);return;}
+        QFile file(chosen);
+        if(!file.open(QIODevice::ReadOnly) || file.size()>2000000) {message_->setText(tr("Cannot read lyric text."));return;}
+        QDialog dialog(this);dialog.setWindowTitle(tr("Lyrics preview · no timings"));
+        auto *layout=new QVBoxLayout(&dialog);
+        auto *text=new QPlainTextEdit(QString::fromUtf8(file.readAll()),&dialog);text->setReadOnly(true);layout->addWidget(text);
+        dialog.resize(540,420);dialog.exec();
+    }
+    void generateKaraoke(const QString &explicitLrc=QString()) {
+        if(path_.isEmpty() || process_.state()!=QProcess::NotRunning || tvMode_ || isVideo_)return;
+        QStringList args{QStringLiteral("media-captions"),QStringLiteral("--input"),path_,QStringLiteral("--lyrics")};
+        if(!choices_->appendArguments(args)) {
+            message_->setText(tr("Check the local model and language options first."));return;
+        }
+        cancelled_=false;resumeAfter_=false;result_.clear();
+        isAudioRequest_=true;
         const QString cache=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
         if(cache.isEmpty() || !QDir().mkpath(cache)) {message_->setText(tr("Cannot create a private lyric cache."));return;}
         srt_=cache+QStringLiteral("/tihulu-lyrics-")+
             QString::number(QCoreApplication::applicationPid())+QLatin1Char('-')+
             QString::number(QDateTime::currentMSecsSinceEpoch())+QStringLiteral(".srt");
-        QStringList args{QStringLiteral("media-captions"),QStringLiteral("--input"),path_,
-                         QStringLiteral("--lyrics"),QStringLiteral("--music"),
-                         QStringLiteral("--output"),srt_};
-        if(onlineLyrics_ && onlineLyrics_->isChecked())args<<QStringLiteral("--fetch-lyrics");
+        args<<QStringLiteral("--output")<<srt_;
+        if(!explicitLrc.isEmpty())args<<QStringLiteral("--lyrics-file")<<explicitLrc;
         process_.start(QStringLiteral("tihulu-tv-center"),args);
         if(!process_.waitForStarted(800)) {message_->setText(tr("Lyric worker could not start."));return;}
         run_->setEnabled(false);karaoke_->setEnabled(false);liveButton_->setEnabled(false);cancel_->setEnabled(true);
@@ -269,15 +264,11 @@ public:
         QStringList targets=prefs.value(audio?"radioOutputs":"outputLanguages",QStringList()).toStringList();
         if(!prefs.value(audio?"radioTranslationOptIn":"showTranslation",!audio).toBool())targets.clear();
         choices_->setLanguages(prefs.value(audio?"radioSpeechLanguage":"spokenSource","auto").toString(),targets);
-        if(music_)music_->setChecked(prefs.value(audio?"radioMusicTranscription":"musicTranscription",false).toBool());
-        if(original_)original_->setChecked(audio || prefs.value("showOriginal",true).toBool());
-        if(lyrics_)lyrics_->setEnabled(audio);
-        if(onlineLyrics_)onlineLyrics_->setEnabled(audio && (lyrics_ && lyrics_->isChecked()));
-        if(karaoke_)karaoke_->setEnabled(audio);
-        if(!audio && lyrics_)lyrics_->setChecked(false);
-        message_->setText(tvMode_?
-            tr("TV caption service · video settings (languages, model, appearance, SRT export)"):
-            tr("Radio caption service · audio settings (languages, karaoke/lyrics, offset, SRT export)"));
+        karaoke_->setEnabled(!path_.isEmpty() && audio && !isVideo_);
+        importLyrics_->setEnabled(!path_.isEmpty() && audio && !isVideo_);
+        message_->setText(audio?
+            tr("Radio language preset · audio settings, karaoke/lyrics and SRT export live in the caption window."):
+            tr("TV language preset · video settings live in the caption window."));
     }
     bool prepareLocalFileOpen(const QUrl &url) {
         // Optional mpv playback: the external player opens the file with its
@@ -307,39 +298,82 @@ protected:
         player_->play(urls.first());event->acceptProposedAction();
     }
 private:
-    void stopLive(bool clear=true) {
-        liveClock_.stop();live_.stopJob();pending_=false;
-        if(clear)captions_->setSticky(false),captions_->clearCues();
+    // Local playback has ONE caption tool: the full caption window. It owns
+    // languages, appearance, reading, voice separation, SRT recording and
+    // diagnostics, exactly like live TV. This panel only opens or focuses it,
+    // supplies the buffer window, and stops it when playback ends.
+    QString fileCaptionSocket() const {
+        const QString runtime=QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+        if(runtime.isEmpty())return QString();
+        return runtime+QStringLiteral("/tihulu-file-")+
+            QString::number(QCoreApplication::applicationPid())+QStringLiteral(".sock");
     }
-    void stopAi() {
-        cancelled_=true;resumeAfter_=false;++revision_;process_.stopJob();stopLive(live_.state()!=QProcess::NotRunning);
-        progress_->hide();cancel_->setEnabled(false);run_->setEnabled(!path_.isEmpty());liveButton_->setEnabled(!path_.isEmpty());
+    // Raw socket check: a controller was started for this session and has not
+    // released its control socket yet.
+    bool fileCaptionSocketAlive() const {
+        const QString sock=fileCaptionSocket();
+        if(sock.isEmpty())return false;
+        const QString runtime=QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+        return QFileInfo::exists(runtime+QStringLiteral("/tihulu-captions-control-")+
+            QString::number(QCoreApplication::applicationPid())+QStringLiteral("-file.sock"));
+    }
+    // A controller counts as running only when it still publishes state.
+    bool fileCaptionRunning() const {return fileCaptionSocketAlive() && captionStateFresh();}
+    void stopCaptionWindow() {
+        const QString runtime=QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+        if(runtime.isEmpty())return;
+        const QString ctl=runtime+QLatin1String("/tihulu-captions-control-")+
+            QString::number(QCoreApplication::applicationPid())+QLatin1String("-file.sock");
+        if(!QFileInfo::exists(ctl))return;
+        // CaptionServiceControl listens on AF_UNIX/SOCK_DGRAM, not a
+        // QLocalSocket stream. A stream connection never delivered STOP.
+        const QByteArray address=QFile::encodeName(ctl);
+        sockaddr_un endpoint{};endpoint.sun_family=AF_UNIX;
+        if(address.size()>=int(sizeof(endpoint.sun_path)))return;
+        std::memcpy(endpoint.sun_path,address.constData(),address.size()+1);
+        const int fd=::socket(AF_UNIX,SOCK_DGRAM|SOCK_NONBLOCK|SOCK_CLOEXEC,0);
+        if(fd<0)return;
+        const auto sent=::sendto(fd,"STOP",4,0,
+            reinterpret_cast<const sockaddr*>(&endpoint),sizeof(endpoint));
+        ::close(fd);
+        if(sent!=4)return;
+        // Wait for the controller to release its socket. Without this, the
+        // next "start captions" still sees a live-looking controller (its
+        // published state is fresh for a moment) and only focuses the dying
+        // process, which is why Stop then Start appeared to do nothing.
+        for(int attempt=0;attempt<30 && QFileInfo::exists(ctl);++attempt) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents,10);
+            QThread::msleep(80);
+        }
+    }
+    void stopAi(bool releasePlayback=true) {
+        if(releasePlayback)player_->tihuluSetFileCaptionHold(false);
+        cancelled_=true;resumeAfter_=false;process_.stopJob();
+        stopCaptionWindow();
+        captions_->setSticky(false);captions_->clearCues();
+        progress_->hide();cancel_->setEnabled(false);
+        run_->setEnabled(!path_.isEmpty());liveButton_->setEnabled(!path_.isEmpty());
+        karaoke_->setEnabled(!path_.isEmpty() && !isVideo_ && !tvMode_);
+        importLyrics_->setEnabled(!path_.isEmpty() && !isVideo_ && !tvMode_);
         message_->setText(tr("AI stopped · local workers released."));
     }
-    QStringList jobArguments(bool live) {
+    QStringList jobArguments() {
         QStringList args{QStringLiteral("media-captions"),QStringLiteral("--input"),path_};
         if(!choices_->appendArguments(args)) {
-            // Language/model catalog not ready: open the full caption window
-            // where the same settings live (it refreshes them on start).
-            openFullCaptionWindow();return {};
+            message_->setText(tr("Check the local model and language options first."));return {};
         }
-        if(music_ && music_->isChecked())args<<QStringLiteral("--music");
-        if(original_ && !original_->isChecked())args<<QStringLiteral("--translations-only");
         args<<QStringLiteral("--service")<<(tvMode_?QStringLiteral("tv"):QStringLiteral("radio"));
         if(liveWindow_)args<<QStringLiteral("--window")<<QString::number(liveWindow_->value());
-        if(live)args<<QStringLiteral("--live");
         return args;
     }
     void generate(bool beforeOpen) {
         if(path_.isEmpty() || process_.state()!=QProcess::NotRunning)return;
-        auto args=jobArguments(false);if(args.isEmpty())return;
-        stopLive();captions_->clearCues();
+        auto args=jobArguments();if(args.isEmpty())return;
         const QString cache=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
         if(cache.isEmpty() || !QDir().mkpath(cache)) {message_->setText(tr("Cannot create subtitle cache."));return;}
         isAudioRequest_=!tvMode_;
         srt_=cache+QStringLiteral("/tihulu-file-")+QString::number(QCoreApplication::applicationPid())+QLatin1Char('-')+QString::number(QDateTime::currentMSecsSinceEpoch())+QStringLiteral(".srt");
         args<<QStringLiteral("--output")<<srt_;
-        if(lyrics_ && lyrics_->isChecked() && !beforeOpen) {args<<QStringLiteral("--lyrics");if(onlineLyrics_ && onlineLyrics_->isChecked())args<<QStringLiteral("--fetch-lyrics");}
         resumeAfter_=beforeOpen || wait_->isChecked();cancelled_=false;result_.clear();
         if(resumeAfter_) {internalStop_=true;player_->stop();internalStop_=false;}
         process_.start(QStringLiteral("tihulu-tv-center"),args);
@@ -347,63 +381,62 @@ private:
         run_->setEnabled(false);liveButton_->setEnabled(false);cancel_->setEnabled(true);
         progress_->setRange(0,0);progress_->show();message_->setText(tr("Preparing local subtitles…"));
     }
-    void openFullCaptionWindow() {
-        // Guard: the caption window itself refreshes the language catalog, so
-        // a failed probe must not re-enter this path from generate()/startLive().
-        if(openingCaptionWindow_ || live_.state()!=QProcess::NotRunning)return;
-        openingCaptionWindow_=true;
-        startLive();
-        openingCaptionWindow_=false;
+    // A live caption service is proven by its published state, not by the
+    // control socket alone: a crashed service leaves the socket behind and the
+    // panel would then only focus a dead process forever.
+    bool captionStateFresh(int maxAgeMs=4000) const {
+        const QString runtime=QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+        if(runtime.isEmpty())return false;
+        QFile file(runtime+QLatin1String("/tihulu-caption-")+
+            QString::number(QCoreApplication::applicationPid())+QLatin1String(".json"));
+        if(!file.exists() || !file.open(QIODevice::ReadOnly))return false;
+        const auto doc=QJsonDocument::fromJson(file.read(16385));
+        if(!doc.isObject())return false;
+        const qint64 expires=doc.object().value(QLatin1String("expires_ms")).toDouble();
+        return expires>0 && (QDateTime::currentMSecsSinceEpoch()-expires)<maxAgeMs;
     }
-    // Opens the FULL caption service (same window as live TV: appearance,
-    // reading modes, model market, SRT recording) driven by this file's audio.
     void startLive() {
         if(path_.isEmpty() || process_.state()!=QProcess::NotRunning)return;
-        const QString runtime=QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-        if(runtime.isEmpty()) {message_->setText(tr("XDG_RUNTIME_DIR is missing; cannot start the caption service."));return;}
-        QStringList captionArgs;
-        if(!choices_->appendArguments(captionArgs)) {
-            openFullCaptionWindow();return;
+        player_->tihuluSetFileCaptionHold(true);
+        const QString socket=fileCaptionSocket();
+        if(socket.isEmpty()) {
+            message_->setText(tr("XDG_RUNTIME_DIR is missing; cannot start the caption service."));return;
         }
-        stopLive();cancelled_=false;++revision_;
-        // Local file playback is a SEPARATE caption service from live TV:
-        // its own service name and its own private runtime socket, so the
-        // file service can never reuse, focus or stop the TV caption service.
-        const QString name=runtime+QStringLiteral("/tihulu-file-")+
-            QString::number(QCoreApplication::applicationPid())+QStringLiteral(".sock");
-        QStringList args{QStringLiteral("kaffeine-captions-file"),QStringLiteral("--socket"),name,
-                         QStringLiteral("--file"),path_};
-        for(int i=0;i<captionArgs.size();++i) {
-            if(captionArgs.value(i)==QStringLiteral("--source") && i+1<captionArgs.size())
-                args<<QStringLiteral("--source")<<captionArgs.value(i+1);
-            else if(captionArgs.value(i)==QStringLiteral("--targets") && i+1<captionArgs.size())
-                args<<QStringLiteral("--targets")<<captionArgs.value(i+1);
+        // Starting captions does not depend on the playhead: the service reads
+        // the player clock and waits for a position, so it works from any
+        // point in the file, whether the video is playing, paused or idle.
+        if(fileCaptionRunning()) {
+            QProcess::startDetached(QLatin1String("tihulu-tv-center"),
+                QStringList{QStringLiteral("kaffeine-captions-file"),QStringLiteral("--socket"),socket,
+                            QStringLiteral("--show-only")});
+            cancel_->setEnabled(true);
+            message_->setText(tr("Caption window is already open · playback pauses for its buffer."));
+            return;
         }
-        if(liveWindow_)args<<QStringLiteral("--window")<<QString::number(liveWindow_->value());
-        captions_->setSticky(true);
-        live_.start(QStringLiteral("tihulu-tv-center"),args);
-        if(!live_.waitForStarted(900)) {captions_->setSticky(false);message_->setText(tr("Caption service could not start."));return;}
-        cancel_->setEnabled(true);
-        message_->setText(tr("Caption panel opened · every TV caption tool works on this file."));
-    }
-    void tickLive() {
-        // Auto-resume after timeout if captions haven't arrived yet
-        if(waitForAnalysis_) {
-            qint64 elapsed = QDateTime::currentMSecsSinceEpoch() - analysisStartMs_;
-            if(elapsed >= analysisTimeoutMs_) {
-                waitForAnalysis_ = false;
-                if(player_->getPlaybackStatus()!=MediaWidget::Playing) {
-                    player_->play(QUrl::fromLocalFile(path_));
-                }
+        if(fileCaptionSocketAlive()) {
+            stopCaptionWindow();
+            // A new instance would only focus the dying controller and exit,
+            // which is why Stop then Start appeared to do nothing. Wait for
+            // the old one to release its control socket.
+            for(int attempt=0;attempt<30 && fileCaptionSocketAlive();++attempt) {
+                QCoreApplication::processEvents(QEventLoop::AllEvents,10);
+                QThread::msleep(80);
             }
         }
-        if(player_->getPlaybackStatus()!=MediaWidget::Playing)return;
-        const qint64 now=player_->getPosition();
-        if(now<lastMs_-800 || now>lastMs_+2000) {++revision_;nextMs_=now;captions_->clearCues();}
-        lastMs_=now;
-        if(pending_ || nextMs_>now+8000 || live_.state()!=QProcess::Running)return;
-        nextMs_=qMax(nextMs_,now);pending_=true;
-        live_.write(QJsonDocument(QJsonObject{{"position",double(nextMs_)/1000.},{"revision",revision_}}).toJson(QJsonDocument::Compact)+"\n");
+        const QString window=QString::number(liveWindow_?liveWindow_->value():8);
+        const QStringList args{QStringLiteral("kaffeine-captions-file"),
+            QStringLiteral("--socket"),socket,QStringLiteral("--file"),path_,
+            QStringLiteral("--window"),window};
+        cancelled_=false;
+        // Detached, exactly like the TV menu and the Whisper button: a child
+        // QProcess owned by this widget closed the controller's own GUI.
+        if(QProcess::startDetached(QLatin1String("tihulu-tv-center"),args)) {
+            cancel_->setEnabled(true);
+            message_->setText(tr("Opening the caption window for this file %1 · playback pauses for its buffer.")
+                .arg(window));
+        } else {
+            message_->setText(tr("Could not open the caption window."));
+        }
     }
     void saveSrt() {
         if(!QFileInfo(srt_).isFile()) {message_->setText(tr("Transcribe a file first to save its SRT."));return;}
@@ -432,21 +465,16 @@ private:
         if(QFileInfo::exists(dest)) {message_->setText(tr("Choose a new filename; destination exists."));return;}
         exportPath_=dest;exportProcess_.start("ffmpeg",{"-nostdin","-hide_banner","-loglevel","error","-n","-i",path_,"-i",srt_,"-map","0:v?","-map","0:a?","-map","1:0","-c","copy","-c:s","srt",dest});
     }
-    MediaWidget *player_;TihuluAiProcess process_,live_,exportProcess_;
+    MediaWidget *player_;TihuluAiProcess process_,exportProcess_;
     TihuluFileCaptions *captions_;TihuluCaptionOptions *choices_;
-    QLabel *file_,*message_;QPushButton *run_,*liveButton_,*cancel_,*karaoke_=nullptr,*mpvButton_=nullptr;QProgressBar *progress_;
-    QComboBox *serviceMode_=nullptr,*overlayMode_=nullptr;
-    QCheckBox *holdForAnalysis_=nullptr;QSpinBox *liveWindow_=nullptr;
-    QCheckBox *embedVideo_=nullptr,*externalPlayer_=nullptr;
+    QLabel *file_,*message_;QPushButton *run_,*liveButton_,*cancel_,
+        *karaoke_=nullptr,*importLyrics_=nullptr,*mpvButton_=nullptr;
+    QProgressBar *progress_;
+    QComboBox *serviceMode_=nullptr;QSpinBox *liveWindow_=nullptr,*lyricsOffset_=nullptr;
+    QCheckBox *embedVideo_=nullptr,*externalPlayer_=nullptr,*preprocess_=nullptr,*wait_=nullptr;
     QProcess externalPlayerProcess_;
-    QCheckBox *original_=nullptr,*music_=nullptr,*lyrics_=nullptr,*onlineLyrics_=nullptr,*preprocess_=nullptr,*wait_=nullptr;
+    QString path_,srt_,exportPath_;QByteArray result_;
     bool isVideo_=true,tvMode_=true,isAudioRequest_=false;
-    QTimer liveClock_;QString path_,srt_,exportPath_;QByteArray result_;
-    bool cancelled_=false,internalStop_=false,resuming_=false,resumeAfter_=false,pending_=false;
-    bool waitForAnalysis_=false;
-    qint64 analysisStartMs_=0;
-    qint64 analysisTimeoutMs_=8000;
-    bool openingCaptionWindow_=false;
-    int revision_=0;qint64 nextMs_=0,lastMs_=0;
+    bool cancelled_=false,internalStop_=false,resuming_=false,resumeAfter_=false;
 };
 #endif

@@ -56,15 +56,61 @@ class OfflineRegressions(unittest.TestCase):
     def test_live_window_keeps_real_timing_and_translation_failure_original(self):
         decoded = Mock(returncode=0, stdout=b"\x30\x01" * 256000)
         cues = [LyricCue(12.3, 14.1, "genuine original", "fixture", "de")]
-        with patch.object(file_live_captions.subprocess, "run", return_value=decoded), \
+        with patch.object(file_live_captions.subprocess, "run", return_value=decoded) as decode, \
              patch.object(file_live_captions, "_chunk_cues", return_value=cues) as asr, \
              patch.object(file_live_captions, "_translate_cues", return_value=({}, [{"warning":"No installed DE → TR route"}])):
             result = file_live_captions.caption_window(Path("fixture.wav"), 12, source="de",
-                targets=("tr",), profile={}, backend="cpu", translations_only=True)
+                targets=("tr",), profile={}, backend="cpu", translations_only=True, window=12)
         self.assertEqual(result["cues"], [{"start":12300,"end":14100,"text":"genuine original"}])
         self.assertEqual(result["end"], 20000)
         self.assertIn("DE → TR", result["warning"])
         self.assertEqual(asr.call_args.kwargs["position"], 12)
+        command=decode.call_args.args[0]
+        self.assertEqual(command[command.index("-t")+1], "12")
+
+    def test_reading_mode_keeps_speech_onsets_and_only_extends_into_gaps(self):
+        cues = [LyricCue(10.4, 10.8, "short speech", "fixture", "en"),
+                LyricCue(12.0, 12.3, "next speech", "fixture", "en")]
+        args = dict(source="en", targets=(), profile={}, backend="cpu")
+        decoded = Mock(returncode=0, stdout=b"\x30\x01" * 256000)
+        with patch.object(file_live_captions.subprocess,"run",return_value=decoded), \
+             patch.object(file_live_captions,"_chunk_cues",return_value=cues), \
+             patch.object(file_live_captions,"_translate_cues",return_value=({},[])):
+            fast = file_live_captions.caption_window(Path("fixture.wav"),10,**args)
+            relaxed = file_live_captions.caption_window(Path("fixture.wav"),10,reading="relaxed",**args)
+        self.assertEqual([cue["start"] for cue in relaxed["cues"]], [10400,12000])
+        self.assertEqual(fast["cues"][0]["end"],10800)
+        self.assertEqual(relaxed["cues"][0]["end"],12000)
+
+    def test_local_speaker_turns_and_translations_survive_file_timing(self):
+        def recognized(*args, **kwargs):
+            kwargs["detection"]["asr_words"] = [
+                {"start":.4,"end":.7,"text":"Hello."}, {"start":1.4,"end":1.8,"text":"World."}]
+            return [LyricCue(10.4, 11.8, "Hello. World.", "fixture", "en")]
+        def diarize(pcm, transcript, details, enabled, provider):
+            details["speaker_turns"] = [{"start":0.,"end":1.,"id":"SPEAKER_00"},
+                                        {"start":1.1,"end":3.,"id":"SPEAKER_01"}]
+        decoded = Mock(returncode=0, stdout=b"\x30\x01" * 256000)
+        with patch.object(file_live_captions.subprocess,"run",return_value=decoded), \
+             patch.object(file_live_captions,"_chunk_cues",side_effect=recognized), \
+             patch.object(file_live_captions,"_speaker_details",side_effect=diarize) as speakers, \
+             patch.object(file_live_captions,"_translate_cues",return_value=({1:"[TR] Merhaba"},[])):
+            result = file_live_captions.caption_window(Path("fixture.wav"),10, source="en",
+                targets=("tr",),profile={},backend="gpu",reading="comfort",speaker_provider="resemblyzer")
+        self.assertEqual(speakers.call_args.kwargs["provider"],"resemblyzer")
+        self.assertEqual([cue["start"] for cue in result["cues"]], [10400,11400])
+        self.assertIn("[Speaker 1 · clip] Hello.\n[TR] Merhaba",result["cues"][0]["text"])
+        self.assertIn("[Speaker 2 · clip] World.",result["cues"][1]["text"])
+
+    def test_selected_lrc_preserves_real_timing_without_online_lookup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            media=Path(tmp)/"song.flac";lyrics=Path(tmp)/"selected.lrc"
+            lyrics.write_text("[00:03.000]First lyric\n[00:06.500]Second lyric\n",encoding="utf-8")
+            with patch.object(media_ai,"lookup_synced_lyrics") as lookup:
+                cues, origin=media_ai._lyrics_for_file(media,{"duration":10},lyrics_file=lyrics)
+            lookup.assert_not_called()
+            self.assertEqual([cue.start for cue in cues], [3.,6.5])
+            self.assertEqual(origin["source"],"local LRC")
 
     def test_silence_does_not_invoke_asr(self):
         with patch.object(file_live_captions.subprocess, "run", return_value=Mock(returncode=0,stdout=b"\x00"*64000)), \
@@ -486,8 +532,7 @@ class FileCaptionService(unittest.TestCase):
         service when a local file is the source."""
         code = read("kaffeine_next/native_unified_recorder.h")
         self.assertIn("player_->tihuluLocalMediaPath()", code)
-        self.assertIn('QLatin1String("kaffeine-captions-file")', code)
-        self.assertIn('QLatin1String("/tihulu-file-")', code)
+        self.assertIn("emit player_->tihuluFileCaptionsRequested()", code)
         # The TV path must remain for DVB sources.
         self.assertIn('QLatin1String("kaffeine-captions")', code)
         # The player must expose the local media path for that decision.
@@ -522,78 +567,45 @@ class FileCaptionService(unittest.TestCase):
         # Focusing an already-running service still uses --show-only.
         self.assertIn('QLatin1String("--show-only")', body)
 
-    def test_playback_can_hold_while_the_ai_analyses_an_interval(self):
-        """Owner: even for a played file we should be able to freeze it for a
-        while so the subtitle AI can analyse the interval; that is what "live
-        subtitles for offline documents" means."""
-        # The service publishes the real analysis load.
-        timing = read("kaffeine_next/caption_timing.py")
-        self.assertIn('"queued"', timing)
-        self.assertIn('"analysing"', timing)
-        self.assertIn("def set_backlog", timing)
-        overlay = read("kaffeine_next/captions_overlay.py")
-        self.assertIn('analysis_backlog["queued"]', overlay)
-        self.assertIn("ipc.set_backlog(", overlay)
-        # The patch ships the hold logic and its state.
-        patch = read("kaffeine_next/patch_upstream.py")
-        self.assertIn("bool tihuluCaptionHeldUs_ = false;",
-                      patch.replace("\\t", ""))
-        self.assertIn("Hold for AI analysis: while real audio windows are still queued",
-                      patch.replace("\\t", " "))
-        self.assertIn('QStringLiteral("CaptionHold")', patch)
-        # The hold must be bounded and must not resume a user pause.
-        self.assertIn("90000", patch)
-        self.assertIn("getPlaybackStatus()==MediaWidget::Playing",
-                      patch.replace("\\t", ""))
-        # It must never hold a LIVE DVB broadcast, and it must run for BOTH
-        # render modes: the native path returns early, so a block placed after
-        # it would never execute.
-        self.assertIn("source->getType()!=MediaSource::Dvb) {",
-                      patch.replace("\\t", ""))
-        self.assertIn('QLatin1String("queued")).toInt(0)',
-                      patch.replace("\\t", ""))
-        hold_start = patch.index("// Hold for AI analysis")
-        self.assertLess(hold_start, patch.index('const QString text ='),
-                        "the hold must run before the render branch")
-        # The owner can turn it on from the file panel.
+    def test_caption_options_opens_the_shared_window_and_the_player_holds_the_buffer(self):
+        """Playback has ONE caption tool: the full caption window. It owns
+        languages, appearance, reading and voice separation, so the panel must
+        not keep a second, reduced set of those settings."""
         panel = read("kaffeine_next/native_media_panel.h")
-        self.assertIn('tr("Hold for AI analysis")', panel)
-        self.assertIn('QStringLiteral("CaptionHold")', panel)
-        self.assertIn('saved.setValue(QStringLiteral("enabled"),value)', panel)
-
-    def test_marq_is_enforced_as_an_spu_filter(self):
-        """Owner's live log showed:
-
-            main subpicture error: Failed to create sub filter 'marq'
-
-        'marq' and 'logo' are SPU filters in libVLC 3, so the option is
-        --spu-filter; --sub-filter is the legacy alias. Enforcing only the
-        legacy name makes libVLC drop the filter, so the in-video captions
-        never render - exactly what the owner kept reporting.
-        """
+        # Opening the window is the only live entry point, and it is shared by
+        # the panel button and the transport-bar Whisper button.
+        self.assertIn('QStringLiteral("kaffeine-captions-file")',panel)
+        self.assertIn('QStringLiteral("--window")',panel)
+        self.assertIn("&MediaWidget::tihuluFileCaptionsRequested,this,[this](){startLive();}",panel)
+        # No duplicated settings system in the panel.
+        for gone in ("tihuluFileReading","tihuluFileSpeakers","overlayMode_",
+                     "reading_","speakers_","saveLive_"):
+            self.assertNotIn(gone,panel)
+        # The player performs the freeze, so every entry point gets it.
         patch = read("kaffeine_next/patch_upstream.py")
-        self.assertIn("--spu-filter=marq", patch)
-        # The SPU enforcement must be INDEPENDENT of the sub-filter chain
-        # handling: inside that if/else it only runs for a custom chain.
-        self.assertIn('if (!args.contains(QLatin1String("--spu-filter")))',
-                      patch.replace("\\t", ""))
+        self.assertIn("BUFFER ANALYSIS (offline files)",patch)
+        self.assertIn('obj.value(QLatin1String("buffer_ready")).toBool()',patch)
+        self.assertIn('obj.value(QLatin1String("file_epoch")).toInt(-1)==tihuluFileEpoch',patch)
+        self.assertIn("if(getPlaybackStatus()==MediaWidget::Paused)togglePause();",patch)
+        self.assertNotIn("if(ready || timedOut)",patch)
+        # The service publishes the real window and its readiness.
+        timing = read("kaffeine_next/caption_timing.py")
+        self.assertIn('"buffer_seconds"',timing)
+        self.assertIn('"buffer_ready"',timing)
+        self.assertIn("def set_buffer_state",timing)
+        overlay = read("kaffeine_next/captions_overlay.py")
+        self.assertIn("ipc.set_buffer_state(",overlay)
 
-    def test_in_video_captions_have_a_real_vlc_filter_to_render_through(self):
-        """Owner report: live captions never appeared inside the video.
-
-        The in-video renderer writes through libVLC's marquee subpicture
-        filter, but the enforced libVLC argument chain never contained that
-        filter, so every set_marquee_* call was silently dropped and the text
-        only ever reached the separate panel.
-        """
+    def test_rejected_spu_option_is_not_injected(self):
+        """Owner's actual libVLC rejects --spu-filter and drops ALL extras."""
         patch = read("kaffeine_next/patch_upstream.py")
-        self.assertIn("args.indexOf(QLatin1String(\"--sub-filter=\"))",
-                      patch.replace("\\t", ""))
-        self.assertIn("tihuluChain+QLatin1String(\",marq\")",
-                      patch.replace("\\t", ""))
-        self.assertIn("--sub-filter=marq", patch)
-        # The caption renderer must keep using the marquee, not a widget that
-        # freezes pixels over the video surface.
+        self.assertNotIn('args.append(QLatin1String(" --spu-filter=marq"))', patch)
+
+    def test_native_marquee_is_enabled_via_api_not_wrong_filter_category(self):
+        patch = read("kaffeine_next/patch_upstream.py")
+        self.assertNotIn('args.append(QLatin1String(" --sub-filter=marq"))', patch)
+        self.assertNotIn('tihuluChain+QLatin1String(",marq")', patch)
+        self.assertIn("libvlc_marquee_Enable, 1", patch)
         self.assertIn("setTihuluNativeCaption(text,", patch)
 
     def test_caption_strip_is_bounded_to_a_quarter_of_the_player(self):
@@ -637,19 +649,22 @@ class FileCaptionService(unittest.TestCase):
         self.assertIn("Offline radio AI sidecar could not start · retrying",
                       code)
 
-    def test_panel_launches_the_file_caption_service_with_its_own_socket(self):
-        """The player opens kaffeine-captions-file on a file socket, never the
-        TV service name."""
+    def test_panel_opens_the_shared_caption_window_not_a_second_worker(self):
+        """Local playback has ONE caption tool: the full caption window. It owns
+        languages, appearance, reading and voice separation, so the panel must
+        not run a reduced second copy of them."""
         code=read("kaffeine_next/native_media_panel.h")
         self.assertIn('QStringLiteral("kaffeine-captions-file")',code)
-        self.assertIn('QStringLiteral("/tihulu-file-")',code)
-        self.assertNotIn('QStringLiteral("kaffeine-captions"),QStringLiteral("--socket")',
-                         code)
-        # Live TV captions keep their own untouched entry point.
+        self.assertIn('QStringLiteral("--window")',code)
+        self.assertIn('QStringLiteral("--show-only")',code)   # focus, never a 2nd service
+        self.assertNotIn('QStringLiteral("--live")',code)
+        self.assertNotIn('QStringLiteral("--reading")',code)
+        self.assertNotIn('QStringLiteral("--speaker-provider")',code)
+        for gone in ("tihuluFileReading","tihuluFileSpeakers","saveLive_"):
+            self.assertNotIn(gone,code)
         recorder=read("kaffeine_next/native_unified_recorder.h")
         self.assertIn('QLatin1String("kaffeine-captions"),',recorder)
         self.assertIn('QLatin1String("/tihulu-dvb-")',recorder)
-
 
 class DefaultsAndCache(unittest.TestCase):
     def test_installed_model_is_found_without_enabling_ai(self):
@@ -870,7 +885,7 @@ if sys.argv[1]=='ai-file-languages':
  print(json.dumps({'speech_languages':[{'code':'en','label':'English'}], 'languages':[{'code':'tr','label':'Turkish','engines':['fixture']}], 'speech_model_present':True,'speech_model_selected':'synthetic'}))
 elif '--live' in sys.argv or '--file' in sys.argv:
  for line in sys.stdin:
-  q=json.loads(line);time.sleep(.65);p=q['position'];print(json.dumps({'revision':q['revision'],'end':(p+8)*1000,'cues':[{'start':p*1000,'end':(p+8)*1000,'text':'position '+str(int(p))}]}),flush=True)
+  q=json.loads(line);time.sleep(.65);p=q['position'];print(json.dumps({'revision':q['revision'],'end':(p+8)*1000,'cues':[{'start':p*1000,'end':(p+8)*1000,'text':'position '+str(int(p))+'\\n[TR] fixture translation'}]}),flush=True)
 else:
  time.sleep(30)
 ''')
@@ -878,7 +893,7 @@ else:
             def run(args,timeout=45):
                 p=subprocess.run(args,cwd=work,env=env,text=True,capture_output=True,timeout=timeout)
                 self.assertEqual(p.returncode,0,(p.stdout+p.stderr)[-6000:]);return p
-            flags=run(["/usr/bin/pkg-config","--cflags","--libs","Qt5Widgets","Qt5Test"]).stdout.split()
+            flags=run(["/usr/bin/pkg-config","--cflags","--libs","Qt5Widgets","Qt5Network","Qt5Test"]).stdout.split()
             run(["/usr/lib/qt5/bin/moc","mediawidget.h","-o","moc_mediawidget.cpp"])
             run(["/usr/lib/qt5/bin/moc","native.cpp","-o","native.moc"])
             run(["/usr/bin/c++","-std=c++17","-fPIC","-I.","native.cpp","moc_mediawidget.cpp","-o","native-test",*flags],timeout=90)
@@ -948,8 +963,9 @@ class ThreeCaptionServices(unittest.TestCase):
         # Live-TV receiver telemetry is not polled for a file.
         self.assertIn(">= 1.0 and not file_media:", code)
         # The DVB-only pipeline-health messages are unreachable in file mode.
-        self.assertIn("elif file_media:", code)
-        self.assertIn('"Local file source · waiting for the player "', code)
+        self.assertIn("from .file_caption_status import file_analysis_status", code)
+        self.assertIn('message=file_status["message"]', code)
+        self.assertNotIn('"Local file source · playback paused; resume to "', code)
 
     def test_overlay_mode_is_read_on_every_poll(self):
         """Switching the overlay off/compact/full must not need a restart."""

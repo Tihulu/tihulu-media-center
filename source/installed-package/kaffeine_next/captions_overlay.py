@@ -127,6 +127,9 @@ class CaptionTap:
     # touches an uninitialized attribute.
     file_media=None;file_position_state=None;file_window=8
     file_last_end=None;file_last_position=None
+    file_generation=0;file_analyzed_end=None;file_position_observed_at=None
+    file_options_revision=None
+    file_player_epoch=None;file_analyzed_start=None;file_error=None
 
     def start_file(self, media, position_state, window=8, feed_only=False):
         """Run the SAME caption engine on a local file's audio.
@@ -143,6 +146,9 @@ class CaptionTap:
         self.file_window = max(2, min(20, int(window)))
         self.file_last_end = None
         self.file_last_position = None
+        self.file_generation = 0
+        self.file_analyzed_end = None
+        self.file_position_observed_at = None
         self.thread = threading.Thread(target=self._file_feeder,
             name="tihulu-file-caption-feeder", daemon=True)
         self.thread.start()
@@ -152,7 +158,7 @@ class CaptionTap:
             name="tihulu-file-caption-worker", daemon=True)
         self.worker.start()
 
-    def _read_file_position(self):
+    def _read_file_position(self, include_epoch=False):
         try:
             raw = json.loads(Path(self.file_position_state).read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -162,34 +168,38 @@ class CaptionTap:
         position = raw.get("position_ms")
         if type(position) not in (int, float) or position < 0:
             return None
-        return position, bool(raw.get("playing"))
+        epoch = raw.get("epoch", 0)
+        if type(epoch) is not int or epoch < 0:
+            return None
+        return ((position, bool(raw.get("playing")), epoch) if include_epoch else
+                (position, bool(raw.get("playing"))))
 
     def _file_feeder(self):
         import subprocess
         while not self.stop.is_set():
-            state = self._read_file_position()
+            state = self._read_file_position(include_epoch=True)
             if state is None:
                 time.sleep(0.25)
                 continue
-            position, playing = state
+            position, playing, player_epoch = state
             start = position / 1000.0
-            if self.file_last_position is not None and start < self.file_last_position - 2.0:
-                self.file_last_end = None          # seek backwards: resynchronize
+            observed = time.monotonic()
+            elapsed = (observed - self.file_position_observed_at
+                       if self.file_position_observed_at is not None else 0.0)
+            if ((self.file_player_epoch is not None and player_epoch != self.file_player_epoch) or
+                    (self.file_last_position is not None and
+                     (start < self.file_last_position - 0.5 or
+                      start > self.file_last_position + elapsed + 2.0))):
+                # Both seek directions invalidate queued AND in-flight ASR.
+                self.file_generation += 1
+                self.work_queue.clear()
+                self.file_last_end = None
+                self.file_analyzed_end = None
+                self.file_analyzed_start = None
+                self.file_error = None
+            self.file_player_epoch = player_epoch
             self.file_last_position = start
-            if not playing:
-                # PAUSE is the analysis window. The owner pauses the file, lets
-                # the buffer interval pass, and expects the captions to be
-                # ready when playback resumes. Feeding used to stop dead here
-                # and drop everything, so pausing bought nothing at all.
-                # Keep feeding real audio windows forward from the paused
-                # position: Whisper builds the caption buffer ahead of
-                # playback, and playback catches up to captions that already
-                # exist. A seek backwards while paused still resynchronizes.
-                if self.file_last_end is not None and self.file_last_end >= start:
-                    start = self.file_last_end     # continue the prefetch
-            if self.file_last_end is not None and start + self.file_window <= self.file_last_end:
-                time.sleep(0.15)
-                continue
+            self.file_position_observed_at = observed
             try:
                 options = dict(self.current_options())
             except (TypeError, ValueError):
@@ -198,6 +208,28 @@ class CaptionTap:
             if options.get("mode") == "off" or options.get("revision", 0) < 0:
                 time.sleep(0.2)
                 continue
+            revision = options.get("revision", 0)
+            if self.file_options_revision != revision:
+                if self.file_options_revision is not None:
+                    self.file_generation += 1
+                    self.work_queue.clear()
+                    self.file_last_end = None
+                    self.file_analyzed_end = None
+                    self.file_analyzed_start = None
+                    self.file_error = None
+                self.file_options_revision = revision
+            # Decode contiguous non-overlapping windows, at most two windows
+            # ahead of the playhead. Pause must not decode the entire file or
+            # repeatedly enqueue overlapping audio every 150 milliseconds.
+            next_start = (self.file_last_end
+                          if self.file_last_end is not None else start)
+            if next_start >= start + 2*self.file_window:
+                self.stop.wait(0.15)
+                continue
+            start = max(start, next_start)
+            options["file_epoch"] = player_epoch
+            options["file_generation"] = self.file_generation
+            options["program_epoch"] = self.program_epoch
             try:
                 decoded = subprocess.run([
                     "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
@@ -207,16 +239,33 @@ class CaptionTap:
                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                     timeout=40, check=False)
             except (OSError, subprocess.SubprocessError):
-                time.sleep(0.5)
+                self.file_error = "Cannot extract file audio (FFmpeg unavailable or timed out)."
+                self.stop.wait(0.5)
                 continue
             if decoded.returncode or len(decoded.stdout) < 6400:
-                time.sleep(0.4)
+                self.file_error = ("No readable audio at this position. The file may have "
+                                   "ended or its audio track may be unavailable.")
+                self.stop.wait(0.4)
                 continue
-            self.file_last_end = start + self.file_window
+            if options["file_generation"] != self.file_generation:
+                continue
+            # The shared decoder probes a media CONTAINER, not headerless
+            # PCM. Preserve sample rate/channels in WAV before handing it off.
+            import io
+            import wave
+            audio = io.BytesIO()
+            with wave.open(audio, "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(32000)
+                wav.writeframes(decoded.stdout)
+            duration = len(decoded.stdout)/64000.0
             from .continuous_captions import CapturedClip
             if not self.work_queue.offer(CapturedClip(
-                    decoded.stdout, options, start, start + self.file_window)):
-                time.sleep(0.4)   # Whisper behind: never drop the queue order
+                    audio.getvalue(), options, start, start + duration)):
+                self.stop.wait(0.4)
+            else:
+                self.file_last_end = start + len(decoded.stdout)/64000.0
 
     def start(self):
         if self.path.exists():
@@ -245,10 +294,13 @@ class CaptionTap:
             clip = self.work_queue.get(timeout=0.3)
             if clip is None:
                 continue
+            if (self.file_media and clip.options.get("file_generation") !=
+                    self.file_generation):
+                continue
             began = time.monotonic()
             with self._performance_lock:
                 self._active_clip_at=began
-            queue_wait = max(0.0,began-clip.ended)
+            queue_wait = (0.0 if self.file_media else max(0.0,began-clip.ended))
             options=dict(clip.options)
             queue_state=self.work_queue.snapshot()
             # Speech and translations are more important than optional
@@ -294,7 +346,8 @@ class CaptionTap:
                     self._performance_samples.append({
                         "compute_ms":round(1000*(finished-began)),
                         "queue_wait_ms":round(1000*queue_wait),
-                        "total_latency_ms":round(1000*max(0,finished-clip.ended)),
+                        "total_latency_ms":round(1000*(finished-began if self.file_media else
+                                                     max(0,finished-clip.ended))),
                         "clip_seconds":round(max(0,clip.ended-clip.started),2)})
 
     def _note_warning(self, message):
@@ -556,6 +609,15 @@ class CaptionTap:
                         "be retained. Select CUDA GPU/smaller model or fewer translations.")
 
     def _decode(self, capture, options, captured_start, captured_end):
+        if (self.file_media and options.get("file_generation") != self.file_generation):
+            return
+        if self.file_media and getattr(self, "_decoded_file_generation", None) != self.file_generation:
+            self.previous_original = ""
+            self.previous_revision = -1
+            self.sentence_joiner.reset()
+            self.sentence_session = None
+            self.sentence_captured_start = None
+            self._decoded_file_generation = self.file_generation
         decode_clock=time.perf_counter()
         try:
             from tv_center.ai_settings import AISettings
@@ -737,7 +799,7 @@ class CaptionTap:
                 and bool(word_groups(result)))
             if (result.get("source") == "local_asr" and not options.get(
                     "music_transcription",False) and not source_word_timed
-                    and not actual_overlaps):
+                    and not actual_overlaps and not self.file_media):
                 # Without valid word positions, keep the natural sentence
                 # joiner; those sentences are not speaker-word aligned.
                 # Only completed spoken phrases are sent to the TV subtitle
@@ -903,6 +965,8 @@ class CaptionTap:
                 result["words"] = []
                 result["word_timing_source"] = None
                 result["timing_note"] = "Audio PID discontinuity: word timing disabled"
+            result["file_epoch"] = options.get("file_epoch")
+            result["file_generation"] = options.get("file_generation")
             result["captured_start"] = captured_start
             result["captured_end"] = captured_end
             result["decoded_at"] = time.monotonic()
@@ -921,6 +985,14 @@ class CaptionTap:
             # seconds; no result from a previous tune may be displayed.
             if options.get("program_epoch") != self.program_epoch:
                 return
+            if self.file_media:
+                if options.get("file_generation") != self.file_generation:
+                    return
+                self.file_error = str(result["error"])[:180] if result.get("error") else None
+                if not result.get("error"):
+                    self.file_analyzed_start = (captured_start if self.file_analyzed_start is None
+                                                else min(self.file_analyzed_start, captured_start))
+                    self.file_analyzed_end = captured_end
             try:
                 # Captions, unlike status notices, are irreplaceable ASR
                 # results. Wait briefly for the Qt loop to drain before
@@ -935,6 +1007,8 @@ class CaptionTap:
                     "LIVE CAPTION LOST: Qt event queue saturated for 1.25s; "
                     "reduce simultaneous voice/translation model workload")
         except (OSError, RuntimeError, ImportError, ValueError) as error:
+            if self.file_media and options.get("file_generation") == self.file_generation:
+                self.file_error = str(error)[:180]
             self._note_warning(str(error)[:180])
 
     def close(self):
@@ -1091,6 +1165,25 @@ def main(argv=None):
     app.setQuitOnLastWindowClosed(False)
     import signal
     signal.signal(signal.SIGTERM, lambda *_: app.quit())
+    # The Whisper button starts this service DETACHED, so no parent process
+    # runs the QProcess destructor when Kaffeine exits. Watch the owning
+    # application PID taken from the private socket name and exit with it, so
+    # the speech/translation model is released from RAM and VRAM on close
+    # instead of surviving in the background.
+    def _owner_went_away():
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            app.quit()
+            return False
+        except PermissionError:
+            pass
+        return True
+    if pid > 1:
+        owner_watchdog = QTimer(app)
+        owner_watchdog.setInterval(2000)
+        owner_watchdog.timeout.connect(_owner_went_away)
+        owner_watchdog.start()
     window_state = QSettings("TIHULU", "CaptionWindowGeometry")
 
     class CaptionSettingsWindow(QWidget):
@@ -1560,6 +1653,7 @@ def main(argv=None):
     speech_priority = QCheckBox(
         "Prefer spoken dialogue over background music (optional)")
     speech_priority.setChecked(False)
+    speech_priority.setObjectName("captionSpeechPriority")
     speech_priority.setToolTip(
         "When music overlaps actual speech, apply gentle speech-band "
         "conditioning to the private Whisper input and use a more "
@@ -1800,13 +1894,13 @@ def main(argv=None):
                         "Legacy Qt stays inside the current video rectangle and supports "
                         "background opacity, but may still be limited by Wayland compositing.")
     quick_layout.addRow("Renderer", renderer)
-    show_video = QCheckBox("On-video subtitles"); show_video.setChecked(True)
-    show_panel = QCheckBox("Caption rectangle"); show_panel.setChecked(True)
+    show_video = QCheckBox("On-video subtitles"); show_video.setObjectName("captionOnVideo"); show_video.setChecked(True)
+    show_panel = QCheckBox("Caption rectangle"); show_panel.setObjectName("captionRectangle"); show_panel.setChecked(True)
     show_panel.setToolTip('The caption rectangle inside the player. Off keeps the captions in this window only.')
-    position = QComboBox(); position.addItems(("bottom", "top"))
-    font = QSpinBox(); font.setRange(16, 44); font.setValue(25)
-    opacity = QSpinBox(); opacity.setRange(0, 100); opacity.setValue(0); opacity.setSuffix("%")
-    text_opacity = QSpinBox()
+    position = QComboBox(); position.setObjectName("captionPosition"); position.addItems(("bottom", "top"))
+    font = QSpinBox(); font.setObjectName("captionFontSize"); font.setRange(16, 44); font.setValue(25)
+    opacity = QSpinBox(); opacity.setObjectName("captionBackgroundOpacity"); opacity.setRange(0, 100); opacity.setValue(0); opacity.setSuffix("%")
+    text_opacity = QSpinBox(); text_opacity.setObjectName("captionTextOpacity")
     text_opacity.setRange(0, 100); text_opacity.setValue(100)
     text_opacity.setSuffix("%")
     visibility.addWidget(show_video)
@@ -1863,7 +1957,8 @@ def main(argv=None):
         "apply without enabling the experimental Qt overlay.")
     native_note.setWordWrap(True)
     quick_layout.addRow(native_note)
-    appearance_store = QSettings("TIHULU", "KaffeineCaptionAppearance")
+    appearance_store = QSettings("TIHULU",
+        "KaffeineFileCaptionAppearance" if file_media else "KaffeineCaptionAppearance")
 
     def update_appearance_preview(*_):
         fg = QColor(active_colors["text"])
@@ -1925,6 +2020,16 @@ def main(argv=None):
         opacity.setValue(0)
         text_opacity.setValue(100)
     presets.setCurrentIndex(presets.count()-1)
+    if file_media:
+        try:
+            font.setValue(int(appearance_store.value("font_px", font.value())))
+            show_video.setChecked(appearance_store.value("on_video", True, type=bool))
+            show_panel.setChecked(appearance_store.value("show_panel", True, type=bool))
+            stored_position = position.findText(str(appearance_store.value("position", "bottom")))
+            if stored_position >= 0:
+                position.setCurrentIndex(stored_position)
+        except (TypeError, ValueError):
+            pass
     saved_renderer = str(appearance_store.value("renderer", "native"))
     renderer.setCurrentIndex(1 if saved_renderer == "legacy-qt" else 0)
     update_appearance_preview()
@@ -2137,7 +2242,11 @@ def main(argv=None):
             "File audio: decoded from the media file on the playback clock")
         pinned_progress.setToolTip(
             "Local file source. No receiver timeshift buffer is involved.")
-        buffer_progress.setFormat("Local file audio · no receiver buffer")
+        buffer_progress.setObjectName("fileAnalysisProgress")
+        buffer_progress.setToolTip(
+            "Readiness is based on analyzed audio at the current playhead. "
+            "No estimated completion percentage or model-speed promise.")
+        buffer_progress.setFormat("Waiting for the file playhead")
         buffer_progress.setRange(0, 0)
         native_channel_status.setText(
             "Source: local file · " + Path(file_media).name)
@@ -2294,7 +2403,9 @@ def main(argv=None):
     service_running = True
     from .live_srt import LiveSRTRecorder
     srt_recorder = LiveSRTRecorder()
-    cues = CueQueue(maximum=32)
+    from .caption_timing import FileCueQueue
+    cues = (FileCueQueue(maximum=64) if file_media else CueQueue(maximum=32))
+    file_ui_generation = {"value": 0}
     from .caption_timing import SpeakerLineHistory
     recent_voice_lines=SpeakerLineHistory()
     # A six-second Whisper clip plus inference/translation may arrive more
@@ -2321,6 +2432,12 @@ def main(argv=None):
     def options():
         with lock:
             values = applied.options()
+            if file_media:
+                if values["mode"] != "off":
+                    values["mode"] = "asr"
+                # Broadcast PIDs/SIDs have no meaning in a local WAV window.
+                for name in ("service_id", "audio_pid", "teletext_pid"):
+                    values[name] = None
             if not service_running:
                 values["mode"] = "off"  # no new Whisper jobs while paused
             return values
@@ -2510,7 +2627,7 @@ def main(argv=None):
             current_cue["config"] = applied
             current_text = applied.render(current_cue["result"])
             ipc.publish(current_text,applied,ttl_ms=4000)
-            current_until = max(current_until,time.monotonic()+1.8)
+            current_until = max(current_until,display_clock()+1.8)
         pending.setText("Caption offset applied live · " +
                         str(new_offset/1000) + "s. Other changes: Apply")
     caption_offset.valueChanged.connect(apply_offset_immediately)
@@ -2522,13 +2639,18 @@ def main(argv=None):
     for entry in speaker_alias_inputs:
         entry.textChanged.connect(set_pending)
 
+    def display_clock():
+        position = tap._read_file_position() if file_media else None
+        return (position[0]/1000.0 if position else
+                (tap.file_last_position or 0.0)) if file_media else time.monotonic()
+
     def apply_settings():
         nonlocal applied, current_text, current_until, current_cue
         nonlocal startup_buffer_pending,pending_buffer_retime_ms
         try:
             if startup_buffer_pending:
                 startup_buffer_pending=False
-                if (automatic.isChecked() and mode.currentData() in ("auto","asr")
+                if (not file_media and automatic.isChecked() and mode.currentData() in ("auto","asr")
                         and playback_delay.value()==0):
                     from .caption_timing import provisional_ai_buffer_ms
                     playback_delay.setValue(
@@ -2545,7 +2667,7 @@ def main(argv=None):
             # incoming speech. New options apply on the next captured clip.
             # The native video/audio buffer really changes the media clock.
             # Unlike a cosmetic change, that requires fresh cue calibration.
-            playback_changed = (selected.playback_delay_ms !=
+            playback_changed = (not file_media and selected.playback_delay_ms !=
                                 previous.playback_delay_ms)
             if source_changed:
                 estimator.clear()
@@ -2592,7 +2714,7 @@ def main(argv=None):
                     current_cue["config"] = applied
                     current_text = applied.render(current_cue["result"])
                     ipc.publish(current_text, applied, ttl_ms=4000)
-                    current_until = max(current_until, time.monotonic()+1.8)
+                    current_until = max(current_until, display_clock()+1.8)
             if playback_changed:
                 ipc.set_playback_delay(applied)
             automatic_active = applied.automatic_sync and applied.mode not in ("off","page","teletext")
@@ -2668,6 +2790,43 @@ def main(argv=None):
     live_test_baseline=0
     live_test_baseline_overflows=0
     live_test_baseline_ts_gaps=0
+    def apply_file_appearance(*_):
+        nonlocal applied, current_text
+        if not file_media:
+            return
+        # Do not parse/apply pending source, language or Whisper controls.
+        with lock:
+            applied = __import__("dataclasses").replace(
+                applied, font_px=font.value(), opacity=opacity.value(),
+                text_opacity=text_opacity.value(), text_color=active_colors["text"],
+                background_color=active_colors["background"],
+                on_video=show_video.isChecked(), show_panel=show_panel.isChecked(),
+                position=position.currentText(), render_mode=renderer.currentData()).validate()
+        cues.retime(0, applied)
+        if current_cue is not None:
+            current_cue["config"] = applied
+            current_text = applied.render(current_cue["result"])
+        ipc.publish(current_text, applied, ttl_ms=4000)
+        for name in ("opacity", "text_opacity", "font_px", "position", "render_mode",
+                     "text_color", "background_color", "on_video", "show_panel"):
+            appearance_store.setValue(name, getattr(applied,name))
+        appearance_store.setValue("background_opacity", applied.opacity)
+        appearance_store.setValue("renderer", applied.render_mode)
+        appearance_store.sync()
+        pending.setText("Appearance applied live · Whisper choices remain separate")
+
+    if file_media:
+        show_video.toggled.connect(apply_file_appearance)
+        show_panel.toggled.connect(apply_file_appearance)
+        opacity.valueChanged.connect(apply_file_appearance)
+        text_opacity.valueChanged.connect(apply_file_appearance)
+        font.valueChanged.connect(apply_file_appearance)
+        position.currentIndexChanged.connect(apply_file_appearance)
+        renderer.currentIndexChanged.connect(apply_file_appearance)
+        presets.currentIndexChanged.connect(apply_file_appearance)
+        background_button.clicked.connect(apply_file_appearance)
+        text_button.clicked.connect(apply_file_appearance)
+
     def begin_live_test():
         nonlocal live_test_started_at,live_test_baseline
         nonlocal live_test_baseline_overflows,live_test_baseline_ts_gaps
@@ -3086,7 +3245,13 @@ def main(argv=None):
         if not destination:
             return
         try:
-            folder = srt_recorder.start(destination, "live-TV")
+            # Name the SRT session after the media that produced the captions:
+            # the owner reads the finished files by name, and "live-TV" was
+            # wrong for an offline file or a radio service.
+            session_name = "live-TV"
+            if file_media:
+                session_name = Path(file_media).stem or "media"
+            folder = srt_recorder.start(destination, session_name)
         except (OSError, ValueError, RuntimeError) as exc:
             srt_status.setText("Cannot create SRT: " + str(exc))
             return
@@ -3362,7 +3527,19 @@ def main(argv=None):
         # Never lose decoded speech merely because the native video buffer
         # needs another acknowledgement. Replay older held results before
         # newer events as soon as the relevant buffer is verified.
-        buffer_ready = confirmed_cue_config(
+        if file_media and file_ui_generation["value"] != tap.file_generation:
+            file_ui_generation["value"] = tap.file_generation
+            cues.clear()
+            deferred_captions.clear()
+            recent_voice_lines.clear()
+            current_cue = None
+            current_text = ""
+            current_until = 0.0
+            ipc.publish("", applied)
+        file_position = tap._read_file_position(include_epoch=True) if file_media else None
+        cue_clock = ((file_position[0]/1000.0 if file_position else
+                      (tap.file_last_position or 0.0)) if file_media else now)
+        buffer_ready = bool(file_media) or confirmed_cue_config(
             applied,native_release_clock.stabilized(
                 ipc.read_effective_delay())) is not None
         for _ in range(8):
@@ -3581,6 +3758,9 @@ def main(argv=None):
                 page.setValue(int(data))
                 apply_settings()
             elif kind == "caption":
+                if file_media and (data.get("file_generation") != tap.file_generation or
+                        not file_position or data.get("file_epoch") != file_position[2]):
+                    continue
                 if (data.get("revision") != applied.revision or
                         data.get("program_epoch") != tap.program_epoch):
                     continue
@@ -3617,9 +3797,10 @@ def main(argv=None):
                          if data.get("teletext_detail") else ""))
                 if data.get("original"):
                     real_source = data.get("source", "")
-                    estimator.observe(
-                        data["captured_start"], data["captured_end"],
-                        data["decoded_at"], real_source)
+                    if not file_media:
+                        estimator.observe(
+                            data["captured_start"], data["captured_end"],
+                            data["decoded_at"], real_source)
                     recommendation = estimator.recommend(
                         bytes_per_second=tap.bytes_per_second)
                     if recommendation:
@@ -3676,7 +3857,9 @@ def main(argv=None):
                     # current request; never reuse a stale channel setting.
                     native_state = native_release_clock.stabilized(
                         ipc.read_effective_delay())
-                    cue_config = confirmed_cue_config(applied, native_state)
+                    cue_config = (__import__("dataclasses").replace(
+                        applied, playback_delay_ms=0) if file_media else
+                        confirmed_cue_config(applied, native_state))
                     if cue_config is None:
                         if len(deferred_captions)>=deferred_captions.maxlen:
                             # No data recovery is possible past this bound;
@@ -3699,7 +3882,7 @@ def main(argv=None):
                         else enqueue_word_cues(
                         cues, data, cue_config,
                         data["captured_start"],data["captured_end"],
-                        data["decoded_at"]))
+                        data["captured_start"] if file_media else data["decoded_at"]))
                     if cue is None:
                         cue = cues.add(data, cue_config,
                                        data["captured_start"],data["captured_end"],
@@ -3721,7 +3904,7 @@ def main(argv=None):
                         if actual_backend else "")
                     status.setText("Real "+data.get("source","unknown")+backend_info+
                         " | ASR+translate latency: "+
-                        f"{int((data['decoded_at']-data['captured_end'])*1000)}ms" +
+                        f"{data.get('processing_ms',{}).get('total',0) if file_media else int((data['decoded_at']-data['captured_end'])*1000)}ms" +
                         " | Caption lateness vs "+(
                             "applied TV delay: " if delay_verified else
                             "requested TV delay (unconfirmed): ") +
@@ -3876,7 +4059,17 @@ def main(argv=None):
                         "Building a sentence from real Whisper audio…")
             elif kind == "warning":
                 status.setText(str(data))
-        cue = (cues.poll(now, applied.revision)
+        if file_media:
+            ready = bool(file_position and tap.file_analyzed_start is not None and
+                         tap.file_analyzed_end is not None and
+                         tap.file_player_epoch == file_position[2] and
+                         tap.file_analyzed_start <= cue_clock < tap.file_analyzed_end)
+            ipc.set_file_clock(file_media, tap.file_player_epoch,
+                               f"{os.getpid()}:{tap.file_generation}",
+                               tap.file_analyzed_start, tap.file_analyzed_end)
+            ipc.set_buffer_state(
+                file_window if str(file_window).isdigit() else 8, ready)
+        cue = (cues.poll(cue_clock, applied.revision)
                if service_running and buffer_ready else None)
         if cue:
             current_cue = cue
@@ -3961,7 +4154,7 @@ def main(argv=None):
                             analysis_backlog["analysing"])
             ipc.publish(current_text,applied,ttl_ms=3000)
             last_published = now
-        elif current_cue and now >= current_until + 1.0:
+        elif current_cue and cue_clock >= current_until + 1.0:
             # Clear expired speech without stopping the capture service.
             current_cue = None
             current_text = ""
@@ -3972,7 +4165,8 @@ def main(argv=None):
             original.setText(
                 "Preparing the next recognized sentence…"
                 if pending_words else
-                "No subtitle available for this interval · checking TV audio / ASR…")
+                ("No subtitle for this file interval · checking speech recognition…"
+                 if file_media else "No subtitle available for this interval · checking TV audio / ASR…"))
             translated.setText("")
             sound_line.clear()
             sound_line.setVisible(False)
@@ -3996,7 +4190,27 @@ def main(argv=None):
             lost=snap.get("lost_ui_caption_events",0)
             missed=backlog.get("missed_seconds",0.0)
             recent=snap["samples"][-1] if snap["samples"] else {}
-            if not service_running:
+            if file_media:
+                from .file_caption_status import file_analysis_status
+                file_status = file_analysis_status(
+                    position=file_position[0]/1000.0 if file_position else None,
+                    analyzed_start=tap.file_analyzed_start, analyzed_end=tap.file_analyzed_end,
+                    epoch_matches=bool(file_position and tap.file_player_epoch==file_position[2]),
+                    running=service_running, error=tap.file_error,
+                    active_seconds=(max(0.0, now-snap["active_clip_at"])
+                                    if snap.get("active_clip_at") is not None else None),
+                    queued=backlog["queued_clips"])
+                message=file_status["message"]
+                if file_status["phase"] in ("waiting", "analysing"):
+                    buffer_progress.setRange(0, 0)
+                    buffer_progress.setFormat("Analysing current file position…")
+                else:
+                    buffer_progress.setRange(0, 1)
+                    buffer_progress.setValue(int(file_status["ready"]))
+                    buffer_progress.setFormat({"ready":"Current-position audio ready",
+                        "stopped":"File subtitles stopped", "error":"Analysis needs attention"}[
+                            file_status["phase"]])
+            elif not service_running:
                 message="Live captions paused."
             elif lost:
                 message=(
@@ -4018,21 +4232,6 @@ def main(argv=None):
                     f"ASR CATCH-UP: {backlog['queued_clips']} real audio "
                     f"clips queued, last wait {recent.get('queue_wait_ms','?')}ms. "
                     "TV playback may be ahead of captions.")
-            elif file_media:
-                if tap.file_last_position is None:
-                    message=(
-                        "Local file source · waiting for the player "
-                        "position. Start playback in Kaffeine.")
-                elif tap.file_last_end is None:
-                    message=(
-                        "Local file source · playback paused; resume to "
-                        "receive new audio windows.")
-                else:
-                    message=(
-                        f"Local file source · audio window ending at "
-                        f"{tap.file_last_end:.1f}s · queue "
-                        f"{backlog['queued_clips']} clip(s) · "
-                        f"last subtitle {shown_gap:.1f}s ago")
             elif (shown_gap>=10 and snap.get("last_ts_at") is not None
                   and now-snap["last_ts_at"]>4.0):
                 message=(

@@ -78,7 +78,10 @@ class FrozenModeParity(unittest.TestCase):
         self.assertIn('teletext_source_transition', ui)
         self.assertIn('self.teletext_audit.prefer_asr', ui)
         self.assertIn('TV playback buffer · editable; never reduced automatically:', ui)
-        self.assertIn('QSettings("TIHULU", "KaffeineCaptionAppearance")', ui)
+        # Appearance store uses a conditional key: file media gets a separate namespace.
+        self.assertIn(
+            '"KaffeineFileCaptionAppearance" if file_media else "KaffeineCaptionAppearance"',
+            ui)
         self.assertIn('QSettings("TIHULU", "KaffeineTVFileCaptionDefaults")', ui)
 
     def test_ai_profiles_are_exactly_preserved(self) -> None:

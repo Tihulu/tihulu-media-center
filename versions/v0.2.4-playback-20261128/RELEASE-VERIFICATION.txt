@@ -1,0 +1,6 @@
+2026-11-29: all six GitHub asset SHA256 digests matched local files.
+SHA256SUMS covers five other assets.
+358 native source files byte-match accepted build source; archive has zero .git members.
+Binary SHA256 unchanged: 91f2314f610689918ee14af8a938ed5f564db57bd5043bf229f1d2034cc11591
+Remote tag unchanged: c12128a2a534e2ef8c3fda4cadcc5e431d9ad583
+Published as prerelease; prior latest stable preserved.
