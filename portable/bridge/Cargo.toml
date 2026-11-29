@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+[package]
+name = "tihulu-playback-bridge"
+version = "0.3.0-alpha.1"
+edition = "2021"
+description = "Stdin/stdout line-protocol bridge to tihulu-playback-core (alpha prototype, not wired to any application)"
+license = "GPL-2.0-or-later"
+repository = "https://github.com/Tihulu/tihulu-media-center"
+readme = "README.md"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "tihulu-playback-bridge"
+path = "src/main.rs"
+
+[dependencies]
+# Portable core only: no external crates anywhere.
+tihulu-playback-core = { path = "../core", version = "0.3.0-alpha.1" }
