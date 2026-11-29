@@ -138,3 +138,16 @@
   problems were returned to Nemotron for correction. New CI syntax checks and
   the unfinished UI are not included in this bridge checkpoint.
 - No installation, receiver/model startup, merge or new release.
+
+## CP6 — economical repeatable verification entry point, 2026-11-29
+
+- Added `python3 portable/check.py --lint` as a bounded, fail-fast local gate
+  for Rust core/bridge tests, individual JS syntax checks, UI tests, actual
+  bridge build and required HTTP-to-Rust tests. No installation or inference.
+- Its four isolated runner tests passed, including fail-fast failure/timeout,
+  separate module checking and required-real-binary environment propagation.
+- The complete entry point is not yet accepted: Nemotron is fixing cancelled
+  UI lifecycle tests. Cancellation is a failed gate, not a framework exemption.
+- Step 5 is independently auditing committed bridge protocol boundaries.
+- Only runner/docs are part of this checkpoint; unfinished UI/CI edits remain
+  outside it. Accepted application and user data remain unchanged.
