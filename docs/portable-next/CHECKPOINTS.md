@@ -151,3 +151,34 @@
 - Step 5 is independently auditing committed bridge protocol boundaries.
 - Only runner/docs are part of this checkpoint; unfinished UI/CI edits remain
   outside it. Accepted application and user data remain unchanged.
+
+### Independent bridge audit follow-up
+
+- Additional Step 5 reviewer reported no verified P0/P1 findings in committed
+  bridge/host scope at `6429b02`; independently reran 15 Rust bridge and 24
+  host/integration tests and probed framing/UTF-8/range/resynchronization cases.
+- Review cross-checked ACK prevalidation against the controller's actual
+  playhead and session freshness rules. This is scoped code review, not
+  application-wide security or runtime acceptance.
+- Its note that HTTP omits analysis-enable/ACK/Apply commands is an intentional
+  boundary, not a missing feature to expose now: no ASR adapter is connected.
+  These commands must not be enabled merely to make the API look complete.
+
+## CP7 — isolated optional analysis worker, 2026-11-29
+
+- Added `portable/analysis/` with explicit CLI-selected local media/model,
+  lazy optional Faster-Whisper import and full session identity in requests.
+- Step 5 replaced selector-dependent decode with bounded reader threads,
+  restricted ffmpeg protocols to file/pipe, and fixed EOF/child-exit races.
+- Coordinator additionally guarded partial thread-start cleanup and bounded
+  normal EOF waiting by the remaining decode deadline.
+- Independent analysis suite: 43 tests passed, including the coordinator's
+  thread-start failure regression. Real ffmpeg synthetic decoding ran where
+  available; model inference was stubbed. No model was selected or downloaded.
+- Verification runner now includes every UI suite and analysis tests; its
+  five self-tests passed. Full integration gate is still blocked by UI repair.
+- HOLD: actual Faster-Whisper inference, host/worker wiring, word-level timing,
+  CUDA and Windows/macOS runtime parity. No recognition-ready claim.
+- UI repair transferred from Nemotron to an independent Step 5 session after
+  one failure and 30 cancellations; those results remain failures, not passes.
+- Existing stable version, settings, models and receivers remain unchanged.
