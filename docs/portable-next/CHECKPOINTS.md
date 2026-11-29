@@ -46,3 +46,22 @@
   accessibility audit, native desktop bridge, Rust integration and platform
   runtime acceptance. Static handler-pattern tests do not prove those behaviors.
 - No owner file was selected and no model, tuner or installed app was started.
+
+## CP1.1 — synthetic browser input check, 2026-11-29
+
+- Coordinator generated a 20-second silent PCM WAV entirely in the browser,
+  supplied it to the prototype file input and awaited real `loadedmetadata`.
+  No owner file, network media, model or tuner was used; audio stayed muted
+  and playback was not started.
+- Chromium reported duration 20 seconds. Setting the seek range to 50 and
+  dispatching its `change` event set the real media element to 10 seconds;
+  the range maximum remained 100.
+- The empty caption-track picker remained disabled and no `[hidden]` element
+  had a visible computed display after loading the synthetic media.
+- Reloaded the prototype after the check to release the temporary media.
+- This validates one synthetic media-loading/change-handler path, not actual
+  pointer/keyboard gestures, audible playback, codecs generally or native
+  desktop-platform integration.
+- Rust's initial 30 tests passed independently, but review found ACK playhead
+  trust and restarted-session freshness gaps. Step 5 is correcting them;
+  the Rust implementation is not yet an accepted checkpoint.
