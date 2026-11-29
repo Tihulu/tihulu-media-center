@@ -1,0 +1,65 @@
+name: Portable Next core and UX contracts
+
+on:
+  push:
+    branches: [feat/portable-next]
+    paths:
+      - 'portable/**'
+      - 'docs/portable-next/**'
+      - '.github/workflows/media-portable-next.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'portable/**'
+      - 'docs/portable-next/**'
+      - '.github/workflows/media-portable-next.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portable-next-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portable-contracts:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: Linux x64 core and UI contracts
+          - os: windows-2022
+            label: Windows x64 core and UI contracts
+          - os: macos-15
+            label: Apple Silicon core and UI contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.96.0'
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Record actual platform and require Apple Silicon on macOS
+        run: |
+          node -e "console.log(JSON.stringify({platform:process.platform,arch:process.arch})); if(process.platform==='darwin' && process.arch!=='arm64')process.exit(1)"
+          rustc -vV
+          cargo --version
+      - name: Portable Rust state and timing contracts (no network dependencies)
+        run: cargo test --offline --locked --manifest-path portable/core/Cargo.toml
+      - name: Portable UI state contracts (no npm dependencies)
+        working-directory: portable/ui
+        run: node --test
+      - name: Rust formatting
+        if: runner.os == 'Linux'
+        run: cargo fmt --manifest-path portable/core/Cargo.toml -- --check
+      - name: Rust lint
+        if: runner.os == 'Linux'
+        run: cargo clippy --offline --locked --manifest-path portable/core/Cargo.toml --all-targets -- -D warnings

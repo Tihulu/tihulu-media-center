@@ -12,3 +12,19 @@
   results, add CI and record measured evidence.
 - HOLD: all Portable Next implementation, desktop integration and platform
   runtime acceptance are not yet established.
+
+## CP0.1 — preservation gate and platform CI definition, 2026-11-29
+
+- Existing preservation suite independently rerun in the isolated worktree:
+  115 tests passed in 34.07 seconds. This is not new-platform runtime evidence.
+- Added `media-portable-next.yml` for Linux x64, Windows x64 and macOS ARM64
+  library/UI contracts. Workflow execution is still UNKNOWN; no CI pass claimed.
+- Added `PARITY-AND-PERFORMANCE.md` separating existing functionality from
+  portable implementation, integration, performance and physical-device gates.
+- UI agent unit/contracts initially passed 101 tests independently, but actual
+  browser inspection exposed CSS visibility and input defects. Corrections are
+  in progress; the test count does not establish UI acceptance.
+- Rust implementation is delegated to Step 5 Preview; independent acceptance
+  is pending. Neither agent's unverified implementation is part of this
+  documentation/CI checkpoint.
+- No installation, model download, hardware access, merge, tag or publication.
