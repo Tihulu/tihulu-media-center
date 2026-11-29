@@ -84,3 +84,18 @@
   platform CI execution, desktop packaging and Windows/macOS runtime acceptance.
 - Existing application and production settings remain untouched; this library
   is a development checkpoint, not a new owner-installed release.
+
+## CP3 — three-platform contract CI passed, 2026-11-29
+
+- Tested commit: `2a624909d0a0068cf077ee00138addda60d34987`.
+- Draft PR: https://github.com/Tihulu/tihulu-media-center/pull/29
+- Successful run: https://github.com/Tihulu/tihulu-media-center/actions/runs/46255901972
+- Linux x64, Windows x64 and Apple Silicon jobs all completed successfully:
+  Rust core tests and UI state/static contracts passed on all three.
+- macOS job passed its explicit ARM64 architecture check.
+- Linux additionally passed rustfmt and Clippy; these checks were intentionally
+  skipped on the other two platforms, not separately verified there.
+- Non-blocking warning: checkout/setup-node v4 use deprecated Node 20 action
+  metadata and were forced onto Node 24. Action-version maintenance remains.
+- This does not establish native desktop application, codec, real-model,
+  device or performance acceptance. No merge, installation or release made.
