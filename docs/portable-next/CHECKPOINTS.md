@@ -119,3 +119,22 @@
 - Added a narrow synthetic stdio timing utility; no measurement or application
   speedup claimed yet. Real bridge and UI integration are still in progress.
 - Host is not installed or started for persistent use; accepted app untouched.
+
+## CP5 — real host/Rust protocol integration, 2026-11-29
+
+- Independently built the real `portable/bridge` executable offline and locked.
+  Its six unit and nine process-integration tests passed; fmt and Clippy passed.
+- Required real binary for host tests: 24 tests passed, including four actual
+  HTTP -> host -> Rust core cases, not a mock bridge. Covered open/play/seek/
+  pause/resume/stop, same-source reopen freshness, Appearance and large IDs.
+- Synthetic debug-build stdio baseline, 200 position commands: spawn plus first
+  state 0.513 ms; round-trip p50 0.057 ms, p95 0.072 ms. This excludes HTTP,
+  browser, decoder, inference, memory and old-version comparison; no application
+  speedup or universal latency claim.
+- ASR research recorded in `ASR-ADAPTER-DECISION.md`. Browser blobs do not grant
+  a native path; no arbitrary-path API or production-settings import added.
+- UI integration remains unaccepted: independent syntax validation found a
+  duplicate declaration despite passing static/client tests; protocol/lifecycle
+  problems were returned to Nemotron for correction. New CI syntax checks and
+  the unfinished UI are not included in this bridge checkpoint.
+- No installation, receiver/model startup, merge or new release.
