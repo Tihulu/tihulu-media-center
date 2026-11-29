@@ -22,8 +22,7 @@
       "type": "binary",
       "sha256": "91f2314f610689918ee14af8a938ed5f564db57bd5043bf229f1d2034cc11591",
       "size_bytes": 1629529,
-      "entry_point": "AppDir/AppRun",
-      "binary": "AppDir/usr/bin/tihulu-media-center"
+      "entry_point": "AppDir/AppRun"
     },
     {
       "name": "install.sh",
@@ -31,32 +30,30 @@
       "sha256": "04d280fec64839042d465739c33320580f3ab4645b5fac240c31eb37edcf94d4"
     },
     {
+      "name": "tihulu-media-source-v0.2.4-playback-20261128.tar.gz",
+      "type": "corresponding_source",
+      "sha256": "b75ea4d7db6db66121927cfd33def5d78fd41e2c40bbb6bcbcaade75e71da5d6",
+      "size_bytes": 9897425,
+      "upstream_source_files": 358,
+      "tagged_project_files": 579,
+      "excludes": [
+        "All .git metadata; no added private logs, recordings, settings, models or build caches"
+      ]
+    },
+    {
+      "name": "SOURCE-BUILD-INSTRUCTIONS.md",
+      "type": "build_instructions",
+      "sha256": "bbb783e926b649ffaa93888972811a669fffde6f76aedf99a276ca1bdd5a3199"
+    },
+    {
       "name": "manifest.json",
       "type": "metadata",
-      "sha256": "485973af65a5ec5befc57c4f15f60472a78d35405edd2b28edb5601537e9ebad"
+      "verification": "See external SHA256SUMS; no circular self-checksum"
     },
     {
       "name": "SHA256SUMS",
       "type": "checksums",
-      "sha256": "60460281a51b6019eba7b8c9e430eeeef9a0ae30c7cc37e9722c7e2075da8c30"
-    },
-    {
-      "name": "tihulu-media-source-v0.2.4-playback-20261128.tar.gz",
-      "type": "corresponding_source",
-      "sha256": "3f083d415f70bba97ff34f6b6cb1a22d60d09fe2061739239ec381a273340313",
-      "includes": [
-        "verification-upstream/ — fully patched KDE Kaffeine 2.0.19 source",
-        "tihulu-media-center-source-c12128a/ — git project source from tag",
-        "LICENSE, NOTICE, LICENSES/, README.md",
-        "SOURCE-BUILD-INSTRUCTIONS.md"
-      ],
-      "excludes": [
-        "No AI model weights, recordings, settings, build caches, or private logs"
-      ]
-    },
-    {
-      "name": "SOURCE-PROVENANCE.md",
-      "type": "provenance_documentation"
+      "verification": "Lists all other release assets; intentionally excludes itself"
     }
   ],
   "scope": "Playback seek buffering + live Appearance. Owner-accepted v4. Does not replace v0.2.3-appimage (latest stable).",
@@ -70,6 +67,11 @@
     "owner_approval": "Owner-accepted v4, playback works well",
     "ci_url": "https://github.com/Tihulu/tihulu-media-center/actions/runs/46199904821"
   },
-  "tags_untouched": ["v1.0-stable-baseline", "v1.1-round3", "v0.2.3-appimage (latest)"],
-  "not_a_release": "This is a scoped Playback checkpoint/prerelease, not a full public release. General device acceptance remains limited."
+  "tags_untouched": [
+    "v1.0-stable-baseline",
+    "v1.1-round3",
+    "v0.2.3-appimage (latest)"
+  ],
+  "source_archive_hygiene": "No .git members; all 358 native source files byte-match accepted build tree.",
+  "publication_scope": "This is a scoped Playback checkpoint/prerelease, not a full public release. General device acceptance remains limited."
 }
