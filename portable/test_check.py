@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -11,6 +12,17 @@ spec.loader.exec_module(checks)
 
 
 class CheckRunnerTests(unittest.TestCase):
+    def test_all_added_ui_suites_are_included(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "portable/ui").mkdir(parents=True)
+            for name in ("state.test.js", "bridge-cleanup.test.js", "future.test.js"):
+                (root / "portable/ui" / name).touch()
+            with patch.object(checks, "ROOT", root):
+                command = dict(checks.checks())["ui-tests"]
+            self.assertEqual(len(command), 5)
+            self.assertTrue(any("future.test.js" in item for item in command))
+
     def test_each_runtime_module_checked_separately(self):
         syntax = [args for name, args in checks.checks() if name.startswith("syntax-")]
         self.assertEqual(len(syntax), 3)

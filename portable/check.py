@@ -28,12 +28,16 @@ def checks(lint=False):
     for module in ("state.js", "app.js", "bridge-client.js"):
         stages.append((f"syntax-{module}", ["node", "--check", f"portable/ui/{module}"]))
     stages.extend([
-        ("ui-tests", ["node", "--test", "portable/ui/state.test.js",
-                      "portable/ui/dom-contract.test.js", "portable/ui/bridge.test.js"]),
+        ("ui-tests", ["node", "--test", *[
+            str(path.relative_to(ROOT))
+            for path in sorted((ROOT / "portable/ui").glob("*.test.js"))
+        ]]),
         ("bridge-build", ["cargo", "build", "--offline", "--locked",
                           "--manifest-path", "portable/bridge/Cargo.toml"]),
         ("host-real-rust-tests", [sys.executable, "-B", "-m", "unittest",
                                  "discover", "-s", "portable/host", "-p", "test_*.py", "-q"]),
+        ("analysis-worker-tests", [sys.executable, "-B", "-m", "unittest",
+                                   "discover", "-s", "portable/analysis", "-p", "test_*.py", "-q"]),
     ])
     return stages
 
