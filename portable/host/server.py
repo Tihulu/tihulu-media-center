@@ -1,10 +1,15 @@
 """Loopback-only development host; no model, media upload, or production settings."""
 
 import argparse
+import hashlib
 import json
 import mimetypes
+import os
 import queue
+import secrets
+import stat as stat_module
 import subprocess
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -16,6 +21,14 @@ ARITY = {
     "open": 1, "play": 0, "pause": 0, "resume": 0, "position": 1,
     "seek": 1, "appearance": 0, "stop": 0, "state": 0,
 }
+
+MEDIA_CHUNK_SIZE = 65536  # 64 KiB
+MEDIA_PATH_PREFIX = '/media/'
+# Fixed reserved opaque media id for host-configured media. It is u64::MAX:
+# the UI BigInt counter is prevented from ever producing it, so a configured
+# session identity can never collide with a browser-file session.
+RESERVED_MEDIA_ID = str((1 << 64) - 1)
+MEDIA_TOKEN_PATTERN = __import__('re').compile(r'[A-Za-z0-9_-]{16,}')
 
 
 class BridgeError(Exception):
@@ -114,8 +127,131 @@ class Bridge:
         self.reader.join(timeout=1)
 
 
+class MediaSourceError(Exception):
+    """Rejected media source. Carries a short code, never a raw path."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+class MediaSource:
+    """Single explicitly selected regular file, served under one opaque token.
+
+    The file is opened once (O_RDONLY) and the descriptor is retained: reads
+    use pread with an explicit offset, so there is no shared seek state, no
+    reopen-per-request TOCTOU, and the size comes from fstat at open time.
+    URLs, stdin, devices, directories and any other source are rejected
+    before the open, with a short code instead of a raw path.
+    """
+
+    def __init__(self, path: Path | None):
+        self._read_lock = threading.Lock()
+        self._fd: int | None = None
+        self._size = 0
+        self._token: str | None = None
+        self._media_id: str | None = None
+        self._mime = "application/octet-stream"
+        if path is None:
+            return
+        raw = str(path)
+        # URL / stdin / device / directory style sources are rejected by
+        # shape and by stat before any open happens.
+        if raw.startswith("-") or "://" in raw or raw in (
+                "/dev/stdin", "/dev/stdout", "/dev/stderr"):
+            raise MediaSourceError("media_source_rejected")
+        try:
+            info = os.stat(raw)
+        except OSError:
+            raise MediaSourceError("media_source_unreadable") from None
+        if not stat_module.S_ISREG(info.st_mode):
+            raise MediaSourceError("media_not_regular_file")
+        try:
+            fd = os.open(raw, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+        except OSError:
+            raise MediaSourceError("media_source_unreadable") from None
+        # The opened descriptor is authoritative: re-check the file type and
+        # take the size snapshot from it, not from the path.
+        opened = os.fstat(fd)
+        if not stat_module.S_ISREG(opened.st_mode):
+            os.close(fd)
+            raise MediaSourceError("media_not_regular_file")
+        self._fd = fd
+        self._size = opened.st_size
+        self._token = secrets.token_urlsafe(32)
+        self._media_id = RESERVED_MEDIA_ID
+        mime, _ = mimetypes.guess_type(os.path.basename(raw))
+        self._mime = mime or "application/octet-stream"
+
+    def is_available(self) -> bool:
+        return self._fd is not None
+
+    def token(self) -> str | None:
+        return self._token
+
+    def media_id(self) -> str | None:
+        return self._media_id
+
+    def size(self) -> int:
+        return self._size
+
+    def mime(self) -> str:
+        return self._mime
+
+    def label(self) -> str:
+        return "Configured local media" if self._fd is not None else ""
+
+    def read_at(self, offset: int, length: int) -> bytes:
+        """Bounded positional read from the retained descriptor."""
+        with self._read_lock:
+            if self._fd is None or length <= 0 or offset < 0:
+                return b""
+            count = min(length, MEDIA_CHUNK_SIZE)
+            positional_read = getattr(os, "pread", None)
+            if callable(positional_read):
+                return positional_read(self._fd, count, offset)
+            # Windows has no pread; serialize seek/read on the same retained
+            # binary descriptor, never reopen the selected path.
+            os.lseek(self._fd, offset, os.SEEK_SET)
+            return os.read(self._fd, count)
+
+    def stream(self, start: int, length: int, sink) -> int:
+        """Feed [start, start+length) to sink in <=64 KiB chunks.
+
+        Never allocates the whole range; returns the number of bytes written.
+        """
+        written = 0
+        offset = start
+        remaining = max(0, length)
+        while remaining > 0:
+            chunk = self.read_at(offset, remaining)
+            if not chunk:
+                break
+            sink(chunk)
+            written += len(chunk)
+            offset += len(chunk)
+            remaining -= len(chunk)
+        return written
+
+    def close(self) -> None:
+        with self._read_lock:
+            if self._fd is not None:
+                try:
+                    os.close(self._fd)
+                except OSError:
+                    pass
+                self._fd = None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "TihuluDevelopmentHost"
+    # Dev simplicity on purpose: a single-threaded server with one request
+    # (and its bounded media stream) per connection. A large full-file
+    # stream occupies the host while it runs; API requests queue in the
+    # listen backlog until it closes. Streaming large files concurrently is
+    # an explicit current limitation, not a hidden one (tests use small
+    # generated files).
+    protocol_version = "HTTP/1.0"
 
     def setup(self):
         super().setup()
@@ -124,7 +260,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_args):
         pass  # Do not log selected filenames, bodies, or local diagnostic details.
 
-    def _reply(self, status, data, content_type="application/json"):
+    def _reply(self, status, data, content_type="application/json", head=False):
         if isinstance(data, dict):
             data = json.dumps(data, separators=(",", ":")).encode("utf-8")
         self.send_response(status)
@@ -138,10 +274,180 @@ class Handler(BaseHTTPRequestHandler):
                          "style-src 'self' 'unsafe-inline'; connect-src 'self'; "
                          "object-src 'none'; frame-ancestors 'none'")
         self.end_headers()
-        self.wfile.write(data)
+        if not head:
+            self.wfile.write(data)
 
-    def _error(self, status, code):
-        self._reply(status, {"ok": False, "error": code})
+    def _error(self, status, code, head=False):
+        self._reply(status, {"ok": False, "error": code}, head=head)
+
+    def _media_origin_ok(self):
+        """Video requests cannot carry custom headers: the token plus the
+        exact loopback origin is the authorization. No CORS is offered."""
+        origin = self.headers.get("Origin")
+        expected = f"http://127.0.0.1:{self.server.server_port}"
+        if origin is not None and origin != expected:
+            return False
+        if self.headers.get("Sec-Fetch-Site") == "cross-site":
+            return False
+        return True
+
+    def _media_token(self, path):
+        """Exactly one opaque segment after /media/; nothing else."""
+        if not path.startswith(MEDIA_PATH_PREFIX):
+            return None
+        rest = path[len(MEDIA_PATH_PREFIX):]
+        if not rest or "/" in rest or "\\" in rest:
+            return None
+        if not MEDIA_TOKEN_PATTERN.fullmatch(rest):
+            return None
+        return rest
+
+    def _media_authorized(self, path):
+        """Single authorization point for /media: host, token, origin.
+        Responds at most once; returns True only when the request may read
+        the configured file."""
+        if not self._host_ok():
+            return False
+        media = getattr(self.server, "media", None)
+        if media is None or not media.is_available():
+            self._media_error(404, "not_found")
+            return False
+        token = self._media_token(path)
+        if token is None or not secrets.compare_digest(token, media.token() or ""):
+            self._media_error(404, "not_found")
+            return False
+        if not self._media_origin_ok():
+            self._media_error(403, "invalid_client")
+            return False
+        return True
+
+    def _media_error(self, status, code, content_range=None):
+        """Media-path JSON error; no body is written for HEAD."""
+        payload = json.dumps({"ok": False, "error": code},
+                             separators=(",", ":")).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        if content_range is not None:
+            self.send_header("Content-Range", content_range)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(payload)
+
+    def _media_headers(self, status, content_length, content_range=None):
+        self.send_response(status)
+        self.send_header("Content-Type", self.server.media.mime())
+        self.send_header("Content-Length", str(content_length))
+        if content_range is not None:
+            self.send_header("Content-Range", content_range)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        # Cross-Origin-Resource-Policy on every media response; no CORS
+        # headers are ever sent.
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.end_headers()
+
+    def _parse_single_range(self, header, size):
+        """Return (start, end_inclusive) or a status tuple for rejection.
+
+        Only one single byte range is accepted: no multipart ranges, no
+        unknown units, no empty files, nothing unbounded.
+        """
+        try:
+            unit, _, spec = header.partition("=")
+        except ValueError:
+            return ("invalid",)
+        if unit.lower() != "bytes" or not spec:
+            return ("invalid",)
+        if any(character.isspace() for character in spec):
+            return ("invalid",)
+        if "," in spec or not spec:
+            return ("unsatisfiable",)  # multipart ranges are not served
+        if spec.startswith("-"):
+            digits = spec[1:]
+            if not digits.isascii() or not digits.isdigit():
+                return ("invalid",)
+            suffix = int(digits)
+            if suffix <= 0 or size == 0:
+                return ("unsatisfiable",)
+            start = max(0, size - suffix)
+            return (start, size - 1)
+        first, sep, second = spec.partition("-")
+        if not sep or not first.isascii() or not first.isdigit():
+            return ("invalid",)
+        start = int(first)
+        if second == "":
+            end = size - 1
+        else:
+            if not second.isascii() or not second.isdigit():
+                return ("invalid",)
+            end = int(second)
+        if size == 0 or start < 0 or end < start or start >= size:
+            return ("unsatisfiable",)
+        return (start, min(end, size - 1))
+
+    def _media_descriptor(self):
+        media = self.server.media
+        if not media.is_available():
+            return {"ok": True, "available": False}
+        return {
+            "ok": True,
+            "available": True,
+            "url": f"/media/{media.token()}",
+            "media_id": media.media_id(),
+            "label": media.label()
+        }
+
+    def do_HEAD(self):
+        self.close_connection = True
+        if not self._host_ok():
+            return
+        path = urlsplit(self.path).path
+        if path == "/api/media":
+            if self._client_ok():
+                self._reply(200, self._media_descriptor(), head=True)
+            return
+        if path.startswith(MEDIA_PATH_PREFIX):
+            if self._media_authorized(path):
+                self._serve_media(head=True)
+            return
+        if path.startswith("/api/"):
+            self._error(404, "not_found", head=True)
+            return
+        self._error(404, "not_found", head=True)
+
+    def _serve_media(self, head=False):
+        """Bounded single-range/full streaming from the retained fd."""
+        media = self.server.media
+        size = media.size()
+        range_header = self.headers.get("Range")
+        if range_header is None:
+            self._media_headers(200, size)
+            if not head:
+                self._pump(media, 0, size)
+            return
+        parsed = self._parse_single_range(range_header, size)
+        if parsed[0] == "invalid":
+            self._media_error(416, "invalid_range", f"bytes */{size}")
+            return
+        if parsed[0] == "unsatisfiable":
+            self._media_error(416, "range_not_satisfiable", f"bytes */{size}")
+            return
+        start, end = parsed
+        length = end - start + 1
+        self._media_headers(206, length, f"bytes {start}-{end}/{size}")
+        if not head:
+            self._pump(media, start, length)
+
+    def _pump(self, media, start, length):
+        try:
+            media.stream(start, length, self.wfile.write)
+        except (BrokenPipeError, ConnectionError, OSError):
+            self.close_connection = True  # client vanished: stop cleanly
 
     def _host_ok(self):
         expected = f"127.0.0.1:{self.server.server_port}"
@@ -179,6 +485,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/state":
             if self._client_ok():
                 self._dispatch({"command": "state", "args": []})
+            return
+        if path == "/api/media":
+            if self._client_ok():
+                self._reply(200, self._media_descriptor())
+            return
+        if path.startswith(MEDIA_PATH_PREFIX):
+            # Media authorization is separate: exact host + opaque token +
+            # origin policy. A <video> request carries no custom header.
+            if self._media_authorized(path):
+                self._serve_media()
             return
         if path.startswith("/api/"):
             self._error(404, "not_found")
@@ -227,21 +543,33 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bridge", type=Path, required=True)
     parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--media", type=Path, default=None,
+                        help="Single explicit media file to serve (no directory, no stdin, no device)")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
     executable = args.bridge.resolve(strict=True)
     bridge = Bridge([str(executable)])
+    media = MediaSource(None)
+    try:
+        media = MediaSource(args.media)
+    except MediaSourceError as error:
+        # Short code only: never echo the requested raw path.
+        print(f"host: media rejected ({error.code})", file=sys.stderr, flush=True)
+        bridge.close()
+        return 2
     try:
         with HTTPServer(("127.0.0.1", args.port), Handler) as server:
             server.bridge = bridge
+            server.media = media
             print(f"http://127.0.0.1:{server.server_port}", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         bridge.close()
+        media.close()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

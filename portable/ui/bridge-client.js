@@ -33,6 +33,7 @@ const BRIDGE_HEADER = 'X-Tihulu-Client';
 const BRIDGE_HEADER_VALUE = '1';
 const API_STATE_PATH = '/api/state';
 const API_COMMAND_PATH = '/api/command';
+const API_MEDIA_PATH = '/api/media';
 
 const COMMANDS = {
   OPEN: 'open',
@@ -61,10 +62,23 @@ const U64_MAX = (1n << 64n) - 1n;
 const I64_MAX = (1n << 63n) - 1n;
 const DECIMAL = /^[0-9]+$/;
 
+// Fixed reserved opaque media id for host-configured media (u64::MAX).
+// The browser-file counter is prevented from ever producing it, so a
+// configured session and a file session can never share an identity.
+const RESERVED_MEDIA_ID = '18446744073709551615';
+const RESERVED_MEDIA_BIGINT = 18446744073709551615n;
+const MEDIA_MAX = (1n << 64n) - 1n;
+const MEDIA_URL_PATTERN = /^\/media\/[A-Za-z0-9_-]{16,}$/;
+
 let mediaIdCounter = 0n;
 function generateMediaId() {
-  mediaIdCounter += 1n;
-  return mediaIdCounter.toString();
+  const next = mediaIdCounter + 1n;
+  if (next >= RESERVED_MEDIA_BIGINT) {
+    // Never reach the reserved identity: fail closed instead.
+    throw new Error('Media id counter exhausted before reserved id');
+  }
+  mediaIdCounter = next;
+  return next.toString();
 }
 
 function validatePositionMs(ms) {
@@ -177,6 +191,39 @@ function errorCodeOf(data) {
   return null;
 }
 
+  /** Validate a /api/media descriptor against the host schema. */
+function validateMediaDescriptor(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data) ||
+      ('ok' in data && data.ok !== true)) {
+    throw new Error('invalid_media_descriptor');
+  }
+  if (data.available === false) {
+    return { available: false };
+  }
+  if (typeof data.url !== 'string' || !MEDIA_URL_PATTERN.test(data.url)) {
+    throw new Error('invalid_media_descriptor');
+  }
+  if (typeof data.media_id !== 'string' || !isDecimalString(data.media_id) ||
+      BigInt(data.media_id) > MEDIA_MAX) {
+    throw new Error('invalid_media_descriptor');
+  }
+  if (typeof data.label !== 'string') {
+    throw new Error('invalid_media_descriptor');
+  }
+  return { available: true, url: data.url, media_id: data.media_id, label: data.label };
+}
+
+/** Resolve a server media URL strictly same-origin, as an absolute URL. */
+function normalizeMediaUrl(url) {
+  const base = typeof window !== 'undefined' && window.location ? window.location.href : null;
+  if (!base) throw new Error('No window origin to resolve media URL');
+  const absolute = new URL(url, base);
+  if (absolute.origin !== new URL(base).origin) {
+    throw new Error('Media URL is not same-origin');
+  }
+  return absolute.href;
+}
+
 class BridgeClient {
   constructor(fetchImpl) {
     this._fetch = fetchImpl || (typeof window !== 'undefined' ? window.fetch.bind(window) : fetch);
@@ -206,6 +253,9 @@ class BridgeClient {
     this._seekQueued = null;
     this._seekOutstanding = false;
     this._positionSample = null;
+    // Configured media (from /api/media discovery)
+    this._configuredMedia = { available: false };
+    this._isConfiguredMedia = false;
   }
 
   _notify() {
@@ -223,7 +273,11 @@ class BridgeClient {
       connected: this._connected,
       error: this._lastError,
       mediaId: this._mediaId,
-      srcToken: this._srcToken
+      srcToken: this._srcToken,
+      configuredAvailable: this._configuredMedia?.available === true,
+      mediaMode: this._mediaId === null
+        ? null
+        : (this._isConfiguredMedia ? 'configured' : 'file')
     };
   }
 
@@ -429,22 +483,87 @@ class BridgeClient {
     }
   }
 
-  async open(file, blobUrl) {
-    await this.stop();
-    this._mediaId = generateMediaId();
-    this._srcToken = blobUrl;
-    this._sessionGeneration += 1;
-    try {
-      return await this._enqueueCommand(COMMANDS.OPEN, [this._mediaId]);
-    } catch (err) {
-      // The host never opened this media: drop the identity instead of
-      // leaving a phantom session behind.
-      this._mediaId = null;
-      this._srcToken = null;
-      this._notify();
-      throw err;
+  /** Fetch configured media status from host (one bounded fetch, no spam). */
+async fetchConfiguredMedia() {
+  try {
+    const response = await this._fetchWithTimeout(API_MEDIA_PATH, {
+      method: 'GET',
+      headers: { [BRIDGE_HEADER]: BRIDGE_HEADER_VALUE }
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(errorCodeOf(data) || `HTTP ${response.status}`);
     }
+    this._configuredMedia = validateMediaDescriptor(data);
+    this._notify();
+    return this._configuredMedia;
+  } catch (err) {
+    this._configuredMedia = { available: false };
+    this._notify();
+    return { available: false };
   }
+}
+
+/** Public configured-media view for the UI (never the private field). */
+getConfiguredMedia() {
+  if (!this._configuredMedia || this._configuredMedia.available !== true) {
+    return { available: false };
+  }
+  return {
+    available: true,
+    mediaUrl: normalizeMediaUrl(this._configuredMedia.url),
+    mediaId: this._configuredMedia.media_id,
+    label: this._configuredMedia.label
+  };
+}
+
+isConfiguredMedia() {
+  return this._isConfiguredMedia === true;
+}
+
+/** Open browser-selected file (File + blob URL). */
+async open(file, blobUrl) {
+  await this.stop();
+  this._mediaId = generateMediaId();
+  this._srcToken = blobUrl;
+  this._sessionGeneration += 1;
+  this._isConfiguredMedia = false;
+  try {
+    return await this._enqueueCommand(COMMANDS.OPEN, [this._mediaId]);
+  } catch (err) {
+    this._mediaId = null;
+    this._srcToken = null;
+    this._notify();
+    throw err;
+  }
+}
+
+/** Open host-configured media using the server media URL + opaque id.
+
+ * The session token is the ABSOLUTE same-origin media URL, because the
+ * video element reports currentSrc as an absolute URL; the controller
+ * session uses the very same opaque media id the host assigned.
+ */
+async openConfiguredMedia() {
+  const configured = this.getConfiguredMedia();
+  if (!configured.available) {
+    throw new Error('No configured media available');
+  }
+  await this.stop();
+  this._mediaId = configured.mediaId;
+  this._srcToken = configured.mediaUrl;
+  this._sessionGeneration += 1;
+  this._isConfiguredMedia = true;
+  try {
+    return await this._enqueueCommand(COMMANDS.OPEN, [this._mediaId]);
+  } catch (err) {
+    this._mediaId = null;
+    this._srcToken = null;
+    this._isConfiguredMedia = false;
+    this._notify();
+    throw err;
+  }
+}
 
   async play() {
     if (!this._mediaId) throw new Error('No media loaded');
@@ -596,5 +715,6 @@ class BridgeClient {
 
 export {
   BridgeClient, COMMANDS, BACKEND_STATES, validatePositionMs, generateMediaId,
-  MAX_QUEUE_SIZE, playIntentFor, pauseIntentFor
+  MAX_QUEUE_SIZE, playIntentFor, pauseIntentFor, RESERVED_MEDIA_ID,
+  MEDIA_URL_PATTERN, normalizeMediaUrl, validateMediaDescriptor
 };

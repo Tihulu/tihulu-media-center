@@ -154,6 +154,31 @@ export function loadMedia(file) {
   notify();
 }
 
+export function setExternalMediaSource(url) {
+  if (typeof url !== 'string' || !url) {
+    throw new Error('Expected media URL');
+  }
+  const oldBlobUrl = state.media.blobUrl;
+  if (oldBlobUrl && oldBlobUrl.startsWith('blob:')) {
+    URL.revokeObjectURL(oldBlobUrl);
+  }
+  state = {
+    ...state,
+    playback: PlaybackState.PLAYING,
+    media: {
+      ...state.media,
+      src: url,
+      blobUrl: url,
+      duration: 0,
+      currentTime: 0,
+      paused: false,
+      ended: false,
+      error: null
+    }
+  };
+  notify();
+}
+
 export function unloadMedia() {
   const oldBlobUrl = state.media.blobUrl;
   if (oldBlobUrl) {

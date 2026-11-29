@@ -16,6 +16,7 @@ import {
   setMediaEnded,
   setMediaError,
   setCaptionEnabled,
+  setExternalMediaSource,
   setCaptionTrack,
   setCaptionTracks,
   updatePendingCaptionAppearance,
@@ -81,7 +82,9 @@ const elements = {
   playbackStatus: document.getElementById('playback-status'),
   analysisStatus: document.getElementById('analysis-status'),
   backendStatus: document.getElementById('backend-status'),
-  bufferingStatus: document.getElementById('buffering-status')
+  bufferingStatus: document.getElementById('buffering-status'),
+  // Configured media
+  openConfiguredBtn: document.getElementById('open-configured-btn')
 };
 
 // Bridge client (optional)
@@ -107,8 +110,9 @@ function initBridge() {
   try {
     bridge = new BridgeClient();
     bridge.subscribe(onBridgeStatusChange);
-    // Attempt initial connection check
+    // Attempt initial connection check and discover configured media
     bridge.pollState().catch(() => {});
+    bridge.fetchConfiguredMedia().catch(() => {});
   } catch (e) {
     bridge = null;
   }
@@ -139,6 +143,7 @@ function bindEvents() {
   elements.openFileBtn.addEventListener('click', () => elements.fileInput.click());
   elements.fileInput.addEventListener('change', handleFileSelect);
   elements.retryBtn.addEventListener('click', () => elements.fileInput.click());
+  elements.openConfiguredBtn.addEventListener('click', handleConfiguredMediaSelect);
 
   // Video
   elements.videoPlayer.addEventListener('loadedmetadata', handleLoadedMetadata);
@@ -223,6 +228,21 @@ async function handleFileSelect(e) {
     setMediaError(err.message);
   }
   e.target.value = '';
+}
+
+async function handleConfiguredMediaSelect() {
+  if (!bridge) return;
+  try {
+    // Same opaque id as the native adapter would use; the absolute
+    // same-origin URL becomes the video source and the session token.
+    await bridge.openConfiguredMedia();
+    const configured = bridge.getConfiguredMedia();
+    setExternalMediaSource(configured.mediaUrl);
+    elements.videoPlayer.src = configured.mediaUrl;
+    elements.videoPlayer.load();
+  } catch (err) {
+    setMediaError(err.message);
+  }
 }
 
 function handleLoadedMetadata() {
@@ -583,6 +603,10 @@ function render(state) {
     elements.errorMessage.textContent = state.media.error || 'Unknown error';
   }
 
+  // Configured media button visibility
+  const hasConfiguredMedia = bridge && bridge.getStatus().configuredAvailable;
+  elements.openConfiguredBtn.hidden = !hasConfiguredMedia;
+
   // Transport buttons
   const isPlaying = state.playback === PlaybackState.PLAYING;
   elements.playIcon.hidden = isPlaying;
@@ -626,10 +650,17 @@ function render(state) {
       (state.analysis === AnalysisState.ANALYZING ? 'active' : '');
   }
 
-  // Backend status with bridge connection
+  // Backend status with bridge connection. Availability of configured media
+  // is honest: it never claims recognition is running.
   if (bridge) {
     if (bridgeConnected) {
-      elements.backendStatus.textContent = 'Rust core connected; media:browser; ASR:not implemented';
+      if (bridge.getStatus().mediaMode === 'configured') {
+        elements.backendStatus.textContent = 'Rust core connected; media:configured; ASR:not implemented';
+      } else if (bridge.getStatus().configuredAvailable) {
+        elements.backendStatus.textContent = 'Rust core connected; media:browser; ASR:not implemented';
+      } else {
+        elements.backendStatus.textContent = 'Rust core connected; media:browser; ASR:not implemented';
+      }
     } else {
       elements.backendStatus.textContent = 'Backend: browser (native formats only) — Rust core not connected';
     }

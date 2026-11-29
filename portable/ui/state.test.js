@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import {
   getState,
   subscribe,
+  setExternalMediaSource,
   setMode,
   setPlaybackState,
   setAnalysisState,
@@ -154,7 +155,21 @@ describe('State Module', () => {
   });
 
   describe('Media Unloading', () => {
-    test('should unload media and revoke blob URL', () => {
+    test('should accept an external media source URL', () => {
+    const url = 'http://127.0.0.1:18764/media/opaque-token';
+    setExternalMediaSource(url);
+    const state = getState();
+    assert.strictEqual(state.media.blobUrl, url);
+    assert.strictEqual(state.playback, PlaybackState.PLAYING);
+    assert.strictEqual(state.media.currentTime, 0);
+  });
+
+  test('should reject invalid external media sources', () => {
+    assert.throws(() => setExternalMediaSource(''), /Expected media URL/);
+    assert.throws(() => setExternalMediaSource(null), /Expected media URL/);
+  });
+
+  test('should unload media and revoke blob URL', () => {
       const file = new MockFile('test.mp4');
       loadMedia(file);
       const url = getState().media.blobUrl;

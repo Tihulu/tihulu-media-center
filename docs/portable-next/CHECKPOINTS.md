@@ -243,3 +243,29 @@
   docs-only portable runs, while retaining PR and manual execution. These
   changes remain outside this documentation-only checkpoint until verified.
 - HOLD: all phase-three implementation and actual runtime acceptance.
+
+## CP12 — configured media handle and real-browser check, 2026-11-29
+
+- Owner explicitly approved switching the rate-limited media-repair agent from
+  Step 5 to Nemotron 550B. No automatic model failover was assumed.
+- Repaired explicit CLI-selected media serving: retained regular-file handle,
+  opaque token, reserved u64 identity, bounded streaming, GET/HEAD/range and
+  same-origin/CORP checks. No arbitrary-path HTTP API or model access.
+- Coordinator added binary seek/read fallback for Windows without `os.pread`,
+  with an independent positional-read regression; replacement tests account
+  for Windows denying replacement of an opened file.
+- Independent host suite: 39 passed. Independent JS syntax checks and all
+  UI suites: 181 passed, zero failures/cancellations.
+- Actual Chromium loaded a generated 20-second WAV via the configured-media
+  button (not a browser blob), using the same reserved ID in real Rust.
+  Playing -> user_paused -> playing and native seek to 10000 ms passed;
+  seek advanced the epoch exactly once.
+- Actual HEAD returned length 320044 and CORP same-origin; range 0-9 returned
+  206, exactly 10 bytes and `bytes 0-9/320044`. No path disclosed in descriptor.
+- Browser inspection caught missing discovery notifications; coordinator fixed
+  them and tested the descriptor contract with/without an optional `ok` field.
+  Initial fixture failures were corrected, not ignored.
+- Browser test page unloaded, owned host shutdown requested, generated test WAV
+  and its empty directory removed. No owner file used.
+- HOLD: actual Windows/macOS execution of this new path, session supervisor
+  acceptance, host-to-real-ASR wiring, model inference and desktop packaging.
