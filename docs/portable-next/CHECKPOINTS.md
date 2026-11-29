@@ -215,3 +215,18 @@
   bridge tests/build, required real HTTP-to-Rust tests, verification-runner
   tests and isolated worker contracts. No real model inference in these gates.
 - Workflow/fixture checkpoint is ready for three-platform CI; results pending.
+
+## CP10 — expanded three-platform CI successful, 2026-11-29
+
+- Tested commit: `72d2e5c86ae32675e421ee0edcaf2890079921f3`.
+- Expanded PR workflow: https://github.com/Tihulu/tihulu-media-center/actions/runs/46265030455
+- Linux x64, Windows x64 and Apple Silicon jobs all succeeded, including the
+  real Rust bridge/host tests and isolated analysis-worker contracts.
+- Preservation/build workflows also succeeded: packaging/headless smoke
+  `46265030338` and native disposable/source checks `46265030365`.
+- `gh pr checks 29 --json name,state,link` confirmed all 12 reported checks
+  successful (includes duplicate push/PR jobs).
+- The watch command ended on a GitHub GraphQL HTTP 504; this was a monitoring
+  error, not a CI failure. Final check status was independently re-read.
+- ASR inference, native desktop packaging and full application/device/runtime
+  acceptance remain HOLD. No merge, installation or release performed.
