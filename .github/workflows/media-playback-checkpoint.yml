@@ -1,0 +1,25 @@
+name: Playback checkpoint regression
+on:
+  push:
+    branches: [fix/playback-buffer-clock-local]
+    tags: ['v*-playback-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  file-playback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install isolated test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++ pkg-config qtbase5-dev python3-pytest python3-pyqt5 python3-numpy ffmpeg fonts-dejavu-core
+      - name: File clock, Appearance, native hold and parity regressions (no models or tuners)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          /usr/bin/python3 -m pytest tests/test_file_caption_status.py tests/test_file_caption_clock.py tests/test_media_owner_round3.py tests/test_stable_first_feature_parity.py tests/test_playback_checkpoint_installer.py tests/test_stable_first_contract.py tests/test_stable_first_mode_parity.py -q

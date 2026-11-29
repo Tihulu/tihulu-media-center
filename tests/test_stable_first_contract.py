@@ -10,8 +10,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "installer/media-stable-first.sh"
-SNAPSHOT = "7821769eb7aed576dd426ec18ffce3696d93a00d"
-TREE = "d471b3aa4e546e8d790512df37fad763254023c6"
+SNAPSHOT = "7b8ccf8b3027eaa2fbac96c021eeb779bb75b51d"
+TREE = "e49e971995759d8622d9af505a590c0da9301dba"
 KAFFEINE = "e7ea15b86dafed3b20b151cbcb080578ab8e2d5c"
 REQUIRED = (
     "source/installed-package/tv_center/__main__.py",
@@ -45,7 +45,11 @@ class StableFirstContract(unittest.TestCase):
         for pin in ("SNAPSHOT=" + SNAPSHOT, "SNAPSHOT_TREE=" + TREE,
                     "KAFFEINE=" + KAFFEINE):
             self.assertIn(pin, self.code)
-        self.assertIn('git -C "$REPO" archive "$SNAPSHOT" -- source/installed-package', self.code)
+        # The installer resolves either the verified pin or a shallow release
+        # checkout before extraction. Assert that it archives that exact record.
+        self.assertIn('SNAPSHOT_RECORD="$SNAPSHOT"', self.code)
+        self.assertIn('actual_tree="$(git -C "$REPO" rev-parse "${SNAPSHOT}^{tree}")"', self.code)
+        self.assertIn('git -C "$REPO" archive "$SNAPSHOT_RECORD" -- source/installed-package', self.code)
         self.assertNotIn("source/worktrees/", self.code)
         self.assertNotIn("TIHULU-TEXT-CENTER.git", self.code)
         self.assertIn('cp -a -- "$work/snapshot/source/installed-package/$module"', self.code)
@@ -82,17 +86,48 @@ class StableFirstContract(unittest.TestCase):
         if os.geteuid() == 0:
             self.skipTest("Root intentionally refused; CI uses unprivileged runner")
         with tempfile.TemporaryDirectory() as fakehome:
+            # Legal-source validation deliberately refuses writable repository
+            # directories. Copy the unchanged pinned bytes into a private fixture;
+            # do not chmod the owner's checkout or relax the validator.
+            legal_source = Path(fakehome) / "legal-source"
+            legal_source.mkdir(mode=0o700)
+            (legal_source / "LICENSES").mkdir(mode=0o700)
+            for relative in ("LICENSE", "NOTICE", "LICENSES/GPL-2.0-only.txt"):
+                target = legal_source / relative
+                target.write_bytes((ROOT / relative).read_bytes())
+                target.chmod(0o644)
             root = Path(fakehome) / ".local/opt/tihulu-media-stable"
-            release1 = root / "releases/r-7821769eb7ae-20261112T080000-1"
-            release2 = root / "releases/r-7821769eb7ae-20261112T080001-2"
-            (root / ".media-preview-owner-v1").parent.mkdir(parents=True)
+            release1 = root / "releases/r2-7b8ccf8b3027-20261129T000000-1"
+            release2 = root / "releases/r2-7b8ccf8b3027-20261129T000001-2"
+            root.mkdir(parents=True, mode=0o700)
+            (root / "releases").mkdir(mode=0o700)
+            # All parent directories must be non-writable by group/other
+            # for preview_safety.py and the rollback script to accept them.
+            parent = root
+            while parent != Path(fakehome):
+                parent.chmod(0o700)
+                parent = parent.parent
             (root / ".media-preview-owner-v1").write_text("TIHULU_MEDIA_PREVIEW_OWNED_V1" + chr(10))
+            (root / ".media-preview-owner-v1").chmod(0o600)
             for release in (release1, release2):
-                (release / "native/bin").mkdir(parents=True)
-                (release / "native/bin/kaffeine").write_bytes(b"synthetic native Kaffeine")
+                release.mkdir(parents=True, mode=0o700)
+                native_dir = release / "native"
+                native_dir.mkdir(mode=0o700)
+                (native_dir / "bin").mkdir(mode=0o700)
+                kaffeine_bin = native_dir / "bin" / "kaffeine"
+                kaffeine_bin.write_bytes(b"synthetic native Kaffeine")
+                kaffeine_bin.chmod(0o700)
+                # Versioned releases require the real source-pinned notice
+                # payload and a schema-2 identity; do not bypass that gate.
+                p_notices = subprocess.run(
+                    ["python3", str(ROOT / "installer/preview_safety.py"),
+                     "stage-notices", str(legal_source), str(release)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(p_notices.returncode, 0, p_notices.stderr)
                 p_prepare = subprocess.run(
                     ["python3", str(ROOT / "installer/preview_safety.py"),
-                     "prepare-release", str(release)],
+                     "prepare-release", str(release), release.name],
                     capture_output=True, text=True,
                 )
                 self.assertEqual(p_prepare.returncode, 0, p_prepare.stderr)

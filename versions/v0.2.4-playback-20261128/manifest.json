@@ -1,0 +1,77 @@
+{
+  "version": "v0.2.4-playback-20261128",
+  "title": "Playback Seek & Buffering + Live Appearance — Source Distribution",
+  "date": "2026-11-29",
+  "status": "prerelease",
+  "erratum": "This release manifest supersedes the manifest.json embedded in the git tag v0.2.4-playback-20261128 (which listed commit=5e2761f). The correct release commit is c12128a.",
+  "release_commit": "c12128a2a534e2ef8c3fda4cadcc5e431d9ad583",
+  "base_commit": "5e2761f6468b6d33230ee79873628d327b72f412",
+  "tag_commit": "c12128a2a534e2ef8c3fda4cadcc5e431d9ad583",
+  "upstream": {
+    "name": "KDE Kaffeine",
+    "tag": "v2.0.19",
+    "commit": "e7ea15b86dafed3b20b151cbcb080578ab8e2d5c",
+    "source": "https://github.com/KDE/kaffeine.git",
+    "patch_script": "source/installed-package/kaffeine_next/patch_upstream.py",
+    "verified": "verification-upstream/ — ZERO differences vs native build source"
+  },
+  "release_commit_parent": "5e2761f6468b6d33230ee79873628d327b72f412",
+  "artifacts": [
+    {
+      "name": "current.AppDir.tar",
+      "type": "binary",
+      "sha256": "91f2314f610689918ee14af8a938ed5f564db57bd5043bf229f1d2034cc11591",
+      "size_bytes": 1629529,
+      "entry_point": "AppDir/AppRun"
+    },
+    {
+      "name": "install.sh",
+      "type": "install_script",
+      "sha256": "04d280fec64839042d465739c33320580f3ab4645b5fac240c31eb37edcf94d4"
+    },
+    {
+      "name": "tihulu-media-source-v0.2.4-playback-20261128.tar.gz",
+      "type": "corresponding_source",
+      "sha256": "b75ea4d7db6db66121927cfd33def5d78fd41e2c40bbb6bcbcaade75e71da5d6",
+      "size_bytes": 9897425,
+      "upstream_source_files": 358,
+      "tagged_project_files": 579,
+      "excludes": [
+        "All .git metadata; no added private logs, recordings, settings, models or build caches"
+      ]
+    },
+    {
+      "name": "SOURCE-BUILD-INSTRUCTIONS.md",
+      "type": "build_instructions",
+      "sha256": "bbb783e926b649ffaa93888972811a669fffde6f76aedf99a276ca1bdd5a3199"
+    },
+    {
+      "name": "manifest.json",
+      "type": "metadata",
+      "verification": "See external SHA256SUMS; no circular self-checksum"
+    },
+    {
+      "name": "SHA256SUMS",
+      "type": "checksums",
+      "verification": "Lists all other release assets; intentionally excludes itself"
+    }
+  ],
+  "scope": "Playback seek buffering + live Appearance. Owner-accepted v4. Does not replace v0.2.3-appimage (latest stable).",
+  "dependencies": {
+    "runtime": "Host Qt5 / KF5 / VLC / Python 3 / FFmpeg; not universal standalone installer",
+    "ci_depends": "g++, pkg-config, qtbase5-dev, python3-pytest, python3-pyqt5, python3-numpy, ffmpeg, fonts-dejavu-core"
+  },
+  "evidence": {
+    "tests": "89 PASS (QT_QPA_PLATFORM=offscreen, pytest)",
+    "e2e": "tests/owner_round3/playback_seek_e2e.py (native player + caption service, ASR delayed stub)",
+    "owner_approval": "Owner-accepted v4, playback works well",
+    "ci_url": "https://github.com/Tihulu/tihulu-media-center/actions/runs/46199904821"
+  },
+  "tags_untouched": [
+    "v1.0-stable-baseline",
+    "v1.1-round3",
+    "v0.2.3-appimage (latest)"
+  ],
+  "source_archive_hygiene": "No .git members; all 358 native source files byte-match accepted build tree.",
+  "publication_scope": "This is a scoped Playback checkpoint/prerelease, not a full public release. General device acceptance remains limited."
+}

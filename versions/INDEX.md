@@ -7,6 +7,7 @@ for rollback.
 | Version | Tag | Status | One-line install |
 |---|---|---|---|
 | v1.1-round3 | `v1.1-round3` | Latest | `curl -fsSL https://raw.githubusercontent.com/Tihulu/tihulu-media-center/v1.1-round3/versions/v1.1-round3/install.sh \| bash` |
+| v0.2.4-playback-20261128 | `v0.2.4-playback-20261128` | Playback seek + buffer checkpoint (prerelease) | `curl -fsSL https://raw.githubusercontent.com/Tihulu/tihulu-media-center/v0.2.4-playback-20261128/versions/v0.2.4-playback-20261128/install.sh \| bash` |
 | v1.0-stable-baseline | `v1.0-stable-baseline` | Rollback reference (owner-quoted) | `curl -fsSL https://raw.githubusercontent.com/Tihulu/tihulu-media-center/v1.0-stable-baseline/versions/v1.0-stable-baseline/install.sh \| bash` |
 
 ## Notes
