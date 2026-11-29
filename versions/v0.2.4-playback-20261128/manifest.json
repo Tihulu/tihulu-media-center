@@ -43,7 +43,7 @@
     {
       "name": "tihulu-media-source-v0.2.4-playback-20261128.tar.gz",
       "type": "corresponding_source",
-      "sha256": "9426ce67e35c45efcc1e02ec223d635e6b36922b8c29c64412a7ad8c2883f71d",
+      "sha256": "3f083d415f70bba97ff34f6b6cb1a22d60d09fe2061739239ec381a273340313",
       "includes": [
         "verification-upstream/ — fully patched KDE Kaffeine 2.0.19 source",
         "tihulu-media-center-source-c12128a/ — git project source from tag",
