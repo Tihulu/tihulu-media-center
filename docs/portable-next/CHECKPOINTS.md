@@ -182,3 +182,25 @@
 - UI repair transferred from Nemotron to an independent Step 5 session after
   one failure and 30 cancellations; those results remain failures, not passes.
 - Existing stable version, settings, models and receivers remain unchanged.
+
+## CP8 — actual browser-to-Rust media-state check, 2026-11-29
+
+- Step 5 repaired unresolved lifecycle promises and migrated duplicated tests
+  while retaining equivalent assertions; no timeout/skip-based acceptance.
+- Independent full `python3 -B portable/check.py --lint` passed. Independent
+  `node --test` discovery: 171 passed, zero failed, zero cancelled.
+- Actual Chromium / loopback host / real Rust process used generated 20-second
+  silent PCM, muted throughout. No owner file or model used.
+- The first browser run exposed Rust remaining user-paused after actual resume
+  and native seek failing to advance epoch, despite passing mock tests.
+  Step 5 corrected event mapping; these failures are not reclassified as passes.
+- Coordinator corrected a further missing successful-command notification and
+  added its subscriber regression: connection status previously remained stale.
+- Final actual browser result: playing -> user_paused -> playing; native seek
+  to 10000 ms and slider seek to 5000 ms each advanced the Rust epoch exactly
+  once. Backend label remained connected and no hidden element was displayed.
+- Test media released by navigation; owned test host shut down gracefully,
+  with background completion confirming exit. No persistent monitoring started.
+- HOLD: actual ASR/translation, native desktop packaging, broad codec/device
+  parity, audible A/V sync and application speedup. Phase-two platform CI is
+  pending; analysis subprocess fixtures are being made Windows-portable.

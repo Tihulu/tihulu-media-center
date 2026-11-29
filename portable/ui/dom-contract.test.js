@@ -441,7 +441,6 @@ describe('DOM Contract Tests', () => {
     test('enableTransportControls keeps caption track/options disabled', () => {
       assert.match(appJs, /elements\.captionTrack\.disabled = true;/);
       assert.match(appJs, /elements\.captionOptionsBtn\.disabled = true;/);
-      assert.match(appJs, /ASR not implemented/);
     });
 
     test('initial analysis status shows unsupported (ASR not implemented)', () => {

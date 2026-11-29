@@ -4,10 +4,11 @@
   "description": "TIHULU Portable UX Prototype — dependency-free media/caption interface",
   "type": "module",
   "scripts": {
-    "test": "node --test state.test.js dom-contract.test.js",
+    "test": "node --test *.test.js",
     "test:state": "node --test state.test.js",
     "test:dom": "node --test dom-contract.test.js",
-    "check": "node --check state.js && node --check app.js"
+    "test:bridge": "node --test bridge-*.test.js",
+    "check": "node --check state.js app.js bridge-client.js"
   },
   "keywords": [
     "tihulu",

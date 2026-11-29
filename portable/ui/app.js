@@ -1,6 +1,6 @@
 /**
  * Main Application — TIHULU Portable UI
- * Connects state module to DOM.
+ * Connects state module to DOM, optional Rust backend via bridge.
  */
 
 import {
@@ -19,7 +19,7 @@ import {
   setCaptionTrack,
   setCaptionTracks,
   updatePendingCaptionAppearance,
-  applyCaptionAppearance,
+  applyCaptionAppearance as applyCaptionAppearanceState,
   resetCaptionAppearance,
   toggleCaptionOptions,
   setCaptionOptionsOpen,
@@ -32,6 +32,8 @@ import {
   MediaMode
 } from './state.js';
 
+import { BridgeClient } from './bridge-client.js';
+
 // DOM Elements
 const elements = {
   // Navigation
@@ -42,7 +44,7 @@ const elements = {
 
   // File opening
   openFileBtn: document.getElementById('open-file-btn'),
-  fileInput: null, // created dynamically
+  fileInput: null,
 
   // Video
   videoPlayer: document.getElementById('video-player'),
@@ -82,15 +84,38 @@ const elements = {
   bufferingStatus: document.getElementById('buffering-status')
 };
 
+// Bridge client (optional)
+let bridge = null;
+let bridgeConnected = false;
+let userPaused = false;
+let lastKnownPlaybackState = PlaybackState.EMPTY;
+
 // Internal state
 let seekDragging = false;
 let lastTrackCount = 0;
 
 function init() {
   createFileInput();
+  initBridge();
   bindEvents();
   subscribe(render);
   detectReducedMotion();
+  render(getState());
+}
+
+function initBridge() {
+  try {
+    bridge = new BridgeClient();
+    bridge.subscribe(onBridgeStatusChange);
+    // Attempt initial connection check
+    bridge.pollState().catch(() => {});
+  } catch (e) {
+    bridge = null;
+  }
+}
+
+function onBridgeStatusChange(status) {
+  bridgeConnected = status.connected;
   render(getState());
 }
 
@@ -118,12 +143,14 @@ function bindEvents() {
   // Video
   elements.videoPlayer.addEventListener('loadedmetadata', handleLoadedMetadata);
   elements.videoPlayer.addEventListener('timeupdate', handleTimeUpdate);
-  elements.videoPlayer.addEventListener('play', () => setMediaPaused(false));
-  elements.videoPlayer.addEventListener('pause', () => setMediaPaused(true));
+  elements.videoPlayer.addEventListener('play', onVideoPlay);
+  elements.videoPlayer.addEventListener('pause', onVideoPause);
   elements.videoPlayer.addEventListener('ended', () => setMediaEnded(true));
   elements.videoPlayer.addEventListener('error', handleVideoError);
   elements.videoPlayer.addEventListener('waiting', () => setMediaBuffering(true));
   elements.videoPlayer.addEventListener('canplay', () => setMediaBuffering(false));
+  elements.videoPlayer.addEventListener('seeking', onVideoSeeking);
+  elements.videoPlayer.addEventListener('seeked', onVideoSeeked);
 
   // Transport
   elements.rewindBtn.addEventListener('click', () => seekRelative(-10));
@@ -179,14 +206,19 @@ function handleModeChange(mode) {
   }
 }
 
-function handleFileSelect(e) {
+async function handleFileSelect(e) {
   const file = e.target.files[0];
   if (!file) return;
 
   try {
     loadMedia(file);
-    elements.videoPlayer.src = getState().media.blobUrl;
+    const blobUrl = getState().media.blobUrl;
+    elements.videoPlayer.src = blobUrl;
     elements.videoPlayer.load();
+
+    if (bridge) {
+      await bridge.open(file, blobUrl);
+    }
   } catch (err) {
     setMediaError(err.message);
   }
@@ -197,7 +229,6 @@ function handleLoadedMetadata() {
   const duration = elements.videoPlayer.duration;
   updateMediaTime(0, duration);
   elements.durationEl.textContent = formatTime(duration);
-  // Seek slider always 0-100 percentage
   elements.seekSlider.max = 100;
   elements.seekSlider.step = 0.1;
   enableTransportControls(true);
@@ -211,6 +242,11 @@ function handleTimeUpdate() {
   updateMediaTime(currentTime, duration);
   elements.currentTimeEl.textContent = formatTime(currentTime);
   elements.seekSlider.value = getSeekPercentage(currentTime, duration);
+
+  // Notify bridge of position (coalesced); normal progress never seeks.
+  if (bridge) {
+    bridge.handleVideoTimeUpdate(Math.floor(currentTime * 1000), videoSource());
+  }
 }
 
 function handleVideoError() {
@@ -234,14 +270,63 @@ function handleVideoError() {
   }
   setMediaError(message);
   setMediaBuffering(false);
+  userPaused = false;
+}
+
+/**
+ * Session token straight from the media element's current source, so late
+ * events from a replaced element cannot carry the new session's blob URL.
+ */
+function videoSource() {
+  const player = elements.videoPlayer;
+  return (player && (player.currentSrc || player.src)) || null;
+}
+
+function onVideoPlay() {
+  userPaused = false;
+  setMediaPaused(false);
+  // The play event is the sole authority: the bridge maps it to an initial
+  // play or a resume from the backend state, so togglePlayPause does not
+  // send a duplicate command.
+  if (bridge) {
+    bridge.handleVideoPlay(videoSource());
+  }
+}
+
+function onVideoPause() {
+  // Only mark as user pause if not caused by bridge command
+  if (!userPaused) {
+    userPaused = true;
+  }
+  setMediaPaused(true);
+  if (bridge) {
+    bridge.handleVideoPause(videoSource());
+  }
+}
+
+function onVideoSeeking() {
+  // A discontinuity is starting (scrub, keyboard or native control): the
+  // bridge pauses position flushing so stale samples cannot be sent.
+  if (bridge) {
+    bridge.handleVideoSeeking(videoSource());
+  }
+}
+
+function onVideoSeeked() {
+  // Committed discontinuity: one seek per event with the element's real
+  // target, from keyboard and slider alike (both only set currentTime).
+  if (bridge) {
+    bridge.handleVideoSeeked(videoSource(), Math.floor(elements.videoPlayer.currentTime * 1000));
+  }
 }
 
 async function togglePlayPause() {
   if (elements.videoPlayer.paused) {
     try {
+      // The resulting 'play' event syncs the bridge (initial play vs
+      // resume); no command is sent from here to avoid duplicates.
       await elements.videoPlayer.play();
     } catch (err) {
-      // Show accessible truthful playback error
       const msg = err.name === 'NotAllowedError'
         ? 'Playback blocked by browser (user gesture required)'
         : err.name === 'AbortError'
@@ -250,7 +335,9 @@ async function togglePlayPause() {
       setMediaError(msg);
     }
   } else {
+    userPaused = true;
     elements.videoPlayer.pause();
+    // The resulting 'pause' event syncs the bridge.
   }
 }
 
@@ -273,14 +360,12 @@ function onSeekPointerUp() {
 function onSeekPointerCancel() {
   if (!seekDragging) return;
   seekDragging = false;
-  // Reset slider to actual position without seeking
   const state = getState();
   elements.seekSlider.value = getSeekPercentage(state.media.currentTime, state.media.duration);
   elements.currentTimeEl.textContent = formatTime(state.media.currentTime);
 }
 
 function onSeekInput(e) {
-  // Live preview during drag (mouse/touch/pen)
   if (!seekDragging) return;
   const percentage = parseFloat(e.target.value);
   const duration = elements.videoPlayer.duration;
@@ -289,13 +374,11 @@ function onSeekInput(e) {
 }
 
 function onSeekChange(e) {
-  // Commit on keyboard/touch release (change fires after input on pointerup, or on Enter/blur)
-  if (seekDragging) return; // pointerup handles commit
+  if (seekDragging) return;
   commitSeek();
 }
 
 function onSeekKeydown(e) {
-  // Arrow keys on slider: preview via input, commit on Enter
   if (e.key === 'Enter') {
     e.preventDefault();
     commitSeek();
@@ -308,6 +391,8 @@ function commitSeek() {
   const time = getTimeFromPercentage(percentage, duration);
   elements.videoPlayer.currentTime = time;
   seekDragging = false;
+  // The element's seeked event carries the discontinuity to the bridge, so
+  // keyboard-relative and slider seeks share exactly one code path.
 }
 
 function enableTransportControls(enabled) {
@@ -316,7 +401,6 @@ function enableTransportControls(enabled) {
   elements.forwardBtn.disabled = !enabled;
   elements.seekSlider.disabled = !enabled;
   elements.captionEnabled.disabled = !enabled;
-  // Caption track/options stay DISABLED — ASR not implemented, no tracks available
   elements.captionTrack.disabled = true;
   elements.captionOptionsBtn.disabled = true;
 }
@@ -373,6 +457,22 @@ function updateCaptionPreview() {
   }
 }
 
+async function applyCaptionAppearanceAndSync() {
+  applyCaptionAppearanceState();
+  if (bridge && bridgeConnected) {
+    const appearance = getState().pendingCaptionAppearance;
+    try {
+      await bridge.appearance({
+        size: appearance.size,
+        color: appearance.color,
+        backing: appearance.backing,
+        position: appearance.position
+      });
+    } catch (e) {
+    }
+  }
+}
+
 function isInteractiveTarget(target) {
   if (!target) return false;
   const tag = target.tagName;
@@ -383,10 +483,8 @@ function isInteractiveTarget(target) {
 }
 
 function handleKeydown(e) {
-  // Skip if focus is on any interactive element
   if (isInteractiveTarget(e.target)) return;
 
-  // Skip global shortcuts when no media loaded or error state
   const state = getState();
   const hasMedia = state.media.blobUrl !== null;
   const hasError = state.playback === PlaybackState.ERROR;
@@ -429,17 +527,18 @@ function cleanup() {
   if (state.media.blobUrl) {
     URL.revokeObjectURL(state.media.blobUrl);
   }
+  if (bridge) {
+    bridge.stop();
+  }
 }
 
 function updateCaptionTrackOptions(tracks) {
   const select = elements.captionTrack;
   const currentValue = select.value;
 
-  // Only rebuild if track count changed
   if (tracks.length === lastTrackCount) return;
   lastTrackCount = tracks.length;
 
-  // Clear existing options
   select.innerHTML = '';
 
   if (tracks.length > 0) {
@@ -449,7 +548,6 @@ function updateCaptionTrackOptions(tracks) {
       option.textContent = t.label || t.id;
       select.appendChild(option);
     });
-    // Restore selection if valid
     if (currentValue && tracks.some(t => t.id === currentValue)) {
       select.value = currentValue;
     }
@@ -487,7 +585,6 @@ function render(state) {
 
   // Transport buttons
   const isPlaying = state.playback === PlaybackState.PLAYING;
-  // Play icon visible when PAUSED, pause icon visible when PLAYING
   elements.playIcon.hidden = isPlaying;
   elements.pauseIcon.hidden = !isPlaying;
   elements.playPauseBtn.setAttribute('aria-label', isPlaying ? 'Pause' : 'Play');
@@ -497,7 +594,6 @@ function render(state) {
   elements.durationEl.textContent = formatTime(state.media.duration);
   if (!seekDragging) {
     elements.seekSlider.value = getSeekPercentage(state.media.currentTime, state.media.duration);
-    // Seek slider max always 100 (percentage)
     elements.seekSlider.max = 100;
   }
 
@@ -505,7 +601,6 @@ function render(state) {
   elements.captionEnabled.checked = state.captions.enabled;
   elements.captionTrack.value = state.captions.activeTrack?.id || '';
 
-  // Caption tracks - safe DOM update
   updateCaptionTrackOptions(state.captions.tracks);
 
   // Caption options panel
@@ -524,7 +619,6 @@ function render(state) {
   elements.playbackStatus.textContent = state.playback.charAt(0).toUpperCase() + state.playback.slice(1);
   elements.playbackStatus.className = 'status-item ' + state.playback;
 
-  // Analysis status - only for actual analysis (ASR), not buffering
   elements.analysisStatus.hidden = state.analysis === AnalysisState.IDLE;
   if (state.analysis !== AnalysisState.IDLE) {
     elements.analysisStatus.textContent = `Analysis: ${state.analysis}`;
@@ -532,7 +626,18 @@ function render(state) {
       (state.analysis === AnalysisState.ANALYZING ? 'active' : '');
   }
 
-  elements.backendStatus.textContent = 'Backend: browser (native formats only)';
+  // Backend status with bridge connection
+  if (bridge) {
+    if (bridgeConnected) {
+      elements.backendStatus.textContent = 'Rust core connected; media:browser; ASR:not implemented';
+    } else {
+      elements.backendStatus.textContent = 'Backend: browser (native formats only) — Rust core not connected';
+    }
+  } else {
+    elements.backendStatus.textContent = 'Backend: browser (native formats only)';
+  }
+
+  lastKnownPlaybackState = state.playback;
 }
 
 // Initialize
