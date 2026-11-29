@@ -106,16 +106,25 @@ because stdin cannot cancel an in-flight inference.
 python3 -m unittest discover -s portable/analysis -p "test_*.py" -v
 ```
 
-42 tests: strict validation (media/URL/stdin/dirs, decoder, model, device),
-protocol schema and error matrix, counter length guards and identity
-precision (u64/u32 max round trip), absolute cue mapping, EOF/short-file,
-empty-audio and pipe-EOF-with-delayed-exit boundaries, invalid timestamp
-rejection, cue/text bounds, `bad_line` termination at the cap,
-missing-dependency rejection without any download, model rejection before the
-lazy import, owned temp cleanup on backend failure, and real ffmpeg decode of
-synthetic PCM plus fake-ffmpeg argv/whitelist inspection, timeout,
-output-limit and child-reap tests (both skipped automatically where
-unavailable).
+43 tests (this file plus `test_worker_edges.py`): strict validation
+(media/URL/stdin/dirs, decoder, model, device), protocol schema and error
+matrix, counter length guards and identity precision (u64/u32 max round
+trip), absolute cue mapping, EOF/short-file, empty-audio and
+pipe-EOF-with-delayed-exit boundaries, invalid timestamp rejection, cue/text
+bounds, `bad_line` termination at the cap, missing-dependency rejection
+without any download, model rejection before the lazy import, owned temp
+cleanup on backend failure, real ffmpeg decode of synthetic PCM (skipped when
+ffmpeg is unavailable), and portable fake-decoder fixtures.
+
+The fake decoder is **portable by construction**: `worker.subprocess.Popen`
+is patched to capture the ffmpeg argv and spawn an owned *Python* child
+(`sys.executable -u -c <script>`) with the decoder's own pipe kwargs — no
+`/bin/sh`, `printf` or `sleep` binaries, and child ownership is proven via
+`Popen.poll()`/`wait()` (never `os.kill`, which is unsafe on Windows). Output
+limit, hard timeout, stderr/nonzero exit, EOF-then-delayed-exit,
+silent-after-EOF timeout, argv/protocol-whitelist inspection and
+reader-thread cleanup all run through this fixture. **Verified on Linux only;
+no claim that these fixtures were executed on Windows or macOS.**
 
 ## Limitations / pending integration
 

@@ -20,11 +20,14 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import wave
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import worker  # noqa: E402
 from worker import (  # noqa: E402
     BackendError,
     DecoderError,
@@ -117,7 +120,12 @@ class ValidationTests(unittest.TestCase):
             self.assertIsNone(validate_executable(good))
             plain = os.path.join(tmp, "plain")
             open(plain, "w", encoding="utf-8").close()
-            self.assertEqual(validate_executable(plain), "bad_decoder")
+            if os.name == "nt":
+                # Windows has no executable bit: os.access(X_OK) is satisfied
+                # by any readable file, so this check is not portable.
+                self.assertIsNone(validate_executable(plain))
+            else:
+                self.assertEqual(validate_executable(plain), "bad_decoder")
         self.assertEqual(validate_executable("http://x/ffmpeg"), "bad_decoder")
         self.assertEqual(validate_executable(None), "bad_decoder")
 
@@ -417,104 +425,135 @@ class RealFfmpegTests(unittest.TestCase):
 
 
 class FakeFfmpegTests(unittest.TestCase):
-    """Bounded reads, hard timeout and owned process cleanup, no real ffmpeg."""
+    """Portable fake decoder: an owned *Python* child, no shell anywhere.
+
+    ``worker.subprocess.Popen`` is patched with a wrapper that captures the
+    ffmpeg argv and spawns ``sys.executable -u -c <script>`` with the
+    decoder's own pipe kwargs. The same fixtures therefore run on Windows,
+    macOS and Linux; there is no ``/bin/sh``, ``printf`` or ``sleep`` binary
+    dependency and no PID-file/``os.kill`` probing — child ownership is
+    proven through ``Popen.poll()``/``wait()`` only.
+    """
+
+    # Python child programs: no shell quoting, no external binaries.
+    UNBOUNDED = ("import sys\n"
+                 "while True:\n"
+                 "    sys.stdout.buffer.write(b'0' * 4096)\n"
+                 "    sys.stdout.buffer.flush()\n")
+    HANGING = "import time\ntime.sleep(30)\n"
+    FAILING = ("import sys\n"
+               "sys.stderr.write('boom')\n"
+               "sys.stderr.flush()\n"
+               "raise SystemExit(3)\n")
+    EOF_DELAYED = ("import os, sys, time\n"
+                   "sys.stdout.buffer.write(b'pcm')\n"
+                   "sys.stdout.buffer.flush()\n"
+                   "os.close(1)\n"
+                   "os.close(2)\n"
+                   "time.sleep(%(sleep)s)\n"
+                   "os._exit(0)\n")
+    QUIET = "raise SystemExit(0)\n"
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.media = os.path.join(self.tmp.name, "media.wav")
         _write_wav(pcm_for(5.0), self.media)
+        self.child_script = self.QUIET
+        self.captured_argv = None
+        self.children: list[subprocess.Popen] = []
+        real_popen = worker.subprocess.Popen
 
-    def fake_ffmpeg(self, body: str) -> tuple[str, str]:
-        script = os.path.join(self.tmp.name, "fake-ffmpeg.sh")
-        pidfile = os.path.join(self.tmp.name, "fake.pid")
-        with open(script, "w", encoding="utf-8") as handle:
-            handle.write("#!/bin/sh\necho $$ > %s\n%s\n" % (pidfile, body))
-        os.chmod(script, os.stat(script).st_mode | stat.S_IEXEC)
-        return script, pidfile
+        def fake_popen(argv, **kwargs):
+            self.captured_argv = list(argv)
+            child = real_popen(
+                [sys.executable, "-u", "-c", self.child_script], **kwargs)
+            self.children.append(child)
+            return child
 
-    def assert_process_reaped(self, pidfile):
-        with open(pidfile, encoding="utf-8") as handle:
-            pid = int(handle.read().strip())
-        with self.assertRaises(ProcessLookupError):
-            os.kill(pid, 0)  # killed and reaped: no zombie survives
-        os.remove(pidfile)
+        patcher = mock.patch.object(worker.subprocess, "Popen",
+                                    side_effect=fake_popen)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def assert_child_owned(self):
+        """Ownership is proven via Popen.poll(); os.kill probing is unsafe on
+        Windows and is deliberately never used."""
+        self.assertTrue(self.children, "the decoder must spawn through Popen")
+        for child in self.children:
+            self.assertIsNotNone(child.poll(), "child must be reaped, not running")
+            self.assertIsNotNone(child.returncode)
 
     def test_unbounded_output_is_bounded_and_child_reaped(self):
-        script, pidfile = self.fake_ffmpeg(
-            "while :; do printf '%.0s0' 1 2>/dev/null; done")
-        decoder = FfmpegDecoder(self.media, script, output_limit=4096)
+        self.child_script = self.UNBOUNDED
+        decoder = FfmpegDecoder(self.media, "ffmpeg", output_limit=4096)
         with self.assertRaises(DecoderError) as caught:
             decoder.decode(0, 5000)
         self.assertEqual(caught.exception.code, "decoder_output")
-        self.assert_process_reaped(pidfile)
+        self.assert_child_owned()
 
     def test_hanging_decoder_times_out_and_child_reaped(self):
-        script, pidfile = self.fake_ffmpeg("sleep 30")
-        decoder = FfmpegDecoder(self.media, script, timeout_s=0.4)
+        self.child_script = self.HANGING
+        decoder = FfmpegDecoder(self.media, "ffmpeg", timeout_s=0.4)
         with self.assertRaises(DecoderError) as caught:
             decoder.decode(0, 5000)
         self.assertEqual(caught.exception.code, "decoder_timeout")
-        self.assert_process_reaped(pidfile)
+        self.assert_child_owned()
 
     def test_failing_decoder_reports_failure_and_reaps(self):
-        script, pidfile = self.fake_ffmpeg("echo boom >&2\nexit 3")
-        decoder = FfmpegDecoder(self.media, script)
+        self.child_script = self.FAILING
+        decoder = FfmpegDecoder(self.media, "ffmpeg")
         with self.assertRaises(DecoderError) as caught:
             decoder.decode(0, 5000)
         self.assertEqual(caught.exception.code, "decoder_failed")
-        self.assert_process_reaped(pidfile)
+        # stderr content is drained, never surfaced.
+        self.assertNotIn("boom", str(caught.exception))
+        self.assert_child_owned()
 
     def test_offline_protocol_whitelist_precedes_the_input(self):
         # A local playlist must not silently fetch HTTP despite offline claims:
-        # the argv is inspected through a fake decoder (a network mock here).
-        argvfile = os.path.join(self.tmp.name, "argv.txt")
-        script, pidfile = self.fake_ffmpeg(
-            'printf "%%s\\n" "$@" > %s\nexit 0' % argvfile)
-        decoder = FfmpegDecoder(self.media, script)
+        # the ffmpeg argv is captured before the portable child is spawned.
+        decoder = FfmpegDecoder(self.media, "ffmpeg")
         decoder.decode(0, 5000)
-        with open(argvfile, encoding="utf-8") as handle:
-            argv = handle.read().split()
+        argv = self.captured_argv
+        self.assertIsNotNone(argv)
         self.assertIn("-protocol_whitelist", argv)
         self.assertEqual(argv[argv.index("-protocol_whitelist") + 1], "file,pipe")
         self.assertLess(argv.index("-protocol_whitelist"), argv.index("-i"))
         for token in argv:
-            self.assertFalse(token.startswith("http://"), argv)
-            self.assertFalse(token.startswith("https://"), argv)
-        self.assert_process_reaped(pidfile)
+            self.assertFalse(str(token).startswith("http://"), argv)
+            self.assertFalse(str(token).startswith("https://"), argv)
+        self.assert_child_owned()
 
     def test_pipe_eof_then_delayed_exit_is_not_spurious_failure(self):
         # The child closes both pipes, then exits after a brief delay: the
         # bounded exit wait must not turn a success into decoder_failed.
-        script, pidfile = self.fake_ffmpeg(
-            "printf 'pcm'; sleep 0.3; exit 0")
-        decoder = FfmpegDecoder(self.media, script, exit_wait_s=1.0)
+        self.child_script = self.EOF_DELAYED % {"sleep": "0.3"}
+        decoder = FfmpegDecoder(self.media, "ffmpeg", exit_wait_s=1.0)
         pcm = decoder.decode(0, 5000)
         self.assertEqual(pcm, b"pcm")
-        self.assert_process_reaped(pidfile)
+        self.assert_child_owned()
+        self.assertEqual(self.children[0].returncode, 0)
 
     def test_child_silent_after_pipe_eof_times_out_and_is_reaped(self):
         # The child closes both pipes first and then lingers: pipe EOF with no
         # exit status must time out boundedly, not succeed and not hang.
-        script, pidfile = self.fake_ffmpeg(
-            "printf 'pcm'; exec >&- 2>&-; sleep 30; exit 0")
-        decoder = FfmpegDecoder(self.media, script, exit_wait_s=0.3)
+        self.child_script = self.EOF_DELAYED % {"sleep": "30"}
+        decoder = FfmpegDecoder(self.media, "ffmpeg", exit_wait_s=0.3)
         with self.assertRaises(DecoderError) as caught:
             decoder.decode(0, 5000)
         self.assertEqual(caught.exception.code, "decoder_timeout")
-        self.assert_process_reaped(pidfile)
+        self.assert_child_owned()
 
     def test_reader_threads_do_not_leak_on_output_limit(self):
-        import threading
-        script, pidfile = self.fake_ffmpeg(
-            "while :; do printf '%.0s0' 1 2>/dev/null; done")
-        decoder = FfmpegDecoder(self.media, script, output_limit=2048)
+        self.child_script = self.UNBOUNDED
+        decoder = FfmpegDecoder(self.media, "ffmpeg", output_limit=2048)
         before = threading.active_count()
         with self.assertRaises(DecoderError):
             decoder.decode(0, 5000)
         # Reader threads are bounded and daemonised: none survive the decode.
         self.assertLessEqual(threading.active_count(), before)
-        self.assert_process_reaped(pidfile)
+        self.assert_child_owned()
 
 
 class CounterPrecisionTests(unittest.TestCase):
