@@ -204,3 +204,14 @@
 - HOLD: actual ASR/translation, native desktop packaging, broad codec/device
   parity, audible A/V sync and application speedup. Phase-two platform CI is
   pending; analysis subprocess fixtures are being made Windows-portable.
+
+## CP9 — expanded platform gates ready, 2026-11-29
+
+- Decoder failure fixtures now spawn owned Python children rather than POSIX
+  shell scripts and use process handles rather than `os.kill(pid, 0)`.
+- Independent analysis suite rerun: 43 passed. This local run is Linux evidence,
+  not a Windows/macOS execution claim.
+- Expanded platform workflow checks each JS module independently, actual Rust
+  bridge tests/build, required real HTTP-to-Rust tests, verification-runner
+  tests and isolated worker contracts. No real model inference in these gates.
+- Workflow/fixture checkpoint is ready for three-platform CI; results pending.
