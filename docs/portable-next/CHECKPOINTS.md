@@ -230,3 +230,16 @@
   error, not a CI failure. Final check status was independently re-read.
 - ASR inference, native desktop packaging and full application/device/runtime
   acceptance remain HOLD. No merge, installation or release performed.
+
+## CP11 — phase-three isolated integration plan, 2026-11-29
+
+- Added `PHASE3-ACCEPTANCE.md` for explicit shared media handles and bounded
+  analysis supervision. Implementation is delegated on non-overlapping paths.
+- Nemotron owns optional host/UI media-handle integration; Step 5 owns
+  `portable/session/`. Another Nemotron performs bounded desktop-shell research.
+- No selected model, actual inference, media-path HTTP API, installation,
+  download or production-settings access authorized by this plan.
+- Draft workflow changes will avoid duplicate push/PR portable jobs and
+  docs-only portable runs, while retaining PR and manual execution. These
+  changes remain outside this documentation-only checkpoint until verified.
+- HOLD: all phase-three implementation and actual runtime acceptance.
