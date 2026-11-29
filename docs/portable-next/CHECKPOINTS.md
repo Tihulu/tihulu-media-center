@@ -99,3 +99,23 @@
   metadata and were forced onto Node 24. Action-version maintenance remains.
 - This does not establish native desktop application, codec, real-model,
   device or performance acceptance. No merge, installation or release made.
+
+## CP4 — bounded localhost host, 2026-11-29
+
+- Added Python-standard-library loopback development host with exact Host /
+  POST Origin validation, custom API header, static asset allowlist, request
+  limits, owned-worker lifecycle and bounded response deadlines.
+- Independent host/process tests: 20 passed. Synthetic subprocesses only;
+  HTTP-to-real-Rust tests are written but not yet run at this checkpoint.
+- Additional Nemotron review suggested crash, unsolicited-output and traversal
+  tests; those were implemented and passed.
+- Its claimed P0 framing flaw was not reproduced: output >8192 bytes or lacking
+  a final newline is already rejected. The proposed P0 reader-stall issue is
+  bounded by the two-second deadline and terminal worker shutdown; it does not
+  establish a critical exploit in the trusted-worker loopback threat model.
+- GET state permits absent Origin only with the required custom header and no
+  CORS; POST requires exact Origin. This is intentional, not authentication
+  against another process running as the same OS user.
+- Added a narrow synthetic stdio timing utility; no measurement or application
+  speedup claimed yet. Real bridge and UI integration are still in progress.
+- Host is not installed or started for persistent use; accepted app untouched.
