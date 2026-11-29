@@ -65,3 +65,22 @@
 - Rust's initial 30 tests passed independently, but review found ACK playhead
   trust and restarted-session freshness gaps. Step 5 is correcting them;
   the Rust implementation is not yet an accepted checkpoint.
+
+## CP2 — independently checked portable Rust library, 2026-11-29
+
+- Step 5 implemented the dependency-free core and corrected review findings:
+  player-owned position validation, monotonic analysis generation, full cue
+  identity, owned-pause preservation, Apply re-arming and payload-capacity bounds.
+- Coordinator additionally fixed integer-overflow edges in byte-budget addition
+  and `i64::MIN` retiming, with two focused regression tests.
+- Independent `cargo test --offline --locked --manifest-path
+  portable/core/Cargo.toml --quiet`: 49 unit tests and one doctest passed.
+- Independent locked/offline Clippy with `-D warnings` passed. Rustfmt initially
+  requested wrapping of the coordinator's budget fix; formatting was applied.
+- Queue budgets do not include allocator/container overhead; custom payload
+  accounting remains an adapter contract. No total-process memory bound claimed.
+- Added proposed `BRIDGE-CONTRACT.md`, explicitly not implemented.
+- HOLD: actual native player/ASR/UI bridge, performance baseline and improvement,
+  platform CI execution, desktop packaging and Windows/macOS runtime acceptance.
+- Existing application and production settings remain untouched; this library
+  is a development checkpoint, not a new owner-installed release.
