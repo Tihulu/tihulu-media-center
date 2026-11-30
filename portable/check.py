@@ -58,7 +58,7 @@ def run(lint=False):
                 item["error"] = "resource_warning"
             if item["exit_code"]:
                 # Small diagnostics only; never dump full logs or private machine state.
-                item["diagnostic_tail"] = (result.stdout + result.stderr).splitlines()[-12:]
+                item["diagnostic_tail"] = (result.stdout + result.stderr).splitlines()[-40:]
         except subprocess.TimeoutExpired as error:
             def text(value):
                 return value.decode("utf-8", errors="replace") if isinstance(value, bytes) else value or ""

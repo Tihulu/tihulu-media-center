@@ -35,12 +35,29 @@ def generate_wav(path, frames=2000):
 
 class HostHarness:
     def __init__(self, media=None, bridge=None):
-        command = [sys.executable, str(HERE / "server.py"), "--bridge",
+        diagnostic_entry = (
+            "import faulthandler,runpy,sys;"
+            "faulthandler.dump_traceback_later(3,repeat=False);"
+            "sys.argv=sys.argv[1:];runpy.run_path(sys.argv[0],run_name='__main__')"
+        )
+        command = [sys.executable, "-c", diagnostic_entry, str(HERE / "server.py"), "--bridge",
                    str(bridge or sys.executable)]
         if media is not None:
             command += ["--media", str(media)]
         self.process = subprocess.Popen(command, stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE, text=True)
+        self.stderr_parts = []
+        def drain_stderr():
+            retained = 0
+            while True:
+                chunk = self.process.stderr.read(1024)
+                if not chunk:
+                    return
+                if retained < 16384:
+                    self.stderr_parts.append(chunk[:16384-retained])
+                    retained += len(self.stderr_parts[-1])
+        self.stderr_reader = threading.Thread(target=drain_stderr, daemon=True)
+        self.stderr_reader.start()
         startup = queue.Queue(maxsize=1)
         self.reader = threading.Thread(
             target=lambda: startup.put(self.process.stdout.readline(256)), daemon=True)
@@ -51,7 +68,8 @@ class HostHarness:
                 raise AssertionError("server did not produce its loopback startup address")
         except (queue.Empty, AssertionError) as error:
             self.close()
-            raise AssertionError("bounded host startup failed") from error
+            raise AssertionError("bounded host startup failed\n" +
+                                 "".join(self.stderr_parts)) from error
         self.port = int(self.url.rsplit(":", 1)[1])
 
     def request(self, method, path, body=None, headers=None):
@@ -75,6 +93,7 @@ class HostHarness:
         else:
             self.process.wait()
         self.reader.join(timeout=1)
+        self.stderr_reader.join(timeout=1)
         for pipe in (self.process.stdout, self.process.stderr):
             if pipe:
                 pipe.close()
