@@ -89,6 +89,24 @@ python3 portable/host/server.py --bridge ... \
   real session Supervisor and the real Rust bridge: no `patch.object` on the
   shipped implementation remains, and there are no skips.
 
+## Identity guard (exact four fields, one recorded exemption)
+
+Staleness is judged on the **full** `media`/`epoch`/`revision`/`generation`
+tuple, everywhere: before publication, before any ACK, and inside retry
+decisions. A generation-only difference is a superseding session, never an
+owned release — accepting it would let an arbitrary external `start_analysis`
+publish and release someone else's work.
+
+The single exemption is narrow and explicitly recorded. `stop_analysis` (Stop
+AI, EOF completion) advances the Rust generation counter as a side effect, so
+`_finish_at_eof` re-reads a fresh state after its own stop succeeds and adopts
+**only** that exact identity, and only when `media`/`epoch`/`revision` still
+match what was armed and the generation strictly advanced. The exemption is
+cleared on Start, arm, Stop, reconcile, failure and any drift, so a second
+generation-only change after EOF reconciles instead of being ignored. When EOF
+completion finds the hold already released by an ACK, no `stop_analysis` is
+sent at all and the identity is simply unchanged.
+
 Test-only scheduling (production unchanged): the host test modules run their
 server loops with an explicit short `poll_interval`, and the server thread
 join is registered as the first cleanup so `shutdown()` actually precedes

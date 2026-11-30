@@ -268,6 +268,7 @@ class AnalysisController:
         self._armed = False              # an analysis-owned hold is applied
         self._released = False           # the initial ACK already released
         self._finished = False           # EOF reached: nothing left to decode
+        self._eof_release = False        # the recorded own-release identity
         self._pending_stop = False
         # Bounded private retry state (native context growth).
         self._pending_position = None    # position of the window in flight
@@ -350,6 +351,7 @@ class AnalysisController:
             self._enabled = True
             self._released = False
             self._finished = False
+            self._eof_release = False
             self._retries_used = 0
             self._error = None
             if self._status in (STATUS_IDLE, STATUS_UNAVAILABLE, STATUS_ERROR):
@@ -461,16 +463,24 @@ class AnalysisController:
             self._armed = False
 
     def _bridge_stop_analysis(self):
+        """Release the owned pause; return the post-release control or None.
+
+        A bridge failure, a refused stop or a failed re-read returns None so a
+        caller never adopts an identity it could not verify. The `stop_analysis`
+        intent itself advances the Rust generation counter, so the returned
+        control is the ONLY source for a verified post-release identity.
+        """
+        control = None
         try:
-            self._bridge_internal("stop_analysis")
-            # Action carrier: publish the actual following state, not the
-            # one-off resume request that stop_analysis answered with.
-            self._publish_control(self._bridge_state())
+            response = self._bridge_internal("stop_analysis")
+            if response.get("ok"):
+                control = self._bridge_state()
+                self._publish_control(control)
         except Exception:
-            pass
+            control = None
         with self._condition:
             self._armed = False
-        return None
+        return control
 
     # -- bounded pump ------------------------------------------------------
 
@@ -546,18 +556,19 @@ class AnalysisController:
         if identity is None:
             self._fail("bridge_invalid")
             return
+        # Full four-field identity guard. The ONLY exception is a finished EOF
+        # session that adopted the exact identity its own verified
+        # stop_analysis reported: that identity is already current, so nothing
+        # to reconcile. Every other difference — a generation-only one
+        # included — means a newer session replaced ours.
         if self._identity is not None and identity != self._identity:
-            # seek/open/apply during (or between) requests: old cues, results
-            # and the owned worker are obsolete before any restart. This check
-            # must run even for a finished (EOF) session: a seek backwards
-            # re-arms a NEW generation, so held cues and the "done" state are
-            # superseded and must not short-circuit the reconciliation.
             self._drop_work()
             with self._condition:
                 self._identity = None
                 self._armed = False
                 self._released = False
                 self._finished = False
+                self._eof_release = False
                 self._retries_used = 0
                 self._condition.notify_all()
             return
@@ -707,6 +718,7 @@ class AnalysisController:
             self._armed = True
             self._released = False
             self._finished = False
+            self._eof_release = False
             self._retries_used = 0
             # A new generation invalidates the previous cues and coverage.
             self._cues = []
@@ -739,8 +751,11 @@ class AnalysisController:
         """Publish cues, extend coverage, and release only a covering hold."""
         fresh = self._bridge_state()
         self._publish_control(fresh)
-        identity = self._identity_of(fresh)
-        if identity is None or identity != self._identity:
+        # Exact four-field match, always: an in-flight result may never
+        # publish or ACK for a superseded session, and a generation-only
+        # drift is a superseding session, not an owned release. EOF completion
+        # happens in _cycle, never inside this path.
+        if self._identity_of(fresh) is None or self._identity_of(fresh) != self._identity:
             # A seek/open/apply happened during inference: no cue delivery and
             # no ACK; the owned worker is reaped as well. The host stays
             # alive: the next cycle arms the fresh generation.
@@ -847,18 +862,36 @@ class AnalysisController:
             self._condition.notify_all()
 
     def _finish_at_eof(self) -> None:
-        """EOF completion: stop decoding, release only the owned pause."""
+        """EOF completion: stop decoding, release only the owned pause.
+
+        The only accepted exemption to the full four-field identity guard is
+        recorded here: the EXACT identity the Rust bridge reports immediately
+        after OUR OWN `stop_analysis` succeeded. It is captured from a fresh
+        state read and adopted only when media/epoch/revision still match the
+        identity we armed with and the generation advanced, which is precisely
+        what that intent does. Anything else leaves the identity untouched, so
+        any other generation-only drift still reconciles.
+        """
         self._cancel_owned("analysis_eof")
-        if self._armed:
-            self._bridge_stop_analysis()
+        control = self._bridge_stop_analysis() if self._armed else None
         with self._condition:
+            previous = dict(self._identity) if self._identity else None
             self._armed = False
             self._released = True
             self._finished = True
-            self._status = STATUS_READY
             self._error = None
+            if control is not None and previous is not None:
+                released = self._identity_of(control)
+                if (released is not None
+                        and all(released[key] == previous[key]
+                                for key in ("media", "epoch", "revision"))
+                        and int(released["generation"]) == int(previous["generation"]) + 1):
+                    # Verified own release: adopt this exact identity.
+                    self._identity = released
+                    self._eof_release = True
             # Cues and coverage stay published: they remain valid media-time
             # data for the UI to render until the clock passes them.
+            self._status = STATUS_READY
             self._condition.notify_all()
 
     # -- failure and stop transitions --------------------------------------
@@ -874,6 +907,7 @@ class AnalysisController:
             self._eof = False
             self._released = False
             self._finished = False
+            self._eof_release = False
             self._retries_used = 0
             self._condition.notify_all()
 

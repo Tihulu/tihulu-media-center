@@ -536,3 +536,40 @@
 - HOLD: real-model post-EOF seek verification of this correction, final
   platform CI, translation, packaging and audible/device parity.
   Earlier CP24 runtime success does not prove the latest post-EOF fix.
+
+### CP25 platform CI — failures retained
+
+- Pushed checkpoint `a88b9e108055056f94846bd9f365dc9b18b3f681`.
+- Platform run: https://github.com/Tihulu/tihulu-media-center/actions/runs/46366209816
+  FAILED on Linux, Windows and Apple Silicon; local PASS is not substituted.
+- Linux: two native startup tests expected exit 0 but observed 2; six analysis
+  tests skipped. Ambient decoder availability is being investigated, not
+  treated as proven root cause.
+- Windows: two worker cleanup assertions depended on a fixture exit marker;
+  shifted-result identity assertion also failed. Apple Silicon failed the same
+  shifted-result assertion. Owned-process reaping and deterministic observation
+  require review; no platform skips or relaxed invariants are authorized.
+- Separate preservation/native build run passed:
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46366209793 .
+  AppDir/headless smoke runs 46366202665 and 46366209778 also passed.
+- These packaging/static checks do not prove portable runtime/device parity.
+
+## CP26 — platform failure corrections, 2026-11-30
+
+- Native construction tests now supply an explicit benign decoder fixture;
+  backend construction no longer depends on ambient FFmpeg availability.
+  Independent PATH-empty run: 103 tests, no failures, six explicitly skipped
+  real-decoder tests. No dependency installation or production change.
+- Windows cleanup assertions now capture the actual owned worker process and
+  verify exit, closed pipes and released supervisor ownership rather than
+  depending on a Python finally marker surviving forced termination.
+- An initially proposed generation-only exemption was rejected in review:
+  it could accept obsolete in-flight results. It was never pushed.
+  Full four-field identity checks remain mandatory for results and retries.
+- EOF may adopt only a fresh identity after its own successful release, with
+  unchanged media/epoch/revision and exactly one generation increment.
+  Later generation changes still reconcile. Three real-Rust/stdio regressions
+  cover in-flight generation drift, stable own EOF release and subsequent drift.
+- Independent full local lint gate after the corrections: 16 stages PASS,
+  36.88 seconds. This is not Windows/macOS execution evidence.
+- HOLD: replacement platform CI and real-model post-EOF seek acceptance.

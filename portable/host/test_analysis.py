@@ -266,6 +266,40 @@ class AnalysisHostTests(unittest.TestCase):
         self.thread.join(timeout=2)
         self.server.server_close()
 
+    def owned_worker(self):
+        """The live owned worker Popen, captured while the controller has it."""
+        deadline = time.monotonic() + 8.0
+        while time.monotonic() < deadline:
+            supervisor = self.controller._supervisor
+            worker = getattr(supervisor, "worker", None)
+            if worker is not None:
+                return worker
+            time.sleep(0.02)
+        self.fail("the controller never owned a worker")
+
+    def assert_reaped(self, worker):
+        """Prove an owned worker really exited and was reaped.
+
+        Proof is the owned process handle actually exiting and its pipes being
+        closed; the fixture's Python ``finally`` marker is NOT usable as proof
+        because Windows terminates a child without running it, so a missing
+        marker there is a false negative rather than a cleanup failure.
+        """
+        self.assertIsNone(self.controller._supervisor,
+                          "the controller must own no worker afterwards")
+        self.assertIsNotNone(worker.poll(),
+                             "the owned worker process must have exited")
+        for stream in (worker.stdin, worker.stdout, worker.stderr):
+            if stream is not None:
+                self.assertTrue(stream.closed,
+                                "the owned worker pipes must be closed")
+        served = {event["pid"] for event in read_marker(self.marker)
+                 if event["event"] == "request"}
+        if served:
+            # When requests were served, the reaped handle must be that one.
+            self.assertIn(worker.pid, served,
+                          "the reaped worker is the one that served requests")
+
     def request(self, method, path, body=None, headers=None):
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=6)
         try:
@@ -727,6 +761,7 @@ class AnalysisHostTests(unittest.TestCase):
         with self.patch_fixture("drift"):
             self.arm_host()
             self.act("start")
+            worker = self.owned_worker()
             self.wait_status("error")
             status = self.status()
             self.assertEqual(status["status"], "error")
@@ -735,19 +770,24 @@ class AnalysisHostTests(unittest.TestCase):
             self.assertIsNone(status["coverage"])
             # The failure released only the analysis-owned hold.
             self.assertEqual(self.command("state")["state"], "playing")
-            # The owned worker was reaped before the host reported the failure.
-            marker = read_marker(self.marker)
-            self.assertTrue(any(event["event"] == "exit" for event in marker),
-                            marker)
+            # The owned worker was reaped by the real cancel()/reap() before
+            # the host reported the failure; proof is the owned process handle
+            # actually exiting, never the fixture's Python `finally` marker
+            # (Windows terminates without running it).
+            self.assert_reaped(worker)
 
     def test_worker_crash_keeps_the_bridge_and_releases_the_hold(self):
+        """A non-graceful worker exit is reaped and fails the session closed."""
         with self.patch_fixture("broken"):
             self.arm_host()
             self.act("start")
+            worker = self.owned_worker()
             self.wait_status("error")
             self.assertEqual(self.status()["error"], "worker_startup_failed")
             self.assertEqual(self.command("state")["state"], "playing")
             self.assertTrue(self.status()["control"]["ok"])
+            # Real reaping proof, independent of any Python `finally`.
+            self.assert_reaped(worker)
 
     def test_failure_releases_only_the_analysis_hold_not_a_user_pause(self):
         with self.patch_fixture("broken"):
@@ -842,6 +882,103 @@ class AnalysisHostTests(unittest.TestCase):
             self.wait_status("idle")
             self.assertEqual(self.command("state")["state"], "user_paused")
 
+    def test_generation_drift_during_inflight_rejects_the_old_result(self):
+        """A generation-only external start_analysis supersedes an in-flight result.
+
+        The request is genuinely in flight on the real worker; the gate lets the
+        test bump the Rust generation through the private adapter and only then
+        answer. The old result must not publish cues and must not ACK: the
+        four-field guard is exact, so a generation-only drift is a superseding
+        session, not an owned release.
+        """
+        gate = str(Path(self.tmp.name) / "gate")
+        with self.patch_fixture("context_hint_gate", gate=gate):
+            self.arm_host()
+            self.act("start")
+            self.wait_until(
+                lambda: [event for event in read_marker(self.marker)
+                         if event["event"] == "waiting"])
+            before = self.command("state")
+            # External generation-only change while the request is in flight.
+            self.bridge.internal("start_analysis")
+            after = self.command("state")
+            self.assertNotEqual(after["generation"], before["generation"])
+            self.assertEqual(after["epoch"], before["epoch"])
+            Path(gate).write_text("go", encoding="utf-8")
+            # The controller reconciles to the new generation and re-asks.
+            self.wait_status("ready")
+            settled = self.status()
+            # The controller reconciled and armed a NEW generation for it, so
+            # the live generation is strictly newer than the drifted one.
+            self.assertGreater(int(settled["identity"]["generation"]),
+                               int(after["generation"]))
+            # The old interval never released anything: the bridge itself
+            # refuses an ACK stamped with the superseded generation.
+            stale = self.bridge.internal("ack", [
+                before["media"], before["epoch"], before["revision"],
+                before["generation"], "0", "5000"])
+            self.assertFalse(stale["ok"])
+            # Rust refuses it either as a stale generation, or because the new
+            # session already satisfied its own hold; both are refusals.
+            self.assertIn(stale["error"],
+                          ("stale_ack", "not_pending"), stale)
+            self.assertFalse(stale["actions"]["resume"])
+            self.assertIsNone(settled["error"])
+
+    def test_eof_own_release_does_not_rearm_across_cycles(self):
+        """The verified own stop_analysis identity is stable, not reconciled.
+
+        EOF completion releases the owned hold, which advances the generation.
+        Across many pump cycles the identity must stay exactly the recorded
+        post-release one: no reconcile, no re-arm, no second worker.
+        """
+        with self.patch_fixture("shifted"):
+            self.arm_host()
+            self.command("position", "30000")
+            self.act("start")
+            self.wait_status("ready")
+            settled = self.status()
+            self.assertIsNotNone(settled["identity"])
+            starts = len([event for event in read_marker(self.marker)
+                          if event["event"] == "start"])
+            # Poll a bounded number of cycles: nothing may change.
+            for _ in range(12):
+                time.sleep(0.05)
+                stable = self.status()
+                self.assertEqual(stable["identity"], settled["identity"])
+                self.assertEqual(stable["status"], "ready")
+                self.assertTrue(stable["eof"])
+                self.assertEqual(stable["coverage"], settled["coverage"])
+            self.assertEqual(len([event for event in read_marker(self.marker)
+                                  if event["event"] == "start"]), starts)
+            self.assertEqual(self.command("state")["state"], "playing")
+
+    def test_second_generation_change_after_eof_reconciles(self):
+        """After EOF, any further identity drift reconciles instead of ignoring."""
+        with self.patch_fixture("shifted"):
+            self.arm_host()
+            self.command("position", "30000")
+            self.act("start")
+            self.wait_status("ready")
+            before = self.status()
+            # A new generation-only change is NOT the recorded own release.
+            self.bridge.internal("start_analysis")
+            self.wait_until(
+                lambda: (lambda s: s["identity"] is not None and
+                         s["identity"] != before["identity"])(self.status()))
+            # The reconciled session then decodes and releases on its own.
+            self.wait_status("ready")
+            settled = self.status()
+            self.assertNotEqual(settled["identity"], before["identity"])
+            self.assertNotEqual(settled["identity"]["generation"],
+                                before["identity"]["generation"])
+            self.assertEqual(self.command("state")["state"], "playing")
+            self.assertIsNone(settled["error"])
+            # A fresh worker served the reconciled session.
+            self.assertGreaterEqual(len([event for event in
+                                         read_marker(self.marker)
+                                         if event["event"] == "start"]), 2)
+
     def test_eof_then_seek_cancels_the_old_worker_once(self):
         """The post-EOF session gets exactly one fresh owned worker."""
         with self.patch_fixture("eof"):
@@ -881,12 +1018,22 @@ class AnalysisHostTests(unittest.TestCase):
             generation = self.status()["control"]["generation"]
             self.wait_status("ready")
             settled = self.status()
-            # The controller's identity never changed: no per-window re-arm.
-            self.assertEqual(settled["identity"], identity)
-            # (The EOF release intent advances the Rust generation counter on
-            # purpose; the controller does not re-capture an identity for it.)
-            self.assertGreaterEqual(int(settled["control"]["generation"]),
-                                    int(generation))
+            # The four-field guard is exact everywhere. The only accepted
+            # identity change is EOF completion adopting the EXACT identity the
+            # Rust bridge reports right after its own verified stop_analysis:
+            # same media/epoch/revision, and a strictly newer generation.
+            self.assertEqual(settled["identity"]["media"], identity["media"])
+            self.assertEqual(settled["identity"]["epoch"], identity["epoch"])
+            self.assertEqual(settled["identity"]["revision"],
+                             identity["revision"])
+            self.assertGreater(int(settled["identity"]["generation"]),
+                               int(identity["generation"]))
+            # And that identity is then stable: no per-window re-arm.
+            for _ in range(4):
+                time.sleep(0.05)
+                stable = self.status()
+                self.assertEqual(stable["identity"], settled["identity"])
+                self.assertEqual(stable["status"], "ready")
             # The past interval never released the hold; EOF completion did,
             # and a user pause would have survived it.
             self.assertEqual(self.command("state")["state"], "playing")
@@ -1237,12 +1384,14 @@ class AnalysisHostTests(unittest.TestCase):
             self.arm_host()
             self.act("start")
             self.wait_status("ready")
+            worker = self.owned_worker()
             controller = self.controller
             self.controller.shutdown()
             self.assertTrue(controller._loop is None)
             self.assertIsNone(controller._supervisor)
-            marker = read_marker(self.marker)
-            self.assertTrue(any(event["event"] == "exit" for event in marker))
+            # Real process reaping proof: the owned handle exited, never the
+            # fixture's Python `finally` marker (Windows skips it on terminate).
+            self.assert_reaped(worker)
             # The shared bridge is untouched and still answerable.
             self.assertTrue(self.bridge.command(
                 {"command": "state", "args": []})["ok"])
