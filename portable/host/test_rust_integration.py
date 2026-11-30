@@ -5,10 +5,9 @@ import json
 import os
 import threading
 import unittest
-from http.server import HTTPServer
 from pathlib import Path
 
-from server import Bridge, Handler
+from server import Bridge, Handler, LoopbackHTTPServer
 
 
 BINARY = (Path(__file__).resolve().parents[1] / "bridge" / "target" / "debug" /
@@ -22,7 +21,7 @@ class RealRustTests(unittest.TestCase):
                 self.fail("Required built Rust bridge binary is missing")
             self.skipTest("Build portable/bridge first to run actual Rust integration")
         self.bridge = Bridge([str(BINARY)])
-        self.server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.server = LoopbackHTTPServer(("127.0.0.1", 0), Handler)
         self.server.bridge = self.bridge
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()

@@ -12,6 +12,7 @@ import subprocess
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import TCPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -23,6 +24,19 @@ ARITY = {
 }
 
 MEDIA_CHUNK_SIZE = 65536  # 64 KiB
+
+
+class LoopbackHTTPServer(HTTPServer):
+    """Numeric loopback only; startup must never wait for reverse DNS."""
+
+    def server_bind(self):
+        if self.server_address[0] != "127.0.0.1":
+            raise ValueError("loopback_only")
+        # HTTPServer.server_bind calls socket.getfqdn; TCPServer performs the
+        # same socket bind without that unnecessary external resolver lookup.
+        TCPServer.server_bind(self)
+        self.server_name = "127.0.0.1"
+        self.server_port = self.server_address[1]
 MEDIA_PATH_PREFIX = '/media/'
 # Fixed reserved opaque media id for host-configured media. It is u64::MAX:
 # the UI BigInt counter is prevented from ever producing it, so a configured
@@ -559,7 +573,7 @@ def main():
         bridge.close()
         return 2
     try:
-        with HTTPServer(("127.0.0.1", args.port), Handler) as server:
+        with LoopbackHTTPServer(("127.0.0.1", args.port), Handler) as server:
             server.bridge = bridge
             server.media = media
             print(f"http://127.0.0.1:{server.server_port}", flush=True)

@@ -317,3 +317,17 @@
   40 failure lines. No startup/stage timeout was increased.
 - Independent 39-test local host suite passed without resource warnings.
 - macOS root cause and acceptance remain HOLD pending diagnostic CI.
+
+## CP15 — confirmed reverse-DNS startup block, 2026-11-30
+
+- Child traceback from Apple Silicon run `46327619754` proved the main thread
+  blocked in `socket.getfqdn`, called by `HTTPServer.server_bind` during CLI
+  host construction. It did not establish the advisory's pipe-teardown theory.
+- Added `LoopbackHTTPServer`: use the normal TCP socket bind without reverse
+  lookup, assign numeric server metadata, and reject non-127.0.0.1 addresses.
+  Production host and in-process HTTP tests now use this same class.
+- Two regressions require successful startup when `socket.getfqdn` raises
+  and reject wildcard binding. Existing test/timeout limits are unchanged.
+- Full local `portable/check.py --lint` passed, including the expanded host
+  suite. Actual Apple Silicon validation is pending the next platform run.
+- No skip, model startup, installation, merge or release.
