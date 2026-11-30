@@ -331,3 +331,16 @@
 - Full local `portable/check.py --lint` passed, including the expanded host
   suite. Actual Apple Silicon validation is pending the next platform run.
 - No skip, model startup, installation, merge or release.
+
+## CP16 — phase-three platform gates green, 2026-11-30
+
+- Commit `235075d` passed expanded platform run `46328071237`:
+  Linux x64 36 s, Windows x64 48 s, Apple Silicon 42 s.
+- The confirmed reverse-DNS startup fix therefore passed actual macOS CI;
+  prior failed runs remain documented above.
+- Packaging/headless smoke (`46328071271`, `46328066036`) and native disposable/
+  source checks (`46328071235`) also succeeded. Draft PR #29 remains unmerged.
+- Scope: core/bridge, shared-media host/UI contracts, synthetic worker/session
+  supervision and resource checks. This is not real ASR, complete desktop
+  packaging, codec/device parity or application-performance acceptance.
+- No owner settings/models, installation, merge, tag or release changed.
