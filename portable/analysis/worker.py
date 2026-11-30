@@ -71,6 +71,7 @@ NATIVE_PIPE_LIMIT = 64 * 1024           # Bounded stdout/stderr drain, discarded
 NATIVE_EXIT_WAIT_S = 10.0               # Bounded wait after pipe EOF
 NATIVE_MAX_ENTRIES = 1024               # Pinned-shape bound on transcription
 NATIVE_JSON_SUFFIX = ".json"            # Appended by whisper.cpp to the -of base
+NON_SPEECH_MARKER = "[BLANK_AUDIO]"     # whisper.cpp padding, never spoken text
 
 
 class WorkerError(Exception):
@@ -226,6 +227,16 @@ def whisper_entry(entry: object) -> tuple[float, float, str]:
     if not isinstance(text, str):
         raise BackendError("bad_text")
     return start_ms / 1000.0, end_ms / 1000.0, text
+
+
+def is_non_speech_marker(text: str) -> bool:
+    """Exactly the known whisper.cpp non-speech marker, whitespace-trimmed.
+
+    Matching is exact only: no prefix, no regex and no generic text dropping —
+    every other string, including a marker prefix inside real speech, stays
+    spoken text for the worker.
+    """
+    return text.strip() == NON_SPEECH_MARKER
 
 
 # --------------------------------------------------------------------------
@@ -570,7 +581,15 @@ class WhisperCppBackend:
         for index, entry in enumerate(entries):
             if index >= NATIVE_MAX_ENTRIES:
                 raise BackendError("whisper_output")
-            yield whisper_entry(entry)
+            start_s, end_s, text = whisper_entry(entry)
+            if is_non_speech_marker(text):
+                # Padding, not spoken text. Strict shape/type/order validation
+                # already ran above, so an invalid marker entry still fails;
+                # a valid one yields no cue and no speech timestamp error (its
+                # padding window may exceed the decoded length), and no
+                # timestamp is clamped or invented here.
+                continue
+            yield start_s, end_s, text
 
 
 def load_backend(model: str, device: str):  # pragma: no cover - real path
@@ -711,6 +730,15 @@ class Worker:
             return error_response(exc.code, request_id, identity)
         if not pcm:
             return cue_response(request_id, identity, position_ms, b"", window, ())
+        if not any(pcm):
+            # Exact digital zero across the whole decoded window: skip inference
+            # outright. Proven cause: real CPU runs on inter-chapter silence
+            # hallucinate text whose offsets then fail window validation
+            # (bad_timestamps). This is exact equality to zero only — never an
+            # amplitude threshold, VAD heuristic or quiet-speech drop — and the
+            # coverage/EOF below stay the actual decoded values, so a fully
+            # decoded window never claims EOF.
+            return cue_response(request_id, identity, position_ms, pcm, window, ())
         try:
             with tempfile.TemporaryDirectory(prefix="tihulu-asr-") as tmp:
                 wav_path = os.path.join(tmp, "window.wav")
