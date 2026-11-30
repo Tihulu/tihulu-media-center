@@ -63,7 +63,7 @@ reaped before exit.
 python3 -m unittest discover -s portable/session -p "test_*.py" -v
 ```
 
-29 tests: valid request mapping, short/shifted EOF coverage, wrong
+37 tests: valid request mapping, short/shifted EOF coverage, wrong
 correlation and wrong identity (stale + terminal), oversized/invalid-UTF-8/
 invalid-JSON responses, cue-bound violations, crashed worker, graceful error
 responses, deadline exceeded, cancel in flight (owned worker only — the
@@ -73,6 +73,11 @@ deadline bounds, portable fake-worker fixtures (owned Python children via a
 the backend), real Rust bridge integration (skipped unless the binary is
 built; `TIHULU_REQUIRE_BRIDGE=1` fails when missing), and a source-hygiene
 check that no session module imports models or the analysis worker.
+
+CLI integration tests invoke the real harness and Rust executable, injecting
+only the synthetic worker in test code. They cover default/explicit handles,
+identity capture after arming, accepted/released/rejected ACKs, stale identity
+and uncovered positions. The production CLI has no synthetic-backend option.
 
 ## Limitations / pending integration
 

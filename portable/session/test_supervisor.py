@@ -10,6 +10,7 @@ when `TIHULU_REQUIRE_BRIDGE=1` (otherwise the bridge tests skip).
 from __future__ import annotations
 
 import ast
+import contextlib
 import io
 import json
 import os
@@ -22,6 +23,7 @@ import unittest
 import wave
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 SESSION_DIR = Path(__file__).resolve().parent
 PORTABLE_DIR = SESSION_DIR.parent
@@ -367,6 +369,183 @@ class CliTests(unittest.TestCase):
                     continue
                 self.assertEqual(status, 2, argv)
                 self.assertEqual(json.loads(out.getvalue())["error"], code, argv)
+
+
+def ack_snapshot(ok: bool, error=None, resume: bool = False) -> dict:
+    """A deterministic ack-shaped snapshot for unittest-injected responses."""
+    return {
+        "ok": ok,
+        "request_id": "0",
+        "error": error,
+        "state": "analysis_held",
+        "media": None,
+        "epoch": "0",
+        "revision": "0",
+        "generation": "0",
+        "playhead_ms": "0",
+        "exhausted": False,
+        "actions": {"pause": False, "resume": resume,
+                    "cancel_analysis": False, "clear_cues": False},
+    }
+
+
+@unittest.skipUnless(BRIDGE_BIN, "bridge binary not built "
+                    "(TIHULU_REQUIRE_BRIDGE=1 requires it)")
+class CliSessionIntegrationTests(unittest.TestCase):
+    """Actual `main()` + real Rust bridge; only the worker is injected.
+
+    The production worker command is still built by `main()`, but the
+    `Supervisor` it would spawn is replaced (via `unittest.mock` only, never
+    a production CLI flag) with a real `Supervisor` driving the test-only
+    `worker_fixture.py`: no model, no inference, no owner files, no network.
+    """
+
+    POSITION = 10_000
+    WINDOW = 5_000
+
+    def run_session_cli(self, scenario="ok", bridge_wrapper=None,
+                        argv_extra=()):
+        """Run `main()` once; return (status, parsed JSON line)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            media = os.path.join(tmp, "clip.wav")
+            write_wav(media)
+            model = os.path.join(tmp, "model")
+            os.mkdir(model)
+            argv = ["--media", media, "--model", model,
+                    "--bridge", BRIDGE_BIN,
+                    "--position", str(self.POSITION),
+                    "--window", str(self.WINDOW),
+                    *argv_extra]
+            real_supervisor = sup.Supervisor
+
+            def factory(command, **kwargs):
+                # The CLI's own worker command is discarded only here, inside
+                # the test; production behaviour is unchanged.
+                return real_supervisor(
+                    [sys.executable, "-u", FIXTURE, "--scenario", scenario],
+                    **kwargs)
+
+            out = io.StringIO()
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(
+                    mock.patch.object(sup, "Supervisor", factory))
+                if bridge_wrapper is not None:
+                    stack.enter_context(
+                        mock.patch.object(sup.BridgeClient, "command",
+                                          bridge_wrapper))
+                stack.enter_context(redirect_stdout(out))
+                status = cli_module.main(argv)
+            payload = json.loads(out.getvalue())
+            return status, payload
+
+    @staticmethod
+    def ack_override(ok: bool, error=None, resume: bool = False):
+        # Capture the real method BEFORE the patch installs this wrapper.
+        real = sup.BridgeClient.command
+
+        def wrapper(self, command, args=None):
+            if command == "ack":
+                return ack_snapshot(ok, error, resume)
+            return real(self, command, args)
+
+        return wrapper
+
+    @staticmethod
+    def drifting_second_state(drift_epoch_by=1):
+        """Drift the identity of the post-inference state read."""
+        real = sup.BridgeClient.command
+        reads = []
+
+        def wrapper(self, command, args=None):
+            result = real(self, command, args)
+            if command == "state":
+                reads.append(command)
+                if len(reads) >= 2:  # the fresh read after the worker returned
+                    drifted = dict(result)
+                    drifted["epoch"] = str(int(result["epoch"]) + drift_epoch_by)
+                    return drifted
+            return result
+
+        return wrapper
+
+    def test_default_reserved_handle_is_opened(self):
+        status, payload = self.run_session_cli(scenario="ok")
+        self.assertEqual(status, 0)
+        self.assertTrue(payload["ok"])
+        # No --media-handle: the reserved u64 max handle was opened instead.
+        self.assertEqual(payload["identity"]["media"], str(2 ** 64 - 1))
+        self.assertTrue(payload["hold_armed"])
+
+    def test_explicit_handle_is_used(self):
+        status, payload = self.run_session_cli(
+            scenario="ok", argv_extra=["--media-handle", "4242"])
+        self.assertEqual(status, 0)
+        self.assertEqual(payload["identity"]["media"], "4242")
+
+    def test_identity_is_captured_after_arm(self):
+        status, payload = self.run_session_cli(scenario="ok")
+        self.assertEqual(status, 0)
+        identity = payload["identity"]
+        # Drive a reference bridge through the same explicit sequence and
+        # compare: the summary identity must be the POST-arm generation.
+        reference = sup.BridgeClient(BRIDGE_BIN)
+        self.addCleanup(reference.close)
+        pre_arm = reference.command("open", [str(2 ** 64 - 1)])
+        self.assertEqual(pre_arm["media"], identity["media"])
+        reference.command("play")
+        reference.command("position", [str(self.POSITION)])
+        armed = reference.command("start_analysis")
+        armed_generation = armed["generation"]
+        post_arm = reference.state()
+        self.assertEqual(identity["generation"], post_arm["generation"])
+        self.assertEqual(identity["generation"], armed_generation)
+        # The pre-arm snapshot would have been stale: the generation moved.
+        self.assertNotEqual(identity["generation"],
+                            str(int(armed_generation) - 1))
+
+    def test_covered_window_ack_releases_hold(self):
+        status, payload = self.run_session_cli(scenario="ok")
+        self.assertEqual(status, 0)
+        self.assertTrue(payload["covered"])
+        self.assertEqual(payload["ack_gate"], "released")
+        self.assertTrue(payload["ack"]["ok"])
+        self.assertTrue(payload["ack"]["actions"]["resume"])
+
+    def test_covered_ack_without_resume_is_accepted_not_rejected(self):
+        status, payload = self.run_session_cli(
+            scenario="ok",
+            bridge_wrapper=self.ack_override(ok=True, resume=False))
+        self.assertEqual(status, 0)
+        self.assertTrue(payload["covered"])
+        self.assertEqual(payload["ack_gate"], "accepted")
+        self.assertTrue(payload["ack"]["ok"])
+        self.assertFalse(payload["ack"]["actions"]["resume"])
+
+    def test_ack_rejection_is_never_claimed_accepted(self):
+        status, payload = self.run_session_cli(
+            scenario="ok",
+            bridge_wrapper=self.ack_override(ok=False, error="not_pending"))
+        self.assertEqual(status, 0)
+        self.assertTrue(payload["covered"])
+        self.assertEqual(payload["ack_gate"], "ack_rejected")
+        self.assertFalse(payload["ack"]["ok"])
+        self.assertEqual(payload["ack"]["error"], "not_pending")
+
+    def test_stale_controller_state_gates_stale_state(self):
+        status, payload = self.run_session_cli(
+            scenario="ok", bridge_wrapper=self.drifting_second_state())
+        self.assertEqual(status, 0)
+        self.assertTrue(payload["covered"])
+        # A drifted controller identity must never release the hold.
+        self.assertEqual(payload["ack_gate"], "stale_state")
+        self.assertIsNone(payload["ack"])
+
+    def test_uncovered_position_is_not_covered(self):
+        status, payload = self.run_session_cli(scenario="shifted")
+        self.assertEqual(status, 0)
+        self.assertFalse(payload["covered"])
+        self.assertEqual(payload["ack_gate"], "not_covered")
+        self.assertIsNone(payload["ack"])
 
 
 @unittest.skipUnless(BRIDGE_BIN, "bridge binary not built "
