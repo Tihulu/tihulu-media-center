@@ -40,6 +40,7 @@ def checks(lint=False):
         ("analysis-worker-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/analysis"]),
         ("analysis-session-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/session"]),
         ("translation-contract-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/translation"]),
+        ("source-archive-contract-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/package"]),
     ])
     return stages
 

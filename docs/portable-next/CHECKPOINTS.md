@@ -932,3 +932,29 @@
 - Independent application lint gate after the isolated spike updates: all 17
   stages PASS in 56.34 seconds. The 69 shell unit tests remain a separately
   executed Linux gate, not a claim that CI created native windows.
+
+## CP41 — source-only archive verification PASS
+
+- Added a strict 32-source-file allowlist, including the shell's one dynamic
+  acceptance lifecycle dependency. No recursive source-directory scan or
+  arbitrary untracked/private-file inclusion.
+- Bounded single reads feed both hashes and archive data; symlink checks and
+  checked descriptors fail closed. Output creation is exclusive. Close/write
+  errors propagate; partial failures are retained, never silently overwritten.
+- Embedded SOURCE-MANIFEST.json is the 33rd member. Verification bounds
+  compressed/decompressed bytes, member count/type/size/metadata and strict
+  manifest content before member reads. No filesystem extraction by verifier.
+- Independent package unit gate: 60 PASS, no ResourceWarnings. Actual dry-run
+  used the shipped CLI root and created no output.
+- Two actual source archives were byte-identical; both manifests verified.
+  Extracted host/session/translation/shell --help succeeded dependency-free,
+  and the extracted Rust bridge built offline with locked manifests.
+- Evidence: `evidence/source-archive-20261130.json`. This was a working-tree
+  snapshot while native inference smoke work continued; its hash is not
+  asserted to represent a later committed revision.
+- Archives remain private disposable verification artifacts, not published.
+  No runnable dependency bundle, installer, complete GPL corresponding source,
+  licensing completeness or Windows/macOS binary packaging claim.
+- Source-archive contracts added to the fail-closed verification runner.
+  Independent full local lint gate: 18 stages PASS in 57.26 seconds.
+  Cross-platform execution of this new stage remains a separate CI gate.
