@@ -357,3 +357,15 @@
 - Verification runner now syntax-checks every discovered non-test JS module;
   its six isolated self-tests passed. New integration remains unaccepted.
 - No implicit model selection/download, working-version replacement or release.
+
+## CP18 — actual CLI hold-gating regressions, 2026-11-30
+
+- After Nemotron rate limiting, one announced attempt on the other approved
+  model, Step 5 Preview, completed the session CLI repair.
+- CLI now opens its default reserved media handle, sends the explicit harness
+  position, arms analysis and only then captures full identity. Stale,
+  uncovered and rejected ACK outcomes are no longer mislabeled as accepted.
+- Eight new real CLI/Rust integration cases use a worker injected only by test
+  code. Independent suite: 37 passed, zero captured ResourceWarnings.
+- No actual recognition/model access occurred. Host and caption-UI integration
+  remain separate in-progress work; this is not real-ASR acceptance.

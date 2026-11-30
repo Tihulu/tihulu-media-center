@@ -711,24 +711,31 @@ def main(argv: list[str] | None = None) -> int:
         print(error_line("bridge_missing"))
         return 2
 
+    # Default media handle to U64_MAX (reserved) unless provided
+    media_handle = args.media_handle if args.media_handle is not None else str(U64_MAX)
+
     bridge = None
     supervisor = None
     try:
         bridge = BridgeClient(args.bridge)
-        if args.media_handle is not None:
-            bridge.command("open", [args.media_handle])
+        # Always open the explicit reserved u64 handle.
+        bridge.command("open", [media_handle])
         # Explicit harness playback intent; this is not real media playback.
         bridge.command("play")
+        # The synthetic harness clock: an explicit CLI position delivered to
+        # the controller BEFORE the hold is armed. This is NOT a real player
+        # position claim; it only moves the controller's own playhead so the
+        # later coverage gate uses the value the harness declared.
+        position_ms = args.position
+        bridge.command("position", [str(position_ms)])
+        # Arm analysis hold: start_analysis advances the generation.
+        arm = bridge.command("start_analysis")
+        # Capture CURRENT full identity AFTER arm (generation has advanced).
         state = bridge.state()
         if not state.get("ok") or state.get("media") is None:
             print(error_line("bridge_no_media"))
             return 2
         identity = {key: state[key] for key in IDENTITY_KEYS}
-        arm = bridge.command("start_analysis")
-        # The synthetic harness clock: an explicit CLI position, refreshed
-        # here so the coverage decision uses the value delivered to the
-        # controller. This is NOT a real player position claim.
-        position_ms = args.position
         worker_command = build_worker_command(args)
         supervisor = Supervisor(
             worker_command, startup_deadline_s=args.startup_deadline,
@@ -743,15 +750,23 @@ def main(argv: list[str] | None = None) -> int:
             fresh.get(key) == identity[key] for key in IDENTITY_KEYS)
         ack_result = None
         gated = "not_covered"
-        if still_current and result.covered:
-            bridge.command("position", [str(position_ms)])
-            ack_result = bridge.command(
-                "ack",
-                [identity["media"], identity["epoch"], identity["revision"],
-                 identity["generation"], str(result.analyzed_start_ms),
-                 str(result.analyzed_end_ms)])
-            gated = "released" if ack_result.get("actions", {}).get("resume") else "accepted"
-        elif still_current:
+        if still_current:
+            if result.covered:
+                ack_result = bridge.command(
+                    "ack",
+                    [identity["media"], identity["epoch"], identity["revision"],
+                     identity["generation"], str(result.analyzed_start_ms),
+                     str(result.analyzed_end_ms)])
+                if ack_result.get("ok"):
+                    gated = "released" if ack_result.get("actions", {}).get("resume") else "accepted"
+                else:
+                    # ACK ok=false must not be claimed accepted
+                    gated = "ack_rejected"
+            else:
+                # Position not covered by analysis window
+                gated = "not_covered"
+        else:
+            # Bridge state changed during inference (seek/reopen/apply)
             gated = "stale_state"
         summary = {
             "ok": True,
