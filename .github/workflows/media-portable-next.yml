@@ -1,17 +1,10 @@
 name: Portable Next core and UX contracts
 
 on:
-  push:
-    branches: [feat/portable-next]
-    paths:
-      - 'portable/**'
-      - 'docs/portable-next/**'
-      - '.github/workflows/media-portable-next.yml'
   pull_request:
     branches: [main]
     paths:
       - 'portable/**'
-      - 'docs/portable-next/**'
       - '.github/workflows/media-portable-next.yml'
   workflow_dispatch:
 
@@ -52,37 +45,7 @@ jobs:
           node -e "console.log(JSON.stringify({platform:process.platform,arch:process.arch})); if(process.platform==='darwin' && process.arch!=='arm64')process.exit(1)"
           rustc -vV
           cargo --version
-      - name: Portable Rust state and timing contracts (no network dependencies)
-        run: cargo test --offline --locked --manifest-path portable/core/Cargo.toml
-      - name: Portable UI state contracts (no npm dependencies)
-        working-directory: portable/ui
-        run: node --test
-      - name: Check every runtime module syntax independently
-        run: |
-          node --check portable/ui/state.js
-          node --check portable/ui/app.js
-          node --check portable/ui/bridge-client.js
-      - name: Rust bridge protocol and process tests
-        run: cargo test --offline --locked --manifest-path portable/bridge/Cargo.toml
-      - name: Build actual Rust bridge for host integration
-        run: cargo build --offline --locked --manifest-path portable/bridge/Cargo.toml
-      - name: Host boundaries and actual HTTP to Rust integration
-        env:
-          TIHULU_REQUIRE_BRIDGE: '1'
-        run: python -B -m unittest discover -s portable/host -p "test_*.py" -v
       - name: Verification runner fail-closed tests
         run: python -B -m unittest discover -s portable -p test_check.py -v
-      - name: Isolated analysis worker contracts (no model inference)
-        run: python -B -m unittest discover -s portable/analysis -p "test_*.py" -v
-      - name: Rust formatting
-        if: runner.os == 'Linux'
-        run: cargo fmt --manifest-path portable/core/Cargo.toml -- --check
-      - name: Rust lint
-        if: runner.os == 'Linux'
-        run: cargo clippy --offline --locked --manifest-path portable/core/Cargo.toml --all-targets -- -D warnings
-      - name: Rust bridge formatting
-        if: runner.os == 'Linux'
-        run: cargo fmt --manifest-path portable/bridge/Cargo.toml -- --check
-      - name: Rust bridge lint
-        if: runner.os == 'Linux'
-        run: cargo clippy --offline --locked --manifest-path portable/bridge/Cargo.toml --all-targets -- -D warnings
+      - name: Complete isolated gates including real Rust and resource-leak detection
+        run: python -B portable/check.py ${{ runner.os == 'Linux' && '--lint' || '' }}

@@ -12,6 +12,13 @@ spec.loader.exec_module(checks)
 
 
 class CheckRunnerTests(unittest.TestCase):
+    def test_resource_warning_fails_even_when_unittest_exits_zero(self):
+        with patch.object(checks.subprocess, "run", return_value=subprocess.CompletedProcess(
+                [], 0, "", "ResourceWarning: synthetic leaked process\n")):
+            report = checks.run()
+            self.assertFalse(report["passed"])
+            self.assertEqual(report["stages"][0]["error"], "resource_warning")
+
     def test_all_added_ui_suites_are_included(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -11,6 +11,8 @@ contains a new isolated library/prototype, not a replacement desktop release.
 - `ui/`: browser media prototype with optional local Rust state integration.
 - `analysis/`: isolated optional ASR worker; real inference and host wiring
   remain unverified.
+- `session/`: bounded worker supervisor and explicit one-window CLI harness;
+  actual Rust ACK tests use synthetic worker output, not real inference.
 
 Real inference, native media integration, desktop packaging and application
 performance/feature parity are separate unfinished gates. No automatic model
@@ -28,7 +30,8 @@ Use `python` on Windows if needed. The script anchors paths to this checkout,
 runs locked/offline Rust tests, checks **each** JavaScript runtime module, runs
 UI tests, builds the real Rust binary and requires real host-to-Rust tests.
 Missing tools, failed/cancelled Node tests, timeouts or a missing required
-binary fail the gate. No dependencies are installed and no models/tuners or
+binary fail the gate. Emitted resource-leak warnings also fail, even if a
+test process exits zero. No dependencies are installed and no models/tuners or
 installed applications are started.
 
 Only synthetic subprocess/loopback tests run; short JSON evidence is printed.

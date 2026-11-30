@@ -38,6 +38,8 @@ def checks(lint=False):
                                  "discover", "-s", "portable/host", "-p", "test_*.py", "-q"]),
         ("analysis-worker-tests", [sys.executable, "-B", "-m", "unittest",
                                    "discover", "-s", "portable/analysis", "-p", "test_*.py", "-q"]),
+        ("analysis-session-tests", [sys.executable, "-B", "-m", "unittest",
+                                    "discover", "-s", "portable/session", "-p", "test_*.py", "-q"]),
     ])
     return stages
 
@@ -45,15 +47,19 @@ def checks(lint=False):
 def run(lint=False):
     evidence = {"scope": "portable synthetic contracts and host/Rust integration",
                 "application_runtime_acceptance": False, "stages": []}
-    environment = dict(os.environ, TIHULU_REQUIRE_BRIDGE="1", PYTHONDONTWRITEBYTECODE="1")
+    environment = dict(os.environ, TIHULU_REQUIRE_BRIDGE="1", PYTHONDONTWRITEBYTECODE="1",
+                       PYTHONWARNINGS="always::ResourceWarning")
     for name, command in checks(lint):
         start = time.perf_counter()
         try:
             result = subprocess.run(command, cwd=ROOT, env=environment,
                                     capture_output=True, text=True, timeout=120)
-            item = {"name": name, "exit_code": result.returncode,
+            leaked_resource = "ResourceWarning:" in result.stdout + result.stderr
+            item = {"name": name, "exit_code": result.returncode or int(leaked_resource),
                     "seconds": round(time.perf_counter()-start, 3)}
-            if result.returncode:
+            if leaked_resource:
+                item["error"] = "resource_warning"
+            if item["exit_code"]:
                 # Small diagnostics only; never dump full logs or private machine state.
                 item["diagnostic_tail"] = (result.stdout + result.stderr).splitlines()[-12:]
         except (OSError, subprocess.TimeoutExpired):
