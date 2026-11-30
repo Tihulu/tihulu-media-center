@@ -1,0 +1,20 @@
+{
+  "scope": "Linux QtWebEngine window against shipped host/Rust bridge, generated WAV, no ASR or translation",
+  "shell_unit_tests": 21,
+  "exit_code": 5,
+  "report": {
+    "loaded": false,
+    "wall_seconds": 11.433,
+    "media_duration": 0.0,
+    "play": false,
+    "seek": false,
+    "paused": false,
+    "navigation_denied": true,
+    "network_denied": true,
+    "closed_owned_host": false,
+    "ok": false
+  },
+  "passed": false,
+  "cleanup": "Outer coordinator watchdog used a fresh process group and signalled only that owned test group",
+  "not_claimed": ["native media acceptance", "native inference", "codec parity", "packaging", "final shell selection"]
+}
