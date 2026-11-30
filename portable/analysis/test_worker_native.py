@@ -502,7 +502,6 @@ class FakeWhisperCliTests(FakeWhisperCliFixture, unittest.TestCase):
             ("http://evil/cli", self.model, "bad_whisper_cli"),
             (os.path.join(self.tmp.name, "gone"), self.model,
              "bad_whisper_cli"),
-            (self.model, self.model, "bad_whisper_cli"),   # not executable
             (self.cli, os.path.join(self.tmp.name, "gone"), "bad_model"),
             (self.cli, self.tmp.name, "bad_model"),        # a directory
             ("", self.model, "bad_whisper_cli"),
@@ -512,9 +511,70 @@ class FakeWhisperCliTests(FakeWhisperCliFixture, unittest.TestCase):
             with self.assertRaises(BackendError, msg=(cli, model)) as caught:
                 WhisperCppBackend(cli, model)
             self.assertEqual(caught.exception.code, code, (cli, model))
+
+        # The executable-bit denial, proven two ways with no platform skip
+        # and no pretending: first the REAL platform semantics where they
+        # deny (POSIX: a regular file without +x), then a narrowly scoped
+        # simulation so a platform whose os.access(X_OK) is existence-only
+        # (Windows) still proves the fail-closed constructor path.
+        if not os.access(self.model, os.X_OK):
+            with self.assertRaises(BackendError, msg=self.model) as caught:
+                WhisperCppBackend(self.model, self.model)
+            self.assertEqual(caught.exception.code, "bad_whisper_cli")
+
+        real_access = os.access
+
+        def denied_access(path, mode, _real=real_access):
+            if mode == os.X_OK and path == self.model:
+                return False          # the executable bit is genuinely absent
+            return _real(path, mode)
+
+        with mock.patch.object(worker.os, "access", denied_access):
+            with self.assertRaises(BackendError, msg=self.model) as caught:
+                WhisperCppBackend(self.model, self.model)
+        self.assertEqual(caught.exception.code, "bad_whisper_cli")
+
         # Explicit, readable, regular inputs are accepted without validation
         # of the model binary itself.
         self.assertIsNotNone(WhisperCppBackend(self.cli, self.model))
+
+    def test_constructor_path_validation_is_not_execution_anywhere(self):
+        # Windows-style X_OK (existence-only) acceptance, pinned everywhere.
+        # On a platform where os.access(path, X_OK) is satisfied by mere
+        # existence, a non-executable regular file passes constructor
+        # validation: the check is path validation, NOT execution and NOT a
+        # portable-executable format check (the owner configures the real
+        # native CLI, so none is justified). The simulated acceptance is
+        # asserted on every platform, and the genuine execution failure is
+        # proven fail-closed at runtime instead.
+        plain = os.path.join(self.tmp.name, "plain-cli")
+        with open(plain, "w", encoding="utf-8") as handle:
+            handle.write("not a portable executable\n")
+        real_access = os.access
+
+        def existence_access(path, mode, _real=real_access):
+            if mode == os.X_OK and path == plain:
+                return True           # Windows-style existence semantics
+            return _real(path, mode)
+
+        with mock.patch.object(worker.os, "access", existence_access):
+            backend = WhisperCppBackend(plain, self.model)
+        self.assertEqual(backend.cli, plain)
+        self.assertEqual(backend.model, self.model)
+
+        # The real exec of a non-executable file fails closed at runtime:
+        # Popen raises OSError and the owned-child path reports whisper_failed
+        # without ever starting a child, and the temp tree is removed.
+        def refusing_popen(argv, **kwargs):
+            raise PermissionError(13, "Permission denied")
+
+        with mock.patch.object(worker.subprocess, "Popen",
+                               side_effect=refusing_popen):
+            with self.assertRaises(BackendError) as caught:
+                list(backend.transcribe(self.wav, None))
+        self.assertEqual(caught.exception.code, "whisper_failed")
+        self.assertEqual(self.captured_argv, None,
+                         "a refused exec spawns nothing")
 
     # -- explicit startup selection --------------------------------------
 

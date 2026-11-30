@@ -573,3 +573,18 @@
 - Independent full local lint gate after the corrections: 16 stages PASS,
   36.88 seconds. This is not Windows/macOS execution evidence.
 - HOLD: replacement platform CI and real-model post-EOF seek acceptance.
+
+### CP26 replacement CI and Windows test follow-up
+
+- At `56ed5b4`, Linux and Apple Silicon passed platform run
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46372561626 .
+  Windows host tests passed, but analysis failed one constructor permission
+  assertion: Windows executable-access checks do not imply POSIX mode bits.
+- Corrected only the test contract. Real missing-file/directory/model checks
+  remain; a narrowly scoped permission-denial test proves rejection without
+  assuming POSIX semantics. A separate regression distinguishes constructor
+  path validation from actual execution, which must still fail closed.
+- Independent complete local lint gate after this test-only change: 16 stages
+  PASS, 36.26 seconds. Windows execution still requires replacement CI.
+- Six decoder-dependent tests are explicitly skipped on CI without FFmpeg;
+  platform PASS must not be described as real native-model inference.
