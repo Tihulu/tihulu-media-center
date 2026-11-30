@@ -306,3 +306,14 @@
   is still unverified; this checkpoint improves diagnosis rather than claiming
   the platform failure is fixed.
 - No macOS skip, timeout increase, production install or release.
+
+### CP14 diagnostic follow-up
+
+- Run `46327165266` kept Linux/Windows green, but Apple Silicon still failed.
+  Its bounded output identified 13 configured-media child startup failures
+  (39 host tests ran in 108.040 seconds), rather than a proven range/teardown bug.
+- Added child-process startup traceback capture with bounded stderr draining;
+  normal production hosting is unchanged. The parent now preserves up to
+  40 failure lines. No startup/stage timeout was increased.
+- Independent 39-test local host suite passed without resource warnings.
+- macOS root cause and acceptance remain HOLD pending diagnostic CI.
