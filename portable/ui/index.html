@@ -34,6 +34,7 @@
     <section id="media-panel" class="content-panel" role="region" aria-label="Media playback">
       <div class="video-container" role="region" aria-label="Video player">
         <video id="video-player" class="video-element" playsinline aria-label="Media playback"></video>
+        <div id="caption-overlay" class="caption-overlay" aria-live="polite" aria-atomic="true" hidden></div>
         <div id="empty-state" class="empty-state" aria-live="polite">
           <p>No media loaded</p>
           <p class="empty-hint">Select <kbd>Open File</kbd> to choose a local media file</p>
@@ -78,6 +79,10 @@
         <button id="caption-options-btn" class="secondary-btn" aria-expanded="false" aria-controls="caption-options-panel" disabled>
           Caption Options
         </button>
+        <button id="asr-btn" class="secondary-btn" aria-label="Start captions analysis" hidden disabled>
+          Start Captions
+        </button>
+        <span id="asr-status" class="asr-status" hidden></span>
       </div>
 
       <div id="caption-options-panel" class="options-panel" role="region" aria-label="Caption appearance options" hidden>

@@ -16,7 +16,10 @@ export const AnalysisState = {
   IDLE: 'idle',
   ANALYZING: 'analyzing',
   HOLD: 'hold',
-  UNSUPPORTED: 'unsupported'
+  UNSUPPORTED: 'unsupported',
+  UNAVAILABLE: 'unavailable',
+  READY: 'ready',
+  ERROR: 'error'
 };
 
 export const MediaMode = {
@@ -47,7 +50,7 @@ const defaultCaptionAppearance = {
 const defaultState = {
   mode: MediaMode.MEDIA,
   playback: PlaybackState.EMPTY,
-  analysis: AnalysisState.IDLE,
+  analysis: AnalysisState.UNAVAILABLE,
   media: {
     src: null,
     blobUrl: null,
@@ -67,6 +70,17 @@ const defaultState = {
   ui: {
     captionOptionsOpen: false,
     reducedMotion: false
+  },
+  asr: {
+    available: false,
+    enabled: false,
+    status: 'unavailable',
+    error: null,
+    identity: null,
+    coverage: null,
+    cues: [],
+    eof: false,
+    control: null
   }
 };
 
@@ -340,6 +354,17 @@ export function setReducedMotion(reduced) {
     ui: {
       ...state.ui,
       reducedMotion: reduced
+    }
+  };
+  notify();
+}
+
+export function setASRState(asr) {
+  state = {
+    ...state,
+    asr: {
+      ...state.asr,
+      ...asr
     }
   };
   notify();

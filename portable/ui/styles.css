@@ -711,3 +711,89 @@ body {
     min-width: auto;
   }
 }
+
+/* Caption overlay - live, follows media clock, independent of processing state */
+.caption-overlay {
+  position: absolute;
+  bottom: var(--space-lg);
+  left: var(--space-md);
+  right: var(--space-md);
+  pointer-events: none;
+  z-index: 10;
+  text-align: center;
+  font-family: var(--font-system);
+  font-size: clamp(1rem, 3vw, 1.5rem);
+  font-weight: 500;
+  color: var(--caption-color, #fff);
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+  line-height: 1.4;
+  max-height: 40vh;
+  overflow: hidden;
+  transition: opacity var(--transition-fast);
+}
+
+.caption-overlay[hidden] {
+  display: none !important;
+}
+
+/* ASR button and status */
+.caption-controls {
+  gap: var(--space-sm);
+}
+
+#asr-btn {
+  flex-shrink: 0;
+}
+
+#asr-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+#asr-btn[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.asr-status {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  min-width: 140px;
+  text-align: center;
+}
+
+.asr-status.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.asr-status.error {
+  color: var(--error-text);
+  background: var(--error-bg);
+  border-color: var(--error-border);
+}
+
+@media (max-width: 768px) {
+  .caption-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-sm);
+  }
+
+  .caption-fieldset {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #asr-btn {
+    width: 100%;
+  }
+
+  .asr-status {
+    text-align: center;
+  }
+}

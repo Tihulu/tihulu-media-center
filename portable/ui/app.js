@@ -28,12 +28,19 @@ import {
   formatTime,
   getSeekPercentage,
   getTimeFromPercentage,
+  setASRState,
   PlaybackState,
   AnalysisState,
   MediaMode
 } from './state.js';
 
 import { BridgeClient } from './bridge-client.js';
+import { AnalysisClient } from './analysis-client.js';
+import {
+  activeCueText,
+  AnalysisHoldController,
+  isStaleAnalysisResponse
+} from './analysis-adapter.js';
 
 // DOM Elements
 const elements = {
@@ -78,6 +85,11 @@ const elements = {
   captionPosition: document.getElementById('caption-position'),
   previewText: document.querySelector('.preview-text'),
 
+  // ASR
+  asrBtn: document.getElementById('asr-btn'),
+  asrStatus: document.getElementById('asr-status'),
+  captionOverlay: document.getElementById('caption-overlay'),
+
   // Status
   playbackStatus: document.getElementById('playback-status'),
   analysisStatus: document.getElementById('analysis-status'),
@@ -90,16 +102,38 @@ const elements = {
 // Bridge client (optional)
 let bridge = null;
 let bridgeConnected = false;
-let userPaused = false;
 let lastKnownPlaybackState = PlaybackState.EMPTY;
+
+// Analysis client (optional)
+let analysis = null;
 
 // Internal state
 let seekDragging = false;
 let lastTrackCount = 0;
+// Analysis hold protocol: the controller correlates analysis-initiated
+// pause/resume with the element's ASYNCHRONOUS media events and keeps the
+// Rust hold from being stolen by a user pause.
+let holdController = null;
+// Local discontinuity generation: bumped on every seek/reopen. A response
+// produced by a request that was in flight when the discontinuity happened
+// can no longer publish, pause, resume or display.
+let analysisInvalidatedThroughToken = null;
+let analysisStale = false;
+// Source token captured when the current analysis response arrived; the
+// hold decision compares it against the live token.
+let analysisResponseSrcToken = null;
 
 function init() {
   createFileInput();
   initBridge();
+  initAnalysis();
+  holdController = new AnalysisHoldController({
+    media: elements.videoPlayer,
+    bridge: null,
+    videoSource,
+    onCuesCleared: () => setASRState({ cues: [] })
+  });
+  holdController.attach();
   bindEvents();
   subscribe(render);
   detectReducedMotion();
@@ -121,6 +155,64 @@ function initBridge() {
 function onBridgeStatusChange(status) {
   bridgeConnected = status.connected;
   render(getState());
+}
+
+function initAnalysis() {
+  try {
+    analysis = new AnalysisClient();
+    analysis.subscribe(onAnalysisStatusChange);
+    // Initial discover to check availability (only for configured media)
+    analysis.discover().catch(() => {});
+  } catch (e) {
+    analysis = null;
+  }
+}
+
+function onAnalysisStatusChange(asrState) {
+  // Update state module with ASR status
+  setASRState(asrState);
+  // Sync analysis state for UI
+  const analysisState = mapAnalysisStatus(asrState.status);
+  setAnalysisState(analysisState);
+
+  // A response is stale when a seek/reopen invalidated the request that
+  // produced it, or when it belongs to different media than the bridge
+  // reports now. A stale response can never pause, resume or display.
+  analysisStale = isStaleAnalysisResponse({
+    responseToken: asrState.requestToken,
+    invalidatedThroughToken: analysisInvalidatedThroughToken,
+    responseMediaId: asrState.identity ? asrState.identity.media : null,
+    currentMediaId: bridge ? bridge.getStatus().mediaId : null
+  });
+  if (analysisStale) {
+    setASRState({ cues: [] });
+  } else if (asrState.control && bridge) {
+    // Capture the source token that was current when this response was
+    // DELIVERED; the hold decision compares it against the live token, so a
+    // source replaced after the request started blocks pause/resume.
+    analysisResponseSrcToken = videoSource();
+    handleAnalysisControl(asrState.control);
+  }
+  render(getState());
+}
+
+function mapAnalysisStatus(status) {
+  switch (status) {
+    case 'unavailable': return AnalysisState.UNAVAILABLE;
+    case 'idle': return AnalysisState.IDLE;
+    case 'analyzing': return AnalysisState.ANALYZING;
+    case 'ready': return AnalysisState.READY;
+    case 'error': return AnalysisState.ERROR;
+    default: return AnalysisState.UNSUPPORTED;
+  }
+}
+
+function handleAnalysisControl(control) {
+  // Apply Rust analysis holds to the media element through the shipped
+  // hold controller: the pause/resume decision is pure, and the controller
+  // correlates the element's ASYNCHRONOUS media events so an owned pause is
+  // never read as a user pause and never steals the Rust hold.
+  holdController.applyControl(control, { srcToken: analysisResponseSrcToken });
 }
 
 function createFileInput() {
@@ -176,6 +268,11 @@ function bindEvents() {
   elements.captionTrack.addEventListener('change', (e) => setCaptionTrack(e.target.value));
   elements.captionOptionsBtn.addEventListener('click', toggleCaptionOptions);
 
+  // ASR
+  if (elements.asrBtn) {
+    elements.asrBtn.addEventListener('click', toggleASR);
+  }
+
   // Caption Appearance
   elements.captionSize.addEventListener('input', (e) => {
     const value = parseInt(e.target.value, 10);
@@ -215,6 +312,10 @@ async function handleFileSelect(e) {
   const file = e.target.files[0];
   if (!file) return;
 
+  // A browser blob is never the analysis source: selecting one invalidates
+  // a running analysis instead of claiming the backend can read that file.
+  await stopAnalysisForSourceChange();
+
   try {
     loadMedia(file);
     const blobUrl = getState().media.blobUrl;
@@ -230,8 +331,45 @@ async function handleFileSelect(e) {
   e.target.value = '';
 }
 
+/**
+ * Invalidate every analysis response that is still in flight: the request
+ * token current now (the in-flight one if any) is the last token that may
+ * still publish, so anything at or below it is stale from here on.
+ */
+function invalidatePendingAnalysisResponse() {
+  if (!analysis) return;
+  const state = analysis.getState();
+  analysisInvalidatedThroughToken = state.inflightToken !== null && state.inflightToken !== undefined
+    ? state.inflightToken
+    : state.requestToken;
+  analysisStale = true;
+  // The overlay must clear on the discontinuity itself, not on the next poll.
+  setASRState({ cues: [] });
+}
+
+async function stopAnalysisForSourceChange() {
+  if (!analysis) return;
+  holdController.userPlayIntent();
+  analysisResponseSrcToken = null;
+  analysisStale = false;
+  invalidatePendingAnalysisResponse();
+  if (analysis.getState().enabled) {
+    try {
+      await analysis.stop();
+    } catch (err) {
+      // The failure is surfaced through state; never block the source change.
+    }
+  } else {
+    analysis.destroy();
+    analysis = null;
+    initAnalysis();
+  }
+}
+
 async function handleConfiguredMediaSelect() {
   if (!bridge) return;
+  // A reopen invalidates running analysis before the new session starts.
+  await stopAnalysisForSourceChange();
   try {
     // Same opaque id as the native adapter would use; the absolute
     // same-origin URL becomes the video source and the session token.
@@ -240,6 +378,10 @@ async function handleConfiguredMediaSelect() {
     setExternalMediaSource(configured.mediaUrl);
     elements.videoPlayer.src = configured.mediaUrl;
     elements.videoPlayer.load();
+    // Discover analysis for configured media
+    if (analysis) {
+      analysis.discover().catch(() => {});
+    }
   } catch (err) {
     setMediaError(err.message);
   }
@@ -290,7 +432,7 @@ function handleVideoError() {
   }
   setMediaError(message);
   setMediaBuffering(false);
-  userPaused = false;
+  holdController.userPlayIntent();
 }
 
 /**
@@ -303,32 +445,30 @@ function videoSource() {
 }
 
 function onVideoPlay() {
-  userPaused = false;
   setMediaPaused(false);
-  // The play event is the sole authority: the bridge maps it to an initial
-  // play or a resume from the backend state, so togglePlayPause does not
-  // send a duplicate command.
-  if (bridge) {
-    bridge.handleVideoPlay(videoSource());
-  }
+  // The controller decides whether this 'play' event belongs to the
+  // analysis release (no bridge command, Rust already knows) or to the user
+  // (bridge resume/initial play).
+  holdController.handleMediaPlay();
 }
 
 function onVideoPause() {
-  // Only mark as user pause if not caused by bridge command
-  if (!userPaused) {
-    userPaused = true;
-  }
   setMediaPaused(true);
-  if (bridge) {
-    bridge.handleVideoPause(videoSource());
-  }
+  // An analysis-initiated pause is an OWNED pause: it must not be recorded
+  // as a user pause and must not send a bridge PAUSE that steals the hold.
+  holdController.handleMediaPause();
 }
 
 function onVideoSeeking() {
   // A discontinuity is starting (scrub, keyboard or native control): the
-  // bridge pauses position flushing so stale samples cannot be sent.
+  // bridge pauses position flushing so stale samples cannot be sent, and
+  // every analysis response still in flight is invalidated: an old result
+  // can no longer pause, resume or display, and the overlay clears at once.
   if (bridge) {
     bridge.handleVideoSeeking(videoSource());
+  }
+  if (analysis) {
+    invalidatePendingAnalysisResponse();
   }
 }
 
@@ -338,10 +478,19 @@ function onVideoSeeked() {
   if (bridge) {
     bridge.handleVideoSeeked(videoSource(), Math.floor(elements.videoPlayer.currentTime * 1000));
   }
+  // The Rust epoch advanced: the next analysis poll carries the fresh
+  // identity, and only that response may publish again. Polling continues;
+  // the analysis session is not torn down for a seek.
+  if (analysis) {
+    invalidatePendingAnalysisResponse();
+  }
 }
 
 async function togglePlayPause() {
   if (elements.videoPlayer.paused) {
+    // An explicit user play overrides an analysis hold: the UI no longer
+    // owns the pause, so a later analysis resume is a no-op.
+    holdController.userPlayIntent();
     try {
       // The resulting 'play' event syncs the bridge (initial play vs
       // resume); no command is sent from here to avoid duplicates.
@@ -355,9 +504,11 @@ async function togglePlayPause() {
       setMediaError(msg);
     }
   } else {
-    userPaused = true;
+    // Explicit user pause is newer intent: it survives analysis releases.
+    // The intent is captured before the (asynchronous) pause event fires.
+    holdController.userPauseIntent();
     elements.videoPlayer.pause();
-    // The resulting 'pause' event syncs the bridge.
+    // The resulting 'pause' event syncs the bridge through the controller.
   }
 }
 
@@ -436,44 +587,59 @@ function setMediaBuffering(buffering) {
   }
 }
 
-function updateCaptionPreview() {
-  const appearance = getState().pendingCaptionAppearance;
-  const preview = elements.previewText;
-  if (!preview) return;
-
-  preview.style.fontSize = `${appearance.size}%`;
-  preview.style.color = appearance.color;
+function applyAppearanceToElement(element, appearance) {
+  element.style.fontSize = `${appearance.size}%`;
+  element.style.color = appearance.color;
 
   switch (appearance.backing) {
     case 'shadow':
-      preview.style.textShadow = '0 0 4px #000, 0 0 8px #000';
-      preview.style.background = 'transparent';
+      element.style.textShadow = '0 0 4px #000, 0 0 8px #000';
+      element.style.background = 'transparent';
+      element.style.padding = '';
+      element.style.borderRadius = '';
+      element.style.display = '';
       break;
     case 'box':
-      preview.style.textShadow = 'none';
-      preview.style.background = 'rgba(0, 0, 0, 0.7)';
-      preview.style.padding = '0.25em 0.5em';
-      preview.style.borderRadius = '4px';
-      preview.style.display = 'inline-block';
+      element.style.textShadow = 'none';
+      element.style.background = 'rgba(0, 0, 0, 0.7)';
+      element.style.padding = '0.25em 0.5em';
+      element.style.borderRadius = '4px';
+      element.style.display = 'inline-block';
       break;
     default:
-      preview.style.textShadow = 'none';
-      preview.style.background = 'transparent';
-      preview.style.padding = '0';
+      element.style.textShadow = 'none';
+      element.style.background = 'transparent';
+      element.style.padding = '';
+      element.style.borderRadius = '';
   }
 
-  const container = document.querySelector('.demo-caption-preview');
-  if (container) {
-    switch (appearance.position) {
-      case 'top':
-        container.style.alignItems = 'flex-start';
-        break;
-      case 'center':
-        container.style.alignItems = 'center';
-        break;
-      default:
-        container.style.alignItems = 'flex-end';
-    }
+  if (appearance.position === 'top') {
+    element.style.bottom = '';
+    element.style.top = 'var(--space-lg)';
+  } else if (appearance.position === 'center') {
+    element.style.bottom = '';
+    element.style.top = '50%';
+    element.style.transform = 'translateY(-50%)';
+  } else {
+    element.style.top = '';
+    element.style.bottom = 'var(--space-lg)';
+    element.style.transform = '';
+  }
+}
+
+function updateCaptionPreview() {
+  const appearance = getState().pendingCaptionAppearance;
+  const preview = elements.previewText;
+  if (preview) {
+    applyAppearanceToElement(preview, appearance);
+  }
+
+  // Live caption overlay uses the APPLIED appearance (not the pending
+  // demo preview), independent of processing state.
+  const overlay = elements.captionOverlay;
+  if (overlay) {
+    const applied = getState().captions.appearance;
+    applyAppearanceToElement(overlay, applied);
   }
 }
 
@@ -550,6 +716,9 @@ function cleanup() {
   if (bridge) {
     bridge.stop();
   }
+  if (analysis) {
+    analysis.destroy();
+  }
 }
 
 function updateCaptionTrackOptions(tracks) {
@@ -607,6 +776,60 @@ function render(state) {
   const hasConfiguredMedia = bridge && bridge.getStatus().configuredAvailable;
   elements.openConfiguredBtn.hidden = !hasConfiguredMedia;
 
+  // ASR button - only for configured media when API is available
+  if (elements.asrBtn) {
+    const asrState = state.asr;
+    const bridgeStatus = bridge ? bridge.getStatus() : { configuredAvailable: false };
+    const showAsrBtn = bridgeStatus.configuredAvailable && asrState.available;
+    elements.asrBtn.hidden = !showAsrBtn;
+    if (showAsrBtn) {
+      elements.asrBtn.textContent = asrState.enabled ? 'Stop Captions' : 'Start Captions';
+      elements.asrBtn.setAttribute('aria-pressed', asrState.enabled);
+      elements.asrBtn.disabled = asrState.status === 'analyzing' || asrState.status === 'error';
+    }
+  }
+
+  // ASR status
+  if (elements.asrStatus) {
+    const asrState = state.asr;
+    if (asrState.available) {
+      elements.asrStatus.hidden = false;
+      let statusText = 'ASR: ';
+      switch (asrState.status) {
+        case 'idle': statusText += 'Ready'; break;
+        case 'analyzing': statusText += 'Analyzing…'; break;
+        case 'ready': statusText += 'Ready'; break;
+        case 'error': statusText += `Error: ${asrState.error || 'Unknown'}`; break;
+        case 'unavailable': statusText += 'Unavailable'; break;
+        default: statusText += asrState.status;
+      }
+      elements.asrStatus.textContent = statusText;
+      elements.asrStatus.className = 'status-item asr-status ' +
+        (asrState.status === 'analyzing' ? 'active' : '') +
+        (asrState.status === 'error' ? ' error' : '');
+    } else {
+      elements.asrStatus.hidden = true;
+    }
+  }
+
+  // Caption overlay - cues follow the media clock and the CURRENT identity
+  // only; the pure adapter owns the half-open interval rule, and a stale
+  // session (invalidated by a seek/reopen, or a different media than the
+  // bridge reports) never displays text.
+  if (elements.captionOverlay) {
+    const asrState = state.asr;
+    const currentTimeMs = Math.floor(state.media.currentTime * 1000);
+    const text = analysisStale
+      ? null
+      : activeCueText(asrState.cues || [], currentTimeMs);
+    if (text !== null) {
+      elements.captionOverlay.textContent = text;
+      elements.captionOverlay.hidden = false;
+    } else {
+      elements.captionOverlay.hidden = true;
+    }
+  }
+
   // Transport buttons
   const isPlaying = state.playback === PlaybackState.PLAYING;
   elements.playIcon.hidden = isPlaying;
@@ -654,12 +877,20 @@ function render(state) {
   // is honest: it never claims recognition is running.
   if (bridge) {
     if (bridgeConnected) {
-      if (bridge.getStatus().mediaMode === 'configured') {
-        elements.backendStatus.textContent = 'Rust core connected; media:configured; ASR:not implemented';
-      } else if (bridge.getStatus().configuredAvailable) {
-        elements.backendStatus.textContent = 'Rust core connected; media:browser; ASR:not implemented';
+      const bridgeStatus = bridge.getStatus();
+      const asrState = state.asr;
+      let asrText = 'ASR:unavailable';
+      if (asrState.available) {
+        asrText = `ASR:${asrState.enabled ? 'enabled' : 'available'}`;
+      } else if (bridgeStatus.configuredAvailable) {
+        asrText = 'ASR:checking…';
+      }
+      if (bridgeStatus.mediaMode === 'configured') {
+        elements.backendStatus.textContent = `Rust core connected; media:configured; ${asrText}`;
+      } else if (bridgeStatus.configuredAvailable) {
+        elements.backendStatus.textContent = `Rust core connected; media:browser; ${asrText}`;
       } else {
-        elements.backendStatus.textContent = 'Rust core connected; media:browser; ASR:not implemented';
+        elements.backendStatus.textContent = `Rust core connected; media:browser; ${asrText}`;
       }
     } else {
       elements.backendStatus.textContent = 'Backend: browser (native formats only) — Rust core not connected';
@@ -669,6 +900,38 @@ function render(state) {
   }
 
   lastKnownPlaybackState = state.playback;
+}
+
+async function toggleASR() {
+  if (!analysis) return;
+  const state = getState();
+  const asrState = state.asr;
+
+  if (!asrState.available) {
+    // Not available - show error
+    return;
+  }
+
+  if (asrState.enabled) {
+    // Stop analysis
+    try {
+      await analysis.stop();
+    } catch (err) {
+      // Error already surfaced via state
+    }
+  } else {
+    // Start analysis - only for the configured media's reserved handle:
+    // a browser blob is never an analysis source.
+    const bridgeStatus = bridge ? bridge.getStatus() : { configuredAvailable: false, mediaMode: 'browser' };
+    if (!bridgeStatus.configuredAvailable || bridgeStatus.mediaMode !== 'configured') {
+      return; // Only for configured media
+    }
+    try {
+      await analysis.start();
+    } catch (err) {
+      // Error already surfaced via state
+    }
+  }
 }
 
 // Initialize
