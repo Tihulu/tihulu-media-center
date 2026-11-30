@@ -827,3 +827,36 @@
   no pause-free, translation-quality or v0.2.4 speedup claim.
 - Draft PR #29 remains unmerged. Accepted v0.2.4, models, settings, recordings
   and installed application remain unchanged.
+
+## CP37 — native packaging boundary and shell prerequisites
+
+- Existing AppDir/native preservation workflows do not package Portable Next;
+  the three-platform Portable Next workflow currently verifies tests only.
+  Packaging gates and transitive-runtime inventory are documented separately.
+- Initial shell assessment wrongly treated Chromium acceptance as Tauri Linux
+  proof, conflated QtWebEngine with QtMultimedia codecs and proposed bundled
+  models. Coordinator replaced those claims with explicit UNKNOWN/HOLD and
+  retained owner-external model requirements; neither shell has runtime proof.
+- Read-only prerequisite probe: WebKitGTK 4.1 and cached Tauri 2 sources/CLI
+  unavailable. No dependency download attempted. GTK 3.24.41 metadata present;
+  existing PySide6 QtWebEngine imports succeeded with isolated XDG settings.
+- A source-only Linux QtWebEngine feasibility spike is assigned using the
+  existing dependencies and generated media, no ASR/Argos/model loading.
+  It is not a final cross-platform-shell selection or a package/install.
+- HOLD: actual native-window smoke, navigation/permission and shutdown proofs,
+  packaging, broader codecs/device parity and audible synchronization.
+
+### CP37 first native-window smoke — FAIL retained
+
+- Independent shell unit suite: 21 PASS. Actual Linux QtWebEngine window was
+  run against the shipped host and real Rust bridge with generated WAV only.
+- Smoke returned exit 5: media load/play/seek/pause unconfirmed; navigation
+  and network denial counters true. closed_owned_host remained false in the
+  report, which was evaluated before cleanup rather than after verified reap.
+- Source review found denial probes ran immediately on page load, before the
+  asynchronous media probe completed, and a rejected navigation overwrote the
+  earlier load state. Probe order and reporting are being corrected.
+- An outer bounded watchdog used a fresh process group; only that owned test
+  group was signalled during final cleanup. No owner process was targeted.
+- Sanitized failed evidence: `evidence/qt-shell-initial-20261130.json`.
+  No native media, inference, packaging or final-shell acceptance claim.
