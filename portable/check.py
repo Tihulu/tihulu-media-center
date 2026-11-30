@@ -34,12 +34,9 @@ def checks(lint=False):
         ]]),
         ("bridge-build", ["cargo", "build", "--offline", "--locked",
                           "--manifest-path", "portable/bridge/Cargo.toml"]),
-        ("host-real-rust-tests", [sys.executable, "-B", "-m", "unittest",
-                                 "discover", "-s", "portable/host", "-p", "test_*.py", "-q"]),
-        ("analysis-worker-tests", [sys.executable, "-B", "-m", "unittest",
-                                   "discover", "-s", "portable/analysis", "-p", "test_*.py", "-q"]),
-        ("analysis-session-tests", [sys.executable, "-B", "-m", "unittest",
-                                    "discover", "-s", "portable/session", "-p", "test_*.py", "-q"]),
+        ("host-real-rust-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/host"]),
+        ("analysis-worker-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/analysis"]),
+        ("analysis-session-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/session"]),
     ])
     return stages
 
@@ -62,9 +59,14 @@ def run(lint=False):
             if item["exit_code"]:
                 # Small diagnostics only; never dump full logs or private machine state.
                 item["diagnostic_tail"] = (result.stdout + result.stderr).splitlines()[-12:]
-        except (OSError, subprocess.TimeoutExpired):
+        except subprocess.TimeoutExpired as error:
+            def text(value):
+                return value.decode("utf-8", errors="replace") if isinstance(value, bytes) else value or ""
+            item = {"name": name, "exit_code": 1, "error": "stage_timed_out",
+                    "diagnostic_tail": (text(error.stdout) + text(error.stderr)).splitlines()[-40:]}
+        except OSError:
             item = {"name": name, "exit_code": 1,
-                    "error": "tool_missing_or_stage_timed_out"}
+                    "error": "tool_missing"}
         evidence["stages"].append(item)
         if item["exit_code"]:
             evidence["passed"] = False
