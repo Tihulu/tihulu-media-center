@@ -35,6 +35,7 @@
       <div class="video-container" role="region" aria-label="Video player">
         <video id="video-player" class="video-element" playsinline aria-label="Media playback"></video>
         <div id="caption-overlay" class="caption-overlay" aria-live="polite" aria-atomic="true" hidden></div>
+        <div id="translated-overlay" class="translated-overlay" aria-live="polite" aria-atomic="true" hidden></div>
         <div id="empty-state" class="empty-state" aria-live="polite">
           <p>No media loaded</p>
           <p class="empty-hint">Select <kbd>Open File</kbd> to choose a local media file</p>
@@ -83,6 +84,9 @@
           Start Captions
         </button>
         <span id="asr-status" class="asr-status" hidden></span>
+        <button id="translation-btn" class="secondary-btn" aria-label="Start translation" hidden disabled>
+          Start Translation
+        </button>
       </div>
 
       <div id="caption-options-panel" class="options-panel" role="region" aria-label="Caption appearance options" hidden>
@@ -123,6 +127,7 @@
       <div class="status-bar" role="status" aria-live="polite" aria-label="Playback status">
         <span id="playback-status" class="status-item">Stopped</span>
         <span id="analysis-status" class="status-item analysis-status">Analysis: unsupported (backend not connected)</span>
+        <span id="translation-status" class="status-item translation-status" hidden></span>
         <span id="buffering-status" class="status-item buffering-status" hidden>Buffering…</span>
         <span id="backend-status" class="status-item backend-status">Backend: browser (native formats only)</span>
       </div>

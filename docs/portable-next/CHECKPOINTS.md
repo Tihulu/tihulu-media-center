@@ -710,3 +710,103 @@
 - Independent targeted regression PASS in 0.120 s, no ResourceWarnings.
   Agent additionally reports 20 repeats and the 103-test host suite passing;
   those reports do not replace a new macOS CI result.
+
+## CP32 — standalone translation platform gates PASS
+
+- Verified head `a50a3d228512012b01460627aeb8a33bc4cb24d3`:
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46393651315 .
+  Linux, Windows and Apple Silicon all PASS, including the new standalone
+  translation contracts and deterministic ASR crash-cleanup regression.
+- Preservation source/native disposable build (46393651314) and AppDir smoke
+  runs (46393640181, 46393651283) also PASS.
+- These are isolated model-free platform gates. Only the separate local Argos
+  probe establishes real translation; no Windows/macOS model inference claim.
+- Host/UI translation integration is in progress separately and is not covered
+  by this checkpoint or accepted as complete. Draft release remains HOLD.
+
+## CP33 — host/UI translation integration failures retained
+
+- Added optional host controller, translated overlay and strict client schema;
+  standalone worker/Rust/installed application remain separate.
+- Review caught and corrected missing HTML wiring, incomplete identity guards,
+  stale-flag clearing, duplicate exports and a host module name collision.
+  The controller is named translation_controller.py to avoid shadowing the
+  translation package; no importlib alias cache remains.
+- Expanded independent local lint gate PASS: 17 stages, 53.69 seconds.
+  Real configured CLI nevertheless failed: argparse supplied package_dir as
+  Path to a string-only validator. Conversion and seven actual CLI startup
+  regressions were added; partial/invalid configurations remain fail-closed.
+- The next real browser run recognized the original red chapter but translation
+  remained analyzing, enabled, error=null, with no translator child.
+  Cause: shipped server started analysis before attaching translation, while
+  attach did not start its controller thread. This runtime failure is not
+  overridden by the passing controller fixtures.
+- Explicit ASR Stop sent; browser reset to blank; exactly identified owned
+  combined test host shut down cleanly. No owner services touched.
+- HOLD: corrected attachment lifecycle, real translated-browser acceptance,
+  integration platform CI and packaging/device parity.
+
+### CP33 real integration follow-up — partial PASS, two failures retained
+
+- Corrected late attachment now starts the idle translation thread without
+  enabling translation or loading models. Actual red ASR/translation reached
+  the browser after coordinator replaced a Node-only Buffer.byteLength call
+  with browser TextEncoder and added Buffer-absent/null-cue regressions.
+- Repeated paused red/green/blue seeks PASS: original and translated stale DOM
+  cleared immediately, current translated keywords displayed, Rust user pause
+  preserved. One earlier green wait did not complete; later instrumented blue
+  and a full repeated red/green/blue run passed. No unsupported root cause is
+  assigned to that earlier observation.
+- Translation-only Stop PASS: translation disabled/cleared, original caption
+  unchanged and ASR enabled, manual pause preserved.
+- Continuous 36-second EOF PASS for both original and translated chapters, no
+  reported ASR/translation errors. Brief pause/resume observed at
+  29.937/30.017 s; this is not described as pause-free playback.
+- Paused post-EOF seeks to 24 s and 0 s PASS with fresh translated captions.
+- FAIL: live size input left both overlay computed fonts at 16 px.
+- FAIL: ASR Stop cleared both overlays but backend translation.enabled stayed
+  true. Terminal propagation is being repaired; not counted as full cleanup.
+- Retained sanitized partial report:
+  `evidence/translation-integration-initial-20261130.json`.
+- Explicit translation Stop sent afterward; exactly owned test host shut down.
+  Appearance, ASR terminal cleanup and integration CI remain HOLD.
+
+## CP34 — real Appearance and terminal cleanup repair cases PASS
+
+- Fixed ASR terminal propagation: explicit Stop/error/source close disable the
+  translator and clear identity/cues; seek invalidation remains different and
+  preserves the explicitly enabled translation pipeline.
+- Actual browser verified original red + Turkish caption, then opened the
+  enabled Appearance panel: both fonts changed 16 -> 24 px live, and restored
+  to 16 px when closing without Apply. Rust identity and manual pause unchanged;
+  processing Apply was never clicked and no model restart was requested.
+- An intermediate attempt could not open Appearance because the options button
+  was permanently disabled. Coordinator enabled it for loaded media regardless
+  of external subtitle tracks, adding a regression. The old DOM test requiring
+  permanent disablement was updated explicitly to this new requirement; the
+  subtitle-track selector remains disabled.
+- Actual ASR Stop then returned both enabled flags false, translation identity
+  null, cue count zero, both overlays hidden/empty, manual pause preserved.
+- Sanitized repair evidence:
+  `evidence/translation-integration-repairs-20261130.json`.
+- Final local gate still FAILED due to ResourceWarning in a new CLI test:
+  captured pipes were not closed after waiting/removing its Popen. All 140
+  assertions passed, but resource warnings are failures, not ignored noise.
+  Bounded pipe cleanup and genuine CLI startup tests are being repaired.
+- Exactly owned acceptance host shut down cleanly. HOLD: clean final local
+  gate, integration platform CI, native packaging and audible/device parity.
+
+## CP35 — integrated local gate PASS
+
+- Independent final `python3 -B portable/check.py --lint`: 17 stages PASS,
+  56.19 seconds, with ResourceWarning detection still enabled.
+- New CLI test cleanup now always waits/reaps, closes captured pipes and joins
+  the owned URL-reader thread. URL reads are deadline-bounded; POSIX SIGINT is
+  distinguished from Windows termination without claiming Python finally there.
+- Includes original ASR preservation contracts, 327 UI tests and 140 host tests,
+  plus standalone analysis/session/translation and Rust gates.
+- Real inference/browser evidence and its retained failures remain separate:
+  no claim that the original partial report passed Appearance or ASR Stop.
+  The later explicit repair report covers those two actual browser cases.
+- HOLD: three-platform CI for this integration, native packaging, audible/device
+  parity and broader real-media coverage. No installation, merge or release.

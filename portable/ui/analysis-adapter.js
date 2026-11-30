@@ -58,6 +58,25 @@ export function activeCueText(cues, positionMs) {
 }
 
 /**
+ * Returns the translated cue text for the given position, or null if none.
+ * Uses the same half-open interval rule as activeCueText.
+ * Expects cues with {cue_id, start_ms, end_ms, text} shape.
+ */
+export function translatedCueText(translations, positionMs) {
+  if (!Array.isArray(translations)) return null;
+  const matching = translations.filter((t) => {
+    if (!isPlainObject(t)) return false;
+    const start = Number(t.start_ms);
+    const end = Number(t.end_ms);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
+    return start <= positionMs && positionMs < end;
+  });
+  if (matching.length === 0) return null;
+  // Return the first matching translation (should be at most one per position)
+  return matching[0].text;
+}
+
+/**
  * @param {object} input
  * @param {object} [input.control]      Full Rust control snapshot
  *                                      ({ state, actions }).
@@ -151,6 +170,76 @@ export function isStaleAnalysisResponse(input) {
     return true;
   }
   return false;
+}
+
+/**
+ * Checks if a translation response is stale by comparing the full 4-field
+ * identity (media, epoch, revision, generation) against the current bridge state.
+ * Also checks the local discontinuity token.
+ *
+ * @param {object} input
+ * @param {object} input.translationIdentity - The identity from the translation response
+ * @param {object} input.currentIdentity - The current identity from the bridge
+ * @param {number|null} input.responseToken - The request token from the translation response
+ * @param {number|null} input.invalidatedThroughToken - The token current when discontinuity happened
+ * @returns {boolean} True if the translation response is stale
+ */
+function isTranslationStale(input) {
+  const {
+    translationIdentity = null,
+    currentIdentity = null,
+    responseToken = null,
+    invalidatedThroughToken = null
+  } = input || {};
+
+  // No identity in response = stale
+  if (!translationIdentity) return true;
+
+  // No current identity from bridge = stale
+  if (!currentIdentity) return true;
+
+  // Full 4-field identity comparison
+  if (translationIdentity.media !== currentIdentity.media
+      || translationIdentity.epoch !== currentIdentity.epoch
+      || translationIdentity.revision !== currentIdentity.revision
+      || translationIdentity.generation !== currentIdentity.generation) {
+    return true;
+  }
+
+  // Local discontinuity token check
+  if (invalidatedThroughToken !== null && invalidatedThroughToken !== undefined
+      && responseToken !== null && responseToken !== undefined
+      && responseToken <= invalidatedThroughToken) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Extract and validate the full 4-field identity from an ASR control snapshot.
+ * Returns the identity object {media, epoch, revision, generation} if all
+ * four fields are present and are canonical decimal u64 strings (including "0"),
+ * otherwise returns null. The control is the raw Rust bridge response.
+ */
+export function controlIdentity(control) {
+  if (!control || typeof control !== 'object') return null;
+  const media = control.media;
+  const epoch = control.epoch;
+  const revision = control.revision;
+  const generation = control.generation;
+  // All four must be present as strings (including "0"), not null/undefined.
+  if (typeof media !== 'string' || typeof epoch !== 'string' ||
+      typeof revision !== 'string' || typeof generation !== 'string') {
+    return null;
+  }
+  // Must be canonical decimal u64 strings (no leading zeros, no sign, no float).
+  // We trust the bridge client's validation; here we just require non-empty decimal strings.
+  if (!/^[0-9]+$/.test(media) || !/^[0-9]+$/.test(epoch) ||
+      !/^[0-9]+$/.test(revision) || !/^[0-9]+$/.test(generation)) {
+    return null;
+  }
+  return { media, epoch, revision, generation };
 }
 
 /**
@@ -325,4 +414,4 @@ export class AnalysisHoldController {
   }
 }
 
-export { IDENTITY_KEYS, RUST_STATE };
+export { IDENTITY_KEYS, RUST_STATE, isTranslationStale };

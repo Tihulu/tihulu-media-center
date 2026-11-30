@@ -1,6 +1,6 @@
-# Translation Worker Contract — DRAFT (INTEGRATION NOT IMPLEMENTED)
+# Translation Worker Contract — DRAFT (INTEGRATION UNDER ACCEPTANCE)
 
-**Status**: Standalone worker and parent supervisor are implemented. The repaired shipped CLI passed a real existing-package en-to-tr probe; see `evidence/real-translation-20261130.json`. Host/UI integration and real Rust identity-provider acceptance remain **HOLD**. The first failed script-launch probe is preserved in `CHECKPOINTS.md`.
+**Status**: Standalone worker, parent supervisor and host/UI integration are implemented. Real local Argos, Rust/native-ASR browser seek/EOF cases and targeted integration repairs are recorded in `CHECKPOINTS.md` and the corresponding `evidence/translation-integration-*.json` files. Final leak-sensitive local gate passed 17 stages in 56.19 seconds; integration platform CI remains **HOLD**. Earlier failed probes remain preserved.
 
 ---
 

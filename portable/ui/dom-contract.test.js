@@ -441,9 +441,11 @@ describe('DOM Contract Tests', () => {
       assert.match(appJs, /if \(!hasMedia \|\| hasError\) return;/);
     });
 
-    test('enableTransportControls keeps caption track/options disabled', () => {
+    test('caption track stays unavailable but loaded media enables live Appearance', () => {
       assert.match(appJs, /elements\.captionTrack\.disabled = true;/);
-      assert.match(appJs, /elements\.captionOptionsBtn\.disabled = true;/);
+      // Generated ASR/translated captions need Appearance without an external
+      // subtitle track. The former always-disabled assertion is obsolete.
+      assert.match(appJs, /elements\.captionOptionsBtn\.disabled = !enabled;/);
     });
 
     test('initial analysis status shows unsupported (backend not connected)', () => {

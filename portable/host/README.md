@@ -17,6 +17,71 @@ Optional explicit media (development only, no uploads):
 python3 portable/host/server.py --bridge ... --media /explicit/regular/file.wav
 ```
 
+## Optional real translation wiring (default disabled)
+
+All four arguments are required if any is supplied (no defaults, no
+auto-discovery), validated before the socket binds:
+
+```
+--translation-python INTERPRETER --translation-package-dir /explicit/dir \
+    --translation-source en --translation-target de
+```
+
+* `translation.py` owns a separate controller thread and ONE
+  `TranslationSupervisor` (one owned worker); at most one in-flight plus one
+  coalesced pending batch, bounded to 64 cues and the 64 KiB wire cap.
+* Host-assigned stable per-identity decimal `cue_id`s from a bounded u64
+  counter (overflow fails closed as `queue_full`), deduplicated by
+  interval/text within the identity with a purged 64-horizon map.
+* Every newly published ASR batch - including normal prefetch windows with
+  no ACK - is eligible; a fresh four-field Rust identity is checked before
+  submit AND before publication, so stale work never publishes.
+* No Rust hold/ACK/pause/resume intent is ever sent; no audio is decoded.
+* `POST /api/analysis` gains only `translation_start` / `translation_stop`
+  under the existing gates (never `/api/command`). Translation Start
+  requires enabled ASR on configured media; ASR Start never enables
+  translation; ASR Stop/error/source drift cancels owned translation work
+  and clears it; a translation error clears ONLY translation.
+* The `translation` snapshot key is optional (compatibility with earlier
+  hosts): a configured host always reports the full object
+  (`{configured,enabled,status,error,source,target,identity,cues}`), an
+  unconfigured host omits it.
+* Composition: `attach_translation` starts the translation thread whether the
+  analysis loop is already running (the shipped `server.py:main` order is
+  start-then-attach) or not; starting is idempotent and spawns nothing, so
+  no translation child or Argos import exists before an explicit Start.
+* Teardown order: the analysis controller stops the translation controller
+  (and its owned worker) FIRST, outside the analysis condition lock.
+
+Correctness guarantees added after integration review:
+
+* an **activation serial** is captured with every submitted batch and bumped
+  by start/stop/invalidate, so an in-flight batch from a superseded
+  activation (including a same-identity Stop/Start race) can never publish;
+* publication requires `batch identity == response identity == fresh Rust
+  identity == stored identity` AND the current activation AND enabled;
+* a session change cancels the owned worker **promptly and outside every
+  lock** (the supervisor's cancel never blocks), so a seek does not wait out
+  an inference deadline;
+* published cues are **merged** and expired by the ACTUAL Rust playhead
+  (an explicit position provider), never replaced by a future prefetch
+  batch, and the cue-id horizon is expired by playhead - an unexpired
+  overflow fails closed as `queue_full` instead of being silently evicted;
+* a cue already queued, in flight or published is never re-translated;
+* shutdown cancels the owned worker FIRST, then joins bounded, and only
+  drops the thread reference once it is provably dead;
+* `identity_unavailable` fails closed (no infinite background retries) and
+  `stale_response` recovers only through an explicit new-session fanout.
+
+See `docs/portable-next/TRANSLATION-HOST-CONTRACT.md`. Implementation:
+`translation_controller.py` (the name deliberately differs from the
+`portable/translation` package: a host file called `translation.py` would
+shadow the package whenever `portable/host` precedes `portable/` on
+`sys.path`, which is exactly what the shipped runner and the host CLI do);
+tests: `test_translation.py` (actual HTTP + real Rust +
+stdio fixture workers injected through the documented
+`translation.supervisor.build_worker_command` patch factory).
+
 ## Optional real analysis wiring (default disabled)
 
 An optional ASR backend can be configured with explicit existing local assets

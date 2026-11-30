@@ -98,6 +98,12 @@ class BridgeError(Exception):
     """Short, non-sensitive boundary error."""
 
 
+try:
+    from analysis import AnalysisConfigError
+except ImportError:            # pragma: no cover - analysis is optional
+    AnalysisConfigError = Exception
+
+
 def encode_command(request_id, body):
     if not isinstance(body, dict) or set(body) - {"command", "args"}:
         raise BridgeError("invalid_command")
@@ -589,6 +595,10 @@ class Handler(BaseHTTPRequestHandler):
         controller = getattr(self.server, "analysis", None)
         if controller is None:
             return self._analysis_unavailable()
+        # The translation root key is OPTIONAL for compatibility with earlier
+        # hosts: a configured host always carries the full object (the
+        # controller adds it), an unconfigured host omits it entirely. The
+        # frozen analysis snapshot key set therefore stays untouched.
         return controller.snapshot()
 
     def _analysis_command(self):
@@ -618,6 +628,10 @@ class Handler(BaseHTTPRequestHandler):
             action = controller.start_analysis if controller else None
         elif command == "stop":
             action = controller.stop_analysis if controller else None
+        elif command == "translation_start":
+            action = controller.start_translation if controller else None
+        elif command == "translation_stop":
+            action = controller.stop_translation if controller else None
         else:
             self._error(400, "unsupported_command")
             return
@@ -626,6 +640,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             self._reply(200, action())
+        except AnalysisConfigError as error:
+            # A rejected translation action is a short code, never a traceback.
+            self._error(409, str(error))
         except Exception:
             # A controller failure is a short code; never a path or a traceback.
             self._error(503, "analysis_unavailable")
@@ -734,6 +751,17 @@ def main():
     parser.add_argument("--analysis-device", default="cpu", choices=["cpu", "cuda"])
     parser.add_argument("--analysis-ffmpeg", default=None,
                         help="explicit local ffmpeg executable (optional)")
+    # Optional real translation wiring: all four are required if any is
+    # supplied (no defaults, no discovery). Disabled otherwise; nothing is
+    # imported, loaded or scanned when unconfigured.
+    parser.add_argument("--translation-python", default=None,
+                        help="interpreter for the translation worker")
+    parser.add_argument("--translation-package-dir", type=Path, default=None,
+                        help="explicit local extracted Argos package directory")
+    parser.add_argument("--translation-source", default=None,
+                        help="configured source language code (ISO 639)")
+    parser.add_argument("--translation-target", default=None,
+                        help="configured target language code (ISO 639)")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -776,22 +804,69 @@ def main():
         controller = AnalysisController(bridge=bridge, media=media, config=config)
         controller.start()      # bounded polling only: no worker, no model load
 
+    translation_controller = None
+    translation_error = None
+    # argparse converts --translation-package-dir to a Path; the config
+    # contract is plain strings. Convert ONLY the value the CLI owns, and
+    # only when it was supplied: no semantic relaxation, no other coercion.
+    translation_values = (
+        args.translation_python,
+        str(args.translation_package_dir)
+        if args.translation_package_dir is not None else None,
+        args.translation_source, args.translation_target)
+    if any(value is not None for value in translation_values):
+        # All-or-none, validated BEFORE the socket binds. Translation
+        # consumes ASR cues, so it requires the analysis wiring: without it
+        # there is no identity/position provider and no cues at all.
+        from translation_controller import translation_config_dict
+        translation_settings = translation_config_dict(
+            python=translation_values[0], package_dir=translation_values[1],
+            source=translation_values[2], target=translation_values[3])
+        if translation_settings is None or "__error__" in translation_settings:
+            translation_error = "bad_translation_config"
+        elif controller is None:
+            # Explicit code, never an AttributeError on a null controller.
+            translation_error = "analysis_not_configured"
+        else:
+            from translation.supervisor import validate_translation_config
+            translation_error = validate_translation_config(
+                **translation_settings)
+        if translation_error:
+            # Short code only: never echo a raw path, package or model name.
+            print(f"host: translation config rejected ({translation_error})",
+                  file=sys.stderr, flush=True)
+            if controller is not None:
+                controller.shutdown()
+            bridge.close()
+            media.close()
+            return 2
+        from translation_controller import TranslationController
+        translation_controller = TranslationController(
+            config=translation_settings,
+            identity_provider=controller.fresh_identity,
+            position_provider=controller.fresh_playhead)
+        controller.attach_translation(translation_controller)
+
     server = None
     try:
         server = LoopbackHTTPServer(("127.0.0.1", args.port), Handler)
         server.bridge = bridge
         server.media = media
         server.analysis = controller
+        server.translation = translation_controller
         print(f"http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
     finally:
-        # Ordered teardown: stop the controller (and its owned worker) first,
-        # then the server, then the owned bridge and media descriptor.
+        # Ordered teardown: stop the analysis controller (which stops the
+        # translation controller and its owned worker FIRST), then the server,
+        # then the owned bridge and media descriptor.
         if controller is not None:
             controller.shutdown()
+        if translation_controller is not None and controller is None:
+            translation_controller.shutdown()
         if server is not None:
             server.server_close()
         bridge.close()
