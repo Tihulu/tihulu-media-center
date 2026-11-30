@@ -1013,3 +1013,47 @@
 - These are locally verified repairs, not replacement Windows/macOS CI
   acceptance. Determinism means identical input bytes; differently normalized
   platform checkouts are not asserted to yield identical archives.
+
+## CP45 — Windows/Linux replacement CI PASS; macOS host failure
+
+- At `9e4ae0b`, application run
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46528876841
+  passed Windows and Linux, including the new archive contracts.
+- Apple Silicon failed earlier, in host-real-rust-tests: 140 tests ran with
+  one failure in test_eof_then_back_seek_starts_a_fresh_job. Its fresh-cue
+  assertion observed an empty cue list.
+- The fail-closed runner did NOT reach the macOS source-archive stage.
+  macOS archive acceptance therefore remains UNKNOWN, not FAIL or PASS on
+  this revision. Overall three-platform application CI remains HOLD.
+- Existing preservation AppDir/headless and native-disposable-build jobs
+  passed. These package the older application and are not Portable Next
+  installer or native inference acceptance evidence.
+- EOF/back-seek publication timing and fixture assertions are being
+  investigated separately from the native shell probe. No test was skipped
+  and no deadline was increased to conceal this failure.
+
+## CP46 — bounded native ASR/translation seek and Stop PASS
+
+- Independent shipped shell gate: 112 tests PASS, no ResourceWarnings.
+  Final predicate rejects a surviving original caption even if translated
+  text clears; both overlays must clear together and both render again.
+- Actual Linux QtWebEngine generated-fixture run passed with explicitly
+  configured existing CPU ASR and offline English-to-Turkish translation.
+  No inference defaults, downloads or installed application were changed.
+- Original and translated captions appeared. All four initial identity
+  fields matched ASR/translation/control in the same snapshot.
+- Before Stop, the existing seek slider changed playback to 24 seconds
+  (within the probe's one-second tolerance). Both old overlays cleared
+  together, both rendered again and the changed identity matched the fresh
+  ASR/translation/control snapshot. Manual pause was retained at acceptance.
+- ASR Stop disabled both pipelines and cleared both overlays while retaining
+  pause. Navigation/network denial and owned-host teardown also passed.
+- Independent full local lint gate: 18 stages PASS in 57.18 seconds.
+- Evidence: `evidence/qt-inference-seek-20261130.json`. The 45.257-second
+  wall duration includes the fixed smoke timer, not a startup measurement.
+- This supersedes CP43's seek HOLD only for this bounded Linux fixture gate.
+  Native EOF, Appearance, translation-only Stop, audible synchronization and
+  Windows/macOS native inference remain unverified. Snapshot identities and
+  observed HTML media position do not prove complete Rust/media-clock sync.
+- macOS application CI remains separately blocked by CP45's host EOF test;
+  no Portable Next installer, binary package, merge or release was produced.

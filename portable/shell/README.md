@@ -107,6 +107,104 @@ inside a Qt WebEngine view against the SHIPPED `portable/host/server.py`.
   exit 5. The outer 12 s budget, the denial probes and every security rule are
   untouched.
 
+## Optional native ASR + Argos smoke (opt-in only)
+
+`--inference-config PATH` names ONE small explicit JSON file (<= 16 KiB,
+strict keys) whose keys map onto EXISTING host flags and nothing else:
+
+```json
+{
+  "model": "/abs/path/to/model-dir",
+  "backend": "faster-whisper",
+  "python": "/abs/python",
+  "whisper_cli": "/abs/whisper-cli",
+  "ffmpeg": "/abs/ffmpeg",
+  "device": "cpu",
+  "translation_python": "/abs/python",
+  "package_dir": "/abs/argos-package",
+  "source": "en",
+  "target": "de"
+}
+```
+
+* Analysis keys: `python`, `model`, `backend`, `whisper_cli`, `ffmpeg`,
+  `device`. Translation keys: `translation_python`, `package_dir`, `source`,
+  `target` — ALL FOUR or NONE. Any other key, a URL-shaped value, a missing
+  model, a non-executable interpreter/CLI, a partial translation section, a
+  DUPLICATE key, `source == target`, or a missing explicit
+  `backend`/`device` is a SHORT CODE before Qt is imported and before the
+  host is spawned. There is no implicit default for either of them.
+* No arbitrary host argv, executable, script or port override is possible:
+  `INFERENCE_FLAG_MAP` is the only source of emitted flags, and the baseline
+  `--python --bridge --media --port 0` is unchanged.
+* Only local file METADATA is inspected (stat + permission bit), and the file
+  is read BYTE-bounded at 16 KiB (a multi-byte payload cannot slip past a
+  code-point count). No model, package or caption content is read, listed or
+  hashed; nothing is scanned, discovered or downloaded; and no path, model
+  identifier or response body is ever printed.
+* `device` is `cpu` only initially; `backend` is `faster-whisper` or
+  `whisper-cpp` (the native backend requires its explicit `whisper_cli`).
+* `--smoke-inference` additionally requires `--inference-config`, `--smoke`
+  and a complete translation section, and owns one bounded 45 s window (the
+  baseline keeps 12 s). The host-startup bound is stated honestly (40 s) for
+  that path only.
+
+The fixed native phase drives the SHIPPED UI through its own existing
+controls: it starts ASR once on `#asr-btn`, waits for a non-empty original
+`#caption-overlay` while the clock is valid, PAUSES the actual element through
+the existing transport (so the caption horizon cannot expire during the first
+~3.6 s translation load, preserving the app's own manual pause), enables
+translation on `#translation-btn` only when the host is configured, and then
+requires a CLEARED overlay plus a FRESH four-field identity
+(`media/epoch/revision/generation`, each a CANONICAL u64 decimal, zero
+allowed) from the same-origin `GET /api/analysis` with `X-Tihulu-Client: 1`
+before the translated result is accepted. The identity is MATCHED, not merely
+counted: the translated identity must equal the root ASR identity AND the
+fresh trusted control identity from the SAME validated snapshot, and a
+translation identity is never self-compared. A pending/unset translation
+identity (the normal state while the first job loads) is retried on a bounded
+cadence with exactly ONE request in flight - it is not a mismatch until a real
+drift is observed, and the read stops at the deadline.
+
+An independent ASR stop follows, and the correct contract is the shipped one:
+the snapshot must report analysis disabled AND the translation section
+disabled, both DOM overlays must be empty, and the manual pause preserved -
+while the ASR Start control REMAINS AVAILABLE afterwards (the app re-offers
+it). A still-enabled translation section after the stop is a real failure.
+
+A REAL seek is then performed through the app's OWN seek control - the
+probe sets the existing `#seek-slider`'s value to the fixed 24 s position and
+dispatches a real `change` event, whose handler (`commitSeek`) sets the
+element's `currentTime`. The probe never toggles the transport for a seek,
+never pokes `currentTime` itself and never sends a private Rust intent. It
+runs BEFORE the ASR stop, while both pipelines are live and the element is
+manually paused, and it requires: the OLD overlays cleared again, a FRESH
+validated four-field identity that DIFFERS from the captured pre-seek one and
+matches ASR + translation + control, the element's `currentTime` at the sought
+position, and BOTH old overlays (the original caption AND the translated one)
+cleared again with a fresh translated result and the original caption rendered
+at the new position, and the manual pause preserved. The seek flags are
+exported
+separately (`seek_clicked`, `seek_cleared`, `seek_translated`,
+`seek_identity_ok`, `seek_error`) and are REQUIRED for a successful
+`--smoke-inference` run. A still-enabled translation section after the stop is
+a real failure. A permitted synthetic Qt gesture (one click, owned widget) is
+still available for the programmatic `play()` block, exactly as before.
+
+The report carries booleans (`asr_clicked`, `asr_ready`, `caption_original`,
+`paused_for_translation`, `translation_clicked`, `translated_cleared`,
+`translated_ready`, `identity_ok`, `asr_stop_clicked`, `asr_stopped`,
+`overlays_cleared`, `stop_analysis_disabled`, `stop_translation_disabled`,
+`seek_clicked`, `seek_cleared`, `seek_translated`, `seek_identity_ok`), a
+bounded `identity_fields` count (0..4) and short static codes
+(`inference_error` / `seek_error`: `missing_elements`, `transport_unavailable`,
+`play_blocked`, `asr_not_available`, `caption_timeout`, `pause_timeout`,
+`translation_not_configured`, `identity_mismatch`, `translated_timeout`,
+`asr_stop_timeout`, `seek_no_result`, `seek_no_ui`) — never a
+caption, a cue, an identity value, a model identifier, a path or a response
+body. A non-empty caption is NOT proof of accuracy: this fixture only proves
+the native path ran, and only the actual runtime can accept it.
+
 ## Verified API surface (PySide6 6.9.2, public docs/metadata only)
 
 The shipped-call surface was checked attribute-by-attribute without creating
@@ -164,6 +262,26 @@ python3 -B portable/shell/qt_spike.py \
     --python <python> --bridge <bridge-binary> --media <generated-fixture> [--smoke]
 ```
 
+The OPTIONAL native phase is a separate, explicit invocation - the operator
+supplies the config file (and the model it names) to the coordinator; nothing
+is discovered here:
+
+```
+python3 -B portable/shell/qt_spike.py \
+    --python <python> --bridge <bridge-binary> --media <generated-fixture> \
+    --smoke --inference-config <operator-json> --smoke-inference
+```
+
+The OPTIONAL native phase is a separate, explicit invocation - the operator
+supplies the config file (and the model it names) to the coordinator; nothing
+is discovered here:
+
+```
+python3 -B portable/shell/qt_spike.py \
+    --python <python> --bridge <bridge-binary> --media <generated-fixture> \
+    --smoke --inference-config <operator-json> --smoke-inference
+```
+
 ## Tests (unit, not runtime)
 
 ```
@@ -171,7 +289,7 @@ python3 -B -m unittest discover -s portable/shell -p "test_*.py" -v
 ```
 
 Unit tests mock Qt and the subprocess lifecycle only; no window, host, model,
-home, display or network is touched. 69 unit tests pass (`0` failures, `0`
+home, display or network is touched. 112 unit tests pass (`0` failures, `0`
 ResourceWarnings). Beyond the argv/env/profile/origin/command/report-contract
 tests, 12 composition tests execute the SHIPPED `_run_window` against stub Qt
 signals/timers with a scripted bounded event loop (real origin load, single
@@ -187,6 +305,33 @@ SyntheticGestureTests permitted gesture gate on the same stub surface (exactly
 one owned-widget click with its exact Qt enums and point, no repeat, every
 invalid geometry refused, `qt_test_unavailable` HOLD, a promise rejection
 alone never becoming play truth, no gesture without `--smoke`, none when play
-was not blocked, and no engine setting touched). These are unit tests: they do
-NOT run a Qt window, so no runtime window fact is claimed. The play codes are
-classification only, never proof of an autoplay policy or a codec.
+was not blocked, and no engine setting touched), 10 tests guard the optional
+`--inference-config` (every rejection is a short code, duplicate keys,
+byte-bounded reads, explicit `backend`/`device`, distinct languages, native
+paths validated by metadata only, `--smoke-inference` requirements, the
+unchanged baseline command, and that only `INFERENCE_FLAG_MAP` flags can ever
+be emitted), 5 tests execute the SHIPPED `_run_window` phase machine with the
+native phase (its position between the media probe and the denial probes, its
+absence without the explicit flag, a short native error still reaching the
+denials, the mode-aware gate, and that no caption, identity value or path
+passes), and 28 tests really EXECUTE the shipped `INFERENCE_PROBE` in a fake
+DOM - one node process per scenario. They cover the reported regressions
+directly: a pending identity that later MATCHES is accepted (the one-shot
+latch bug), a drift in EACH of the four fields is rejected, a missing control
+identity is rejected, a translation still enabled after the ASR stop is
+rejected, the ASR Start control survives its own stop, the canonical u64
+check is strict, the identity is never self-compared, and the deterministic
+seek phase reports its own separate flags/code with the old DOM cleared and a
+fresh identity validated. The seek tests additionally prove the seek uses the
+app's OWN slider `change` event (never the transport) and moves the element to
+the fixed 24 s position, that it happens BEFORE the ASR stop, that an
+UNCHANGED identity is rejected even with fresh text, that a missing seek
+control is rejected, that a primitive or empty control identity is always
+rejected, and that a stale phase's HTTP response cannot pass the seek. The
+last review gap is closed by two direct cases: an original caption that
+SURVIVES the seek while the translated overlay clears must fail, while both
+overlays clearing and re-rendering must succeed.
+These are unit tests: they do NOT run a Qt window, so no runtime window fact is
+claimed. The play and inference codes are classification only, never proof of
+an autoplay policy, a codec, accuracy or a cause, and a non-empty caption is
+NOT an accuracy claim.

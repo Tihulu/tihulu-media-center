@@ -201,7 +201,15 @@ class RuntimeGateTests(unittest.TestCase):
             "media_error_code", "media_network_state", "media_ready_state",
             "media_source_set", "backend_probe_status", "backend_media_open",
             "window_error", "promise_rejection", "gesture_sent",
-            "gesture_error", "navigation_denied", "network_denied",
+            "gesture_error", "asr_clicked", "asr_ready",
+            "caption_original", "paused_for_translation",
+            "translation_clicked", "translated_cleared",
+            "translated_ready", "identity_ok", "identity_fields",
+            "asr_stop_clicked", "asr_stopped", "overlays_cleared",
+            "stop_analysis_disabled", "stop_translation_disabled",
+            "seek_clicked", "seek_cleared", "seek_translated",
+            "seek_identity_ok", "seek_error", "inference_error",
+            "navigation_denied", "network_denied",
             "closed_owned_host"})
 
     def test_smoke_probe_is_a_fixed_constant(self):
@@ -231,10 +239,18 @@ class RuntimeGateTests(unittest.TestCase):
         for key in ("loaded", "play", "seek", "paused", "closed_owned_host",
                     "navigation_denied", "network_denied"):
             self.assertIn(f'report["{key}"]', source)
-        for key in ("button_ready", "clicked", "media_ready", "probe_error"):
+        # The media-page diagnostics never enter the gate; the NATIVE path
+        # does, but only for an explicit --smoke-inference run.
+        for key in ("button_ready", "media_ready", "probe_error",
+                    "media_error_code", "backend_probe_status",
+                    "window_error"):
             self.assertNotIn(key, source,
                             "diagnostics never change the success gate")
-
+        self.assertIn("seek_clicked", source)
+        self.assertIn("seek_translated", source)
+        self.assertIn("seek_identity_ok", source)
+        self.assertIn("if not inference:", source,
+                      "the baseline gate is untouched by the native path")
 
 
 class NamespaceBindingTests(unittest.TestCase):
@@ -292,7 +308,6 @@ class NamespaceBindingTests(unittest.TestCase):
         self.assertIn("navigation_denied", inspect.getsource(qt_spike._required))
 
 
-
 class RuntimeSequencingTests(unittest.TestCase):
     """Regression tests for the two runtime failures the coordinator saw.
 
@@ -308,7 +323,7 @@ class RuntimeSequencingTests(unittest.TestCase):
     def test_report_gate_runs_only_after_the_host_stop(self):
         source = inspect.getsource(qt_spike.run_spike)
         stop_at = source.index("acceptance.stop_server(process)")
-        gate_at = source.index("_required(report)")
+        gate_at = source.index("_required(report, inference=")
         reap_at = source.index("_host_is_reaped(process)")
         self.assertLess(stop_at, gate_at,
                         "the host stop must precede the report gate")
@@ -456,6 +471,7 @@ class ProbeReportContractTests(unittest.TestCase):
 _JS_WORLD = r"""
 'use strict';
 const PROBE = __PROBE_JSON__;
+const INFERENCE_PROBE = __INFERENCE_PROBE_JSON__;
 
 const delays = [];
 const timers = [];
@@ -732,6 +748,437 @@ _JS_SUITE = r"""
 });
 """
 
+def _media_world() -> str:
+    """The media fake-DOM world with the SMOKE probe constant injected."""
+    world = _JS_WORLD.replace("__PROBE_JSON__",
+                              json.dumps(qt_spike.SMOKE_PROBE))
+    return world.replace("__INFERENCE_PROBE_JSON__", "null")
+
+
+def _js_world() -> str:
+    """The fake-DOM world with BOTH shipped probe constants injected.
+
+    Each probe is a module constant, so the harness never rewrites one: it only
+    substitutes a JSON string literal for the real constant.
+    """
+    world = _JS_WORLD.replace("__PROBE_JSON__",
+                             json.dumps(qt_spike.SMOKE_PROBE))
+    world = world.replace("__INFERENCE_PROBE_JSON__",
+                          json.dumps(qt_spike.INFERENCE_PROBE))
+    return world + _JS_INFERENCE_WORLD
+
+
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The probe
+# source is injected UNMODIFIED, so only the harness is written
+# here - never a copy of the constant.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+# A fake-DOM world for the SHIPPED INFERENCE_PROBE constant: only
+# the environment is faked (the existing controls, the shipped
+# overlays, the media element, one same-origin fetch). The host
+# snapshot models the REAL contract: the translation identity is
+# NULL while the first job loads, then a fresh copy of the same
+# four fields appears, `control` is the trusted fresh identity, and
+# the ASR Start control REMAINS available after a stop. The probe
+# source is injected UNMODIFIED, never a rewritten copy.
+_JS_INFERENCE_WORLD = r"""
+// A fake-DOM world for the SHIPPED INFERENCE_PROBE constant. Only the
+// environment is faked: the existing controls (#play-pause-btn, #asr-btn,
+// #translation-btn), the shipped overlays (#caption-overlay,
+// #translated-overlay), the media element and one same-origin fetch.
+// The host snapshot models the REAL contract the probe must check: the
+// translation identity is NULL while the first job loads, then a fresh
+// four-field identity appears, and `control` is the trusted fresh identity.
+// The probe source is injected UNMODIFIED as a JSON string literal.
+function makeInferenceWorld(options) {
+  const log = [];
+  const handlers = {};
+  // Every pending render is tracked, so an ASR/translation stop can cancel
+  // them: a stopped session must not re-render its overlay afterwards.
+  const pendingRenders = [];
+  function scheduleRender(fn, ms) {
+    pendingRenders.push(fn);
+    schedule(fn, ms, false);
+  }
+  function cancelRenders() {
+    for (const fn of pendingRenders) {
+      const index = timers.findIndex((t) => t.fn === fn);
+      if (index >= 0) { timers.splice(index, 1); }
+    }
+    pendingRenders.length = 0;
+  }
+  const IDENTITY = {media: '18446744073709551615', epoch: '7',
+                    revision: '3', generation: '9'};
+  // A committed seek advances the epoch: the post-seek identity is FRESH, so
+  // a probe that accepts the same identity again is correctly rejected.
+  let identityEpoch = 0;
+  function currentIdentity() {
+    if (identityEpoch === 0) { return IDENTITY; }
+    return {media: IDENTITY.media, epoch: String(7 + identityEpoch),
+            revision: IDENTITY.revision, generation: IDENTITY.generation};
+  }
+  const drifted = options.identityDrift || {};
+  const translatedIdentity = options.translatedIdentity === 'drift'
+    ? {media: drifted.media || '1', epoch: drifted.epoch || '2',
+       revision: drifted.revision || '3',
+       generation: drifted.generation || '4'}
+    : currentIdentity();
+  // How many snapshots report a PENDING (null) translation identity first:
+  // the real host publishes it only while the first job is still loading.
+  const pendingCount = options.pendingSnapshots === undefined
+    ? 1 : options.pendingSnapshots;
+  let snapshots = 0;
+  const media = {
+    paused: options.paused === true, duration: 36, currentTime: 0,
+    readyState: 1, muted: true, src: 'blob:opaque', currentSrc: 'blob:opaque',
+    playCalls: 0, pauseCalls: 0, seekCalls: 0,
+    addEventListener(type, slot) {
+      log.push('listen:' + type);
+      (handlers[type] = handlers[type] || []).push(slot);
+    },
+    emit(type) { (handlers[type] || []).slice().forEach((slot) => slot()); },
+    play() { media.playCalls += 1; media.paused = false; return Promise.resolve(); },
+    pause() { media.pauseCalls += 1; media.paused = true; },
+  };
+  const transport = {
+    hidden: options.transportHidden === true, disabled: false,
+    clickCalls: 0, earlyClicks: 0,
+    click() {
+      if (transport.hidden || transport.disabled) { transport.earlyClicks += 1; }
+      transport.clickCalls += 1;
+      log.push('transport-click');
+      // The EXISTING transport resumes/pauses the actual element ONLY: it is
+      // never a seek, and the probe must not use it as one.
+      media.paused = !media.paused;
+    },
+  };
+  // The EXISTING seek control (`#seek-slider`): a range input whose `change`
+  // handler is the app's own seek path (`commitSeek`), which sets the element's
+  // currentTime. The probe only sets its value and dispatches the event.
+  const seekSlider = {
+    hidden: false, disabled: options.seekDisabled === true,
+    value: '0', min: '0', max: '100', step: '0.1',
+    changeCalls: 0, earlyClicks: 0,
+    dispatchEvent(event) {
+      if (event && event.type !== 'change') { return true; }
+      seekSlider.changeCalls += 1;
+      log.push('seek-change');
+      // The app's own handler: percentage -> currentTime.
+      const duration = media.duration;
+      const percentage = parseFloat(seekSlider.value);
+      if (isFinite(percentage) && duration > 0) {
+        media.currentTime = (percentage / 100) * duration;
+      }
+      // A committed seek re-renders the translated cue for the new position,
+      // and the host publishes a FRESH identity for it. `no-fresh` models a
+      // host that re-renders the text but keeps the SAME identity.
+      if (options.seekMode === 'no-fresh') {
+        scheduleRender(() => {
+          translated.textContent = '';
+          scheduleRender(() => {
+            translated.textContent = 'translated words after seek';
+            translated.hidden = false;
+          }, options.translatedClearMs === undefined
+              ? 50 : options.translatedClearMs);
+        }, 200);
+        return true;
+      }
+      if (options.seekMode !== 'none') {
+        // The app re-renders BOTH overlays for the new position: the old DOM
+        // clears, then the original caption and the translated cue return.
+        // `captionKeepsOld` models the app bug where the original caption is
+        // never re-rendered (it survives the seek unchanged).
+        if (options.captionKeepsOld !== true) {
+          caption.textContent = '';
+          caption.hidden = true;
+        }
+        scheduleRender(() => {
+          translated.textContent = '';
+          if (options.captionKeepsOld !== true) {
+            caption.textContent = '';
+            caption.hidden = true;
+          }
+          scheduleRender(() => {
+            translated.textContent = 'translated words after seek';
+            translated.hidden = false;
+            if (options.captionKeepsOld !== true) {
+              caption.textContent = 'spoken words of the fixture';
+              caption.hidden = false;
+            }
+            identityEpoch += 1;      // a fresh identity, never the old one
+          }, options.translatedClearMs === undefined
+              ? 50 : options.translatedClearMs);
+        }, 200);
+      }
+      return true;
+    },
+  };
+  const caption = {
+    hidden: true, textContent: '',
+    addEventListener() {},
+    emit() {},
+  };
+  const translated = {
+    hidden: true, textContent: '',
+    addEventListener() {},
+    emit() {},
+  };
+  globalThis.caption = caption;
+  globalThis.translated = translated;
+  const asrBtn = {
+    hidden: options.asrHidden !== false, disabled: false,
+    clickCalls: 0, earlyClicks: 0, _running: false,
+    _attrs: {'aria-pressed': 'false'},
+    getAttribute(name) { return this._attrs && this._attrs[name]; },
+    click() {
+      if (asrBtn.hidden || asrBtn.disabled) { asrBtn.earlyClicks += 1; }
+      asrBtn.clickCalls += 1;
+      log.push('asr-click');
+      if (asrBtn._running) {
+        // An INDEPENDENT ASR stop: the session ends, both overlays clear.
+        // The ASR Start control REMAINS AVAILABLE for a new session, exactly
+        // as the shipped UI does, so the probe must not demand its removal.
+        cancelRenders();
+        asrBtn._running = false;
+        asrBtn._attrs['aria-pressed'] = 'false';
+        asrBtn.disabled = false;
+        // The ASR stop also ends the translation session: the host reports
+        // the translation section disabled, exactly as the shipped host does.
+        if (!options.keepTranslationAfterStop) {
+          translationBtn._running = false;
+          translationBtn.hidden = true;
+          translationBtn._attrs['aria-pressed'] = 'false';
+        }
+        caption.hidden = true;
+        caption.textContent = '';
+        translated.hidden = true;
+        translated.textContent = '';
+        return;
+      }
+      asrBtn._running = true;
+      asrBtn.disabled = false;
+      asrBtn._attrs['aria-pressed'] = 'true';    // ASR started
+      if (options.captionMs !== undefined) {
+        schedule(() => {
+          caption.hidden = false;
+          caption.textContent = 'spoken words of the fixture';
+        }, options.captionMs, false);
+      }
+    },
+  };
+  const translationBtn = {
+    hidden: options.translationHidden !== false, disabled: false,
+    clickCalls: 0, earlyClicks: 0, _running: false,
+    _attrs: {'aria-pressed': 'false'},
+    getAttribute(name) { return this._attrs && this._attrs[name]; },
+    click() {
+      if (translationBtn.hidden || translationBtn.disabled) {
+        translationBtn.earlyClicks += 1;
+      }
+      translationBtn.clickCalls += 1;
+      log.push('translation-click');
+      translationBtn._running = true;
+      translationBtn._attrs['aria-pressed'] = 'true';   // translation started
+      if (options.translatedMs !== undefined) {
+        scheduleRender(() => {
+          // the OLD translated overlay is cleared, then a fresh one arrives
+          translated.textContent = '';
+          scheduleRender(() => {
+            translated.textContent = 'translated words';
+            translated.hidden = false;
+          }, options.translatedClearMs === undefined
+              ? 50 : options.translatedClearMs);
+        }, options.translatedMs);
+      }
+    },
+  };
+  delete globalThis.__tihuluInferenceProbe;
+  globalThis.document = {
+    getElementById(id) {
+      if (id === 'video-player') return media;
+      if (id === 'play-pause-btn') return transport;
+      if (id === 'seek-slider') return seekSlider;
+      if (id === 'asr-btn') return asrBtn;
+      if (id === 'translation-btn') return translationBtn;
+      if (id === 'caption-overlay') return caption;
+      if (id === 'translated-overlay') return translated;
+      return null;
+    },
+    documentElement: {},
+  };
+  globalThis.window = globalThis;
+  globalThis.fetchCalls = [];
+  globalThis.fetch = function (url, init) {
+    globalThis.fetchCalls.push({
+      path: String(url),
+      method: init && init.method,
+      header: init && init.headers ? init.headers['X-Tihulu-Client'] : null,
+    });
+    snapshots += 1;
+    // The REAL host publishes the trusted control identity and the root ASR
+    // identity; the translation identity stays null while the first job is
+    // still loading, then becomes a fresh copy of the same four fields.
+    const pending = snapshots <= pendingCount;
+    const tid = pending ? null
+      : (options.translatedIdentity === 'drift' ? translatedIdentity
+                                             : currentIdentity());
+    return Promise.resolve({
+      status: options.analysisStatus || 200,
+      json() {
+        return Promise.resolve({
+          ok: true,
+          available: true,
+          enabled: asrBtn._running,
+          identity: currentIdentity(),
+          control: options.controlMissing ? undefined
+            : (options.controlPrimitive !== undefined
+               ? options.controlPrimitive : currentIdentity()),
+          translation: {identity: tid, enabled: translationBtn._running},
+        });
+      },
+    });
+  };
+  return {media, transport, seekSlider, asrBtn, translationBtn, caption,
+          translated, log};
+}
+
+function inferenceSnap() {
+  return JSON.parse(JSON.stringify(globalThis.__tihuluInferenceProbe || null));
+}
+
+async function runInference(options) {
+  const world = makeInferenceWorld(options);
+  delays.length = 0;
+  globalThis.fetchCalls = [];
+  (0, eval)(INFERENCE_PROBE);
+  const immediate = inferenceSnap();
+  await advance(options.advanceMs || 30000);
+  for (let i = 0; i < 6; i++) { await flushMicro(); }
+  return {
+    final: inferenceSnap(),
+    immediate,
+    log: world.log,
+    asr_clicks: world.asrBtn.clickCalls,
+    asr_early: world.asrBtn.earlyClicks,
+    asr_usable_after_stop: (!world.asrBtn.hidden && !world.asrBtn.disabled),
+    translation_clicks: world.translationBtn.clickCalls,
+    translation_early: world.translationBtn.earlyClicks,
+    transport_clicks: world.transport.clickCalls,
+    transport_early: world.transport.earlyClicks,
+    pause_calls: world.media.pauseCalls,
+    seek_changes: world.seekSlider.changeCalls,
+    seek_value: world.seekSlider.value,
+    current_time: world.media.currentTime,
+    paused_at_end: world.media.paused,
+    fetch_calls: globalThis.fetchCalls.slice(),
+  };
+}"""
+
+
 # EXACTLY ONE scenario per process. Two async IIFEs in one file interleave at
 # their await points and would cross-write the probe object, so every
 # single-scenario replay gets its own process - never a shared event loop.
@@ -781,13 +1228,11 @@ class SmokeProbeJavaScriptTests(unittest.TestCase):
 
     def _run_probe(self):
         """Every scenario of interest, each already isolated in its own run."""
-        return self._run_node(_JS_WORLD.replace(
-            "__PROBE_JSON__", json.dumps(qt_spike.SMOKE_PROBE)) + _JS_SUITE)
+        return self._run_node(_media_world() + _JS_SUITE)
 
     def _run_one(self, **options):
         """EXACTLY one scenario, in its own process (never shared awaits)."""
-        harness = _JS_WORLD.replace("__PROBE_JSON__",
-                                    json.dumps(qt_spike.SMOKE_PROBE))
+        harness = _media_world()
         harness += _JS_ONE.replace("__OPTIONS__", json.dumps(options))
         return self._run_node(harness)
 
@@ -1144,6 +1589,920 @@ class SyntheticGestureTests(unittest.TestCase):
         self.assertIn("GESTURE_RECT_PROBE", source)
         self.assertIn("QTest.mouseClick", source)
         self.assertEqual(source.count("QTest.mouseClick"), 1)
+class InferenceConfigTests(unittest.TestCase):
+    """The optional `--inference-config`: strict, fail-closed, no discovery.
+
+    Every case below is a SHORT CODE and never a raw path: the loader only
+    inspects local file metadata (stat + permission bit), never reads a model,
+    a package or a caption, and never spawns anything.
+    """
+
+    def _write(self, tmp, payload, name="inference.json"):
+        path = os.path.join(tmp, name)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(payload if isinstance(payload, str)
+                         else json.dumps(payload))
+        return path
+
+    def _base(self, tmp):
+        """A minimal VALID analysis+translation configuration.
+
+        `backend` and `device` are EXPLICIT: the loader refuses an implicit
+        default, so a valid fixture names both.
+        """
+        model = os.path.join(tmp, "model-dir")
+        os.makedirs(model, exist_ok=True)
+        package = os.path.join(tmp, "pkg")
+        os.makedirs(package, exist_ok=True)
+        return {"model": model, "backend": "faster-whisper",
+                "device": "cpu",
+                "translation_python": sys.executable,
+                "package_dir": package, "source": "en", "target": "de"}
+
+    def test_a_complete_config_is_accepted_without_touching_models(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, self._base(tmp))
+            config, error = qt_spike.load_inference_config(path)
+        self.assertIsNone(error)
+        self.assertEqual(config["model"], os.path.join(tmp, "model-dir"))
+        self.assertEqual(config["source"], "en")
+
+    def test_every_rejection_is_a_short_code(self):
+        cases = {
+            "not json": "{oops",
+            "not an object": '["model"]',
+            "unknown key": {"model": "/x", "port": "8080"},
+            "no analysis section": {"source": "en", "target": "de"},
+            "analysis required without model": {"backend": "whisper-cpp"},
+            "bad backend": {"model": "/x", "backend": "onnx"},
+            "bad device": {"model": "/x", "device": "cuda"},
+            "path with a url": {"model": "https://example.invalid/m"},
+            "partial translation": {"model": "/x", "source": "en"},
+            "bad language": {"model": "/x", "translation_python": "/bin/sh",
+                              "package_dir": "/x", "source": "english",
+                              "target": "de"},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for label, payload in cases.items():
+                path = self._write(tmp, payload, label.replace(" ", "_"))
+                config, error = qt_spike.load_inference_config(path)
+                self.assertIsNone(config, label)
+                self.assertIsNotNone(error, label)
+                self.assertRegex(error, r"^[a-z_]{1,32}$", label)
+                self.assertNotIn("/", error, label)      # never a raw path
+            # A 16 KiB + 1 file is refused, not truncated silently.
+            huge = self._write(tmp, '{"model":"' + "a" * 20000 + '"}')
+            self.assertEqual(
+                qt_spike.load_inference_config(huge)[1],
+                "inference_too_large")
+            # A directory and a missing file are the same short code.
+            self.assertEqual(
+                qt_spike.load_inference_config(tmp)[1],
+                "inference_unreadable")
+            self.assertEqual(
+                qt_spike.load_inference_config(os.path.join(tmp, "gone"))[1],
+                "inference_unreadable")
+
+    def test_native_paths_are_validated_by_metadata_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self._base(tmp)
+            # A native model FILE, a whisper CLI and an ffmpeg binary must be
+            # existing executable regular files.
+            model_file = os.path.join(tmp, "ggml-model.bin")
+            open(model_file, "w").write("x")
+            os.chmod(model_file, 0o644)
+            payload = dict(base, backend="whisper-cpp", model=model_file)
+            # The native CLI is never discovered: it must be named.
+            self.assertEqual(qt_spike.load_inference_config(
+                self._write(tmp, payload, "native"))[1],
+                "inference_no_whisper_cli")
+            whisper = os.path.join(tmp, "whisper-cli")
+            open(whisper, "w").write("x")
+            os.chmod(whisper, 0o755)      # an explicit executable native CLI
+            ffmpeg = os.path.join(tmp, "ffmpeg")
+            open(ffmpeg, "w").write("x")
+            os.chmod(ffmpeg, 0o755)
+            payload = dict(base, backend="whisper-cpp", model=model_file,
+                           whisper_cli=whisper, ffmpeg=ffmpeg)
+            config, error = qt_spike.load_inference_config(
+                self._write(tmp, payload, "native2"))
+            self.assertIsNone(error)
+            self.assertEqual(config["whisper_cli"], whisper)
+            # A non-executable interpreter is refused.
+            broken = os.path.join(tmp, "broken-python")
+            open(broken, "w").write("x")
+            os.chmod(broken, 0o644)
+            payload = dict(base, translation_python=broken)
+            self.assertEqual(qt_spike.load_inference_config(
+                self._write(tmp, payload, "broken"))[1],
+                "inference_executable")
+
+    def test_smoke_inference_requires_config_smoke_and_translation(self):
+        parser = qt_spike.build_parser()
+        argv = ["--python", sys.executable, "--bridge", EXECUTABLE,
+                "--media", __file__]
+        # Without the config file the flag is refused before anything runs.
+        args = parser.parse_args(argv + ["--smoke", "--smoke-inference"])
+        self.assertEqual(qt_spike.validate_args(args),
+                         "inference_config_required")
+        # Without --smoke it is refused too.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, self._base(tmp))
+            args = parser.parse_args(argv + ["--smoke-inference",
+                                             "--inference-config", path])
+            self.assertEqual(qt_spike.validate_args(args),
+                             "inference_needs_smoke")
+            # A config without the translation section cannot prove Argos.
+            analysis_only = dict(self._base(tmp))
+            for key in ("translation_python", "package_dir", "source",
+                        "target"):
+                analysis_only.pop(key)
+            path2 = self._write(tmp, analysis_only, "analysis-only.json")
+            args = parser.parse_args(argv + ["--smoke", "--smoke-inference",
+                                             "--inference-config", path2])
+            self.assertEqual(qt_spike.validate_args(args),
+                             "inference_no_translation")
+            # The complete config is accepted, and the duration cap grows.
+            args = parser.parse_args(argv + ["--smoke", "--smoke-inference",
+                                             "--inference-config", path])
+            self.assertIsNone(qt_spike.validate_args(args))
+            self.assertIsNotNone(getattr(args, "inference", None))
+            args = parser.parse_args(argv + ["--smoke", "--smoke-inference",
+                                             "--inference-config", path,
+                                             "--duration-s", "46"])
+            self.assertEqual(qt_spike.validate_args(args), "bad_duration")
+            args = parser.parse_args(argv + ["--smoke", "--smoke-inference",
+                                             "--inference-config", path,
+                                             "--duration-s", "45"])
+            self.assertIsNone(qt_spike.validate_args(args))
+
+    def test_the_baseline_command_is_unchanged(self):
+        parser = qt_spike.build_parser()
+        argv = ["--python", sys.executable, "--bridge", EXECUTABLE,
+                "--media", __file__]
+        args = parser.parse_args(argv)
+        self.assertEqual(qt_spike.build_server_command(args), [
+            sys.executable, str(qt_spike.SERVER_SCRIPT),
+            "--bridge", EXECUTABLE, "--port", "0", "--media", __file__])
+        # Pure and repeatable, with or without the optional config.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, self._base(tmp))
+            args = parser.parse_args(argv + ["--smoke", "--smoke-inference",
+                                             "--inference-config", path])
+            qt_spike.validate_args(args)
+            first = qt_spike.build_server_command(args)
+            second = qt_spike.build_server_command(args)
+            self.assertEqual(first, second)
+            self.assertIsNotNone(getattr(args, "inference", None))
+            self.assertIn("--port", first)
+            self.assertEqual(first[first.index("--port") + 1], "0")
+            for forbidden in ("--bridge", "--media", "--port"):
+                self.assertEqual(first.count(forbidden), 1, forbidden)
+
+# -- the reported bugs, one test each -----------------------------------
+
+    def test_a_duplicate_key_config_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "dup.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write('{"model": "/m", "model": "/n"}')
+            config, error = qt_spike.load_inference_config(path)
+        self.assertIsNone(config)
+        self.assertEqual(error, "inference_duplicate_key")
+
+    def test_an_explicit_backend_and_device_are_required(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            model = os.path.join(tmp, "model-dir")
+            os.makedirs(model)
+            path = self._write(tmp, {"model": model})
+            config, error = qt_spike.load_inference_config(path)
+        # No implicit default: an operator must name both explicitly.
+        self.assertIsNone(config)
+        self.assertEqual(error, "inference_no_backend")
+        self.assertNotIn("backend", {})
+        with tempfile.TemporaryDirectory() as tmp:
+            model = os.path.join(tmp, "model-dir")
+            os.makedirs(model)
+            path = self._write(tmp, {"model": model, "backend":
+                                     "faster-whisper"})
+            config, error = qt_spike.load_inference_config(path)
+        self.assertIsNone(config)
+        self.assertEqual(error, "inference_no_device")
+
+    def test_source_and_target_must_differ(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = self._base(tmp)
+            payload["target"] = payload["source"]
+            path = self._write(tmp, payload, "same-lang.json")
+            config, error = qt_spike.load_inference_config(path)
+        self.assertIsNone(config)
+        self.assertEqual(error, "inference_language")
+
+    def test_a_config_read_is_bounded_by_bytes_not_codepoints(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # 16 KiB of MULTI-BYTE characters exceeds the byte limit long
+            # before it exceeds a code-point count.
+            huge = '{"model": "' + "\u00e9" * 20000 + '"}'
+            path = self._write(tmp, huge, "multibyte.json")
+            config, error = qt_spike.load_inference_config(path)
+        self.assertIsNone(config)
+        self.assertEqual(error, "inference_too_large")
+
+    # -- the identity matching, field by field -------------------------------
+
+    def test_config_keys_map_only_onto_existing_host_flags(self):
+        flags = qt_spike.build_inference_flags(
+            {"model": "/m", "backend": "whisper-cpp", "python": "/py",
+             "whisper_cli": "/w", "ffmpeg": "/f", "device": "cpu",
+             "translation_python": "/tp", "package_dir": "/p",
+             "source": "en", "target": "de"})
+        self.assertEqual(flags, [
+            "--analysis-model", "/m", "--analysis-backend", "whisper-cpp",
+            "--analysis-python", "/py", "--analysis-whisper-cli", "/w",
+            "--analysis-ffmpeg", "/f", "--analysis-device", "cpu",
+            "--translation-python", "/tp",
+            "--translation-package-dir", "/p",
+            "--translation-source", "en", "--translation-target", "de"])
+        # An empty or absent config contributes NOTHING.
+        self.assertEqual(qt_spike.build_inference_flags(None), [])
+        self.assertEqual(qt_spike.build_inference_flags({}), [])
+        # Only mapped keys can ever be emitted.
+        for index, flag in enumerate(flags):
+            if index % 2:
+                continue                   # the value half, never a flag
+            self.assertIn(flag, set(qt_spike.INFERENCE_FLAG_MAP.values()),
+                          flag)
+        self.assertNotIn("--port", flags)
+        self.assertNotIn("--bridge", flags)
+
+class NativeInferencePhaseTests(unittest.TestCase):
+    """The OPTIONAL native inference phase, on the stub Qt surface.
+
+    The SHIPPED `_run_window` phase machine executes verbatim: media probe ->
+    native inference -> one-shot denial probes. The stub answers the FIXED
+    inference sampler with a constant, so an early security probe or a missing
+    native phase fails here instead of at runtime. No QApplication, no window,
+    no host, no model, no network.
+    """
+
+    def _bridge_for(self, media_samples, inference_samples):
+        bridge = _StubBridge()
+        bridge.probe_samples = [None] + list(media_samples)
+        bridge.inference_samples = [None] + list(inference_samples)
+        return bridge
+
+    def test_the_native_phase_runs_between_media_and_denials(self):
+        bridge = self._bridge_for(
+            [PROBE_RESULT], [NATIVE_READY_RESULT, NATIVE_READY_RESULT])
+        report = _run_window_with_stubs(bridge, smoke_inference=True)
+        order = bridge.order
+        self.assertIn("smoke", order)
+        self.assertIn("inference", order, "the native probe was started once")
+        self.assertEqual(order.count("inference"), 1)
+        # The denial probes come AFTER the native phase, never before it.
+        self.assertLess(order.index("inference"), order.index("nav-probe"))
+        # The fixed media booleans still hold.
+        self.assertTrue(report["loaded"] and report["play"]
+                        and report["seek"] and report["paused"])
+        self.assertTrue(report["asr_ready"] and report["translated_ready"])
+        self.assertTrue(report["identity_ok"] and report["overlays_cleared"])
+        self.assertEqual(report["identity_fields"], 4)
+        self.assertIsNone(report["inference_error"])
+        self.assertTrue(report["navigation_denied"])
+        self.assertTrue(report["network_denied"])
+        # closed_owned_host can only be proven by the REAL host stop in
+        # run_spike, so the window-level report never claims it here.
+        self.assertFalse(report["closed_owned_host"])
+        self.assertEqual(bridge.deleted, ["page", "view", "profile"])
+        # Both private vars were sampled through the FIXED constants only.
+        self.assertIn(qt_spike.INFERENCE_READ, bridge.sampled_scripts)
+        self.assertIn(qt_spike.PROBE_READ, bridge.sampled_scripts)
+
+    def test_no_native_phase_without_the_explicit_flag(self):
+        bridge = self._bridge_for([PROBE_RESULT], [NATIVE_READY_RESULT])
+        report = _run_window_with_stubs(bridge)
+        self.assertNotIn("inference", bridge.order)
+        self.assertFalse(report["asr_ready"])
+        self.assertFalse(report["translated_ready"])
+        # The AELINE baseline still completes the denial probes.
+        self.assertTrue(report["loaded"] and report["play"])
+        self.assertTrue(report["navigation_denied"])
+        self.assertTrue(report["network_denied"])
+
+    def test_a_short_native_error_still_reaches_the_denial_probes(self):
+        bridge = self._bridge_for(
+            [PROBE_RESULT],
+            ['{"asr_clicked":true,"asr_ready":true,"error":'
+             '"caption_timeout","identity_fields":0}'])
+        report = _run_window_with_stubs(bridge, smoke_inference=True)
+        self.assertEqual(report["probe_error"], None)
+        self.assertEqual(report["inference_error"], "caption_timeout")
+        self.assertFalse(report["translated_ready"])
+        # No early security probe: the native phase ran first, once.
+        self.assertEqual(bridge.order.count("inference"), 1)
+        self.assertLess(bridge.order.index("inference"),
+                        bridge.order.index("nav-probe"))
+        self.assertTrue(report["navigation_denied"])
+        self.assertTrue(report["network_denied"])
+
+    def test_the_inference_gate_is_mode_aware(self):
+        complete = {"loaded": True, "play": True, "seek": True,
+                    "paused": True, "closed_owned_host": True,
+                    "navigation_denied": True, "network_denied": True,
+                    "asr_ready": True, "translated_ready": True,
+                    "identity_ok": True, "overlays_cleared": True,
+                    "asr_stopped": True, "inference_error": None,
+                    "stop_analysis_disabled": True,
+                    "stop_translation_disabled": True,
+                    "seek_clicked": True, "seek_cleared": True,
+                    "seek_translated": True, "seek_identity_ok": True,
+                    "seek_error": None}
+        incomplete = dict(complete, translated_ready=False)
+        # Each seek requirement is individually required.
+        for key in ("stop_analysis_disabled", "stop_translation_disabled",
+                    "seek_clicked", "seek_cleared", "seek_translated",
+                    "seek_identity_ok"):
+            self.assertFalse(qt_spike._required(dict(complete, **{key: False}),
+                                                inference=True), key)
+            self.assertTrue(qt_spike._required(dict(complete, **{key: False})),
+                            "the baseline gate ignores the native path: " + key)
+        self.assertTrue(qt_spike._required(complete, inference=True))
+        self.assertFalse(qt_spike._required(incomplete, inference=True))
+        # The baseline gate is UNCHANGED by the inference booleans.
+        baseline = {key: complete[key] for key in
+                    ("loaded", "play", "seek", "paused",
+                     "closed_owned_host", "navigation_denied",
+                     "network_denied")}
+        self.assertTrue(qt_spike._required(baseline))
+        self.assertTrue(qt_spike._required(complete))     # default: baseline
+        self.assertFalse(qt_spike._required(dict(baseline, play=False)))
+
+    def test_apply_inference_never_carries_raw_text(self):
+        report = _empty_inference_report()
+        qt_spike._apply_inference(report, json.dumps({
+            "asr_clicked": True, "asr_ready": True, "caption_original": True,
+            "paused_for_translation": True, "translation_clicked": True,
+            "translated_cleared": True, "translated_ready": True,
+            "identity_ok": True, "asr_stop_clicked": True,
+            "asr_stopped": True, "overlays_cleared": True,
+            "stop_analysis_disabled": True,
+            "stop_translation_disabled": True,
+            "seek_clicked": True, "seek_cleared": True,
+            "seek_translated": True, "seek_identity_ok": True,
+            "identity_fields": 4, "error": "asr_stop_timeout",
+            "seek_error": "seek_no_result",
+            "caption": "Chapter one spoken words",       # must NOT pass
+            "identity": {"media": "18446744073709551615"},  # must NOT pass
+            "model": "/home/private/model"}))
+        self.assertEqual(report["identity_fields"], 4)
+        self.assertEqual(report["inference_error"], "asr_stop_timeout")
+        self.assertTrue(report["seek_translated"])
+        self.assertTrue(report["seek_identity_ok"])
+        self.assertEqual(report["seek_error"], "seek_no_result")
+        body = json.dumps(report)
+        for forbidden in ("Chapter", "/home/private", "18446744073709551615",
+                          "caption\":"):
+            self.assertNotIn(forbidden, body)
+        # Only allowlisted codes and bounded counts pass.
+        report = _empty_inference_report()
+        qt_spike._apply_inference(report, json.dumps({
+            "identity_fields": 9, "error": "not_a_code"}))
+        self.assertEqual(report["identity_fields"], 0)
+        self.assertIsNone(report["inference_error"])
+        report = _empty_inference_report()
+        qt_spike._apply_inference(report, "not json")
+        self.assertFalse(report["asr_ready"])
+
+class NativeInferenceJavaScriptTests(unittest.TestCase):
+    """Execute the SHIPPED `INFERENCE_PROBE` in a fake DOM.
+
+    The regressions are real, not textual:
+    * the host publishes the translation identity only AFTER the first job,
+      so a one-shot latch reads null and never recovers: the probe must keep
+      ONE request in flight on a bounded cadence until it really matches;
+    * a field COUNT is not a match: the translated identity must equal the
+      root ASR identity AND the fresh control identity from the SAME snapshot;
+    * the ASR Start control stays AVAILABLE after a stop, so the probe must
+      demand the snapshot's disabled flags and empty DOM, not its removal;
+    * the deterministic 24 s seek phase must clear the old DOM and validate a
+      FRESH identity before a new translated result is reported.
+    Every scenario runs in its OWN node process: two async IIFEs in one file
+    share the virtual-clock timer list, so a late `finish()` from one scenario
+    could otherwise overwrite the next one's probe object.
+    """
+
+    # Each scenario is a FIXED options object, never a caller expression.
+    SCENARIOS = {
+        "full_native_run": {"asrHidden": False, "translationHidden": False,
+                            "captionMs": 400, "translatedMs": 600,
+                            "translatedClearMs": 50, "advanceMs": 20000},
+        "pending_then_ready": {"asrHidden": False, "translationHidden": False,
+                               "captionMs": 400, "translatedMs": 600,
+                               "translatedClearMs": 50, "advanceMs": 20000,
+                               "pendingSnapshots": 3},
+        "no_asr_button": {"asrHidden": True, "translationHidden": False,
+                          "captionMs": 400, "advanceMs": 42000},
+        "caption_timeout": {"asrHidden": False, "translationHidden": False,
+                            "advanceMs": 42000},
+        "translation_not_configured": {"asrHidden": False,
+                                       "translationHidden": True,
+                                       "captionMs": 400, "advanceMs": 42000},
+        "identity_media_drift": {"asrHidden": False,
+                                 "translationHidden": False, "captionMs": 400,
+                                 "translatedMs": 600, "translatedClearMs": 50,
+                                 "advanceMs": 42000,
+                                 "translatedIdentity": "drift",
+                                 "identityDrift": {"media": "1"}},
+        "identity_generation_drift": {"asrHidden": False,
+                                      "translationHidden": False,
+                                      "captionMs": 400, "translatedMs": 600,
+                                      "translatedClearMs": 50,
+                                      "advanceMs": 42000,
+                                      "translatedIdentity": "drift",
+                                      "identityDrift": {"generation": "77"}},
+        "identity_epoch_drift": {"asrHidden": False,
+                                 "translationHidden": False, "captionMs": 400,
+                                 "translatedMs": 600, "translatedClearMs": 50,
+                                 "advanceMs": 42000,
+                                 "translatedIdentity": "drift",
+                                 "identityDrift": {"epoch": "99"}},
+        "identity_revision_drift": {"asrHidden": False,
+                                    "translationHidden": False,
+                                    "captionMs": 400, "translatedMs": 600,
+                                    "translatedClearMs": 50,
+                                    "advanceMs": 42000,
+                                    "translatedIdentity": "drift",
+                                    "identityDrift": {"revision": "99"}},
+        "translation_still_enabled": {"asrHidden": False,
+                                      "translationHidden": False,
+                                      "captionMs": 400, "translatedMs": 600,
+                                      "translatedClearMs": 50,
+                                      "advanceMs": 42000,
+                                      "keepTranslationAfterStop": True},
+        "control_missing": {"asrHidden": False, "translationHidden": False,
+                            "captionMs": 400, "translatedMs": 600,
+                            "translatedClearMs": 50, "advanceMs": 42000,
+                            "controlMissing": True},
+        "translated_timeout": {"asrHidden": False, "translationHidden": False,
+                               "captionMs": 400, "advanceMs": 42000},
+        "pause_first": {"asrHidden": False, "translationHidden": False,
+                        "captionMs": 400, "translatedMs": 600,
+                        "translatedClearMs": 50, "advanceMs": 20000,
+                        "paused": True},
+        "seek_phase": {"asrHidden": False, "translationHidden": False,
+                       "captionMs": 400, "translatedMs": 600,
+                       "translatedClearMs": 50, "advanceMs": 30000,
+                       "pendingSnapshots": 1, "seekMode": "none"},
+        "seek_renders": {"asrHidden": False, "translationHidden": False,
+                         "captionMs": 400, "translatedMs": 600,
+                         "translatedClearMs": 50, "advanceMs": 30000,
+                         "pendingSnapshots": 1, "seekMode": "renders"},
+        "seek_no_ui": {"asrHidden": False, "translationHidden": False,
+                       "captionMs": 400, "translatedMs": 600,
+                       "translatedClearMs": 50, "advanceMs": 30000,
+                       "pendingSnapshots": 1, "seekDisabled": True},
+        "seek_no_fresh_identity": {"asrHidden": False,
+                                   "translationHidden": False,
+                                   "captionMs": 400, "translatedMs": 600,
+                                   "translatedClearMs": 50,
+                                   "advanceMs": 30000,
+                                   "pendingSnapshots": 1,
+                                   "seekMode": "no-fresh"},
+        "seek_original_persists": {"asrHidden": False,
+                                   "translationHidden": False,
+                                   "captionMs": 400, "translatedMs": 600,
+                                   "translatedClearMs": 50,
+                                   "advanceMs": 30000,
+                                   "pendingSnapshots": 1,
+                                   "seekMode": "renders",
+                                   "captionKeepsOld": True},
+        "control_primitive": {"asrHidden": False,
+                              "translationHidden": False, "captionMs": 400,
+                              "translatedMs": 600, "translatedClearMs": 50,
+                              "advanceMs": 42000,
+                              "controlPrimitive": "18446744073709551615"},
+        "control_true": {"asrHidden": False, "translationHidden": False,
+                         "captionMs": 400, "translatedMs": 600,
+                         "translatedClearMs": 50, "advanceMs": 42000,
+                         "controlPrimitive": True},
+        "control_empty": {"asrHidden": False, "translationHidden": False,
+                          "captionMs": 400, "translatedMs": 600,
+                          "translatedClearMs": 50, "advanceMs": 42000,
+                          "controlPrimitive": {}},
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.node = shutil.which("node")
+        if cls.node is None:
+            raise unittest.SkipTest("node is unavailable: JS execution skipped")
+
+    def _run_probe(self, name):
+        options = self.SCENARIOS[name]
+        runner = ("(async () => { const r = await runInference(%s); "
+                  "console.log('RESULTS ' + JSON.stringify(r)); })()"
+                  ".catch((error) => { console.log('ERR ' + String(error)); "
+                  "process.exit(1); });")
+        harness = _JS_WORLD.replace("__PROBE_JSON__",
+                                    json.dumps(qt_spike.SMOKE_PROBE))
+        harness = harness.replace("__INFERENCE_PROBE_JSON__",
+                                  json.dumps(qt_spike.INFERENCE_PROBE))
+        harness += _JS_INFERENCE_WORLD + runner % json.dumps(options)
+        root = tempfile.mkdtemp(prefix="tihulu-qt-spike-js-")
+        script = os.path.join(root, "harness.js")
+        try:
+            with open(script, "w", encoding="utf-8") as handle:
+                handle.write(harness)
+            done = subprocess.run([self.node, script], capture_output=True,
+                                  text=True, timeout=180)
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            lines = [ln for ln in done.stdout.splitlines()
+                     if ln.startswith("RESULTS ")]
+            self.assertTrue(lines, done.stdout[-2000:])
+            return json.loads(lines[-1][len("RESULTS "):])
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    def _assert_no_text(self, result):
+        probe = result["final"]
+        for key, value in probe.items():
+            if key in ("error", "seek_error"):
+                self.assertTrue(value is None
+                                or value in qt_spike.INFERENCE_ERRORS, key)
+            else:
+                self.assertIsInstance(value, (bool, int, float), key)
+        body = json.dumps(probe)
+        for forbidden in ("spoken words", "translated words", "/home/",
+                          "18446744073709551615", "model"):
+            self.assertNotIn(forbidden, body)
+        for call in result["fetch_calls"]:
+            self.assertEqual(call["path"], "/api/analysis")
+            self.assertEqual(call["header"], "1")
+
+    def test_a_full_native_run_completes_and_cleans_up(self):
+        result = self._run_probe("full_native_run")
+        probe = result["final"]
+        self.assertTrue(probe["asr_clicked"])
+        self.assertTrue(probe["asr_ready"])
+        self.assertTrue(probe["caption_original"])
+        # The actual element is paused BEFORE translation is enabled, so the
+        # caption horizon cannot expire during the first translation load.
+        self.assertTrue(probe["paused_for_translation"])
+        self.assertLessEqual(result["log"].index("transport-click"),
+                             result["log"].index("translation-click"))
+        self.assertTrue(probe["translation_clicked"])
+        # The OLD DOM is cleared before the fresh translated result.
+        self.assertTrue(probe["translated_cleared"])
+        self.assertTrue(probe["translated_ready"])
+        # The identity really MATCHED: not merely counted.
+        self.assertTrue(probe["identity_ok"])
+        self.assertEqual(probe["identity_fields"], 4)
+        self.assertTrue(probe["asr_stop_clicked"])
+        self.assertTrue(probe["asr_stopped"])
+        self.assertTrue(probe["overlays_cleared"])
+        # The stop contract is the shipped one: the snapshot reports both
+        # sections disabled and the ASR Start control REMAINS available.
+        self.assertTrue(probe["stop_analysis_disabled"])
+        self.assertTrue(probe["stop_translation_disabled"])
+        self.assertTrue(result["asr_usable_after_stop"])
+        self.assertIsNone(probe["error"])
+        # ASR starts ONCE and stops ONCE: exactly two control activations.
+        self.assertEqual(result["asr_clicks"], 2)
+        self.assertEqual(result["asr_early"], 0)
+        self.assertTrue(result["fetch_calls"])
+        self._assert_no_text(result)
+
+    def test_the_identity_check_is_canonical_and_strict(self):
+        source = qt_spike.INFERENCE_PROBE
+        # Only canonical u64 DECIMAL strings count as a field, and the u64
+        # ceiling is enforced: an out-of-range or non-decimal value is never
+        # silently counted as the fourth field.
+        self.assertIn("/^[0-9]{1,20}$/", source)
+        self.assertIn("18446744073709551615", source)
+        self.assertIn("canonicalIdentity", source)
+
+    def test_each_field_of_the_drift_is_a_real_mismatch(self):
+        # Every field is checked individually: a drift in ANY one of them is
+        # a rejection, not a partial match.
+        for scenario in ("identity_media_drift",
+                         "identity_epoch_drift",
+                         "identity_revision_drift",
+                         "identity_generation_drift"):
+            result = self._run_probe(scenario)
+            probe = result["final"]
+            self.assertFalse(probe["identity_ok"], scenario)
+            self.assertEqual(probe["identity_fields"], 0, scenario)
+            self.assertEqual(probe["error"], "identity_mismatch", scenario)
+
+    def test_the_translated_identity_is_never_self_compared(self):
+        source = qt_spike.INFERENCE_PROBE
+        # The translated identity must MATCH the root ASR identity AND the
+        # trusted control identity from the SAME snapshot - never itself.
+        self.assertIn("identityEqual(tid, asr)", source)
+        self.assertIn("identityEqual(tid, control)", source)
+        self.assertNotIn("identityEqual(tid, tid)", source)
+        # A REAL seek must produce a FRESH identity, not the same one again.
+        self.assertIn("identityChanged(preseed_identity, tid)", source)
+        # The control identity is required UNCONDITIONALLY: a primitive, a
+        # missing value or a boolean can never pass a truthiness check.
+        self.assertIn("canonicalIdentity(control) !== null", source)
+        self.assertIn("identityEqual(tid, control)", source)
+
+    def test_a_pending_identity_is_not_a_mismatch(self):
+        result = self._run_probe("pending_then_ready")
+        probe = result["final"]
+        self.assertIsNone(probe["error"])
+        self.assertTrue(probe["identity_ok"])
+        self.assertGreaterEqual(len(result["fetch_calls"]), 2)
+
+    def test_the_asr_start_control_survives_its_own_stop(self):
+        result = self._run_probe("full_native_run")
+        probe = result["final"]
+        self.assertTrue(probe["asr_stopped"])
+        # The shipped contract: ASR Start stays AVAILABLE after a stop.
+        self.assertTrue(result["asr_usable_after_stop"])
+        self.assertTrue(probe["stop_analysis_disabled"])
+        self.assertTrue(probe["stop_translation_disabled"])
+
+    def test_a_translation_still_enabled_after_the_asr_stop_is_rejected(self):
+        result = self._run_probe("translation_still_enabled")
+        probe = result["final"]
+        # The ASR stop must disable BOTH sections: a translation that is still
+        # enabled afterwards is a real failure, never a silent pass.
+        self.assertFalse(probe["stop_translation_disabled"])
+        self.assertFalse(probe["asr_stopped"])
+        self.assertEqual(probe["error"], "asr_stop_timeout")
+
+    def test_the_deterministic_seek_phase_is_bounded_and_separate(self):
+        result = self._run_probe("seek_phase")
+        probe = result["final"]
+        # The seek step reports its own flags and its own short code; it never
+        # rewrites the already-proven first translation.
+        self.assertIsNone(probe["error"])
+        self.assertTrue(probe["translated_ready"])
+        self.assertTrue(probe["asr_stopped"])
+        # The phase DOES run (the transport is clicked), and it only reports a
+        # translated result after the old DOM was cleared and a fresh identity
+        # was validated - here the fake never re-renders, so it stays false
+        # with its own short code rather than claiming integration.
+        self.assertTrue(probe["seek_clicked"])
+        self.assertFalse(probe["seek_translated"])
+        self.assertEqual(probe["seek_error"], "seek_no_result")
+        self.assertTrue(probe["seek_error"] in qt_spike.INFERENCE_ERRORS)
+
+    def test_a_seek_that_re_reports_a_fresh_result_is_separately_claimed(self):
+        result = self._run_probe("seek_renders")
+        probe = result["final"]
+        # The pre-seek result is proven first, and the seek step reports its
+        # OWN result only after the old DOM cleared and a FRESH identity was
+        # validated against the same snapshot.
+        self.assertTrue(probe["translated_ready"])
+        self.assertTrue(probe["asr_stopped"])
+        self.assertTrue(probe["seek_clicked"])
+        self.assertTrue(probe["seek_cleared"],
+                        "the OLD overlay must be cleared before the new one")
+        self.assertTrue(probe["seek_translated"])
+        self.assertTrue(probe["seek_identity_ok"])
+        self.assertIsNone(probe["seek_error"])
+        self.assertIsNone(probe["error"])
+        # No translated text ever reaches the report.
+        self._assert_no_text(result)
+    def test_a_pending_identity_that_later_matches_is_accepted(self):
+        # The host reports a NULL translation identity first and a fresh one
+        # later: the latch bug read null once and failed forever.
+        result = self._run_probe("pending_then_ready")
+        probe = result["final"]
+        self.assertTrue(probe["translated_cleared"])
+        self.assertTrue(probe["translated_ready"])
+        self.assertTrue(probe["identity_ok"])
+        self.assertEqual(probe["identity_fields"], 4)
+        self.assertIsNone(probe["error"])
+        self.assertGreaterEqual(len(result["fetch_calls"]), 2,
+                                "the snapshot must be retried, not latched")
+
+    def test_each_identity_field_drift_is_a_real_mismatch(self):
+        for scenario in ("identity_media_drift", "identity_generation_drift"):
+            result = self._run_probe(scenario)
+            probe = result["final"]
+            self.assertTrue(probe["translation_clicked"])
+            self.assertFalse(probe["identity_ok"])
+            self.assertEqual(probe["identity_fields"], 0)
+            self.assertEqual(probe["error"], "identity_mismatch")
+            self.assertFalse(probe["translated_ready"])
+
+    def test_a_missing_control_identity_is_rejected(self):
+        result = self._run_probe("control_missing")
+        probe = result["final"]
+        self.assertTrue(probe["translation_clicked"])
+        self.assertFalse(probe["identity_ok"])
+        self.assertEqual(probe["error"], "identity_mismatch")
+
+    def test_no_asr_button_is_a_short_code_not_a_hang(self):
+        result = self._run_probe("no_asr_button")
+        probe = result["final"]
+        self.assertFalse(probe["asr_clicked"])
+        self.assertFalse(probe["asr_ready"])
+        self.assertEqual(probe["error"], "asr_not_available")
+        self.assertEqual(result["asr_clicks"], 0)
+        self.assertEqual(probe["identity_fields"], 0)
+        self._assert_no_text(result)
+
+    def test_a_missing_caption_is_caption_timeout(self):
+        result = self._run_probe("caption_timeout")
+        probe = result["final"]
+        self.assertTrue(probe["asr_clicked"])
+        self.assertFalse(probe["caption_original"])
+        self.assertEqual(probe["error"], "caption_timeout")
+        # Translation is never enabled without an original caption.
+        self.assertFalse(probe["translation_clicked"])
+
+    def test_an_unconfigured_host_never_enables_translation(self):
+        result = self._run_probe("translation_not_configured")
+        probe = result["final"]
+        self.assertTrue(probe["asr_ready"])
+        self.assertTrue(probe["caption_original"])
+        self.assertTrue(probe["paused_for_translation"])
+        self.assertFalse(probe["translation_clicked"])
+        self.assertEqual(probe["error"], "translation_not_configured")
+        self.assertEqual(result["translation_clicks"], 0)
+
+    def test_a_missing_translated_overlay_is_translated_timeout(self):
+        result = self._run_probe("translated_timeout")
+        probe = result["final"]
+        self.assertTrue(probe["translation_clicked"])
+        self.assertFalse(probe["translated_ready"])
+        # No identity is ever read before the overlay exists, so this is a
+        # translated timeout and NOT an identity mismatch.
+        self.assertEqual(probe["error"], "translated_timeout")
+
+    def test_an_already_paused_element_is_never_paused_again(self):
+        result = self._run_probe("pause_first")
+        probe = result["final"]
+        self.assertTrue(probe["caption_original"])
+        self.assertTrue(probe["paused_for_translation"])
+        self.assertEqual(result["pause_calls"], 0,
+                         "the app's existing manual pause must be preserved")
+        self.assertTrue(probe["translated_ready"])
+        self.assertIsNone(probe["error"])
+
+    def test_the_deterministic_seek_phase_reports_only_a_fresh_result(self):
+        result = self._run_probe("seek_phase")
+        probe = result["final"]
+        # The pre-seek result must have been accepted first.
+        self.assertTrue(probe["translated_ready"])
+        self.assertTrue(probe["asr_stopped"])
+        # The seek phase itself is a bounded, separately reported step: its
+        # flags default to false until the OLD DOM was cleared and a FRESH
+        # validated identity was observed.
+        for key in ("seek_clicked", "seek_cleared", "seek_translated",
+                    "seek_identity_ok"):
+            self.assertIn(key, probe)
+            self.assertIsInstance(probe[key], bool, key)
+
+    def test_the_seek_uses_the_apps_own_seek_control(self):
+        result = self._run_probe("seek_renders")
+        probe = result["final"]
+        # The seek is performed through the EXISTING seek slider's `change`
+        # event - the app's own seek path - never by toggling the transport.
+        self.assertGreaterEqual(result["seek_changes"], 1)
+        self.assertIn("seek-change", result["log"])
+        # The fixed 24 s position is expressed as the slider's own percentage.
+        self.assertAlmostEqual(float(result["seek_value"]),
+                               (24 / 36) * 100, places=6)
+        # ... and the element really moved to it, still manually paused.
+        self.assertAlmostEqual(result["current_time"], 24.0, places=6)
+        self.assertTrue(result["paused_at_end"])
+        # The seek happens BEFORE the stop: both pipelines are still live.
+        log = result["log"]
+        self.assertLess(log.index("seek-change"),
+                        log.index("asr-click", log.index("asr-click") + 1))
+        self.assertTrue(probe["seek_clicked"])
+        self.assertTrue(probe["seek_cleared"])
+        self.assertTrue(probe["seek_translated"])
+        self.assertTrue(probe["seek_identity_ok"])
+        self.assertIsNone(probe["seek_error"])
+        self.assertIsNone(probe["error"])
+
+    def test_the_seek_requires_BOTH_old_overlays_to_clear(self):
+        # A stale ORIGINAL caption that survives the seek must fail, even when
+        # the translated overlay clears and re-renders perfectly.
+        result = self._run_probe("seek_original_persists")
+        probe = result["final"]
+        self.assertTrue(probe["seek_clicked"])
+        self.assertFalse(probe["seek_cleared"],
+                         "the original caption never cleared")
+        self.assertFalse(probe["seek_translated"])
+        self.assertEqual(probe["seek_error"], "seek_no_result")
+        # The already-proven first translation is never rewritten.
+        self.assertTrue(probe["translated_ready"])
+        self.assertTrue(probe["identity_ok"])
+
+    def test_both_overlays_clearing_then_re_rendering_succeeds(self):
+        result = self._run_probe("seek_renders")
+        probe = result["final"]
+        self.assertTrue(probe["seek_cleared"],
+                        "BOTH overlays must clear before the latch")
+        self.assertTrue(probe["seek_translated"])
+        self.assertTrue(probe["seek_identity_ok"])
+        self.assertIsNone(probe["seek_error"])
+        self.assertIsNone(probe["error"])
+
+    def test_the_seek_requires_a_fresh_identity(self):
+        # A re-rendered overlay with the SAME identity must be rejected.
+        result = self._run_probe("seek_no_fresh_identity")
+        probe = result["final"]
+        self.assertTrue(probe["seek_clicked"])
+        self.assertFalse(probe["seek_identity_ok"])
+        self.assertFalse(probe["seek_translated"])
+        self.assertEqual(probe["seek_error"], "seek_no_result")
+        # The already-proven first translation is never rewritten.
+        self.assertTrue(probe["translated_ready"])
+        self.assertTrue(probe["identity_ok"])
+
+    def test_a_missing_seek_control_rejects_the_phase(self):
+        result = self._run_probe("seek_no_ui")
+        probe = result["final"]
+        self.assertFalse(probe["seek_clicked"])
+        self.assertEqual(probe["seek_error"], "seek_no_ui")
+        self.assertIn("seek_no_ui", qt_spike.INFERENCE_ERRORS)
+
+    def test_a_primitive_control_identity_is_always_rejected(self):
+        # A truthy primitive must never slip through an object-only check.
+        for scenario, label in (("control_primitive", "a string"),
+                                ("control_true", "a boolean")):
+            result = self._run_probe(scenario)
+            probe = result["final"]
+            self.assertFalse(probe["identity_ok"], label)
+            self.assertFalse(probe["seek_identity_ok"], label)
+            self.assertEqual(probe["error"], "identity_mismatch", label)
+
+    def test_an_empty_control_identity_is_always_rejected(self):
+        result = self._run_probe("control_empty")
+        probe = result["final"]
+        self.assertFalse(probe["identity_ok"])
+        self.assertEqual(probe["error"], "identity_mismatch")
+
+    def test_a_stale_phase_response_cannot_pass_the_seek(self):
+        source = qt_spike.INFERENCE_PROBE
+        # The response carries the PHASE token it was issued under, and a
+        # superseded phase is ignored.
+        self.assertIn("snapshot_token", source)
+        self.assertIn("current_phase", source)
+        self.assertIn("token !== snapshot_token", source)
+        self.assertIn("if (phase !== current_phase)", source)
+        self.assertIn("stale", source)
+        # A late in-flight read never starts after the deadline.
+        self.assertIn("if (fetch_inflight || done) { return; }", source)
+
+    def test_the_first_translated_identity_is_never_re_latched(self):
+        source = qt_spike.INFERENCE_PROBE
+        # The seek phase writes ONLY seek_identity_ok; the first result's
+        # identity_ok is latched in the 'translated' phase and never rewritten.
+        seek_block = source[source.index("if (phase === 'seek') {"):]
+        seek_block = seek_block[:seek_block.index("if (phase === 'stop')")
+                                if "if (phase === 'stop')" in seek_block
+                                else len(seek_block)]
+        self.assertNotIn("out.identity_ok = matched", seek_block)
+        self.assertIn("out.seek_identity_ok", seek_block)
+    def test_the_native_probe_stays_a_fixed_constant(self):
+        source = qt_spike.INFERENCE_PROBE
+        for needle in ("asr-btn", "translation-btn", "caption-overlay",
+                       "translated-overlay", "play-pause-btn",
+                       "/api/analysis", "X-Tihulu-Client", "40000",
+                       "aria-pressed"):
+            self.assertIn(needle, source)
+        self.assertNotIn("eval(", source)
+        self.assertNotIn("Function(", source)
+        self.assertNotIn("console.", source)
+        # The output object carries only booleans, a count and short codes:
+        # no caption, identity value or model text can ever be written into
+        # it, and no exception is coerced to text.
+        self.assertNotIn("String(err", source)
+        self.assertNotIn("String(e)", source)
+        self.assertNotIn("String(error", source)
+        self.assertNotIn("textContent =", source)
+        self.assertNotIn("innerHTML", source)
+        self.assertNotIn("location", source)
+        # Exactly ONE in-flight request at any time, and no unbounded poll
+        # after the deadline.
+        self.assertIn("fetch_inflight", source)
+        self.assertEqual(source.count("fetch_inflight = true"), 1)
+        self.assertIn("if (fetch_inflight || done) { return; }", source)
+        # The native phase is opt-in only, and never runs for the baseline.
+        self.assertIn("smoke_inference", inspect.getsource(
+            qt_spike._run_window))
+        order = inspect.getsource(qt_spike._run_window)
+        # The ONE-WAY phase machine: load -> media probe -> native probe ->
+        # the one-shot denial probes.
+        self.assertLess(order.index('"loading"'),
+                        order.index("runJavaScript(SMOKE_PROBE)"))
+        self.assertLess(order.index("runJavaScript(SMOKE_PROBE)"),
+                        order.index("INFERENCE_PROBE"))
+        self.assertLess(order.index("INFERENCE_PROBE"),
+                        order.index("_apply_inference("))
+        advance = order[order.index("def advance_on_inference"):]
+        self.assertIn("run_probes_once()", advance)
+
 # --- window composition tests --------------------------------------------
 
 class WindowCompositionTests(unittest.TestCase):
@@ -1379,6 +2738,12 @@ class _StubPage:
             self.bridge.smoke_started = True
             self.bridge.order.append("smoke")
             return None
+        if script == qt_spike.INFERENCE_PROBE:
+            # The FIXED native probe, started ONCE by the shipped phase
+            # machine and only when the flag asked for it.
+            self.bridge.inference_started = True
+            self.bridge.order.append("inference")
+            return None
         if script == qt_spike.NAV_PROBE:
             # A top-window remote navigation: the page subclass is asked first
             # and the refused navigation is never loaded.
@@ -1403,6 +2768,19 @@ class _StubPage:
         self.bridge.sampler_ran = True
         self.bridge.sample_ticks += 1
         if callback is not None:
+            if script == qt_spike.INFERENCE_READ:
+                # The FIXED native sampler: the inference object only appears
+                # once the native phase has really started.
+                self.bridge.sampled_scripts.append(qt_spike.INFERENCE_READ)
+                samples = self.bridge.inference_samples
+                if samples:
+                    index = min(self.bridge.sample_ticks - 1,
+                                len(samples) - 1)
+                    callback(samples[index])
+                else:
+                    callback(None)
+                return None
+            self.bridge.sampled_scripts.append(qt_spike.PROBE_READ)
             samples = self.bridge.probe_samples
             if samples:
                 index = min(self.bridge.sample_ticks - 1, len(samples) - 1)
@@ -1569,6 +2947,9 @@ class _StubBridge:
         # what the sampler answers per tick, and what was really delivered.
         self.gesture_rect = '{"x":640,"y":400}'
         self.probe_samples = None
+        self.inference_samples = None
+        self.sampled_scripts = []
+        self.inference_started = False
         self.gesture_queries = 0
         self.gesture_clicks = []
         self.focus_proxy = None
@@ -1606,6 +2987,30 @@ UNBLOCKED_RESULT = ('{"play":true,"seeked":false,"paused":false,'
                     '"play_blocked":false,"error":null}')
 TEST_ORIGIN = ("http", "127.0.0.1", 18766)
 TEST_ORIGIN_URL = qt_spike.origin_string(TEST_ORIGIN)
+# The SHIPPED inference sampler answered with a COMPLETE native run: booleans
+# and a bounded field count only, never a caption, an identity value or a
+# model identifier.
+NATIVE_READY_RESULT = ('{"asr_clicked":true,"asr_ready":true,'
+                       '"caption_original":true,'
+                       '"paused_for_translation":true,'
+                       '"translation_clicked":true,'
+                       '"translated_cleared":true,'
+                       '"translated_ready":true,"identity_ok":true,'
+                       '"identity_fields":4,"asr_stop_clicked":true,'
+                       '"asr_stopped":true,"overlays_cleared":true,'
+                       '"translation_stop_clicked":true,"error":null}')
+
+
+def _empty_inference_report():
+    report = {key: False for key in qt_spike.REPORT_KEYS}
+    report["wall_seconds"] = 0.0
+    report["media_duration"] = 0.0
+    report["probe_error"] = None
+    report["gesture_error"] = None
+    report["inference_error"] = None
+    report["seek_error"] = None
+    report["identity_fields"] = 0
+    return report
 
 
 def _fake_core(bridge):
@@ -1655,7 +3060,7 @@ def _fake_qt_test(bridge):
 
 
 def _run_window_with_stubs(bridge, core=None, qt_test="default",
-                           smoke=True):
+                           smoke=True, smoke_inference=False):
     """Run the SHIPPED `_run_window` against stub Qt objects.
 
     No Qt module is imported: the modules it needs are simple namespace
@@ -1688,6 +3093,7 @@ def _run_window_with_stubs(bridge, core=None, qt_test="default",
     fake_widgets = types.SimpleNamespace(QWebEngineView=lambda: view)
     app = _StubApp(bridge)
     args = make_args(smoke=smoke)
+    args.smoke_inference = smoke_inference
     root = tempfile.mkdtemp()
     helper = _fake_qt_test(bridge) if qt_test == "default" else qt_test
     try:
