@@ -31,9 +31,16 @@ class CheckRunnerTests(unittest.TestCase):
             self.assertTrue(any("future.test.js" in item for item in command))
 
     def test_each_runtime_module_checked_separately(self):
-        syntax = [args for name, args in checks.checks() if name.startswith("syntax-")]
-        self.assertEqual(len(syntax), 3)
-        self.assertTrue(all(len(args) == 3 for args in syntax))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "portable/ui").mkdir(parents=True)
+            for name in ("state.js", "app.js", "analysis-client.js", "state.test.js"):
+                (root / "portable/ui" / name).touch()
+            with patch.object(checks, "ROOT", root):
+                syntax = [args for name, args in checks.checks() if name.startswith("syntax-")]
+            self.assertEqual(len(syntax), 3)
+            self.assertTrue(all(len(args) == 3 for args in syntax))
+            self.assertTrue(any("analysis-client.js" in args[-1] for args in syntax))
 
     def test_success_requires_actual_bridge(self):
         with patch.object(checks.subprocess, "run",

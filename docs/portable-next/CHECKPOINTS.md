@@ -344,3 +344,16 @@
   supervision and resource checks. This is not real ASR, complete desktop
   packaging, codec/device parity or application-performance acceptance.
 - No owner settings/models, installation, merge, tag or release changed.
+
+## CP17 — real-worker integration contract, 2026-11-30
+
+- Added `PHASE4-ASR-CONTRACT.md` defining opt-in host configuration, strict
+  analysis endpoints, bounded continuous windows and UI hold/cue ownership.
+- Separate agents own host wiring, caption UI and session CLI corrections.
+  The CLI's pre-arm identity capture/default unopened handle were found during
+  source review; passing lower-level tests did not establish CLI acceptance.
+- A local-only helper is checking literal previous runtime references for
+  availability, not scanning settings, opening weights or running inference.
+- Verification runner now syntax-checks every discovered non-test JS module;
+  its six isolated self-tests passed. New integration remains unaccepted.
+- No implicit model selection/download, working-version replacement or release.
