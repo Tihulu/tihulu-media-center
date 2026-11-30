@@ -860,3 +860,40 @@
   group was signalled during final cleanup. No owner process was targeted.
 - Sanitized failed evidence: `evidence/qt-shell-initial-20261130.json`.
   No native media, inference, packaging or final-shell acceptance claim.
+
+### CP37 second native smoke — UI load/cleanup PASS, media HOLD
+
+- Fresh scoped agent repaired missing load/timer composition and added tests
+  that actually execute the shipped window setup against fake Qt signals.
+- Independent 36-unit-test gate PASS. Actual Qt run confirmed UI load and
+  owned-host reap, but no media play/seek/pause; exit 5 remains a failure.
+- Fixed probe currently clicks the configured-media button immediately, before
+  asynchronous discovery may enable it. Bounded readiness waiting and short
+  diagnostics are being added; this is a source-level hypothesis, not yet a
+  verified explanation of the actual media failure.
+- Evidence: `evidence/qt-shell-second-20261130.json`. Neither security denial
+  nor native media acceptance is claimed from this second run.
+
+## CP38 — bounded Qt feasibility outcome: HOLD
+
+- Independent shell unit suite: 52 PASS, zero ResourceWarnings. Includes real
+  Node execution of the fixed probe against fake DOM/clock and fake-Qt
+  composition tests; these do not count as native acceptance.
+- Final actual Linux QtWebEngine run loaded the shipped UI, discovered the
+  visible configured-media button, opened generated WAV metadata (36 s,
+  readyState=4, media_error_code=0), and verified owned-host cleanup.
+- Programmatic media play was rejected; play/seek/pause remain false and exit
+  5 is HOLD. No exception name was captured, so autoplay-policy versus another
+  play failure is UNKNOWN, not an established codec failure.
+- Denial probes intentionally follow successful media completion and were not
+  reached in this run. Earlier denial counters do not establish a complete
+  successful window path.
+- Evidence: `evidence/qt-shell-diagnostic-20261130.json`. One intermediate
+  private report also retained button-clicked without metadata; it prompted
+  readiness and short-code diagnostics, not a success claim.
+- No sandbox/autoplay/security flag was relaxed, no codec/dependency/model was
+  downloaded, and no application was installed or released. Outer watchdog
+  cleaned only the dedicated test process group.
+- Next native-specific gate: distinguish play rejection reason and test an
+  actual permitted user-gesture path without weakening browser security.
+  Tauri, final wrapper selection, packaging and audible/device parity stay HOLD.
