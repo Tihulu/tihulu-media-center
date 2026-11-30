@@ -269,3 +269,25 @@
   and its empty directory removed. No owner file used.
 - HOLD: actual Windows/macOS execution of this new path, session supervisor
   acceptance, host-to-real-ASR wiring, model inference and desktop packaging.
+
+## CP13 — supervised synthetic analysis and resource gate, 2026-11-30
+
+- Added `portable/session/`: bounded process supervisor, explicit worker CLI
+  wiring, validated full response identity/correlation/cue bounds and actual
+  Rust hold/ACK integration tests using an explicitly synthetic worker.
+- Independent tests initially passed while emitting ResourceWarnings.
+  Nemotron's cleanup attempt did not resolve them and added Unix-only group
+  signaling. Coordinator traced the remaining leak to the unclosed worker in
+  the position-provider test, added process/pipe assertions, and replaced
+  group signaling with exact owned-process terminate/kill/wait.
+- Coordinator also fixed a concurrent-start recheck, first-request deadline
+  accounting independent of caller IDs, Windows bridge executable discovery,
+  boolean EOF validation and post-inference position-provider refresh.
+- Independent session suite: 29 passed. Full local `portable/check.py --lint`
+  passed, with leak warnings enabled and treated as gate failures. Six runner
+  self-tests passed, including warning-with-zero-exit rejection.
+- Removed duplicate portable push/PR jobs and docs-only triggers; retained PR
+  plus manual execution. CI now uses the same complete verification runner.
+- HOLD: actual phase-three Windows/macOS execution, selected-model inference,
+  host/UI-to-analysis wiring, native desktop packaging and release acceptance.
+- No production model/settings, installation, receiver, merge or release touched.
