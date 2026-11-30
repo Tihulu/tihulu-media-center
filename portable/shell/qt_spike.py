@@ -43,6 +43,13 @@ Hard boundaries:
 * PySide6 is imported ONLY after the owned environment exists, and only
   inside functions, so unit tests and `--help` stay dependency-free; a missing
   Qt/display is a clear HOLD exit code - never a fallback, never an install;
+* native ASR/Argos inference is OPT-IN ONLY: `--inference-config` names one
+  small explicit JSON file (<= 16 KiB, strict keys) whose keys map onto
+  EXISTING host flags, and `--smoke-inference` (which requires that file,
+  `--smoke` and a complete translation section) runs the fixed native probe.
+  Nothing is scanned, discovered or downloaded: only local file METADATA is
+  inspected, no model or caption content is read, and no key can name a
+  script, an arbitrary argv element, a port or the bridge;
 * the owned host is the SHIPPED server launched through the hardened lifecycle
   in `portable/acceptance/acceptance.py` (imported, not copied). The host is
   spawned only AFTER Qt imported successfully, and is stopped in a finally;
@@ -68,6 +75,7 @@ import contextlib
 import json
 import math
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -82,6 +90,11 @@ SERVER_SCRIPT = PORTABLE_DIR / "host" / "server.py"
 DEFAULT_DURATION_S = 15.0
 MAX_DURATION_S = 30.0
 SMOKE_BUDGET_S = 12.0
+# An EXPLICIT inference run (--smoke-inference) owns one longer, still bounded
+# window: the native ASR + Argos path needs a real model load and a first
+# translation, and it never borrows the baseline 12 s budget.
+INFERENCE_BUDGET_S = 45.0
+INFERENCE_STARTUP_S = 40.0        # honest host-startup bound for that path
 POLL_INTERVAL_MS = 250
 PREFERRED_TEMP_ROOT = "/tmp/opencode"
 TITLE = "TIHULU Portable Next - Qt WebEngine spike (Linux feasibility only)"
@@ -92,10 +105,55 @@ REPORT_KEYS = ("loaded", "wall_seconds", "media_duration", "play", "seek",
                "media_ready_state", "media_source_set",
                "backend_probe_status", "backend_media_open",
                "window_error", "promise_rejection", "gesture_sent",
-               "gesture_error", "navigation_denied", "network_denied",
+               "gesture_error", "asr_clicked", "asr_ready",
+               "caption_original", "paused_for_translation",
+               "translation_clicked", "translated_cleared",
+               "translated_ready", "identity_ok", "identity_fields",
+               "asr_stop_clicked", "asr_stopped", "overlays_cleared",
+               "stop_analysis_disabled", "stop_translation_disabled",
+               "seek_clicked", "seek_cleared", "seek_translated",
+               "seek_identity_ok", "seek_error", "inference_error",
+               "navigation_denied", "network_denied",
                "closed_owned_host")
 UNSAFE_ENV = ("QTWEBENGINE_CHROMIUM_FLAGS", "QTWEBENGINE_DISABLE_SANDBOX")
 PROFILE_ENV = ("HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")
+# The optional inference configuration: ONE small explicit JSON file whose
+# keys map onto EXISTING host CLI flags only. Nothing is scanned, discovered,
+# defaulted or downloaded: an operator supplies the file, the values are
+# explicit local paths/codes, and no key can name a script, an arbitrary
+# argv element, a port or a bridge.
+INFERENCE_CONFIG_MAX_BYTES = 16 * 1024
+INFERENCE_CONFIG_MAX_PATH = 1024
+INFERENCE_ANALYSIS_KEYS = ("python", "model", "backend", "whisper_cli",
+                           "ffmpeg", "device")
+INFERENCE_TRANSLATION_KEYS = ("translation_python", "package_dir",
+                              "source", "target")
+INFERENCE_CONFIG_KEYS = frozenset(INFERENCE_ANALYSIS_KEYS
+                                  + INFERENCE_TRANSLATION_KEYS)
+INFERENCE_BACKENDS = ("faster-whisper", "whisper-cpp")
+INFERENCE_DEVICES = ("cpu",)            # CPU only, initially
+INFERENCE_LANGUAGE = r"^[a-z]{2,3}$"    # ISO 639-1 style codes, no free text
+# The fixed host flag each config key may name. A key that is not in this
+# table is refused BEFORE anything is read or spawned.
+INFERENCE_FLAG_MAP = {
+    "model": "--analysis-model",
+    "backend": "--analysis-backend",
+    "whisper_cli": "--analysis-whisper-cli",
+    "python": "--analysis-python",
+    "ffmpeg": "--analysis-ffmpeg",
+    "device": "--analysis-device",
+    "translation_python": "--translation-python",
+    "package_dir": "--translation-package-dir",
+    "source": "--translation-source",
+    "target": "--translation-target",
+}
+# Short STATIC inference error codes: booleans and codes only, never a
+# caption, a cue, a model identifier, a path or a response body.
+INFERENCE_ERRORS = ("missing_elements", "transport_unavailable",
+                    "play_blocked", "asr_not_available", "caption_timeout",
+                    "pause_timeout", "translation_not_configured",
+                    "identity_mismatch", "translated_timeout",
+                    "asr_stop_timeout", "seek_no_result", "seek_no_ui")
 # Short STATIC probe error codes. The fixed JavaScript never emits a raw
 # String(exception), a message, a stack, a raw DOMException name, frame
 # content, a private path, a URL or a console line: only these codes, so the
@@ -369,6 +427,378 @@ GESTURE_RECT_PROBE = r"""
 # refused is the profile interceptor blocking it BEFORE the wire.
 DOWNLOAD_PROBE_URL = "https://example.invalid/probe"
 
+# The single FIXED native inference probe: a constant, never arbitrary caller
+# JavaScript, and only reachable through `--smoke-inference`. It drives the
+# SHIPPED UI through its own existing controls - `#play-pause-btn`,
+# `#seek-slider`, `#asr-btn`, `#translation-btn` - and the SHIPPED overlays
+# (`#caption-overlay`, `#translated-overlay`). The seek is performed through
+# the app's OWN seek contract (the slider value plus a real `change` event,
+# whose handler sets the element's currentTime); the probe never toggles the
+# transport, never pokes `currentTime` itself and never sends a private Rust
+# intent. The seek runs BEFORE the ASR stop, while both pipelines are live and
+# the element is manually paused, and it demands a FRESH identity after the
+# old DOM was cleared. It writes ONLY booleans, bounded counts and short
+# static codes: never a caption, a cue, an identity value, a model identifier,
+# a path or a response body.
+SMOKE_INFERENCE_DEADLINE_MS = 40000
+SEEK_POSITION_S = 24                       # the FIXED seek position
+SEEK_POSITION_TOLERANCE_S = 1.0            # a bounded tolerance around it
+INFERENCE_PROBE = r"""
+(function () {
+  var out = {asr_clicked:false, asr_ready:false, caption_original:false,
+             paused_for_translation:false, translation_clicked:false,
+             translated_cleared:false, translated_ready:false,
+             identity_ok:false, identity_fields:0, asr_stop_clicked:false,
+             asr_stopped:false, overlays_cleared:false,
+             stop_analysis_disabled:false, stop_translation_disabled:false,
+             seek_clicked:false, seek_cleared:false, seek_translated:false,
+             seek_identity_ok:false, seek_error:null, error:null};
+  function finish() { window.__tihuluInferenceProbe = out; }
+  finish();                                  // the fixed object exists FIRST
+  var done = false;                          // nothing after the deadline
+  var POLL_MS = 100;                         // bounded poll, never a busy loop
+  var IDENTITY_KEYS = ['media', 'epoch', 'revision', 'generation'];
+  var fetch_inflight = false;                // exactly ONE request, ever
+  var snapshot_token = 0;                    // the phase a response belongs to
+  var current_phase = null;                   // the phase currently in force
+  var identity_seen = false;                 // a real snapshot was parsed once
+  var identity_drift = false;                // a REAL mismatch was observed
+  var preseed_identity = null;               // captured internally, never read
+  var video = document.getElementById('video-player');
+  var asrBtn = document.getElementById('asr-btn');
+  var translationBtn = document.getElementById('translation-btn');
+  var caption = document.getElementById('caption-overlay');
+  var translated = document.getElementById('translated-overlay');
+  var transport = document.getElementById('play-pause-btn');
+  var seekSlider = document.getElementById('seek-slider');
+  if (!video || !asrBtn || !translationBtn || !seekSlider) {
+    out.error = 'missing_elements'; finish(); return;
+  }
+  function usable(el) { return !!(el && !el.hidden && !el.disabled); }
+  function textOf(el) { return (el && el.textContent) ? String(el.textContent) : ''; }
+  function clockValid() {
+    return typeof video.currentTime === 'number' && isFinite(video.currentTime)
+        && typeof video.duration === 'number' && isFinite(video.duration)
+        && video.duration > 0;
+  }
+  function canonicalIdentity(value) {
+    // All four fields, each a canonical u64 decimal (zero allowed). A missing
+    // object, a primitive, a bool, an empty value, a float or a non-decimal
+    // string is NOT a canonical identity - no numeric conversion is attempted.
+    if (!value || typeof value !== 'object') { return null; }
+    for (var i = 0; i < IDENTITY_KEYS.length; i++) {
+      var field = value[IDENTITY_KEYS[i]];
+      if (typeof field !== 'string' || !/^[0-9]{1,20}$/.test(field)) {
+        return null;
+      }
+      // The u64 ceiling is compared as TEXT: parseInt would silently lose
+      // precision above 2^53 and reject a perfectly valid canonical value.
+      if (field.length > 20) { return null; }
+      if (field.length === 20 && field > '18446744073709551615') {
+        return null;
+      }
+    }
+    return true;
+  }
+  function identityEqual(a, b) {
+    if (!canonicalIdentity(a) || !canonicalIdentity(b)) { return false; }
+    for (var i = 0; i < IDENTITY_KEYS.length; i++) {
+      if (a[IDENTITY_KEYS[i]] !== b[IDENTITY_KEYS[i]]) { return false; }
+    }
+    return true;
+  }
+  function identityChanged(before, after) {
+    // A FRESH identity must differ from the captured pre-seek one.
+    if (!canonicalIdentity(before) || !canonicalIdentity(after)) {
+      return false;
+    }
+    for (var i = 0; i < IDENTITY_KEYS.length; i++) {
+      if (before[IDENTITY_KEYS[i]] !== after[IDENTITY_KEYS[i]]) { return true; }
+    }
+    return false;
+  }
+  // The ONLY same-origin read: a fixed path, a fixed header, and ONLY the
+  // booleans/counts derived from it are ever stored - never a value, a cue, a
+  // path or a response body. Each response carries the phase token it was
+  // issued under, so a stale in-flight response can NEVER validate a later
+  // phase.
+  function readSnapshot(phase) {
+    if (fetch_inflight || done) { return; }        // one in flight, ever
+    // The token advances only when the PHASE changes, so every response from
+    // the current phase may latch its own flags, while a response issued
+    // under an earlier phase can NEVER validate a later one.
+    if (phase !== current_phase) {
+      current_phase = phase;
+      snapshot_token += 1;
+    }
+    fetch_inflight = true;
+    var token = snapshot_token;
+    fetch('/api/analysis', {method: 'GET', cache: 'no-store',
+                            headers: {'X-Tihulu-Client': '1'}})
+      .then(function (response) { return response.json(); })
+      .then(function (data) {
+        var stale = (token !== snapshot_token || done);
+        if (stale) { return; }          // a later phase superseded this read
+        var t = data && data.translation;
+        var asr = data && data.identity;
+        var tid = t && t.identity;
+        var control = data && data.control;
+        // The trusted control identity is required UNCONDITIONALLY: a missing,
+        // primitive, boolean, empty or non-canonical control can never pass by
+        // falling through a truthiness check.
+        var controlOk = canonicalIdentity(control) !== null;
+        if (!controlOk) { identity_drift = true; }
+        // A pending/unset translation identity is NOT a mismatch: it is the
+        // normal state while the first translation is still loading.
+        var pending = !canonicalIdentity(tid);
+        var tidMatchesAsr = (!pending && canonicalIdentity(asr) !== null &&
+                             identityEqual(tid, asr));
+        var tidMatchesControl = (controlOk && !pending &&
+                                 identityEqual(tid, control));
+        if (!pending && !(tidMatchesAsr && tidMatchesControl)) {
+          // The translated identity must MATCH the root ASR identity AND the
+          // fresh control identity from this very same validated snapshot.
+          identity_drift = true;
+        }
+        var matched = (!identity_drift && !pending && tidMatchesAsr &&
+                       tidMatchesControl && controlOk);
+        if (phase === 'stop' || phase === 'seek') {
+          // The snapshot is the authority for the stop/seek contract.
+          out.stop_analysis_disabled = (data && data.enabled === false);
+          out.stop_translation_disabled = (t && t.enabled === false);
+        }
+        if (phase === 'translated') {
+          // The FIRST translated result: its identity is validated here and
+          // never re-latched, so a later phase cannot rewrite it.
+          identity_seen = true;
+          out.identity_fields = matched ? 4 : 0;
+          out.identity_ok = matched;
+          if (matched && !preseed_identity) {
+            // The first validated identity is the pre-seek one: captured
+            // internally and never emitted.
+            preseed_identity = {media: tid.media, epoch: tid.epoch,
+                                revision: tid.revision,
+                                generation: tid.generation};
+          }
+        }
+        if (phase === 'seek') {
+          // A post-seek result must be FRESH: it validates against the same
+          // snapshot AND differs from the captured pre-seek identity. The
+          // already-proven first result is never overwritten.
+          out.seek_identity_ok = (matched && preseed_identity !== null &&
+                                  identityChanged(preseed_identity, tid));
+        }
+        finish();
+      })
+      .catch(function () { finish(); })   // a transport failure stays pending
+      .then(function () { fetch_inflight = false; });
+  }
+  // ONE bounded poll per step: it always ends, and never runs after the
+  // module-level deadline has written its verdict.
+  function waitFor(predicate, cap_ms, onOk, onFail) {
+    var waited = 0;
+    function tick() {
+      if (done) { return; }
+      if (predicate()) { onOk(); return; }
+      waited += POLL_MS;
+      if (waited >= cap_ms) { onFail(); return; }
+      setTimeout(tick, POLL_MS);
+    }
+    tick();
+  }
+  function fail(code) { out.error = code; done = true; finish(); }
+
+  function ensurePlaying(next) {
+    if (!video.paused) { next(); return; }
+    if (!usable(transport)) { fail('transport_unavailable'); return; }
+    transport.click();                      // the EXISTING transport resumes
+    waitFor(function () { return !video.paused; }, 5000, next,
+            function () { fail('play_blocked'); });
+  }
+  function startASR() {
+    // Exactly ONE start click, on the existing control, and only when it is
+    // usable: the button is shown only for configured media.
+    if (!usable(asrBtn)) { fail('asr_not_available'); return; }
+    out.asr_clicked = true;
+    asrBtn.click();
+    finish();
+    waitFor(function () {
+      return asrBtn.getAttribute &&
+             asrBtn.getAttribute('aria-pressed') === 'true';
+    }, 20000, afterASR, function () { fail('asr_not_available'); });
+  }
+  function afterASR() {
+    out.asr_ready = true;
+    finish();
+    waitFor(function () {
+      return textOf(caption).length > 0 && clockValid();
+    }, 20000, afterCaption, function () { fail('caption_timeout'); });
+  }
+  function afterCaption() {
+    out.caption_original = true;
+    finish();
+    // Pause the ACTUAL element through the EXISTING transport BEFORE any
+    // translation is enabled: the horizon cannot expire while the first
+    // translation loads, and the app's own pause path is used. The pause is
+    // preserved through the seek and the stop that follow.
+    if (!video.paused) {
+      if (!usable(transport)) { fail('transport_unavailable'); return; }
+      transport.click();
+    }
+    waitFor(function () { return video.paused === true; }, 5000, afterPause,
+            function () { fail('pause_timeout'); });
+  }
+  function afterPause() {
+    out.paused_for_translation = true;
+    finish();
+    // The existing translation button is visible ONLY when the host is
+    // configured AND ASR is running: `usable` IS the configured proof.
+    if (!usable(translationBtn)) {
+      fail('translation_not_configured');
+      return;
+    }
+    out.translation_clicked = true;
+    translationBtn.click();
+    finish();
+    waitFor(function () {
+      if (textOf(translated).length === 0) { out.translated_cleared = true; }
+      // The snapshot is read only ONCE the translated overlay exists, then
+      // kept fresh on a bounded cadence until the identity actually matches.
+      if (textOf(translated).length > 0) {
+        readSnapshot('translated');
+      }
+      return out.translated_cleared &&
+             textOf(translated).length > 0 && out.identity_ok;
+    }, 20000, afterTranslated, function () {
+      // A real drift is distinct from a pending identity that never
+      // resolved, and both are distinct from an overlay that never arrived.
+      if (identity_drift) { fail('identity_mismatch'); }
+      else if (!out.translated_cleared ||
+               textOf(translated).length === 0) { fail('translated_timeout'); }
+      else { fail('identity_mismatch'); }
+    });
+  }
+  function afterTranslated() {
+    out.translated_ready = true;
+    finish();
+    // The seek runs HERE - before the ASR stop, while both pipelines are live
+    // and the element is manually paused.
+    startSeekPhase();
+  }
+  // The deterministic seek through the app's OWN seek control: the probe sets
+  // the existing slider's value to the fixed 24 s position and lets the app's
+  // `change` handler perform the seek. No transport toggle, no currentTime
+  // poke and no private Rust intent.
+  function startSeekPhase() {
+    if (!usable(seekSlider)) {
+      out.seek_error = 'seek_no_ui';
+      finishStopPhase();
+      return;
+    }
+    var duration = (typeof video.duration === 'number' &&
+                    isFinite(video.duration)) ? video.duration : 0;
+    if (duration <= 0) { out.seek_error = 'seek_no_ui'; finishStopPhase(); return; }
+    var percentage = (24 / duration) * 100;
+    if (!isFinite(percentage) || percentage < 0 || percentage > 100) {
+      out.seek_error = 'seek_no_ui';
+      finishStopPhase();
+      return;
+    }
+    out.seek_clicked = true;
+    seekSlider.value = String(percentage);
+    finish();
+    if (typeof seekSlider.dispatchEvent === 'function') {
+      var event = null;
+      if (typeof window.Event === 'function') {
+        event = new window.Event('change', {bubbles: true});
+      } else if (document.createEvent) {
+        event = document.createEvent('Event');
+        event.initEvent('change', true, false);
+      }
+      if (event) { seekSlider.dispatchEvent(event); }
+    }
+    finish();
+    waitFor(function () {
+      // BOTH old overlays must clear again - the original caption AND the
+      // translated one - before `seek_cleared` may latch. A stale original
+      // caption that survives the seek is a failure, not a pass.
+      if (textOf(caption).length === 0 && textOf(translated).length === 0) {
+        out.seek_cleared = true;
+      }
+      if (textOf(translated).length > 0) { readSnapshot('seek'); }
+      // Success needs a FRESH translated result, the original caption rendered
+      // again at the sought position, a fresh validated identity, the element
+      // AT the sought position and the manual pause preserved.
+      return out.seek_cleared && out.seek_identity_ok &&
+             textOf(translated).length > 0 &&
+             textOf(caption).length > 0 &&
+             video.currentTime >= (24 - 1.0) &&
+             video.currentTime <= (24 + 1.0) &&
+             video.paused === true;
+    }, 10000, finishSeekPhase, function () {
+      // The seek is its own step with its own short code; it never rewrites
+      // the already-proven first translation.
+      out.seek_error = out.seek_error || 'seek_no_result';
+      finishStopPhase();
+    });
+  }
+  function finishSeekPhase() {
+    out.seek_translated = true;
+    finish();
+    finishStopPhase();
+  }
+  function finishStopPhase() {
+    // An INDEPENDENT ASR stop on the EXISTING button. The correct contract is
+    // the shipped one: the ASR Start control REMAINS AVAILABLE after a stop
+    // (the app re-offers it), so this must NOT demand that it disappear.
+    if (usable(asrBtn)) {
+      out.asr_stop_clicked = true;
+      asrBtn.click();
+      finish();
+    }
+    waitFor(function () {
+      // The same-origin snapshot is the authority: analysis disabled, the
+      // translation section disabled, and the manual pause preserved. Both
+      // DOM overlays must be empty.
+      readSnapshot('stop');
+      return out.stop_analysis_disabled === true &&
+             out.stop_translation_disabled === true &&
+             textOf(caption).length === 0 &&
+             textOf(translated).length === 0 &&
+             video.paused === true;
+    }, 10000, afterStop, function () { fail('asr_stop_timeout'); });
+  }
+  function afterStop() {
+    out.asr_stopped = true;
+    out.overlays_cleared = true;
+    finish();
+  }
+  ensurePlaying(startASR);
+  // ONE bounded timer (40 s) inside the 45 s window: a short code, always,
+  // and no further read is started once it has fired.
+  setTimeout(function () {
+    if (done) { return; }
+    done = true;
+    if (!out.error) {
+      if (!out.asr_clicked) { out.error = 'asr_not_available'; }
+      else if (!out.asr_ready) { out.error = 'asr_not_available'; }
+      else if (!out.caption_original) { out.error = 'caption_timeout'; }
+      else if (!out.paused_for_translation) { out.error = 'pause_timeout'; }
+      else if (!out.translated_ready) {
+        out.error = out.identity_ok ? 'translated_timeout'
+                                    : 'identity_mismatch';
+      } else if (out.seek_error) { out.error = out.seek_error; }
+      else if (!out.seek_translated) { out.error = 'seek_no_result'; }
+      else if (!out.overlays_cleared) { out.error = 'asr_stop_timeout'; }
+    }
+    finish();
+  }, 40000);
+})();
+"""
+# The FIXED inference sampler: it reads ONLY the private inference probe var,
+# exactly like the media sampler, and never caller JavaScript.
+INFERENCE_READ = ("JSON.stringify(window.__tihuluInferenceProbe || null)")
+
 
 def _bounded_int(value: Any, low: int, high: int) -> int:
     """A NUMERIC probe field only: no bool, no float, no string, no object."""
@@ -418,9 +848,160 @@ def build_parser() -> argparse.ArgumentParser:
                         help="operator-generated local fixture media file")
     parser.add_argument("--smoke", action="store_true",
                         help="run the fixed internal media probe after load")
+    parser.add_argument("--inference-config", metavar="PATH", default=None,
+                        help="optional explicit JSON file (<= 16 KiB, strict "
+                             "keys) describing the host's optional native "
+                             "analysis/translation CLI flags; no default, no "
+                             "discovery, no model download")
+    parser.add_argument("--smoke-inference", action="store_true",
+                        help="run the fixed native ASR + Argos translation "
+                             "probe after the media probe (requires "
+                             "--inference-config and --smoke; bounded 45 s)")
     parser.add_argument("--duration-s", type=float, default=DEFAULT_DURATION_S,
-                        help="bounded window lifetime (default 15, max 30)")
+                        help="bounded window lifetime (default 15, max 30; "
+                             "max 45 with --smoke-inference)")
     return parser
+
+
+class _DuplicateKey(ValueError):
+    """A repeated JSON key is refused, never silently last-wins."""
+
+
+def _no_duplicate_keys(pairs):
+    seen = set()
+    for key, _value in pairs:
+        if key in seen:
+            raise _DuplicateKey(key)
+        seen.add(key)
+    return dict(pairs)
+
+
+def load_inference_config(path: str) -> Tuple[Optional[Dict[str, str]], Optional[str]]:
+    """Read and STRICTLY validate the optional inference JSON file.
+
+    Fail-closed: a wrong key, a wrong type, a missing model, a non-executable
+    interpreter or a dangling path is a short code. Only local file METADATA is
+    inspected (stat + permission bit): no model, package or caption content is
+    ever read, listed or hashed, and no path ever appears in a code or a log.
+    """
+    if not isinstance(path, str) or not path or len(path) > INFERENCE_CONFIG_MAX_PATH:
+        return None, "bad_inference_config_path"
+    try:
+        info = os.stat(path)
+    except OSError:
+        return None, "inference_unreadable"
+    import stat as stat_module
+    if not stat_module.S_ISREG(info.st_mode):
+        return None, "inference_unreadable"
+    if info.st_size > INFERENCE_CONFIG_MAX_BYTES:
+        return None, "inference_too_large"
+    try:
+        with open(path, "rb") as handle:
+            payload = handle.read(INFERENCE_CONFIG_MAX_BYTES + 1)
+    except OSError:
+        return None, "inference_unreadable"
+    if len(payload) > INFERENCE_CONFIG_MAX_BYTES:
+        return None, "inference_too_large"
+    try:
+        raw = payload.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, "inference_not_json"
+    try:
+        data = json.loads(raw,
+                          object_pairs_hook=_no_duplicate_keys)
+    except _DuplicateKey:
+        return None, "inference_duplicate_key"
+    except ValueError:
+        return None, "inference_not_json"
+    if not isinstance(data, dict):
+        return None, "inference_not_object"
+    if set(data) - INFERENCE_CONFIG_KEYS:
+        return None, "inference_unknown_key"
+    if not set(data) & set(INFERENCE_ANALYSIS_KEYS):
+        # An analysis section is mandatory: translation consumes ASR cues.
+        return None, "inference_no_analysis"
+
+    def _text(key: str) -> Optional[str]:
+        value = data.get(key)
+        if not isinstance(value, str) or not value:
+            return "inference_not_text"
+        if len(value) > INFERENCE_CONFIG_MAX_PATH or "://" in value:
+            return "inference_path"
+        if "\x00" in value:
+            return "inference_path"
+        return None
+
+    for key in INFERENCE_CONFIG_KEYS:
+        if key in data:
+            error = _text(key)
+            if error:
+                return None, error
+    if "backend" not in data:
+        return None, "inference_no_backend"
+    backend = data["backend"]
+    if backend not in INFERENCE_BACKENDS:
+        return None, "inference_backend"
+    if "device" not in data:
+        return None, "inference_no_device"
+    device = data["device"]
+    if device not in INFERENCE_DEVICES:
+        return None, "inference_device"
+    if "model" not in data:
+        return None, "inference_no_model"
+    model = data["model"]
+    try:
+        if backend == "whisper-cpp":
+            if not os.path.isfile(model) or not os.access(model, os.R_OK):
+                return None, "inference_model"
+        elif not os.path.isdir(model):
+            return None, "inference_model"
+    except OSError:
+        return None, "inference_model"
+    # Interpreters and native CLIs must be existing, executable regular files.
+    if backend == "whisper-cpp" and "whisper_cli" not in data:
+        # The native CLI cannot be discovered or derived: it is explicit.
+        return None, "inference_no_whisper_cli"
+    for key in ("python", "whisper_cli", "ffmpeg", "translation_python"):
+        if key not in data:
+            continue
+        value = data[key]
+        try:
+            if not os.path.isfile(value):
+                return None, "inference_executable"
+            if os.name == "posix" and not os.access(value, os.X_OK):
+                return None, "inference_executable"
+        except OSError:
+            return None, "inference_executable"
+    if "package_dir" in data and not os.path.isdir(data["package_dir"]):
+        return None, "inference_package"
+    for key in ("source", "target"):
+        if key in data and not re.fullmatch(INFERENCE_LANGUAGE, data[key]):
+            return None, "inference_language"
+    if {"source", "target"} <= set(data) and data["source"] == data["target"]:
+        # A no-op pair is refused even though the host would reject it later.
+        return None, "inference_language"
+    supplied = [key for key in INFERENCE_TRANSLATION_KEYS if key in data]
+    if supplied and len(supplied) != len(INFERENCE_TRANSLATION_KEYS):
+        return None, "inference_translation"
+    return {key: data[key] for key in INFERENCE_CONFIG_KEYS if key in data}, None
+
+
+def build_inference_flags(config: Optional[Dict[str, str]]) -> List[str]:
+    """The config keys as the EXISTING host flags, in a fixed order.
+
+    Only `INFERENCE_FLAG_MAP` names are ever emitted: no port, bridge, media
+    or arbitrary argv element can be produced here.
+    """
+    if not config:
+        return []
+    flags: List[str] = []
+    for key in ("model", "backend", "python", "whisper_cli", "ffmpeg",
+                "device", "translation_python", "package_dir",
+                "source", "target"):
+        if key in config:
+            flags.append(INFERENCE_FLAG_MAP[key])
+            flags.append(config[key])
+    return flags
 
 
 def validate_args(args: argparse.Namespace) -> Optional[str]:
@@ -440,8 +1021,29 @@ def validate_args(args: argparse.Namespace) -> Optional[str]:
         return "bad_media"
     if not os.path.isfile(args.media):
         return "bad_media"
-    if not 0.0 < float(args.duration_s) <= MAX_DURATION_S:
+    # The optional inference configuration is validated BEFORE anything else
+    # runs: an invalid file is a short code, never a partial host launch.
+    inference = None
+    if args.inference_config:
+        inference, error = load_inference_config(args.inference_config)
+        if error:
+            return error
+    if args.smoke_inference:
+        # Fail-closed: the native path needs its explicit configuration, the
+        # media probe that precedes it, and the translation section that the
+        # code is meant to prove.
+        if not inference:
+            return "inference_config_required"
+        if not args.smoke:
+            return "inference_needs_smoke"
+        if not {"translation_python", "package_dir", "source",
+                "target"} <= set(inference):
+            return "inference_no_translation"
+    cap = INFERENCE_BUDGET_S if args.smoke_inference else MAX_DURATION_S
+    if not 0.0 < float(args.duration_s) <= cap:
         return "bad_duration"
+    # Immutable afterwards: the validated config travels with the namespace.
+    args.inference = inference
     return None
 
 
@@ -454,9 +1056,17 @@ def check_inherited_env() -> Optional[str]:
 
 
 def build_server_command(args: argparse.Namespace) -> List[str]:
-    """The shipped host, port 0, and NOTHING optional: no ASR/translation."""
-    return [args.python, str(SERVER_SCRIPT), "--bridge", args.bridge,
-            "--port", "0", "--media", args.media]
+    """The shipped host, port 0, and ONLY the operator's explicit flags.
+
+    The baseline is unchanged (`--bridge`, `--port 0`, `--media`). An optional
+    `--inference-config` contributes EXISTING analysis/translation flags only,
+    through the fixed `INFERENCE_FLAG_MAP`: no port, bridge, media, script or
+    arbitrary argv element can ever be produced here.
+    """
+    command = [args.python, str(SERVER_SCRIPT), "--bridge", args.bridge,
+               "--port", "0", "--media", args.media]
+    command.extend(build_inference_flags(getattr(args, "inference", None)))
+    return command
 
 
 class _OwnedProfile:
@@ -648,9 +1258,16 @@ def run_spike(args: argparse.Namespace, acceptance) -> int:
         QtCore.qInstallMessageHandler(lambda *_a: None)   # logs: DEVNULL
 
         process = None
+        start_kwargs = {}
+        # An explicit inference run may take longer to bind: the analysis
+        # controller does its own bounded polling, and the startup bound is
+        # stated honestly, never silently extended. The baseline keeps the
+        # helper's own default.
+        if getattr(args, "smoke_inference", False):
+            start_kwargs["deadline_s"] = INFERENCE_STARTUP_S
         try:
             process, url = acceptance.start_server(
-                build_server_command(args))
+                build_server_command(args), **start_kwargs)
         except Exception:
             print(json.dumps({"ok": False, "error": "host_start_failed"}))
             return 3
@@ -675,7 +1292,8 @@ def run_spike(args: argparse.Namespace, acceptance) -> int:
         # flag can only be true when the process really exited and its
         # pipes are closed, never assumed.
         report["closed_owned_host"] = _host_is_reaped(process)
-        ok = _required(report)
+        ok = _required(report, inference=bool(getattr(args, "smoke_inference",
+                                                     False)))
         if not ok:
             report["ok"] = False
         print(json.dumps(report))
@@ -695,11 +1313,65 @@ def _host_is_reaped(process) -> bool:
     return True
 
 
-def _required(report: Dict[str, Any]) -> bool:
-    """Success requires every proven fact; an unproven denial is a HOLD."""
-    return (report["loaded"] and report["play"] and report["seek"]
+def _required(report: Dict[str, Any], inference: bool = False) -> bool:
+    """Success requires every proven fact; an unproven denial is a HOLD.
+
+    An EXPLICIT `--smoke-inference` run additionally requires the fixed native
+    path to have really completed: ASR started and ready, a FIRST translated
+    result with a fresh 4-field identity matching host/control, a REAL seek
+    through the app's own seek control (old DOM cleared, a FRESH identity at
+    the sought position, the manual pause preserved), both sections disabled
+    and both overlays cleared, and no short error code. The baseline gate is
+    untouched.
+    """
+    base = (report["loaded"] and report["play"] and report["seek"]
             and report["paused"] and report["closed_owned_host"]
             and report["navigation_denied"] and report["network_denied"])
+    if not inference:
+        return bool(base)
+    return bool(base and report["asr_ready"] and report["translated_ready"]
+                and report["identity_ok"] and report["overlays_cleared"]
+                and report["asr_stopped"]
+                and report["stop_analysis_disabled"]
+                and report["stop_translation_disabled"]
+                and report["seek_clicked"] and report["seek_cleared"]
+                and report["seek_translated"]
+                and report["seek_identity_ok"]
+                and report["seek_error"] is None
+                and report["inference_error"] is None)
+
+
+def _apply_inference(target: Dict[str, Any], raw) -> None:
+    """Apply the FIXED inference probe result, and nothing else.
+
+    Booleans, a bounded field count (0..4) and an allowlisted short code. A
+    caption, a cue, an identity VALUE, a model identifier, a path or a response
+    body can never reach the report.
+    """
+    if not raw:
+        return
+    try:
+        probe = json.loads(raw)
+    except ValueError:
+        return
+    if not isinstance(probe, dict):
+        return
+    for key in ("asr_clicked", "asr_ready", "caption_original",
+                "paused_for_translation", "translation_clicked",
+                "translated_cleared", "translated_ready", "identity_ok",
+                "asr_stop_clicked", "asr_stopped", "overlays_cleared",
+                "stop_analysis_disabled", "stop_translation_disabled",
+                "seek_clicked", "seek_cleared", "seek_translated",
+                "seek_identity_ok"):
+        target[key] = probe.get(key) is True
+    target["identity_fields"] = _bounded_int(probe.get("identity_fields"), 0, 4)
+    for key in ("inference_error", "seek_error"):
+        # The FIXED probe writes its short code under `error`; the seek step
+        # writes its own under `seek_error`.
+        code = probe.get(key)
+        if key == "inference_error" and code is None:
+            code = probe.get("error")
+        target[key] = code if code in INFERENCE_ERRORS else None
 
 
 def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
@@ -716,6 +1388,17 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
         "backend_probe_status": 0, "backend_media_open": False,
         "window_error": False, "promise_rejection": False,
         "gesture_sent": False, "gesture_error": None,
+        "asr_clicked": False, "asr_ready": False,
+        "caption_original": False, "paused_for_translation": False,
+        "translation_clicked": False, "translated_cleared": False,
+        "translated_ready": False, "identity_ok": False,
+        "identity_fields": 0, "asr_stop_clicked": False,
+        "asr_stopped": False, "overlays_cleared": False,
+        "stop_analysis_disabled": False,
+        "stop_translation_disabled": False,
+        "seek_clicked": False, "seek_cleared": False,
+        "seek_translated": False, "seek_identity_ok": False,
+        "seek_error": None, "inference_error": None,
         "navigation_denied": False, "network_denied": False,
         "closed_owned_host": False,
     }
@@ -783,13 +1466,16 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
             view.resize(1280, 800)
             view.show()
 
-            # Phase machine: the initial allowed-origin load latches `loaded`
-            # and starts the smoke probe exactly once; the denial probes run
-            # only after the media probe has really completed, and a
-            # REJECTED probe navigation (loadFinished False) must never be
-            # mistaken for a failed initial page load.
+            # Phase machine, one-way and explicit: the initial allowed-origin
+            # load latches `loaded` and starts the fixed media probe once; the
+            # OPTIONAL native inference phase runs only after real media
+            # play/seek/paused and only with --smoke-inference; the denial
+            # probes run only after the phase that precedes them has really
+            # finished. A REJECTED probe navigation (loadFinished False) is
+            # never mistaken for a failed initial page load.
             phase = {"name": "loading"}
             finished = {"closed": False}
+            inference_requested = bool(getattr(args, "smoke_inference", False))
             # One permitted synthetic gesture per run, delivered ONLY inside
             # the owned widget, ONLY after the browser refused a programmatic
             # play(). No autoplay, sandbox, CSP or permission setting changes.
@@ -818,12 +1504,30 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                               os.path.join(profile_root, "probe.part"))
 
             def advance_on_probe():
-                # Media really played/seeked/paused: ONE transition to the
-                # denial probes (run_probes_once itself is one-shot).
+                # Media really played/seeked/paused: ONE transition - into the
+                # native inference phase when it was explicitly requested,
+                # otherwise straight to the one-shot denial probes.
                 if (phase["name"] == "smoke" and report["play"]
                         and report["seek"] and report["paused"]):
+                    if inference_requested:
+                        phase["name"] = "inference"
+                        page.runJavaScript(INFERENCE_PROBE)   # started once
+                        return
                     phase["name"] = "probes"
                     run_probes_once()
+
+            def advance_on_inference():
+                # The native path is terminal only on a REAL translated result
+                # plus a cleared ASR stop, or on any short error code.
+                if phase["name"] != "inference":
+                    return
+                finished_native = (report["translated_ready"]
+                                   and report["overlays_cleared"]
+                                   and report["asr_stopped"])
+                if not (finished_native or report["inference_error"]):
+                    return
+                phase["name"] = "probes"
+                run_probes_once()
 
             def on_probe_sample(raw) -> None:
                 # Applies the fixed probe result, THEN advances the phase.
@@ -832,6 +1536,14 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                 _apply_probe(report, raw)
                 maybe_send_gesture()
                 advance_on_probe()
+
+            def on_inference_sample(raw) -> None:
+                # Applies the fixed inference result, THEN advances: the
+                # denial probes never run before the native phase is over.
+                if finished["closed"]:
+                    return
+                _apply_inference(report, raw)
+                advance_on_inference()
 
             def maybe_send_gesture() -> None:
                 # A synthetic Qt widget gesture, gated three ways: --smoke
@@ -870,9 +1582,13 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                 report["gesture_sent"] = True
 
             def sample(_tick=None):
-                # Bounded sampling of the private probe window var only: the
-                # script is the module constant PROBE_READ.
+                # Bounded sampling of the private probe window vars only: the
+                # scripts are the module constants PROBE_READ/INFERENCE_READ,
+                # never caller JavaScript.
                 if finished["closed"] or phase["name"] == "probes-done":
+                    return
+                if phase["name"] == "inference":
+                    page.runJavaScript(INFERENCE_READ, on_inference_sample)
                     return
                 page.runJavaScript(PROBE_READ, on_probe_sample)
 
@@ -893,9 +1609,15 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
             deadline = QtCore.QTimer()
             deadline.setSingleShot(True)
             deadline.timeout.connect(close)
-            bound_s = min(float(args.duration_s), MAX_DURATION_S)
-            if args.smoke:
+            bound_s = min(float(args.duration_s),
+                          INFERENCE_BUDGET_S if inference_requested
+                          else MAX_DURATION_S)
+            if args.smoke and not inference_requested:
+                # The baseline smoke budget; an EXPLICIT inference run keeps
+                # its own longer, still bounded 45 s window.
                 bound_s = min(bound_s, SMOKE_BUDGET_S)
+            if inference_requested:
+                bound_s = INFERENCE_BUDGET_S
             deadline.start(int(round(bound_s * 1000)))
             sampler.start(POLL_INTERVAL_MS)
 
@@ -970,6 +1692,8 @@ def _apply_probe(target: Dict[str, Any], raw) -> None:
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
+    # validate_args runs BEFORE any Qt import, any host spawn and any profile
+    # change: a refused configuration never reaches the engine.
     error = validate_args(args)
     if error:
         return _fail(error)
