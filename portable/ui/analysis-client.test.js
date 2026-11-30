@@ -59,6 +59,16 @@ function jsonResponse(body, status = 200) {
   };
 }
 
+/** Bridge stand-in recording the commands the controller forwards. */
+function createBridge() {
+  return {
+    pauseCommands: 0,
+    playCommands: 0,
+    handleVideoPause() { this.pauseCommands += 1; },
+    handleVideoPlay() { this.playCommands += 1; }
+  };
+}
+
 /** Settle every pending microtask with no real time passing. */
 async function flush(turns = 32) {
   for (let index = 0; index < turns; index += 1) {
@@ -75,9 +85,13 @@ async function flush(turns = 32) {
  */
 function createHost(options = {}) {
   const hangGet = options.hangGet || false;
+  const enabledOnStart = options.enabledOnStart !== false;
   const failGet = options.failGet ? { ...options.failGet, used: false } : null;
   const queue = [...(options.payloads || [])];
   const calls = [];
+
+  let getAttempts = 0;
+  const failGetAttempt = options.failGetAttempt || 0;
 
   const fetchImpl = (url, init = {}) => {
     const method = init.method || 'GET';
@@ -93,9 +107,14 @@ function createHost(options = {}) {
       init.signal.addEventListener('abort', () => { entry.aborted = true; }, { once: true });
     }
     if (method === 'GET') {
+      getAttempts += 1;
       if (failGet && !failGet.used) {
         failGet.used = true;
         return Promise.resolve(jsonResponse(failGet.body, failGet.status));
+      }
+      if (failGetAttempt && getAttempts === failGetAttempt) {
+        // A real backend/worker failure: no JSON body at all.
+        return Promise.resolve(jsonResponse({ ok: false, error: 'worker_failed' }, 500));
       }
       if (hangGet) {
         return new Promise((resolve, reject) => {
@@ -113,7 +132,7 @@ function createHost(options = {}) {
     }
     const command = JSON.parse(init.body || '{}').command;
     return Promise.resolve(jsonResponse(payload({
-      enabled: command === 'start',
+      enabled: command === 'start' ? enabledOnStart : false,
       status: ANALYSIS_STATUS.IDLE
     })));
   };
@@ -399,6 +418,51 @@ describe('AnalysisClient bounded polling', () => {
     assert.equal(host.calls.length, afterFail, 'failure terminates polling');
     client.destroy();
   });
+
+  test('a disabled/idle response stops polling: no 250ms GET spam', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    // The backend stopped (or never enabled): enabled=false, status=idle.
+    const host = createHost({
+      enabledOnStart: false,
+      payloads: [
+        payload({ enabled: false, status: ANALYSIS_STATUS.IDLE }),
+        payload({ enabled: false, status: ANALYSIS_STATUS.IDLE })
+      ]
+    });
+    const client = new AnalysisClient(host.fetchImpl);
+    await client.start();
+    assert.equal(client.getState().enabled, false);
+    // A disabled start must not schedule any poll at all.
+    const afterStart = host.gets();
+    t.mock.timers.tick(2_000);
+    await flush();
+    assert.equal(host.gets(), afterStart, 'a disabled analysis never polls');
+
+    // Even when polling was already running, one disabled response stops it.
+    const pollingHost = createHost({
+      payloads: [
+        payload({ enabled: true, status: ANALYSIS_STATUS.ANALYZING }),
+        payload({ enabled: false, status: ANALYSIS_STATUS.IDLE })
+      ]
+    });
+    const pollingClient = new AnalysisClient(pollingHost.fetchImpl);
+    pollingClient._enabled = true;
+    pollingClient._startPolling();
+    t.mock.timers.tick(MIN_POLL_INTERVAL_MS + 1);
+    await flush();
+    assert.equal(pollingHost.gets(), 1);
+    t.mock.timers.tick(MIN_POLL_INTERVAL_MS + 1);
+    await flush();
+    assert.equal(pollingHost.gets(), 2, 'the enabled poll ran once');
+    assert.equal(pollingClient.getState().enabled, false);
+    const afterStop = pollingHost.gets();
+    t.mock.timers.tick(5_000);
+    await flush();
+    assert.equal(pollingHost.gets(), afterStop,
+      'a disabled/idle response must not keep polling');
+    pollingClient.destroy();
+    client.destroy();
+  });
 });
 
 /**
@@ -567,6 +631,169 @@ describe('AnalysisClient + hold controller across a seek discontinuity', () => {
     assert.equal(media.pauseCalls, 1, 'the hold pauses the element');
     assert.equal(controller.ownedPause, true);
     assert.equal(bridge.pauseCommands, 0, 'the owned pause sends no bridge command');
+    controller.detach();
+    client.destroy();
+  });
+});
+
+/**
+ * The shipped terminal path from onAnalysisStatusChange, composed from the
+ * real client, the real staleness guard and the real hold controller: a
+ * terminal (error/unavailable/Stop) response clears cues and releases ONLY
+ * an analysis-owned pause.
+ */
+function applyShippedTerminalPath(client, controller, { userPausedBefore = false } = {}) {
+  const state = client.getState();
+  const stale = isStaleAnalysisResponse({
+    responseToken: state.requestToken,
+    invalidatedThroughToken: null,
+    responseMediaId: state.identity ? state.identity.media : null,
+    currentMediaId: null
+  });
+  const result = { stale, displayed: null, released: false };
+  if (stale) {
+    return result; // a stale response publishes nothing at all
+  }
+  if (state.control) {
+    controller.applyControl(state.control, { srcToken: 'blob:session-1' });
+  }
+  const terminal = state.status === ANALYSIS_STATUS.ERROR
+    || state.status === ANALYSIS_STATUS.UNAVAILABLE
+    || state.enabled === false;
+  if (terminal) {
+    result.displayed = null; // setASRState({ cues: [] })
+    result.released = controller.releaseOwnedPause({ srcToken: 'blob:session-1' });
+  } else {
+    result.displayed = activeCueText(state.cues || [], 10_000);
+  }
+  return result;
+}
+
+describe('AnalysisClient terminal cleanup (error / Stop)', () => {
+  test('an error after ready clears the active cue and releases only the owned pause', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const READY = {
+      media: '18446744073709551615',
+      epoch: '7',
+      revision: '3',
+      generation: '2'
+    };
+    const host = createHost({
+      payloads: [payload({
+        enabled: true,
+        status: ANALYSIS_STATUS.READY,
+        identity: READY,
+        cues: [{ start_ms: '10000', end_ms: '15000', text: 'old window' }]
+      })],
+      failGetAttempt: 2
+    });
+    const client = new AnalysisClient(host.fetchImpl);
+    const media = createMedia();
+    const bridge = { pauseCommands: 0, playCommands: 0, handleVideoPause() { this.pauseCommands += 1; }, handleVideoPlay() { this.playCommands += 1; } };
+    const controller = new AnalysisHoldController({
+      media, bridge, videoSource: () => 'blob:session-1', onCuesCleared: () => {}
+    });
+    controller.attach();
+
+    await client.start();
+    t.mock.timers.tick(MIN_POLL_INTERVAL_MS + 1);
+    await flush();
+    assert.equal(client.getState().cues.length, 1, 'the ready window published cues');
+    // Rust arms the hold: the element is paused and the UI owns it.
+    controller.applyControl({ state: 'analysis_held', actions: {} }, { srcToken: 'blob:session-1' });
+    await flush();
+    assert.equal(controller.ownedPause, true);
+
+    // The next poll fails at the backend (worker error): polling stops.
+    t.mock.timers.tick(MIN_POLL_INTERVAL_MS + 1);
+    await flush();
+    assert.equal(client.getState().status, ANALYSIS_STATUS.ERROR);
+    assert.match(client.getState().error, /worker_failed/);
+    assert.equal(client.getState().cues.length, 1,
+      'the client still holds the old cues: only the app cleanup may drop them');
+
+    const result = applyShippedTerminalPath(client, controller);
+    assert.equal(result.stale, false);
+    assert.equal(result.displayed, null, 'a terminal error clears the active cue');
+    assert.equal(result.released, true, 'only the owned pause is released');
+    assert.equal(media.playCalls, 1);
+    assert.equal(bridge.playCommands, 0);
+    assert.equal(controller.ownedPause, false);
+    controller.detach();
+    client.destroy();
+  });
+
+  test('an error while the user has paused does not resume', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const READY = {
+      media: '18446744073709551615', epoch: '7', revision: '3', generation: '2'
+    };
+    const host = createHost({
+      payloads: [payload({
+        enabled: true, status: ANALYSIS_STATUS.READY, identity: READY,
+        cues: [{ start_ms: '10000', end_ms: '15000', text: 'old window' }]
+      })],
+      failGetAttempt: 2
+    });
+    const client = new AnalysisClient(host.fetchImpl);
+    const media = createMedia();
+    const controller = new AnalysisHoldController({
+      media, bridge: createBridge(), videoSource: () => 'blob:session-1', onCuesCleared: () => {}
+    });
+    controller.attach();
+    await client.start();
+    t.mock.timers.tick(MIN_POLL_INTERVAL_MS + 1);
+    await flush();
+    controller.applyControl({ state: 'analysis_held', actions: {} }, { srcToken: 'blob:session-1' });
+    await flush();
+    controller.userPauseIntent();
+    t.mock.timers.tick(MIN_POLL_INTERVAL_MS + 1);
+    await flush();
+    assert.equal(client.getState().status, ANALYSIS_STATUS.ERROR);
+
+    const result = applyShippedTerminalPath(client, controller);
+    assert.equal(result.released, false, 'a newer user pause survives the error');
+    assert.equal(media.playCalls, 0);
+    assert.equal(media.paused, true);
+    assert.equal(result.displayed, null, 'the stale caption still clears');
+    controller.detach();
+    client.destroy();
+  });
+
+  test('Stop clears cues and releases only an owned pause', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const READY = {
+      media: '18446744073709551615', epoch: '7', revision: '3', generation: '2'
+    };
+    const host = createHost({
+      payloads: [payload({
+        enabled: true, status: ANALYSIS_STATUS.READY, identity: READY,
+        cues: [{ start_ms: '10000', end_ms: '15000', text: 'old window' }]
+      })]
+    });
+    const client = new AnalysisClient(host.fetchImpl);
+    const media = createMedia();
+    const controller = new AnalysisHoldController({
+      media, bridge: createBridge(), videoSource: () => 'blob:session-1', onCuesCleared: () => {}
+    });
+    controller.attach();
+    await client.start();
+    t.mock.timers.tick(MIN_POLL_INTERVAL_MS + 1);
+    await flush();
+    controller.applyControl({ state: 'analysis_held', actions: {} }, { srcToken: 'blob:session-1' });
+    await flush();
+    assert.equal(client.getState().cues.length, 1);
+
+    await client.stop();
+    assert.equal(client.getState().enabled, false);
+    const result = applyShippedTerminalPath(client, controller);
+    assert.equal(result.displayed, null, 'Stop clears the caption');
+    assert.equal(result.released, true, 'Stop releases the analysis-owned pause');
+    assert.equal(media.playCalls, 1);
+    const afterStop = host.gets();
+    t.mock.timers.tick(2_000);
+    await flush();
+    assert.equal(host.gets(), afterStop, 'no polling after Stop');
     controller.detach();
     client.destroy();
   });

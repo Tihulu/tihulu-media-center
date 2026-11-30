@@ -190,6 +190,11 @@ export class AnalysisHoldController {
     return this._onMediaPlay();
   }
 
+  /** Bind (or rebind) the bridge client the controller forwards to. */
+  setBridge(bridge) {
+    this._bridge = bridge || null;
+  }
+
   attach() {
     this._media.addEventListener('pause', this._boundPause);
     this._media.addEventListener('play', this._boundPlay);
@@ -262,6 +267,32 @@ export class AnalysisHoldController {
     }
 
     return decision;
+  }
+
+  /**
+   * Release an analysis-OWNED pause on a terminal outcome (worker failure,
+   * unavailable backend, Stop). Rust releases an owned pause itself, so the
+   * UI mirrors that: ONLY a pause the UI applied for analysis is resumed,
+   * never a user pause, and never across a replaced source.
+   * Returns true when the release was applied.
+   */
+  releaseOwnedPause({ srcToken = null } = {}) {
+    if (!this._ownedPause) {
+      return false; // a user pause (or no pause) is never touched
+    }
+    if (this._userPaused) {
+      return false; // a newer explicit user intent survives terminal cleanup
+    }
+    if (srcToken !== null && srcToken !== undefined
+        && this._videoSource() !== srcToken) {
+      return false; // the source was replaced: nothing to resume into
+    }
+    this._ownedPause = false;
+    this._pendingOwnedPauseToken = null;
+    this._tokenSeq += 1;
+    this._pendingOwnedResumeToken = this._tokenSeq;
+    this._media.play();
+    return true;
   }
 
   _onMediaPause() {

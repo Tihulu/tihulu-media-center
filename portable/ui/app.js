@@ -129,7 +129,10 @@ function init() {
   initAnalysis();
   holdController = new AnalysisHoldController({
     media: elements.videoPlayer,
-    bridge: null,
+    // The REAL bridge: initBridge() already ran, so a user play/pause event
+    // is correlated and forwarded (initial play vs resume), and Rust never
+    // stays idle while the element plays.
+    bridge,
     videoSource,
     onCuesCleared: () => setASRState({ cues: [] })
   });
@@ -149,6 +152,10 @@ function initBridge() {
     bridge.fetchConfiguredMedia().catch(() => {});
   } catch (e) {
     bridge = null;
+  }
+  if (holdController) {
+    // The hold controller must always forward to the live bridge client.
+    holdController.setBridge(bridge);
   }
 }
 
@@ -175,9 +182,9 @@ function onAnalysisStatusChange(asrState) {
   const analysisState = mapAnalysisStatus(asrState.status);
   setAnalysisState(analysisState);
 
-  // A response is stale when a seek/reopen invalidated the request that
-  // produced it, or when it belongs to different media than the bridge
-  // reports now. A stale response can never pause, resume or display.
+  // STALENESS (a seek/reopen invalidated the request, or the response
+  // belongs to different media than the bridge reports now): a stale
+  // response publishes NOTHING - no pause, no resume, no caption.
   analysisStale = isStaleAnalysisResponse({
     responseToken: asrState.requestToken,
     invalidatedThroughToken: analysisInvalidatedThroughToken,
@@ -186,13 +193,33 @@ function onAnalysisStatusChange(asrState) {
   });
   if (analysisStale) {
     setASRState({ cues: [] });
-  } else if (asrState.control && bridge) {
-    // Capture the source token that was current when this response was
-    // DELIVERED; the hold decision compares it against the live token, so a
-    // source replaced after the request started blocks pause/resume.
-    analysisResponseSrcToken = videoSource();
+    render(getState());
+    return;
+  }
+
+  // The source token current when this response was DELIVERED: a source
+  // replaced after the request started blocks any hold decision.
+  analysisResponseSrcToken = videoSource();
+
+  // TRUSTED CONTROL STATE, kept separate from cue-identity validity: a Rust
+  // control snapshot is authoritative for the hold even when the response
+  // carries no identity (terminal snapshots and bare state queries do not).
+  if (asrState.control && bridge) {
     handleAnalysisControl(asrState.control);
   }
+
+  // TERMINAL CLEANUP (worker error, unavailable backend, or Stop): the old
+  // caption may never survive and an analysis-owned pause may never stay
+  // hung. Only an owned pause is released - a user pause survives, and a
+  // replaced source blocks the release.
+  const analysisTerminal = asrState.status === 'error'
+    || asrState.status === 'unavailable'
+    || asrState.enabled === false;
+  if (analysisTerminal) {
+    setASRState({ cues: [], error: asrState.error });
+    holdController.releaseOwnedPause({ srcToken: analysisResponseSrcToken });
+  }
+
   render(getState());
 }
 
@@ -446,17 +473,13 @@ function videoSource() {
 
 function onVideoPlay() {
   setMediaPaused(false);
-  // The controller decides whether this 'play' event belongs to the
-  // analysis release (no bridge command, Rust already knows) or to the user
-  // (bridge resume/initial play).
-  holdController.handleMediaPlay();
+  // AnalysisHoldController.attach() already owns the native event. This
+  // handler updates presentation only; forwarding twice steals hold ownership.
 }
 
 function onVideoPause() {
   setMediaPaused(true);
-  // An analysis-initiated pause is an OWNED pause: it must not be recorded
-  // as a user pause and must not send a bridge PAUSE that steals the hold.
-  holdController.handleMediaPause();
+  // The controller's attached listener correlates this asynchronous event.
 }
 
 function onVideoSeeking() {
@@ -827,6 +850,11 @@ function render(state) {
       elements.captionOverlay.hidden = false;
     } else {
       elements.captionOverlay.hidden = true;
+      // Do not retain an obsolete phrase in the hidden DOM/accessibility
+      // content after seek, Stop, expiry or failure.
+      if (elements.captionOverlay.textContent) {
+        elements.captionOverlay.textContent = '';
+      }
     }
   }
 
