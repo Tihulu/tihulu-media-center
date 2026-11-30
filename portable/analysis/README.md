@@ -242,6 +242,15 @@ lazy import, owned temp cleanup on backend failure, real ffmpeg decode of
 synthetic PCM (skipped when ffmpeg is unavailable), and portable
 fake-decoder fixtures.
 
+Startup validation never assumes an ambient environment: the fixture
+provides its own explicit local decoder executable alongside the fake native
+CLI, so the native-backend startup tests (including the proof that the real
+`WhisperCppBackend` object is constructed and Faster-Whisper is never
+imported) pass on CI images with no `ffmpeg` on `PATH` and no `HOME`
+assumptions. The real-decode tests stay honestly skipped when no `ffmpeg`
+exists (`shutil.which` gate); they are never labeled as passing and no
+dependency is installed.
+
 The fake decoder and fake native CLI are **portable by construction**:
 `worker.subprocess.Popen` is patched to capture the real argv and spawn an
 owned *Python* child (`sys.executable -u -c <script>`) with the backend's own

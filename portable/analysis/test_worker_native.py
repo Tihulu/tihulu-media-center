@@ -167,6 +167,13 @@ else:
         with open(self.cli, "w", encoding="utf-8") as handle:
             handle.write("#!/bin/sh\n")
         os.chmod(self.cli, os.stat(self.cli).st_mode | stat.S_IEXEC)
+        # A benign, explicitly local decoder executable: startup validation
+        # (isfile + X_OK) must never depend on an ambient PATH/HOME, and CI
+        # Linux images ship no ffmpeg. It is never spawned in these tests.
+        self.ffmpeg = os.path.join(self.tmp.name, "ffmpeg")
+        with open(self.ffmpeg, "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\n")
+        os.chmod(self.ffmpeg, os.stat(self.ffmpeg).st_mode | stat.S_IEXEC)
         self.model = os.path.join(self.tmp.name, "ggml-model.bin")
         with open(self.model, "wb") as handle:
             handle.write(b"ggml")  # a regular file; never opened as a model
@@ -542,21 +549,53 @@ class FakeWhisperCliTests(FakeWhisperCliFixture, unittest.TestCase):
 
     def test_startup_uses_the_native_backend_without_importing_faster_whisper(
             self):
-        code, lines = self.startup([
-            "--media", self.wav, "--model", self.model,
-            "--backend", "whisper-cpp", "--whisper-cli", self.cli])
+        constructed: list = []
+        real_backend = worker.WhisperCppBackend
+
+        def factory(cli, model):
+            instance = real_backend(cli, model)
+            constructed.append(instance)
+            return instance
+
+        with mock.patch.object(worker, "WhisperCppBackend",
+                               side_effect=factory) as spy:
+            code, lines = self.startup([
+                "--media", self.wav, "--model", self.model,
+                "--backend", "whisper-cpp", "--whisper-cli", self.cli,
+                "--ffmpeg", self.ffmpeg])
         self.assertEqual(code, 0)
         self.assertEqual(lines, [], "no startup error line")
+        # The REAL native backend object was constructed from the explicit
+        # CLI/model pair - not a constant return value.
+        spy.assert_called_once_with(self.cli, self.model)
+        self.assertEqual(len(constructed), 1)
+        self.assertIsInstance(constructed[0], WhisperCppBackend)
         self.assertNotIn("faster_whisper", sys.modules)
+        self.assertEqual(self.captured_argv, None,
+                         "startup never spawns the CLI")
 
     def test_startup_selects_the_native_backend_object(self):
+        constructed: list = []
+        real_backend = worker.WhisperCppBackend
+
+        def factory(cli, model):
+            instance = real_backend(cli, model)
+            constructed.append(instance)
+            return instance
+
         with mock.patch.object(worker, "WhisperCppBackend",
-                               side_effect=worker.WhisperCppBackend) as factory:
+                               side_effect=factory) as spy:
             code, _lines = self.startup([
                 "--media", self.wav, "--model", self.model,
-                "--backend", "whisper-cpp", "--whisper-cli", self.cli])
+                "--backend", "whisper-cpp", "--whisper-cli", self.cli,
+                "--ffmpeg", self.ffmpeg])
         self.assertEqual(code, 0)
-        factory.assert_called_once_with(self.cli, self.model)
+        spy.assert_called_once_with(self.cli, self.model)
+        self.assertEqual(len(constructed), 1,
+                         "the actual native backend object must be built")
+        self.assertIsInstance(constructed[0], WhisperCppBackend)
+        self.assertEqual(constructed[0].cli, self.cli)
+        self.assertEqual(constructed[0].model, self.model)
 
     def test_startup_rejects_a_directory_native_model_file(self):
         code, lines = self.startup([
