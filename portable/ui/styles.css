@@ -789,11 +789,74 @@ body {
     align-items: stretch;
   }
 
-  #asr-btn {
+  #asr-btn, #translation-btn {
     width: 100%;
   }
 
-  .asr-status {
+  .asr-status, .translation-status {
     text-align: center;
   }
+}
+
+/* Translated caption overlay - separate from original, avoids overlap */
+/* Positioned above original caption overlay when both visible */
+.translated-overlay {
+  position: absolute;
+  top: var(--space-lg);
+  left: var(--space-md);
+  right: var(--space-md);
+  pointer-events: none;
+  z-index: 11; /* above caption-overlay */
+  text-align: center;
+  font-family: var(--font-system);
+  font-size: clamp(0.9rem, 2.5vw, 1.3rem);
+  font-weight: 500;
+  color: var(--caption-color, #fff);
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+  line-height: 1.4;
+  max-height: 30vh;
+  overflow: hidden;
+  transition: opacity var(--transition-fast);
+  opacity: 0.95; /* slightly transparent to distinguish from original */
+}
+
+.translated-overlay[hidden] {
+  display: none !important;
+}
+
+/* Translation button and status */
+#translation-btn {
+  flex-shrink: 0;
+}
+
+#translation-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+#translation-btn[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.translation-status {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  min-width: 180px;
+  text-align: center;
+}
+
+.translation-status.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.translation-status.error {
+  color: var(--error-text);
+  background: var(--error-bg);
+  border-color: var(--error-border);
 }

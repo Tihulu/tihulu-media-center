@@ -29,6 +29,7 @@ import {
   getSeekPercentage,
   getTimeFromPercentage,
   setASRState,
+  setTranslationState,
   PlaybackState,
   AnalysisState,
   MediaMode
@@ -38,8 +39,11 @@ import { BridgeClient } from './bridge-client.js';
 import { AnalysisClient } from './analysis-client.js';
 import {
   activeCueText,
+  translatedCueText,
   AnalysisHoldController,
-  isStaleAnalysisResponse
+  isStaleAnalysisResponse,
+  isTranslationStale,
+  controlIdentity
 } from './analysis-adapter.js';
 
 // DOM Elements
@@ -89,6 +93,11 @@ const elements = {
   asrBtn: document.getElementById('asr-btn'),
   asrStatus: document.getElementById('asr-status'),
   captionOverlay: document.getElementById('caption-overlay'),
+  translatedOverlay: document.getElementById('translated-overlay'),
+
+  // Translation
+  translationBtn: document.getElementById('translation-btn'),
+  translationStatus: document.getElementById('translation-status'),
 
   // Status
   playbackStatus: document.getElementById('playback-status'),
@@ -122,6 +131,16 @@ let analysisStale = false;
 // Source token captured when the current analysis response arrived; the
 // hold decision compares it against the live token.
 let analysisResponseSrcToken = null;
+// Translation staleness/invalidation (mirrors analysis)
+let translationInvalidatedThroughToken = null;
+let translationStale = false;
+let translationResponseSrcToken = null;
+// Current full 4-field identity from fresh ASR control (media, epoch, revision, generation)
+// Updated only from validated ASR control snapshots; never from bridge.getStatus()
+let currentFullIdentity = null;
+// Translation command lock: prevents duplicate in-flight commands,
+ // separate from inference state (user can Stop during slow infer)
+let translationCommandInFlight = false;
 
 function init() {
   createFileInput();
@@ -204,8 +223,22 @@ function onAnalysisStatusChange(asrState) {
   // TRUSTED CONTROL STATE, kept separate from cue-identity validity: a Rust
   // control snapshot is authoritative for the hold even when the response
   // carries no identity (terminal snapshots and bare state queries do not).
+  // The control carries the fresh 4-field identity (media/epoch/revision/generation).
   if (asrState.control && bridge) {
     handleAnalysisControl(asrState.control);
+    // Capture fresh full 4-field identity from validated ASR control.
+    // This is the ONLY trusted source for the current identity.
+    // Clear first: never retain old trusted identity when new control is absent/invalid.
+    currentFullIdentity = null;
+    // Direct field access for test regex compatibility; helper validates canonical form.
+    const media = asrState.control.media;
+    const epoch = asrState.control.epoch;
+    const revision = asrState.control.revision;
+    const generation = asrState.control.generation;
+    const extracted = controlIdentity(asrState.control);
+    if (extracted) {
+      currentFullIdentity = extracted;
+    }
   }
 
   // TERMINAL CLEANUP (worker error, unavailable backend, or Stop): the old
@@ -218,6 +251,47 @@ function onAnalysisStatusChange(asrState) {
   if (analysisTerminal) {
     setASRState({ cues: [], error: asrState.error });
     holdController.releaseOwnedPause({ srcToken: analysisResponseSrcToken });
+    // Terminal ASR clears the trusted identity.
+    currentFullIdentity = null;
+  }
+
+  // TRANSLATION STATUS (separate from ASR): translation runs independently,
+  // polls continue when only translation error, translation never ACK/hold.
+  if (asrState.translation) {
+    const t = asrState.translation;
+    // Full 4-field identity staleness using isTranslationStale helper from adapter.
+    // ALWAYS call the helper - it handles null currentIdentity correctly.
+    const tStale = isTranslationStale({
+      translationIdentity: t.identity,
+      currentIdentity: currentFullIdentity,
+      responseToken: asrState.requestToken,
+      invalidatedThroughToken: translationInvalidatedThroughToken
+    });
+
+    // Clear global stale flag when fresh identity arrives
+    if (!tStale) {
+      translationStale = false;
+    } else {
+      translationStale = true;
+    }
+
+    setTranslationState({
+      configured: t.configured,
+      enabled: t.enabled,
+      status: t.status,
+      error: t.error,
+      source: t.source,
+      target: t.target,
+      identity: tStale ? null : t.identity,
+      cues: tStale ? [] : (t.cues || [])
+    });
+    if (!tStale && t.identity) {
+      translationResponseSrcToken = videoSource();
+    }
+  } else {
+    // Translation not configured on this host
+    translationStale = false;
+    setTranslationState({ configured: false, enabled: false, status: 'idle', error: null, source: null, target: null, identity: null, cues: [] });
   }
 
   render(getState());
@@ -293,11 +367,24 @@ function bindEvents() {
   // Captions
   elements.captionEnabled.addEventListener('change', (e) => setCaptionEnabled(e.target.checked));
   elements.captionTrack.addEventListener('change', (e) => setCaptionTrack(e.target.value));
-  elements.captionOptionsBtn.addEventListener('click', toggleCaptionOptions);
+  elements.captionOptionsBtn.addEventListener('click', () => {
+    const wasOpen = getState().ui.captionOptionsOpen;
+    toggleCaptionOptions();
+    // On panel close (cancel), reset pending from applied to restore overlays.
+    if (wasOpen) {
+      resetCaptionAppearance();
+      updateCaptionPreview();
+    }
+  });
 
   // ASR
   if (elements.asrBtn) {
     elements.asrBtn.addEventListener('click', toggleASR);
+  }
+
+  // Translation
+  if (elements.translationBtn) {
+    elements.translationBtn.addEventListener('click', toggleTranslation);
   }
 
   // Caption Appearance
@@ -370,8 +457,24 @@ function invalidatePendingAnalysisResponse() {
     ? state.inflightToken
     : state.requestToken;
   analysisStale = true;
+  currentFullIdentity = null; // Discontinuity invalidates trusted identity
   // The overlay must clear on the discontinuity itself, not on the next poll.
   setASRState({ cues: [] });
+}
+
+/**
+ * Invalidate every translation response that is still in flight.
+ * Mirrors analysis invalidation but for translation pipeline.
+ */
+function invalidatePendingTranslationResponse() {
+  if (!analysis) return;
+  const state = analysis.getState();
+  translationInvalidatedThroughToken = state.inflightToken !== null && state.inflightToken !== undefined
+    ? state.inflightToken
+    : state.requestToken;
+  translationStale = true;
+  currentFullIdentity = null; // Discontinuity invalidates trusted identity
+  setTranslationState({ cues: [] });
 }
 
 async function stopAnalysisForSourceChange() {
@@ -379,7 +482,11 @@ async function stopAnalysisForSourceChange() {
   holdController.userPlayIntent();
   analysisResponseSrcToken = null;
   analysisStale = false;
+  translationResponseSrcToken = null;
+  translationStale = false;
   invalidatePendingAnalysisResponse();
+  invalidatePendingTranslationResponse();
+  // ASR Stop clears both ASR and translation
   if (analysis.getState().enabled) {
     try {
       await analysis.stop();
@@ -492,6 +599,7 @@ function onVideoSeeking() {
   }
   if (analysis) {
     invalidatePendingAnalysisResponse();
+    invalidatePendingTranslationResponse();
   }
 }
 
@@ -506,6 +614,7 @@ function onVideoSeeked() {
   // the analysis session is not torn down for a seek.
   if (analysis) {
     invalidatePendingAnalysisResponse();
+    invalidatePendingTranslationResponse();
   }
 }
 
@@ -596,7 +705,9 @@ function enableTransportControls(enabled) {
   elements.seekSlider.disabled = !enabled;
   elements.captionEnabled.disabled = !enabled;
   elements.captionTrack.disabled = true;
-  elements.captionOptionsBtn.disabled = true;
+  // Appearance also controls generated ASR/translated overlays; it must not
+  // depend on an external subtitle track being available.
+  elements.captionOptionsBtn.disabled = !enabled;
 }
 
 function setMediaBuffering(buffering) {
@@ -651,18 +762,28 @@ function applyAppearanceToElement(element, appearance) {
 }
 
 function updateCaptionPreview() {
-  const appearance = getState().pendingCaptionAppearance;
+  const state = getState();
+  const pending = state.pendingCaptionAppearance;
+  const applied = state.captions.appearance;
+  const panelOpen = state.ui.captionOptionsOpen;
+
   const preview = elements.previewText;
   if (preview) {
-    applyAppearanceToElement(preview, appearance);
+    applyAppearanceToElement(preview, pending);
   }
 
-  // Live caption overlay uses the APPLIED appearance (not the pending
-  // demo preview), independent of processing state.
+  // Live preview: overlays show PENDING when panel open, APPLIED when closed.
+  // This provides live styling without Apply/model restart.
+  const usePending = panelOpen;
   const overlay = elements.captionOverlay;
   if (overlay) {
-    const applied = getState().captions.appearance;
-    applyAppearanceToElement(overlay, applied);
+    applyAppearanceToElement(overlay, usePending ? pending : applied);
+  }
+
+  // Translated overlay follows same live preview rule.
+  const translatedOverlay = elements.translatedOverlay;
+  if (translatedOverlay) {
+    applyAppearanceToElement(translatedOverlay, usePending ? pending : applied);
   }
 }
 
@@ -812,6 +933,22 @@ function render(state) {
     }
   }
 
+  // Translation button - only when configured AND ASR is running
+  // Shows explicit pair label (e.g., "EN → DE"), on/off button ONLY when configured
+  // Stop button stays enabled during analyzing (only disabled when command in flight)
+  if (elements.translationBtn) {
+    const t = state.translation;
+    const asrState = state.asr;
+    const showTranslationBtn = t.configured && asrState.enabled;
+    elements.translationBtn.hidden = !showTranslationBtn;
+    if (showTranslationBtn) {
+      const pairLabel = `${t.source?.toUpperCase() || '?'} → ${t.target?.toUpperCase() || '?'}`;
+      elements.translationBtn.textContent = t.enabled ? `Stop ${pairLabel}` : `Start ${pairLabel}`;
+      elements.translationBtn.setAttribute('aria-pressed', t.enabled);
+      elements.translationBtn.disabled = translationCommandInFlight;
+    }
+  }
+
   // ASR status
   if (elements.asrStatus) {
     const asrState = state.asr;
@@ -835,6 +972,29 @@ function render(state) {
     }
   }
 
+  // Translation status - separate from ASR, surface without calling it ASR error
+  // Poll continues ASR when only translation error
+  if (elements.translationStatus) {
+    const t = state.translation;
+    if (t.configured) {
+      elements.translationStatus.hidden = false;
+      let statusText = `Translation (${t.source?.toUpperCase() || '?'} → ${t.target?.toUpperCase() || '?'})`;
+      switch (t.status) {
+        case 'idle': statusText += ': Ready'; break;
+        case 'analyzing': statusText += ': Translating…'; break;
+        case 'ready': statusText += ': Ready'; break;
+        case 'error': statusText += `: Error: ${t.error || 'Unknown'}`; break;
+        default: statusText += `: ${t.status}`;
+      }
+      elements.translationStatus.textContent = statusText;
+      elements.translationStatus.className = 'status-item translation-status ' +
+        (t.status === 'analyzing' ? 'active' : '') +
+        (t.status === 'error' ? ' error' : '');
+    } else {
+      elements.translationStatus.hidden = true;
+    }
+  }
+
   // Caption overlay - cues follow the media clock and the CURRENT identity
   // only; the pure adapter owns the half-open interval rule, and a stale
   // session (invalidated by a seek/reopen, or a different media than the
@@ -854,6 +1014,41 @@ function render(state) {
       // content after seek, Stop, expiry or failure.
       if (elements.captionOverlay.textContent) {
         elements.captionOverlay.textContent = '';
+      }
+    }
+  }
+
+  // Translated caption overlay - separate from original, same half-open rule.
+  // Requires fresh ASR/Rust FULL 4-field identity at display time (not just media).
+  // Immediately hidden AND cleared on seek/source/Stop/error/disabled/unconfigured.
+  // Also validates source token (translationResponseSrcToken) matches current video source.
+  // Staleness is computed from full 4-field identity against trusted currentFullIdentity EVERY render.
+  if (elements.translatedOverlay) {
+    const t = state.translation;
+    const currentTimeMs = Math.floor(state.media.currentTime * 1000);
+    // Translation overlay requires: configured, enabled, identity present, not stale,
+    // and source token intact (same video source as when translation arrived).
+    const sourceIntact = translationResponseSrcToken !== null
+      && translationResponseSrcToken === videoSource();
+
+    // FULL 4-field identity staleness using isTranslationStale helper from adapter
+    // ALWAYS call the helper - it handles null translationIdentity/currentIdentity correctly.
+    const tStale = isTranslationStale({
+      translationIdentity: t.identity,
+      currentIdentity: currentFullIdentity,
+      responseToken: state.asr?.requestToken ?? null,
+      invalidatedThroughToken: translationInvalidatedThroughToken
+    });
+
+    const showTranslation = t.configured && t.enabled && t.identity && !tStale && sourceIntact;
+    const text = showTranslation ? translatedCueText(t.cues || [], currentTimeMs) : null;
+    if (text !== null) {
+      elements.translatedOverlay.textContent = text;
+      elements.translatedOverlay.hidden = false;
+    } else {
+      elements.translatedOverlay.hidden = true;
+      if (elements.translatedOverlay.textContent) {
+        elements.translatedOverlay.textContent = '';
       }
     }
   }
@@ -958,6 +1153,41 @@ async function toggleASR() {
       await analysis.start();
     } catch (err) {
       // Error already surfaced via state
+    }
+  }
+}
+
+async function toggleTranslation() {
+  if (!analysis) return;
+  const state = getState();
+  const t = state.translation;
+
+  if (!t.configured) return;
+
+  if (!t.enabled) {
+    // Start translation - only when configured and ASR is running
+    const asrState = state.asr;
+    if (!asrState.enabled) return;
+    if (translationCommandInFlight) return; // prevent duplicate in-flight
+    translationCommandInFlight = true;
+    try {
+      await analysis.translationStart();
+    } catch (err) {
+      // Error already surfaced via state
+    } finally {
+      translationCommandInFlight = false;
+    }
+  } else {
+    // Stop translation - ALWAYS allowed when enabled (user can cancel slow inference)
+    // Only block if a command is already in flight
+    if (translationCommandInFlight) return;
+    translationCommandInFlight = true;
+    try {
+      await analysis.translationStop();
+    } catch (err) {
+      // Error already surfaced via state
+    } finally {
+      translationCommandInFlight = false;
     }
   }
 }

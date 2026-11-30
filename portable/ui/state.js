@@ -81,6 +81,16 @@ const defaultState = {
     cues: [],
     eof: false,
     control: null
+  },
+  translation: {
+    configured: false,
+    enabled: false,
+    status: 'idle',
+    error: null,
+    source: null,
+    target: null,
+    identity: null,
+    cues: []
   }
 };
 
@@ -365,6 +375,17 @@ export function setASRState(asr) {
     asr: {
       ...state.asr,
       ...asr
+    }
+  };
+  notify();
+}
+
+export function setTranslationState(translation) {
+  state = {
+    ...state,
+    translation: {
+      ...state.translation,
+      ...translation
     }
   };
   notify();

@@ -57,6 +57,7 @@ import re
 import sys
 import threading
 from pathlib import Path
+from typing import Optional
 
 PORTABLE_DIR = Path(__file__).resolve().parents[1]
 if str(PORTABLE_DIR) not in sys.path:
@@ -88,6 +89,9 @@ STATUS_ANALYZING = "analyzing"
 STATUS_READY = "ready"
 STATUS_ERROR = "error"
 SHORT_CODE = re.compile(r"[a-z][a-z0-9_]{0,39}")
+
+
+from translation_controller import TranslationController
 
 
 class AnalysisConfigError(Exception):
@@ -240,9 +244,14 @@ class AnalysisController:
     def __init__(self, *, bridge, media, config, poll_s=ACTIVE_POLL_S,
                  idle_poll_s=IDLE_POLL_S,
                  startup_deadline_s=DEFAULT_STARTUP_DEADLINE_S,
-                 inference_deadline_s=DEFAULT_INFERENCE_DEADLINE_S) -> None:
+                 inference_deadline_s=DEFAULT_INFERENCE_DEADLINE_S,
+                 translation: Optional[TranslationController] = None) -> None:
         if config is None:
             raise AnalysisConfigError("bad_config")
+        # The optional translation controller: never enabled implicitly and
+        # never a Rust intent sender. Unconfigured hosts keep the previous
+        # snapshot shape exactly.
+        self._translation = translation
         self._bridge = bridge
         self._media = media
         self._config = config
@@ -292,9 +301,19 @@ class AnalysisController:
                                         name="tihulu-analysis", daemon=True)
         self._thread.start()
         self._ready.wait(timeout=5.0)     # bounded: the loop is running
+        if self._translation is not None:
+            self._translation.start()     # bounded only: no worker, no enable
 
     def shutdown(self, timeout: float = SHUTDOWN_TIMEOUT_S) -> None:
-        """Stop the controller, then its owned worker; the bridge survives."""
+        """Stop the controller, then its owned worker; the bridge survives.
+
+        The translation controller (and its owned worker) is stopped FIRST,
+        outside the analysis condition: no thread is ever joined while a
+        foreign lock is held.
+        """
+        translation = self._translation
+        if translation is not None:
+            translation.shutdown(timeout=timeout)
         loop = self._loop
         if loop is None or self._thread is None or not self._thread.is_alive():
             self._release_owned()
@@ -374,6 +393,9 @@ class AnalysisController:
             if had_work:
                 self._pending_stop = True
             self._condition.notify_all()
+        # Prompt translation teardown even when the pump is inside a long
+        # ASR request: bounded, never joins, never under the ASR condition.
+        self._stop_translation_for_asr()
         self._wake_now()
         return self.snapshot()
 
@@ -382,7 +404,7 @@ class AnalysisController:
             return self._snapshot_locked()
 
     def _snapshot_locked(self) -> dict:
-        return {
+        snapshot = {
             "ok": True,
             "available": True,
             "enabled": self._enabled,
@@ -394,6 +416,11 @@ class AnalysisController:
             "eof": self._eof,
             "control": dict(self._control) if self._control else None,
         }
+        if self._translation is not None:
+            # Configured hosts always carry the full object; the HTTP layer
+            # reports null when no controller exists at all.
+            snapshot["translation"] = self._translation.snapshot()
+        return snapshot
 
     def _identity_snapshot(self) -> dict | None:
         identity = self._identity
@@ -530,6 +557,8 @@ class AnalysisController:
         media = control.get("media")
         if media is None or media != self._media_id:
             # No configured media open: idle, or a different (blob) source.
+            # A closed/replaced source leaves nothing to translate.
+            self._stop_translation_for_asr()
             self._drop_work()
             with self._condition:
                 self._identity = None
@@ -539,7 +568,9 @@ class AnalysisController:
                 self._condition.notify_all()
             return
         if control.get("state") == "idle":
-            # Media was stopped: analysis cannot continue on its own.
+            # Media was stopped: analysis cannot continue on its own, and a
+            # stopped source leaves nothing to translate either.
+            self._stop_translation_for_asr()
             self._drop_work()
             with self._condition:
                 self._identity = None
@@ -694,6 +725,9 @@ class AnalysisController:
         the fresh generation. This is not a terminal failure.
         """
         self._drop_work()
+        # A superseded session invalidates translation work as well: stale
+        # source cues must never reach the translator or the overlay.
+        self._invalidate_translation()
         with self._condition:
             self._identity = None
             self._armed = False
@@ -759,6 +793,7 @@ class AnalysisController:
             # A seek/open/apply happened during inference: no cue delivery and
             # no ACK; the owned worker is reaped as well. The host stays
             # alive: the next cycle arms the fresh generation.
+            self._invalidate_translation()
             self._reconcile_new_session()
             return
         start = result.analyzed_start_ms
@@ -767,6 +802,11 @@ class AnalysisController:
         self._merge_coverage(start, end)
         self._merge_cues(result.cues)
         self._eof = bool(result.response["eof"])
+        # Validated current-identity publication: every published batch is
+        # eligible for translation, including normal prefetch windows. There
+        # is NO additional ACK requirement, and the submit never blocks the
+        # analysis thread.
+        self._fanout_translation(result)
         covers = start <= playhead < end
         if self._armed and covers:
             # The only path that releases: the interval contains the current
@@ -787,6 +827,121 @@ class AnalysisController:
         # different interval: never re-arm, never ACK, never release.
         self._set_status(STATUS_READY if self._covered(playhead)
                          else STATUS_ANALYZING)
+
+    def fresh_identity(self) -> Optional[Dict[str, str]]:
+        """The CURRENT four-field Rust identity, straight from the bridge.
+
+        Never takes the analysis condition lock, so the translation thread
+        can call it while its own work is in flight.
+        """
+        try:
+            control = self._bridge_state()
+        except Exception:
+            return None
+        return self._identity_of(control)
+
+    def fresh_playhead(self) -> Optional[int]:
+        """The CURRENT actual Rust playhead in ms (never a fabricated clock).
+
+        Reads the same owned bridge state as fresh_identity and is never
+        called while a controller lock is held.
+        """
+        try:
+            control = self._bridge_state()
+        except Exception:
+            return None
+        return self._position_of(control)
+
+    def attach_translation(self, controller) -> None:
+        """Attach the optional translation controller (host wiring only).
+
+        Robust to the composition order: the shipped host starts the
+        analysis loop FIRST and attaches the translation controller
+        afterwards, so an attachment onto a RUNNING controller must start
+        the translation thread itself. Starting is idempotent and spawns
+        nothing: no worker, no model, no enable until an explicit Start.
+        """
+        self._translation = controller
+        if self._thread is not None and self._thread.is_alive():
+            controller.start()
+
+    def _fanout_current_translation(self) -> None:
+        """Fan out the currently published ASR batch, if it is still fresh."""
+        translation = self._translation
+        if translation is None:
+            return
+        with self._condition:
+            identity = dict(self._identity) if self._identity else None
+            cues = [dict(cue) for cue in self._cues]
+        if identity is None or not cues:
+            return
+        fresh = self.fresh_identity()
+        if fresh is None or fresh != identity:
+            return
+        translation.submit_cues(identity=identity, cues=cues)
+
+    def _fanout_translation(self, result) -> None:
+        """Hand the freshly published batch to the translation controller."""
+        translation = self._translation
+        if translation is None or not result.cues:
+            return
+        with self._condition:
+            identity = dict(self._identity) if self._identity else None
+            cues = [dict(cue) for cue in result.cues]
+        if identity is None or not cues:
+            return
+        translation.submit_cues(identity=identity, cues=cues)
+
+    def start_translation(self) -> dict:
+        """Explicit translation Start: ASR must be enabled on configured
+        media, and the ASR Start never enabled it implicitly."""
+        translation = self._translation
+        if translation is None:
+            raise AnalysisConfigError("translation_unavailable")
+        with self._condition:
+            if not self._enabled:
+                raise AnalysisConfigError("analysis_not_enabled")
+        # The configured-media gate reads the CURRENT Rust state.
+        fresh = self._bridge_state()
+        identity = self._identity_of(fresh)
+        if identity is None or self._media_id is None:
+            raise AnalysisConfigError("media_not_configured")
+        if identity["media"] != str(self._media_id):
+            raise AnalysisConfigError("media_not_configured")
+        payload = translation.start_translation()
+        # Start with already-ready ASR cues: fan the CURRENT valid batch out
+        # immediately (fresh identity check) instead of waiting for the next
+        # publication, which may never come on a paused playhead.
+        self._fanout_current_translation()
+        return payload
+
+    def stop_translation(self) -> dict:
+        """Explicit translation Stop: translation-only teardown."""
+        translation = self._translation
+        if translation is None:
+            raise AnalysisConfigError("translation_unavailable")
+        return translation.stop_translation()
+
+    def _stop_translation_for_asr(self) -> None:
+        """ASR Stop / error / source close also disables the translator.
+
+        Distinct from a seek/discontinuity invalidation (which preserves the
+        explicit translation enabled state and cancels only the old
+        session's work): here translation is DISABLED, its owned worker is
+        cancelled and its cues/identity are cleared, because there is no
+        longer any ASR feed to translate. ASR Start never re-enables it.
+
+        Bounded and outside every lock: the supervisor's cancel never blocks
+        and the translation thread unwinds on its own, so this pump path (or
+        an HTTP handler) never joins a thread while a lock is held.
+        """
+        if self._translation is not None:
+            self._translation.stop_translation()
+
+    def _invalidate_translation(self) -> None:
+        """ASR stop/error/source drift discards translation work too."""
+        if self._translation is not None:
+            self._translation.on_session_change()
 
     def _bridge_ack(self, start: int, end: int):
         """ACK the actual decoded interval with the captured identity."""
@@ -913,6 +1068,7 @@ class AnalysisController:
 
     def _finish_stop(self) -> None:
         """Stop transition: release only the analysis-owned hold."""
+        self._stop_translation_for_asr()
         self._cancel_owned("analysis_stopped")
         if self._armed:
             self._bridge_stop_analysis()
@@ -928,6 +1084,7 @@ class AnalysisController:
 
     def _fail(self, code: str) -> None:
         """Terminal failure: Stop AI releases the owned hold, never a user pause."""
+        self._stop_translation_for_asr()
         self._cancel_owned(code)
         if self._armed:
             self._bridge_stop_analysis()

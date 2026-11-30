@@ -5,7 +5,8 @@
  *
  * HTTP contract (READ-ONLY; owned by the Rust/host reviewers):
  *   GET  /api/analysis  requires X-Tihulu-Client: 1
- *   POST /api/analysis  body exactly {"command":"start"} or {"command":"stop"},
+ *   POST /api/analysis  body exactly {"command":"start"} or {"command":"stop"}
+ *     or {"command":"translation_start"} or {"command":"translation_stop"},
  *     requires X-Tihulu-Client: 1, JSON content type, exact same Origin.
  *   No arbitrary arguments or paths.
  *   Successful response schema:
@@ -19,13 +20,24 @@
  *     "coverage": null,
  *     "cues": [],
  *     "eof": false,
- *     "control": null
+ *     "control": null,
+ *     "translation": null | {
+ *       "configured": true,
+ *       "enabled": true,
+ *       "status": "idle|analyzing|ready|error",
+ *       "error": null,
+ *       "source": "en",
+ *       "target": "de",
+ *       "identity": {...},
+ *       "cues": [{"cue_id":"u64","start_ms":"i64","end_ms":"i64","text":"string"}]
+ *     }
  *   }
  *   status is one of "unavailable|idle|analyzing|ready|error"
  *   identity is {media,epoch,revision,generation}, each a decimal u64 string
  *   coverage is {start_ms,end_ms} in decimal media milliseconds
  *   cues are bounded {start_ms,end_ms,text} from the current identity only
  *   control is the actual current Rust bridge response schema
+ *   translation.cues: max 64, each text <= 400 bytes UTF-8, cue_id u64 string
  *
  * Polling contract (README/PHASE4-ASR-CONTRACT.md):
  *   - at most ONE outstanding fetch; a slower poll is skipped, never queued;
@@ -70,11 +82,81 @@ function isI64String(value) {
 }
 
 const IDENTITY_KEYS = ['media', 'epoch', 'revision', 'generation'];
+const TRANSLATION_CUE_KEYS = ['cue_id', 'start_ms', 'end_ms', 'text'];
 
 function validateIdentity(identity) {
   if (identity === null || identity === undefined) return true;
   if (typeof identity !== 'object' || Array.isArray(identity)) return false;
+  const keys = Object.keys(identity);
+  if (keys.length !== IDENTITY_KEYS.length) return false;
+  if (!IDENTITY_KEYS.every(k => keys.includes(k))) return false;
   return IDENTITY_KEYS.every((key) => isU64String(identity[key]));
+}
+
+const MAX_POSITION_MS = 6 * 3600 * 1000; // 6 hours
+
+function validateTranslationCue(cue) {
+  if (!cue || typeof cue !== 'object' || Array.isArray(cue)) return false;
+  const keys = Object.keys(cue);
+  if (keys.length !== TRANSLATION_CUE_KEYS.length) return false;
+  if (!TRANSLATION_CUE_KEYS.every(k => keys.includes(k))) return false;
+  const start = Number(cue.start_ms);
+  const end = Number(cue.end_ms);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
+  if (start >= end) return false; // inverted or zero interval rejected
+  if (start < 0 || end > MAX_POSITION_MS) return false; // 6-hour bound
+  // Check for lone surrogates in text
+  if (typeof cue.text === 'string' && /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(cue.text)) {
+    return false;
+  }
+  // Check text byte length ≤ 400 bytes UTF-8
+  if (typeof cue.text === 'string' && new TextEncoder().encode(cue.text).byteLength > 400) {
+    return false;
+  }
+  return isU64String(cue.cue_id) && isI64String(cue.start_ms) && isI64String(cue.end_ms) && typeof cue.text === 'string';
+}
+
+function validateTranslationCues(cues) {
+  if (!Array.isArray(cues)) return false;
+  if (cues.length > MAX_CUES) return false;
+  // Check for duplicate cue_ids
+  const ids = new Set();
+  for (const cue of cues) {
+    if (!cue || typeof cue !== 'object' || Array.isArray(cue)) return false;
+    if (ids.has(cue.cue_id)) return false;
+    ids.add(cue.cue_id);
+  }
+  return cues.every(validateTranslationCue);
+}
+
+const VALID_TRANSLATION_KEYS = ['configured', 'enabled', 'status', 'error', 'source', 'target', 'identity', 'cues'];
+
+function validateTranslation(translation) {
+  if (translation === null || translation === undefined) return true;
+  if (typeof translation !== 'object' || Array.isArray(translation)) return false;
+  // Reject unknown translation keys
+  const tKeys = Object.keys(translation);
+  if (!tKeys.every(k => VALID_TRANSLATION_KEYS.includes(k))) return false;
+  if (typeof translation.configured !== 'boolean') return false;
+  if (!translation.configured) return true; // unconfigured: only configured:false allowed
+  if (typeof translation.enabled !== 'boolean') return false;
+  if (typeof translation.status !== 'string' || !['idle', 'analyzing', 'ready', 'error'].includes(translation.status)) return false;
+  if (translation.error !== null && translation.error !== undefined && typeof translation.error !== 'string') return false;
+  if (typeof translation.source !== 'string' || !/^[a-z]{2,3}$/.test(translation.source)) return false;
+  if (typeof translation.target !== 'string' || !/^[a-z]{2,3}$/.test(translation.target)) return false;
+  if (translation.source === translation.target) return false;
+  if (!validateIdentity(translation.identity)) return false;
+  if (!validateTranslationCues(translation.cues || [])) return false;
+  // Coherence: if identity is null/undefined but cues exist, that's incoherent (cues need an identity)
+  if (translation.identity === null || translation.identity === undefined) {
+    if (translation.cues && translation.cues.length > 0) return false;
+  }
+  // Coherent state: if disabled/error, no identity/cues allowed
+  if (translation.enabled === false || translation.status === 'error' || translation.status === 'unavailable') {
+    if (translation.identity !== null) return false;
+    if (translation.cues && translation.cues.length > 0) return false;
+  }
+  return true;
 }
 
 function validateCoverage(coverage) {
@@ -102,8 +184,15 @@ function validateControl(control) {
   return true;
 }
 
+const VALID_ROOT_KEYS = ['ok', 'available', 'enabled', 'status', 'error', 'identity', 'coverage', 'cues', 'eof', 'control', 'translation'];
+
 function validateAnalysisResponse(data) {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('invalid_analysis_response');
+  }
+  // Reject unknown root keys
+  const rootKeys = Object.keys(data);
+  if (!rootKeys.every(k => VALID_ROOT_KEYS.includes(k))) {
     throw new Error('invalid_analysis_response');
   }
   if (typeof data.ok !== 'boolean') {
@@ -135,6 +224,9 @@ function validateAnalysisResponse(data) {
       throw new Error('invalid_analysis_response');
     }
     if (typeof data.eof !== 'boolean') {
+      throw new Error('invalid_analysis_response');
+    }
+    if (!validateTranslation(data.translation)) {
       throw new Error('invalid_analysis_response');
     }
   }
@@ -196,6 +288,7 @@ class AnalysisClient {
       cues: this._lastCues,
       eof: this._lastEof,
       control: this._lastControl,
+      translation: this._lastTranslation,
       requestToken: this._lastRequestToken,
       inflightToken: this._inflightToken
     };
@@ -269,6 +362,7 @@ class AnalysisClient {
     this._lastCues = (data.cues || []).slice(-MAX_CUES);
     this._lastEof = data.eof === true;
     this._lastControl = data.control;
+    this._lastTranslation = data.translation || null;
   }
 
   /** Initial GET /api/analysis to discover availability. */
@@ -353,6 +447,74 @@ class AnalysisClient {
   async stop() {
     this._stopPolling();
     await this.command('stop');
+  }
+
+  /** Start translation (POST /api/analysis {"command":"translation_start"}). */
+  async translationStart() {
+    if (this._destroyed) {
+      throw new Error('Analysis client destroyed');
+    }
+    const token = this._beginRequest();
+    try {
+      const response = await this._fetchWithTimeout(API_ANALYSIS_PATH, {
+        method: 'POST',
+        headers: {
+          [ANALYSIS_HEADER]: ANALYSIS_HEADER_VALUE,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ command: 'translation_start' })
+      });
+      const data = await response.json();
+      validateAnalysisResponse(data);
+      if (!response.ok || data.ok !== true) {
+        throw new Error(errorCodeOf(data) || `HTTP ${response.status}`);
+      }
+      this._applyResponse(data);
+      this._endRequest(token);
+      this._notify();
+      return this.getState();
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Analysis request timeout');
+      }
+      this._lastError = err.message;
+      this._notify();
+      throw new Error(`Translation start failed: ${err.message}`);
+    }
+  }
+
+  /** Stop translation (POST /api/analysis {"command":"translation_stop"}). */
+  async translationStop() {
+    if (this._destroyed) {
+      throw new Error('Analysis client destroyed');
+    }
+    const token = this._beginRequest();
+    try {
+      const response = await this._fetchWithTimeout(API_ANALYSIS_PATH, {
+        method: 'POST',
+        headers: {
+          [ANALYSIS_HEADER]: ANALYSIS_HEADER_VALUE,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ command: 'translation_stop' })
+      });
+      const data = await response.json();
+      validateAnalysisResponse(data);
+      if (!response.ok || data.ok !== true) {
+        throw new Error(errorCodeOf(data) || `HTTP ${response.status}`);
+      }
+      this._applyResponse(data);
+      this._endRequest(token);
+      this._notify();
+      return this.getState();
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Analysis request timeout');
+      }
+      this._lastError = err.message;
+      this._notify();
+      throw new Error(`Translation stop failed: ${err.message}`);
+    }
   }
 
   /** Bounded polling: one outstanding fetch, 250-500ms interval, stops on teardown/failure. */
