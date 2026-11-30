@@ -810,3 +810,20 @@
   The later explicit repair report covers those two actual browser cases.
 - HOLD: three-platform CI for this integration, native packaging, audible/device
   parity and broader real-media coverage. No installation, merge or release.
+
+## CP36 — translated-caption integration platform gates PASS
+
+- Verified head `e21e8108ad4f7a4118cd062556c0a9c90bc3e9a8`:
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46408754843 .
+  Linux x64, Windows x64 and Apple Silicon core/UI/host/translation contract
+  gates all PASS, with resource-warning detection enabled.
+- Preservation source/native disposable build (46408754673) and AppDir/headless
+  smoke (46408747756, 46408754819) also PASS.
+- This supersedes the integration CI HOLD, not the retained earlier failures.
+  Real native-ASR/Argos browser evidence remains the separate generated-input
+  local acceptance documented in CP33..CP34, not a CI inference claim.
+- Native desktop packaging, audible A/V sync, devices/codecs and broader media
+  acceptance remain HOLD. One brief continuous-playback hold was observed;
+  no pause-free, translation-quality or v0.2.4 speedup claim.
+- Draft PR #29 remains unmerged. Accepted v0.2.4, models, settings, recordings
+  and installed application remain unchanged.

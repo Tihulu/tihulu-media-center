@@ -1,6 +1,6 @@
 # Translation Worker Contract — DRAFT (INTEGRATION UNDER ACCEPTANCE)
 
-**Status**: Standalone worker, parent supervisor and host/UI integration are implemented. Real local Argos, Rust/native-ASR browser seek/EOF cases and targeted integration repairs are recorded in `CHECKPOINTS.md` and the corresponding `evidence/translation-integration-*.json` files. Final leak-sensitive local gate passed 17 stages in 56.19 seconds; integration platform CI remains **HOLD**. Earlier failed probes remain preserved.
+**Status**: Standalone worker, parent supervisor and host/UI integration are implemented. Real local Argos, Rust/native-ASR browser seek/EOF cases and targeted integration repairs are recorded in `CHECKPOINTS.md` and the corresponding `evidence/translation-integration-*.json` files. Final leak-sensitive local gate passed 17 stages in 56.19 seconds; Linux/Windows/Apple Silicon integration CI passed at `e21e810` (CP36). Native packaging and broader runtime/device acceptance remain **HOLD**. Earlier failed probes remain preserved.
 
 ---
 
