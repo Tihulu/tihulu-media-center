@@ -1057,3 +1057,26 @@
   observed HTML media position do not prove complete Rust/media-clock sync.
 - macOS application CI remains separately blocked by CP45's host EOF test;
   no Portable Next installer, binary package, merge or release was produced.
+
+## CP47 — EOF/back-seek test publication race repaired
+
+- At `01e586d`, run
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46531080826
+  again passed Windows/Linux and failed the same Apple Silicon EOF/back-seek
+  assertion. macOS archive contracts were not reached.
+- The test previously treated a changed translation identity as completed
+  work. The shipped controller records that identity before asynchronous
+  translation publishes its cues; an empty intermediate snapshot is valid.
+- Test-only repair waits for a new identity AND its published cues, rejects
+  terminal translation errors and retains the existing eight-second bound.
+  Published text and identity assertions remain required. Production
+  controller, worker, supervisor and timing defaults are unchanged.
+- Two regressions exercise the shipped controller with the existing gated
+  worker fixture: identity-before-publication and terminal worker failure.
+  Only the documented worker-command factory selects the fixture; controller
+  behavior is not replaced.
+- Independent verification: full local lint gate, 18 stages PASS in 57.52
+  seconds. Five targeted runs of both regressions plus the real-Rust
+  EOF/back-seek test passed: 15 test executions, no ResourceWarnings.
+- Actual Apple Silicon acceptance still requires fresh CI. No local
+  reproduction or passing test is substituted for that platform gate.
