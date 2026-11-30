@@ -14,9 +14,15 @@ path then the manifest last, so repeat builds are byte-identical. The manifest
 is {"scope": "source-only", "files": [{"path","sha256","size","mode"}, ...]}
 sorted by relative path, hashed from the very same already-bounded bytes — no
 self hash, no timestamp, no absolute path — and is returned on stdout as
-"files". Exclusions, security limits, fsync stance and the absence of any
-runnable/binary/installer or license-completeness claim are documented in
-README.md; bundled bytes are data and are never executed.
+"files". Hashes cover the EXACT raw bytes: O_BINARY (mandatory where it
+exists, i.e. Windows) keeps reads and writes byte-exact, so CRLF sources are
+hashed and archived as CRLF and never EOL-normalized. Exclusions, security
+limits, fsync stance and the absence of any runnable/binary/installer or
+license-completeness claim are documented in README.md; bundled bytes are data
+and are never executed. The output path is strict by design: the final
+component and every existing ancestor must be a real directory, so a
+canonical parent is required (macOS /var -> /private/var aliasing is the
+typical trap) rather than silently following a symlinked alias.
 """
 
 from __future__ import annotations
@@ -88,8 +94,16 @@ VERIFY_MAX_DECOMPRESSED = MAX_TOTAL_BYTES + MANIFEST_MAX_BYTES + VERIFY_TAR_OVER
 # tar never exceeds the decompressed size by more than this margin).
 VERIFY_MAX_COMPRESSED = VERIFY_MAX_DECOMPRESSED + MANIFEST_MAX_BYTES
 
-# Where available: never follow the final open() component.
+# Platform flags for exact byte IO:
+#   O_NOFOLLOW — never follow the final open() component (POSIX; absent on
+#                Windows, where the fstat dev/ino identity check covers it).
+#   O_BINARY  — required on Windows, where os.open defaults to TEXT mode and
+#                would translate CRLF <-> LF on read AND write. Sources are
+#                hashed as EXACT raw bytes, never EOL-normalized, and the
+#                archive stream is written byte-exact, so this is mandatory
+#                wherever it exists (it is 0/absent on POSIX: no-op there).
 _O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_O_BINARY = getattr(os, "O_BINARY", 0)
 
 
 class BundleError(Exception):
@@ -134,15 +148,16 @@ def _reject_symlink_components(path: Path, root: Path) -> os.stat_result:
 
 
 def _read_bounded(path: Path, max_bytes: int, lstat_st: os.stat_result) -> bytes:
-    """One os.open (O_NOFOLLOW), fstat identity check, then a bounded read.
+    """One os.open (O_NOFOLLOW + O_BINARY), fstat identity check, bounded read.
 
     O_NOFOLLOW (where available) refuses a final-component symlink swap after
     the lstat; without it the fstat dev/ino comparison fails closed BEFORE any
-    byte is read, so outside bytes can never enter the bundle. Directory
+    byte is read, so outside bytes can never enter the bundle. O_BINARY keeps
+    the read byte-exact on Windows (no CRLF/LF translation). Directory
     component races are out of scope (no openat traversal, see README).
     """
     try:
-        fd = os.open(path, os.O_RDONLY | _O_NOFOLLOW)
+        fd = os.open(path, os.O_RDONLY | _O_NOFOLLOW | _O_BINARY)
     except OSError as e:
         if e.errno == errno.ELOOP:
             raise BundleError("symlink_rejected") from e
@@ -277,8 +292,8 @@ def _create_archive(output_path: Path, entries: List[Tuple[str, bytes]],
                     manifest_bytes: bytes) -> None:
     """Exclusive-create the deterministic archive (atomic O_EXCL, no rename)."""
     try:
-        out_fd = os.open(output_path,
-                         os.O_WRONLY | os.O_CREAT | os.O_EXCL, OUTPUT_MODE)
+        out_fd = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                         | _O_BINARY, OUTPUT_MODE)
     except FileExistsError:
         raise BundleError("output_exists") from None
     except OSError as e:

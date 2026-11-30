@@ -124,7 +124,10 @@ def create_full_fixture_repo(base_dir: Path) -> Path:
         "portable/ui/system-font.css": "@font-face {}",
     }
     for rel, content in file_contents.items():
-        (fixture / rel).write_text(content)
+        # Explicit BYTES, never write_text(): text mode would translate \n to
+        # \r\n on Windows and make the fixture (and every expectation derived
+        # from it) platform-dependent.
+        (fixture / rel).write_bytes(content.encode("utf-8"))
     return fixture
 
 
@@ -134,7 +137,12 @@ class SourceBundleTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo_root = _repo_root()
         self.script = _bundle_script()
-        self.temp_dir = Path(tempfile.mkdtemp(prefix="tihulu-bundle-test-"))
+        # Canonicalize the test-owned temp ROOT: on macOS tempfile returns
+        # /var/folders/... while /var is a symlink to /private/var, and the
+        # strict output-ancestor policy correctly refuses symlinked parents.
+        # Canonicalizing only this test-owned root keeps that policy intact.
+        self.temp_dir = Path(tempfile.mkdtemp(
+            prefix="tihulu-bundle-test-")).resolve()
         self.fixture = create_full_fixture_repo(self.temp_dir)
 
     def tearDown(self) -> None:
@@ -157,6 +165,16 @@ class SourceBundleTests(unittest.TestCase):
         )
         return proc.returncode, proc.stdout, proc.stderr
 
+    def _cli_msg(self, code: int, stdout: str, stderr: str) -> str:
+        """Short failure context: exit code + error code, never a raw log."""
+        detail = ""
+        try:
+            detail = str(json.loads(stdout.strip()).get("error", ""))[:60]
+        except Exception:
+            detail = stdout.strip().splitlines()[0][:60] if stdout.strip() else ""
+        tail = stderr.strip().splitlines()[-1][:80] if stderr.strip() else ""
+        return f"exit={code} error={detail!r} stderr_tail={tail!r}"
+
     def _create_full_fixture_repo(self) -> Path:
         return create_full_fixture_repo(self.temp_dir)
 
@@ -177,7 +195,7 @@ class SourceBundleTests(unittest.TestCase):
             "--output", str(output),
             "--dry-run",
         ])
-        self.assertEqual(code, 0, f"stderr: {stderr}")
+        self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
 
         result = json.loads(stdout)
         self.assertTrue(result["ok"])
@@ -205,13 +223,13 @@ class SourceBundleTests(unittest.TestCase):
 
         code, stdout, stderr = self._run_cli([
             "--repo-root", str(self.fixture), "--output", str(out1)])
-        self.assertEqual(code, 0, f"stderr: {stderr}")
+        self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
         result1 = json.loads(stdout)
         self.assertTrue(result1["ok"])
 
         code, stdout, stderr = self._run_cli([
             "--repo-root", str(self.fixture), "--output", str(out2)])
-        self.assertEqual(code, 0, f"stderr: {stderr}")
+        self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
         result2 = json.loads(stdout)
         self.assertTrue(result2["ok"])
 
@@ -228,7 +246,7 @@ class SourceBundleTests(unittest.TestCase):
 
         code, stdout, stderr = self._run_cli([
             "--repo-root", str(self.fixture), "--output", str(output)])
-        self.assertEqual(code, 0, f"stderr: {stderr}")
+        self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
 
         with tarfile.open(output, "r:gz") as tar:
             members = tar.getmembers()
@@ -279,7 +297,7 @@ class SourceBundleTests(unittest.TestCase):
 
         code, stdout, stderr = self._run_cli([
             "--repo-root", str(self.fixture), "--output", str(output)])
-        self.assertEqual(code, 0, f"stderr: {stderr}")
+        self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
         result = json.loads(stdout)
         manifest = result["files"]
 
@@ -310,7 +328,7 @@ class SourceBundleTests(unittest.TestCase):
         for out in (out1, out2):
             code, stdout, stderr = self._run_cli([
                 "--repo-root", str(self.fixture), "--output", str(out)])
-            self.assertEqual(code, 0, f"stderr: {stderr}")
+            self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
 
         m1 = self._manifest_member_bytes(out1)
         m2 = self._manifest_member_bytes(out2)
@@ -337,6 +355,43 @@ class SourceBundleTests(unittest.TestCase):
         self.assertNotIn(str(self.temp_dir), m1.decode("utf-8"))
         for banned in ("mtime", "timestamp", "generated", "path_abs"):
             self.assertNotIn(banned, json.dumps(payload))
+
+    def test_crlf_source_bytes_are_exact_not_normalized(self) -> None:
+        """A CRLF source is hashed and archived as EXACT raw CRLF bytes."""
+        target = self.fixture / "portable" / "host" / "server.py"
+        crlf = b"#!/usr/bin/env python3\r\n# server with CRLF line endings\r\n"
+        target.write_bytes(crlf)
+        output = self.temp_dir / "crlf.tar.gz"
+
+        code, stdout, stderr = self._run_cli([
+            "--repo-root", str(self.fixture), "--output", str(output)])
+        self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
+        result = json.loads(stdout)
+
+        # The manifest hash must be of the RAW CRLF bytes, never of an
+        # EOL-normalized variant (Windows text-mode open would do that).
+        self.assertEqual(result["files"]["portable/host/server.py"],
+                         hashlib.sha256(crlf).hexdigest())
+        self.assertNotEqual(result["files"]["portable/host/server.py"],
+                            hashlib.sha256(crlf.replace(b"\r\n", b"\n")).hexdigest())
+
+        with tarfile.open(output, "r:gz") as tar:
+            member = tar.getmember("portable/host/server.py")
+            f = tar.extractfile(member)
+            self.assertIsNotNone(f)
+            stored = f.read()
+            f.close()
+        self.assertEqual(stored, crlf)
+        self.assertEqual(member.size, len(crlf))
+        self.assertEqual(hashlib.sha256(stored).hexdigest(),
+                         hashlib.sha256(crlf).hexdigest())
+
+        # The embedded manifest carries the same exact bytes hash
+        payload = json.loads(self._manifest_member_bytes(output).decode("utf-8"))
+        entry = next(e for e in payload["files"]
+                     if e["path"] == "portable/host/server.py")
+        self.assertEqual(entry["sha256"], hashlib.sha256(crlf).hexdigest())
+        self.assertEqual(entry["size"], len(crlf))
 
     def test_output_exists_refused(self) -> None:
         """Exclusive create: refuses to overwrite existing output."""
@@ -493,7 +548,7 @@ class SourceBundleTests(unittest.TestCase):
             "--repo-root", str(self.fixture),
             "--output", str(self.temp_dir / "out.tar.gz"),
         ])
-        self.assertEqual(code, 0, f"stderr: {stderr}")
+        self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
         self.assertNotIn("ResourceWarning", stderr)
 
     def test_dry_run_no_output_dir_created(self) -> None:
@@ -522,7 +577,7 @@ class SourceBundleTests(unittest.TestCase):
         code, stdout, stderr = self._run_cli([
             "--repo-root", str(self.fixture),
             "--output", str(output), "--dry-run"])
-        self.assertEqual(code, 0, f"stderr: {stderr}")
+        self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
         self.assertTrue(output.is_symlink())
         self.assertFalse(target.exists())
         self.assertFalse((self.temp_dir / "dry_out").exists())
@@ -562,7 +617,7 @@ class SourceBundleTests(unittest.TestCase):
             "--output", str(self.temp_dir / "real.tar.gz"),
             "--dry-run",
         ], cwd=self.repo_root)
-        self.assertEqual(code, 0, f"stderr: {stderr}")
+        self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
         result = json.loads(stdout)
         self.assertTrue(result["ok"])
         self.assertTrue(result["dry_run"])
@@ -577,7 +632,7 @@ class SourceBundleTests(unittest.TestCase):
             "--output", str(self.temp_dir / "default.tar.gz"),
             "--dry-run",
         ], cwd=self.temp_dir)
-        self.assertEqual(code, 0, f"stderr: {stderr}")
+        self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
         result = json.loads(stdout)
         self.assertEqual(result["total_files"], 32)
         self.assertEqual(result["scope"], "source-only")
@@ -592,7 +647,9 @@ class InProcessTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.repo_root = _repo_root()
-        self.temp_dir = Path(tempfile.mkdtemp(prefix="tihulu-bundle-test-"))
+        # Canonical temp ROOT (see SourceBundleTests.setUp): macOS /var alias.
+        self.temp_dir = Path(tempfile.mkdtemp(
+            prefix="tihulu-bundle-test-")).resolve()
         self.fixture = create_full_fixture_repo(self.temp_dir)
         pkg = str(self.repo_root / "portable" / "package")
         sys.path.insert(0, pkg)
@@ -778,6 +835,77 @@ class InProcessTests(unittest.TestCase):
                 self.sb.create_bundle(self.fixture, out, dry_run=False)
             self.assertEqual(real_ctx.exception.code, "archive_too_large")
             self.assertFalse(out.exists())
+
+    def test_read_open_flags_are_binary_and_nofollow(self) -> None:
+        """The source read open() must carry O_BINARY + O_NOFOLLOW exactly.
+
+        O_BINARY is what keeps Windows byte-exact (no CRLF/LF translation);
+        O_NOFOLLOW is what refuses a final-component symlink. The captured
+        flags must equal the module's intended composition on every platform.
+        """
+        captured: list[tuple[Path, int]] = []
+        real_open = os.open
+
+        def fake_open(path, flags, mode=0o777):
+            if Path(path).name == "server.py":
+                captured.append((Path(path), flags))
+            return real_open(path, flags, mode)
+
+        out = self.temp_dir / "flags.tar.gz"
+        with mock.patch.object(self.sb.os, "open", fake_open):
+            self.sb.create_bundle(self.fixture, out, dry_run=False)
+
+        self.assertTrue(captured, "source open flags were not observed")
+        expected_flags = os.O_RDONLY | self.sb._O_NOFOLLOW | self.sb._O_BINARY
+        for _, flags in captured:
+            self.assertEqual(flags, expected_flags)
+        self.assertEqual(self.sb._O_BINARY, getattr(os, "O_BINARY", 0))
+        self.assertEqual(self.sb._O_NOFOLLOW, getattr(os, "O_NOFOLLOW", 0))
+
+    def test_output_open_flags_are_binary_and_exclusive(self) -> None:
+        """The archive write open() must be O_EXCL and O_BINARY (byte-exact)."""
+        captured: list[int] = []
+        real_open = os.open
+
+        def fake_open(path, flags, mode=0o777):
+            if Path(path) == (self.temp_dir / "oflags.tar.gz"):
+                captured.append(flags)
+            return real_open(path, flags, mode)
+
+        out = self.temp_dir / "oflags.tar.gz"
+        with mock.patch.object(self.sb.os, "open", fake_open):
+            self.sb.create_bundle(self.fixture, out, dry_run=False)
+
+        self.assertEqual(captured, [os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                                    | self.sb._O_BINARY])
+
+    def test_symlinked_temp_root_alias_is_canonicalized(self) -> None:
+        """macOS-style temp alias (/var -> /private/var), reproduced on Linux.
+
+        The strict output-ancestor policy still REFUSES a path reached through
+        the alias (unchanged production behaviour); canonicalizing the
+        test-owned temp ROOT — the only thing the tests do — makes the very
+        same build succeed, which is what fixes the macOS job.
+        """
+        real_dir = self.temp_dir / "private_var" / "folders" / "T"
+        real_dir.mkdir(parents=True)
+        alias = self.temp_dir / "var"
+        alias.symlink_to(self.temp_dir / "private_var")
+
+        # Through the alias: refused (production keeps the strict policy)
+        refused = alias / "folders" / "T" / "bundle.tar.gz"
+        with self.assertRaises(self.sb.BundleError) as ctx:
+            self.sb.create_bundle(self.fixture, refused, dry_run=False)
+        self.assertEqual(ctx.exception.code, "symlink_rejected")
+        self.assertFalse(refused.exists())
+
+        # Canonicalized root: identical build succeeds
+        canonical_root = real_dir.resolve()
+        self.assertFalse(canonical_root.is_symlink())
+        out = canonical_root / "bundle.tar.gz"
+        result = self.sb.create_bundle(self.fixture, out, dry_run=False)
+        self.assertEqual(result["total_files"], len(ALLOWLIST))
+        self.assertTrue(out.exists())
 
     def test_verify_bundle_accepts_fresh_build(self) -> None:
         """verify_bundle accepts a freshly built archive."""

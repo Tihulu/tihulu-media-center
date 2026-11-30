@@ -172,6 +172,26 @@ Error output:
 - Bounds are identical in dry-run and real builds: each source is read to
   `MAX_FILE_BYTES + 1` bytes (so an exact-bound file is accepted and one byte
   more is rejected), and the running total is capped at 32 MiB.
+- **Byte-exact by design**: reads and writes use `O_BINARY` wherever the OS
+  provides it (mandatory on Windows, where `os.open` defaults to text mode).
+  Hashes always cover the raw bytes — a CRLF source is hashed and archived as
+  CRLF, never EOL-normalized. Determinism is claimed only for identical input
+  bytes, never across checkouts that normalize line endings differently.
+
+## Output Parent Policy (strict, by design)
+
+`--output` must live under a **canonical, existing parent directory**: the
+final component *and every existing ancestor* must be a real directory, never
+a symlink, so a symlinked alias can never silently redirect the archive
+outside the requested location. This is intentional and is **not** weakened
+for convenience.
+
+Practical consequence: on macOS, `tempfile`/`$TMPDIR` paths start with
+`/var/folders/...` while `/var` is a symlink to `/private/var`, so such a path
+is refused with `symlink_rejected`. Callers (and this tool's own tests)
+canonicalize their temporary root first — `Path(tempfile.mkdtemp()).resolve()`
+— and then use that real path. Arbitrary dangling output symlinks and
+symlinked output parents remain rejected in every case.
 
 ## Verification (bounded — treat the archive as untrusted input)
 
@@ -240,7 +260,14 @@ kept and no ResourceWarning; a final-component symlink race simulated through
 no outside byte is read; exact per-file bound (2 MiB accepted, +1 rejected);
 total bound in dry-run and real runs; CLI hygiene (no traceback, no absolute
 paths); the verified default root; allowlist integrity (32 entries, no absolute
-or `..` paths). Untrusted-archive verification: real compression bomb refused
+or `..` paths); CRLF sources hashed and archived as exact raw CRLF (no EOL
+normalization, proven against the LF-normalized hash); read/write `open()`
+flags pinned to `O_RDONLY|O_NOFOLLOW|O_BINARY` and
+`O_WRONLY|O_CREAT|O_EXCL|O_BINARY`; a Linux-runnable reproduction of the macOS
+`/var -> /private/var` temp alias showing the strict refusal through the alias
+and success from the canonicalized test-owned root; the fixture is written as
+explicit bytes (never `write_text`) so expectations never depend on platform
+newline translation. Untrusted-archive verification: real compression bomb refused
 by the decompression cap (patched small bound), a lying oversized tar size
 field refused without extraction, directory/symlink/hardlink/pax/duplicate
 members refused, corrupt and truncated gzip refused, non-deterministic gzip
