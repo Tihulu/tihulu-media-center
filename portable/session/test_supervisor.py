@@ -185,6 +185,111 @@ class WorkerSupervisorTests(unittest.TestCase):
             supervisor.request(
                 identity=IDENTITY, position_ms=POSITION, window_ms=WINDOW)
         self.assertEqual(caught.exception.code, "decoder_failed")
+        self.assertIsNone(caught.exception.retry_window_ms)
+
+    def test_session_error_retry_window_defaults_to_none(self):
+        # Backward compatible: every pre-existing failure carries no hint.
+        self.assertIsNone(sup.SessionError("decoder_failed").retry_window_ms)
+        self.assertEqual(sup.SessionError("worker_timeout").code,
+                         "worker_timeout")
+
+    def test_native_context_hint_is_graceful_and_exposes_the_window(self):
+        supervisor = self.track(fixture_supervisor("native_context_hint"))
+        with self.assertRaises(sup.SessionError) as caught:
+            supervisor.request(
+                identity=IDENTITY, position_ms=POSITION, window_ms=WINDOW)
+        self.assertEqual(caught.exception.code, "native_context_required")
+        self.assertEqual(caught.exception.retry_window_ms, WINDOW + 1000)
+        # Graceful: nothing cancelled, the owned worker still serves.
+        self.assertIsNotNone(supervisor.worker)
+        self.assertIsNone(supervisor.terminal)
+        # The hinted window is a valid, strictly larger window the host may
+        # re-request with the real decoded coverage.
+        self.assertTrue(sup.valid_window(caught.exception.retry_window_ms))
+        self.assertGreater(caught.exception.retry_window_ms, WINDOW)
+
+    def test_native_context_hint_is_relative_to_the_request_window(self):
+        # The strictly-above rule is checked against THIS request's window.
+        supervisor = self.track(fixture_supervisor("native_context_hint"))
+        with self.assertRaises(sup.SessionError) as caught:
+            supervisor.request(
+                identity=IDENTITY, position_ms=POSITION, window_ms=2000)
+        self.assertEqual(caught.exception.code, "native_context_required")
+        self.assertEqual(caught.exception.retry_window_ms, 3000)
+        self.assertIsNotNone(supervisor.worker)
+
+    def test_hint_on_a_foreign_error_code_fails_closed(self):
+        supervisor = self.track(fixture_supervisor("hint_wrong_code"))
+        with self.assertRaises(sup.SessionError) as caught:
+            supervisor.request(
+                identity=IDENTITY, position_ms=POSITION, window_ms=WINDOW)
+        self.assertEqual(caught.exception.code, "worker_protocol")
+        self.assertIsNone(supervisor.worker, "an invalid hint must reap")
+
+    def test_hint_on_a_success_response_fails_closed(self):
+        supervisor = self.track(fixture_supervisor("hint_on_ok"))
+        with self.assertRaises(sup.SessionError) as caught:
+            supervisor.request(
+                identity=IDENTITY, position_ms=POSITION, window_ms=WINDOW)
+        self.assertEqual(caught.exception.code, "worker_protocol")
+        self.assertIsNone(supervisor.worker)
+
+    def test_hint_of_wrong_type_fails_closed(self):
+        supervisor = self.track(fixture_supervisor("hint_bool"))
+        with self.assertRaises(sup.SessionError) as caught:
+            supervisor.request(
+                identity=IDENTITY, position_ms=POSITION, window_ms=WINDOW)
+        self.assertEqual(caught.exception.code, "worker_protocol")
+        self.assertIsNone(supervisor.worker)
+
+    def test_hint_not_above_the_request_window_fails_closed(self):
+        supervisor = self.track(fixture_supervisor("hint_below_window"))
+        with self.assertRaises(sup.SessionError) as caught:
+            supervisor.request(
+                identity=IDENTITY, position_ms=POSITION, window_ms=WINDOW)
+        self.assertEqual(caught.exception.code, "worker_protocol")
+        self.assertIsNone(supervisor.worker)
+
+    def test_hint_above_window_max_fails_closed(self):
+        supervisor = self.track(fixture_supervisor("hint_above_max"))
+        with self.assertRaises(sup.SessionError) as caught:
+            supervisor.request(
+                identity=IDENTITY, position_ms=POSITION, window_ms=WINDOW)
+        self.assertEqual(caught.exception.code, "worker_protocol")
+        self.assertIsNone(supervisor.worker)
+
+    def test_hint_with_unknown_fields_fails_closed(self):
+        supervisor = self.track(fixture_supervisor("hint_unknown_field"))
+        with self.assertRaises(sup.SessionError) as caught:
+            supervisor.request(
+                identity=IDENTITY, position_ms=POSITION, window_ms=WINDOW)
+        self.assertEqual(caught.exception.code, "worker_protocol")
+        self.assertIsNone(supervisor.worker)
+
+    def test_hint_with_drifted_identity_is_stale_and_reaped(self):
+        # A graceful hint must never outrank identity: correlation and
+        # identity are checked before the error branch, so a drifted identity
+        # is a terminal stale response with the owned child reaped.
+        supervisor = self.track(fixture_supervisor("hint_wrong_identity"))
+        with self.assertRaises(sup.SessionError) as caught:
+            supervisor.request(
+                identity=IDENTITY, position_ms=POSITION, window_ms=WINDOW)
+        self.assertEqual(caught.exception.code, "stale_response")
+        self.assertIsNone(caught.exception.retry_window_ms,
+                          "no graceful hint may escape a stale response")
+        self.assertIsNone(supervisor.worker, "the owned child must be reaped")
+        self.assertIsNotNone(supervisor.terminal)
+
+    def test_hint_with_wrong_request_id_is_stale_and_reaped(self):
+        supervisor = self.track(fixture_supervisor("hint_wrong_correlation"))
+        with self.assertRaises(sup.SessionError) as caught:
+            supervisor.request(
+                identity=IDENTITY, position_ms=POSITION, window_ms=WINDOW)
+        self.assertEqual(caught.exception.code, "stale_response")
+        self.assertIsNone(caught.exception.retry_window_ms,
+                          "no graceful hint may escape a stale response")
+        self.assertIsNone(supervisor.worker)
+        self.assertIsNotNone(supervisor.terminal)
 
     def test_deadline_exceeded_fails_terminally_and_reaps(self):
         supervisor = self.track(fixture_supervisor(

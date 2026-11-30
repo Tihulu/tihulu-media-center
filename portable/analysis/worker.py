@@ -22,10 +22,19 @@ stdout):
     response {"ok": bool, "request_id": ..., "identity": ...,
               "analyzed_start_ms": str, "analyzed_end_ms": str,
               "cues": [{"start_ms": str, "end_ms": str, "text": str}],
-              "eof": bool, "error": short code | null}
+              "eof": bool, "error": short code | null,
+              "retry_window_ms": int (optional, only next to
+                "native_context_required")}
 
 The worker never trusts an ACK against the player: it reports the interval it
 actually decoded. The host Rust controller gates hold release.
+
+The one known optional response extension is the native boundary retry hint:
+when the whisper.cpp backend's well-formed integer speech offsets need more
+actual audio than the requested window, the worker answers a graceful error
+with ``retry_window_ms`` (bounded 2000..20000, strictly above the requested
+window) instead of a cue, a clamped time or a fake coverage claim. The host
+may re-request with that window; every other error keeps the fixed schema.
 
 Cancellation: one worker process per analysis generation. The host terminates
 its own worker to cancel; stdin cannot cancel an in-flight inference.
@@ -619,8 +628,9 @@ def _identity_echo(identity: dict) -> dict:
 
 
 def error_response(code: str, request_id: str | None = None,
-                   identity: dict | None = None) -> dict:
-    return {
+                   identity: dict | None = None,
+                   retry_window_ms: int | None = None) -> dict:
+    response = {
         "ok": False,
         "request_id": request_id,
         "identity": identity,
@@ -630,6 +640,15 @@ def error_response(code: str, request_id: str | None = None,
         "eof": False,
         "error": code,
     }
+    if retry_window_ms is not None:
+        # Fail closed: an invalid hint is never emitted. Type and range are
+        # enforced here; the strictly-above-the-request bound is enforced by
+        # the caller, and the session re-checks both on the way in.
+        if type(retry_window_ms) is not int or not (
+                WINDOW_MS_MIN <= retry_window_ms <= WINDOW_MS_MAX):
+            raise WorkerError("bad_request")
+        response["retry_window_ms"] = retry_window_ms
+    return response
 
 
 def cue_response(request_id: str, identity: dict, position_ms: int,
@@ -752,7 +771,43 @@ class Worker:
         try:
             return cue_response(request_id, identity, position_ms, pcm, window, segments)
         except WorkerError as exc:
+            hint = self._native_retry_hint(segments, window, pcm)
+            if hint is not None:
+                try:
+                    return error_response("native_context_required",
+                                          request_id, identity,
+                                          retry_window_ms=hint)
+                except WorkerError:
+                    pass  # fail closed: an invalid hint is never emitted
             return error_response(exc.code, request_id, identity)
+
+    def _native_retry_hint(self, segments, window_ms: int,
+                           decoded_pcm: bytes) -> int | None:
+        """Bounded native boundary hint, or ``None`` when no hint applies.
+
+        Native-only: well-formed integer ordinary-speech offsets that need
+        more actual audio than the requested window, and only when the decode
+        ran to the full window (a short EOF has no further audio to fetch, so
+        it keeps the honest ``bad_timestamps``). The hint never emits a cue
+        and never relaxes the strict validation that produced the error.
+        """
+        if not isinstance(self.backend, WhisperCppBackend):
+            return None
+        decoded_ms = len(decoded_pcm) // 2 * 1000 // SAMPLE_RATE
+        if decoded_ms < window_ms:
+            return None              # short EOF: no further audio exists
+        needed_ms = 0
+        for segment in segments:
+            start_s, end_s, text = segment
+            if (not isinstance(text, str) or is_non_speech_marker(text)
+                    or not text.strip()):
+                continue              # padding/empty entries never become cues
+            if end_s <= start_s:
+                continue              # zero-length speech is not a hint case
+            needed_ms = max(needed_ms, int(round(end_s * 1000)))
+        if needed_ms <= window_ms or needed_ms > WINDOW_MS_MAX:
+            return None
+        return needed_ms
 
     def serve(self, stream_in, stream_out) -> None:
         """Read bounded lines, answer one JSON line each, stop on oversize."""

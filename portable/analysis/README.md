@@ -102,7 +102,9 @@ output, bounded read), `decoder_terminated`, `no_backend` (Faster-Whisper
 unavailable), `model_error`, `backend_error`, `whisper_failed` (whisper.cpp
 spawn failure or nonzero exit), `whisper_timeout` (hard 120 s ceiling),
 `whisper_output` (missing, larger than 1 MiB, unparsable or structurally wrong
-JSON, or more than 1024 transcription entries), `bad_timestamps` (backend
+JSON, or more than 1024 transcription entries), `native_context_required`
+(graceful native boundary hint: `ok:false` plus the optional
+`retry_window_ms`), `bad_timestamps` (backend
 timestamps outside the decoded window, inverted, non-finite or zero-length,
 or offsets that are not strict pinned-shape u64 integers), `bad_text`.
 
@@ -186,6 +188,28 @@ and not a generic text drop: identical offsets with ordinary speech text still
 fail `bad_timestamps`, and invalid marker entries (negative, inverted, bool,
 float, string, oversized or unshaped offsets) are still rejected.
 
+## A cut final word is a graceful retry hint, not a cue
+
+A second measured cause from real CPU runs: with a requested 5000 ms window
+whose decoded audio is exactly 5000 ms, the CLI can still report one ordinary
+speech segment ending at 6000 ms (the chunk cut the final word and the native
+prediction pads past the audio; `-d 5000` and `-ml 1 -sow` probes reproduced
+it). The cue is **not** emitted, no time is clamped or invented, and nothing is
+dropped: the worker answers `ok:false` with
+`error:"native_context_required"` plus the one known optional response field
+`retry_window_ms` — a strict int in 2000..20000, strictly above the requested
+window, and the smallest window that covers the reported offsets. The
+response keeps the full validated identity/correlation and claims no coverage
+(`analyzed_*` stay `"0"`, `cues` empty). The host may re-request with that
+window against the same worker, which then honestly decodes and validates the
+wider audio. **Native-only**, and only when the decode ran to the full window
+with well-formed integer speech offsets: a short EOF, needed context above
+20 s, a zero-length segment, marker padding, and every non-native
+(malformed, negative, inverted, bool/float/string, oversized) offset keeps the
+terminal `bad_timestamps` this contract always required — this extension moves
+one specific native expectation from terminal rejection to a bounded retry,
+it does not relax timing validation.
+
 ## Exact digital zero is skipped before inference
 
 A measured optimization on the generated-silence path only. When a decoded
@@ -206,8 +230,8 @@ values: a fully decoded window never claims EOF, and a short tail still does.
 python3 -m unittest discover -s portable/analysis -p "test_*.py" -v
 ```
 
-94 tests across four files (`test_worker.py` 42, `test_worker_edges.py` 1,
-`test_worker_native.py` 50, `test_native_schema.py` 1): strict validation
+103 tests across four files (`test_worker.py` 42, `test_worker_edges.py` 1,
+`test_worker_native.py` 59, `test_native_schema.py` 1): strict validation
 (media/URL/stdin/dirs, decoder, model, device, backend, whisper CLI, native
 model file), protocol schema and error matrix, counter length guards and
 identity precision (u64/u32 max round trip), absolute cue mapping,

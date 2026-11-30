@@ -37,7 +37,9 @@ from worker import (  # noqa: E402
     WhisperCppBackend,
     Worker,
     WINDOW_MS_MAX,
+    WorkerError,
     _write_wav,
+    error_response,
     is_non_speech_marker,
     main,
     validate_backend,
@@ -45,6 +47,11 @@ from worker import (  # noqa: E402
     validate_whisper_cli,
     whisper_entry,
 )
+
+RESPONSE_KEYS = {
+    "ok", "request_id", "identity", "analyzed_start_ms", "analyzed_end_ms",
+    "cues", "eof", "error",
+}
 
 IDENTITY = {
     "media": "18446744073709551615",     # u64::MAX precision round trip
@@ -80,6 +87,18 @@ class StubDecoder:
     def decode(self, position_ms: int, window_ms: int) -> bytes:
         self.calls.append((position_ms, window_ms))
         return self._pcm
+
+
+class WindowDecoder:
+    """Decoder double that decodes exactly the requested window."""
+
+    def __init__(self, pcm: bytes) -> None:
+        self._pcm = pcm
+        self.calls: list[tuple[int, int]] = []
+
+    def decode(self, position_ms: int, window_ms: int) -> bytes:
+        self.calls.append((position_ms, window_ms))
+        return self._pcm[:window_ms * 32]      # 16 kHz s16le: 32 bytes per ms
 
 
 class FakeWhisperCliFixture:
@@ -849,6 +868,148 @@ class NonSpeechMarkerTests(unittest.TestCase):
         self.assertFalse(is_non_speech_marker("[BLANK_AUDIO][BLANK_AUDIO]"))
         self.assertFalse(is_non_speech_marker(""))
         self.assertFalse(is_non_speech_marker("blank"))
+
+
+class NativeContextRetryTests(FakeWhisperCliFixture, unittest.TestCase):
+    """A native boundary overrun is a graceful bounded hint, not a cue.
+
+    The whisper.cpp CLI pads its prediction past the decoded audio (a cut
+    final word runs to 6000 ms inside a 5000 ms window). Well-formed integer
+    ordinary-speech offsets that need more actual audio therefore answer
+    ``native_context_required`` with ``retry_window_ms``: no cue, no clamped
+    or invented time, no coverage claim, no cancellation. Every other case
+    keeps the exact terminal ``bad_timestamps`` behavior.
+    """
+
+    SPEECH = "This is the green chapter, the green garden is quiet."
+
+    def speech_body(self, to_ms: int, from_ms: int = 0, text=None) -> None:
+        self.body = json.dumps({"transcription": [
+            {"offsets": {"from": from_ms, "to": to_ms},
+             "text": self.SPEECH if text is None else text}]})
+
+    def test_full_window_overrun_returns_hint_not_a_cue(self):
+        # Position 10000, requested 5000, native offsets 0..6000.
+        self.speech_body(6000)
+        analysis = Worker(WhisperCppBackend(self.cli, self.model),
+                          StubDecoder(pcm=pcm_for(5.0)))
+        response = analysis.handle_line(
+            request(position_ms="10000", window_ms=5000))
+        self.assertFalse(response["ok"])
+        self.assertEqual(response["error"], "native_context_required")
+        self.assertEqual(response["retry_window_ms"], 6000)
+        self.assertEqual(response["cues"], [],
+                         "the overrunning cue is never emitted")
+        self.assertEqual(response["analyzed_start_ms"], "0")
+        self.assertEqual(response["analyzed_end_ms"], "0",
+                         "a graceful error claims no coverage")
+        self.assertEqual(response["identity"], IDENTITY)
+        self.assertFalse(response["eof"])
+        self.assertEqual(set(response), RESPONSE_KEYS | {"retry_window_ms"})
+        self.assert_child_owned()
+        base = self.captured_base()
+        self.assertFalse(os.path.exists(base + ".json"))
+        self.assertFalse(os.path.exists(os.path.dirname(base)))
+
+    def test_retry_window_decodes_the_actual_context_and_succeeds(self):
+        self.speech_body(6000)
+        analysis = Worker(WhisperCppBackend(self.cli, self.model),
+                          WindowDecoder(pcm_for(7.0)))
+        response = analysis.handle_line(
+            request(position_ms="10000", window_ms=6000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(response["cues"], [{
+            "start_ms": "10000", "end_ms": "16000", "text": self.SPEECH}])
+        self.assertFalse(response["eof"])
+        self.assertNotIn("retry_window_ms", response)
+
+    def test_short_eof_overrun_keeps_honest_bad_timestamps(self):
+        self.speech_body(6000)
+        analysis = Worker(WhisperCppBackend(self.cli, self.model),
+                          StubDecoder(pcm=pcm_for(3.0)))
+        response = analysis.handle_line(
+            request(position_ms="10000", window_ms=5000))
+        self.assertEqual(response["error"], "bad_timestamps")
+        self.assertNotIn("retry_window_ms", response)
+
+    def test_overrun_beyond_window_max_is_not_hinted(self):
+        self.speech_body(21_000)
+        analysis = Worker(WhisperCppBackend(self.cli, self.model),
+                          StubDecoder(pcm=pcm_for(20.0)))
+        response = analysis.handle_line(
+            request(position_ms="0", window_ms=WINDOW_MS_MAX))
+        self.assertEqual(response["error"], "bad_timestamps")
+        self.assertNotIn("retry_window_ms", response)
+
+    def test_needed_context_inside_a_larger_window_is_accepted(self):
+        # Identical offsets with an honestly larger request: ordinary result.
+        self.speech_body(6000)
+        analysis = Worker(WhisperCppBackend(self.cli, self.model),
+                          StubDecoder(pcm=pcm_for(7.0)))
+        response = analysis.handle_line(
+            request(position_ms="10000", window_ms=7000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(response["cues"][0]["end_ms"], "16000")
+        self.assertNotIn("retry_window_ms", response)
+
+    def test_zero_length_or_padding_entries_never_produce_a_hint(self):
+        analysis = Worker(WhisperCppBackend(self.cli, self.model),
+                          StubDecoder(pcm=pcm_for(5.0)))
+        # Zero-length ordinary speech stays a terminal bad_timestamps.
+        self.speech_body(0, from_ms=100, text="x")
+        response = analysis.handle_line(request(position_ms="0",
+                                                window_ms=5000))
+        self.assertEqual(response["error"], "bad_timestamps")
+        self.assertNotIn("retry_window_ms", response)
+        # Marker padding stays filtered: no cue, no error, no hint.
+        self.speech_body(6000, text=" [BLANK_AUDIO]")
+        response = analysis.handle_line(request(position_ms="0",
+                                                window_ms=5000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(response["cues"], [])
+        self.assertNotIn("retry_window_ms", response)
+
+    def test_generic_backend_overrun_is_not_hinted(self):
+        # A non-native backend keeps the exact previous terminal behavior.
+        backend = StubBackend(segments=[(0.0, 6.0, " out of window")])
+        analysis = Worker(backend, StubDecoder(pcm=pcm_for(5.0)))
+        response = analysis.handle_line(request(position_ms="0",
+                                                window_ms=5000))
+        self.assertEqual(response["error"], "bad_timestamps")
+        self.assertNotIn("retry_window_ms", response)
+
+    def test_same_worker_continues_gracefully_after_a_hint(self):
+        self.speech_body(6000)
+        decoder = WindowDecoder(pcm_for(7.0))
+        analysis = Worker(WhisperCppBackend(self.cli, self.model), decoder)
+        first = analysis.handle_line(request(position_ms="10000",
+                                             window_ms=5000))
+        self.assertEqual(first["error"], "native_context_required")
+        self.assertEqual(decoder.calls, [(10000, 5000)])
+        # The hinted window decodes its own actual context and succeeds: the
+        # same worker instance keeps serving, nothing was cancelled.
+        second = analysis.handle_line(request(position_ms="10000",
+                                              window_ms=6000))
+        self.assertTrue(second["ok"], second)
+        self.assertEqual(second["cues"], [{
+            "start_ms": "10000", "end_ms": "16000", "text": self.SPEECH}])
+        self.assertEqual(decoder.calls[-1], (10000, 6000))
+        # A later ordinary request still works on the same instance.
+        self.speech_body(1000)
+        third = analysis.handle_line(request(position_ms="0", window_ms=2000))
+        self.assertTrue(third["ok"], third)
+        self.assertEqual(third["cues"][0]["text"], self.SPEECH)
+
+    def test_error_response_rejects_invalid_hints(self):
+        for bad in (True, False, 1999, 20001, 6000.0, "6000", -1, 0):
+            with self.assertRaises(WorkerError, msg=repr(bad)):
+                error_response("native_context_required", "1", IDENTITY,
+                               retry_window_ms=bad)
+        hinted = error_response("native_context_required", "1", IDENTITY,
+                                retry_window_ms=6000)
+        self.assertEqual(hinted["retry_window_ms"], 6000)
+        self.assertNotIn("retry_window_ms",
+                         error_response("decoder_failed", "1", IDENTITY))
 
 
 if __name__ == "__main__":

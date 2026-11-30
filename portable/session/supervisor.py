@@ -21,7 +21,12 @@ Guarantees enforced here, matching the reviewed
   at 120 s and exceeding either fails terminally;
 * every failure path terminates and reaps **only** the owned child; stdout
   and stderr are drained by bounded, daemonised, portable threads;
-* EOF, oversized lines, invalid UTF-8 and invalid JSON fail closed.
+* EOF, oversized lines, invalid UTF-8 and invalid JSON fail closed;
+* the one known optional response extension is a native boundary retry hint:
+  ``retry_window_ms`` is accepted only next to ``ok:false`` and
+  ``native_context_required``, as a strict int inside 2000..20000 and strictly
+  above the request's own window, and is surfaced on `SessionError` without
+  cancelling the worker (graceful, never an ACK, never a result).
 """
 from __future__ import annotations
 
@@ -57,6 +62,8 @@ RESPONSE_KEYS = {
     "ok", "request_id", "identity", "analyzed_start_ms", "analyzed_end_ms",
     "cues", "eof", "error",
 }
+RETRY_WINDOW_KEY = "retry_window_ms"       # the one known optional extension
+NATIVE_CONTEXT_CODE = "native_context_required"
 BRIDGE_ARITY = {
     "open": 1, "play": 0, "pause": 0, "resume": 0, "position": 1, "seek": 1,
     "start_analysis": 0, "stop_analysis": 0, "apply": 1, "appearance": 0,
@@ -65,11 +72,16 @@ BRIDGE_ARITY = {
 
 
 class SessionError(Exception):
-    """Short, code-only failure; never carries raw paths."""
+    """Short, code-only failure; never carries raw paths.
 
-    def __init__(self, code: str) -> None:
+    ``retry_window_ms`` is the worker's bounded native-boundary retry hint and
+    defaults to ``None`` for every pre-existing failure (backward compatible).
+    """
+
+    def __init__(self, code: str, retry_window_ms: int | None = None) -> None:
         super().__init__(code)
         self.code = code
+        self.retry_window_ms = retry_window_ms
 
 
 def decimal_str(value: object) -> bool:
@@ -583,8 +595,11 @@ class Supervisor:
             self.cancel(code)
             return SessionError(code)
 
-        if set(response) != RESPONSE_KEYS:
-            raise fail("worker_protocol")
+        if set(response) not in (RESPONSE_KEYS,
+                                 RESPONSE_KEYS | {RETRY_WINDOW_KEY}):
+            raise fail("worker_protocol")   # unknown fields still fail closed
+        if RETRY_WINDOW_KEY in response and response.get("ok") is not False:
+            raise fail("worker_protocol")   # a hint never rides on a result
         if response["request_id"] != request_id:
             raise fail("stale_response")  # wrong correlation
         if response["identity"] != {key: identity[key] for key in IDENTITY_KEYS}:
@@ -596,6 +611,24 @@ class Supervisor:
             # protocol violation: surface the worker's short code.
             if not isinstance(response["error"], str) or not response["error"]:
                 raise fail("worker_protocol")
+            retry = None
+            if RETRY_WINDOW_KEY in response:
+                # The one known optional extension: a native boundary retry
+                # hint, valid only for its exact code, a strict int (never
+                # bool), inside the window range and strictly above this
+                # request's own window. Anything else fails closed.
+                if response["error"] != NATIVE_CONTEXT_CODE:
+                    raise fail("worker_protocol")
+                retry = response[RETRY_WINDOW_KEY]
+                if (type(retry) is not int
+                        or not WINDOW_MS_MIN <= retry <= WINDOW_MS_MAX
+                        or retry <= window_ms):
+                    raise fail("worker_protocol")
+            if retry is not None:
+                # Graceful: the owned worker keeps running (no cancel), and
+                # nothing is ACKed, cued or claimed. The host may re-request
+                # with the hinted window.
+                raise SessionError(response["error"], retry_window_ms=retry)
             raise SessionError(response["error"])
         if not (position_str(response["analyzed_start_ms"])
                 and position_str(response["analyzed_end_ms"])):

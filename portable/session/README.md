@@ -31,6 +31,16 @@ backend. No performance or accuracy claim is made.
   threads for stdout/stderr. EOF, oversized lines, invalid UTF-8 and invalid
   JSON fail closed. A graceful worker error response (`ok:false`) is surfaced
   as its short code without killing the session.
+* **Native boundary retry hint (one known optional field).** A response may
+  carry `retry_window_ms` **only** next to `ok:false` and
+  `error:"native_context_required"`, as a strict int (never bool) inside
+  2000..20000 and strictly above that request's own `window_ms`. Any other
+  placement (a success response, a different error code, bool/float/string,
+  out of range, not above the window, unknown extra fields) fails closed and
+  reaps the child. A valid hint is graceful: the worker is **not** cancelled,
+  nothing is ACKed, cued or claimed, and `SessionError.retry_window_ms`
+  (default `None`, backward compatible) lets the host re-request with the
+  hinted window. No HTTP schema change.
 * ACK gating: the supervisor reports `covered` when the worker's **actual
   decoded** interval `[analyzed_start, analyzed_end)` contains the position
    supplied by the current position provider after inference, or the explicit
@@ -63,10 +73,13 @@ reaped before exit.
 python3 -m unittest discover -s portable/session -p "test_*.py" -v
 ```
 
-37 tests: valid request mapping, short/shifted EOF coverage, wrong
+48 tests: valid request mapping, short/shifted EOF coverage, wrong
 correlation and wrong identity (stale + terminal), oversized/invalid-UTF-8/
 invalid-JSON responses, cue-bound violations, crashed worker, graceful error
-responses, deadline exceeded, cancel in flight (owned worker only — the
+responses (including the native boundary retry hint: exposed window,
+request-relative bound, default-`None` backward compatibility, and every
+invalid placement failing closed and reaping), deadline exceeded, cancel in
+flight (owned worker only — the
 bridge stays alive), one-outstanding-request, request guards before spawn,
 deadline bounds, portable fake-worker fixtures (owned Python children via a
 `Popen` wrapper — no `/bin/sh`, no `os.kill`), CLI validation (never stubs
