@@ -688,3 +688,25 @@
   provider claimed. Existing model/runtime paths remain private.
 - HOLD: translation platform CI, ASR-to-translation host/UI wiring, seek/Stop
   integration acceptance, native packaging and audible/device parity.
+
+### CP31 platform run — partial PASS, retained timing failure
+
+- Run https://github.com/Tihulu/tihulu-media-center/actions/runs/46392657420
+  at `6909243`: Linux and Windows PASS.
+- Apple Silicon failed the ASR host crash test while obtaining the owned
+  worker handle (`the controller never owned a worker`). The quickly crashing
+  fixture can exit and be reaped before the polling helper observes it.
+  A deterministic fixture barrier is being added; cleanup assertions remain.
+- This is a failed overall platform gate, not complete cross-platform PASS.
+  The macOS translation stage was not reached; no macOS translation claim.
+
+### CP31 crash-test barrier correction
+
+- Added a test-only crash_gate fixture. It stays alive behind a barrier until
+  the test captures its actual owned Popen and verifies the armed PID; the test
+  then releases a real os._exit(3), without finally/atexit cleanup markers.
+- Assertions still require reaped process, closed pipes, released controller
+  ownership, analysis hold released and shared Rust bridge alive.
+- Independent targeted regression PASS in 0.120 s, no ResourceWarnings.
+  Agent additionally reports 20 repeats and the 103-test host suite passing;
+  those reports do not replace a new macOS CI result.

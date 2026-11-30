@@ -34,6 +34,9 @@ Scenarios:
 * ``context_hint_big`` — every request asks for the maximum window.
 * ``context_hint_twice`` — requests 3 and 5 ask, the others answer (a
   prefetch-cursor retry would exceed the prefetch horizon by construction).
+* ``crash_gate`` — waits for the ``--gate`` file, then exits through
+                 ``os._exit`` (no ``finally``/``atexit``/marker): a genuine
+                 non-graceful child death.
 * ``context_hint_gate`` — asks only once a ``--gate`` file appears, so a test
   can perform a real seek or a real bridge teardown while the request is
   genuinely in flight on the real owned worker.
@@ -57,7 +60,8 @@ MAX_LINE = 4096
 SCENARIOS = ("windows", "eof", "slow", "stalled", "broken", "break_after",
              "drift", "shifted", "error_context", "error_decoder",
              "error_context_once", "context_with_hint", "context_hint_always",
-             "context_hint_big", "context_hint_twice", "context_hint_gate")
+             "context_hint_big", "context_hint_twice", "context_hint_gate",
+             "crash_gate")
 IDENTITY_KEYS = ("media", "epoch", "revision", "generation")
 
 
@@ -149,6 +153,13 @@ def main(argv=None) -> int:
         pass
 
     _emit(args.marker, "start", scenario=args.scenario)
+    if args.scenario == "crash_gate":
+        # Barrier: prove this owned process is alive BEFORE anything crashes.
+        _emit(args.marker, "armed", pid=os.getpid())
+        while not os.path.exists(args.gate):
+            time.sleep(0.01)
+        # A genuine non-graceful death: no finally, no atexit, no marker.
+        os._exit(3)
     if args.scenario == "broken":
         return 3
 
