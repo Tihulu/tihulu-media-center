@@ -897,3 +897,38 @@
 - Next native-specific gate: distinguish play rejection reason and test an
   actual permitted user-gesture path without weakening browser security.
   Tauri, final wrapper selection, packaging and audible/device parity stay HOLD.
+
+## CP39 — post-spike application CI remains PASS
+
+- Verified head `67b5018688037c8d738a3aab6952388a802d7167`:
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46459630065 .
+  Linux, Windows and Apple Silicon application contract gates all PASS.
+- Preservation native build (46459630026) and AppDir smoke runs
+  (46459615832, 46459630063) also PASS; they do not package Portable Next.
+- The 52 shell unit tests were run separately on Linux, not by this application
+  workflow. Green CI does not supersede the native-window runtime HOLD.
+- ASR/translation browser acceptance remains intact; native programmatic play,
+  the complete denial sequence, packaging and release remain HOLD.
+
+## CP40 — Linux QtWebEngine generated-WAV feasibility PASS
+
+- Independent shell unit suite: 69 PASS, zero ResourceWarnings. New real Node
+  probe tests classify only allowlisted exception names, with no raw messages.
+- Actual programmatic play reported NotAllowedError (play_not_allowed). No
+  policy was weakened. The smoke sent one synthetic Qt click to the existing
+  Play control within the owned window; an actual playing event followed.
+- Actual native window then confirmed 36-second generated-WAV metadata, play,
+  seek and pause, separate navigation/network denials, and post-stop host reap:
+  exit 0. Synthetic input is not described as a human-gesture acceptance test.
+- Evidence: `evidence/qt-shell-gesture-20261130.json`. Earlier failed reports
+  remain retained; this supersedes only the bounded Linux media-smoke HOLD.
+- No ASR/Argos/model loading in this shell test. The separate backend probe is
+  a request-time diagnostic, not final Rust/media synchronization proof.
+  wall_seconds includes a deliberate smoke timer, not startup performance.
+- HOLD: native inference integration, native Rust/media-clock acceptance,
+  audible/codecs/devices, Windows/macOS runtime, final shell selection,
+  deterministic packages and release. Existing application checkpoint remains
+  green; v0.2.4 and all owner assets/defaults unchanged.
+- Independent application lint gate after the isolated spike updates: all 17
+  stages PASS in 56.34 seconds. The 69 shell unit tests remain a separately
+  executed Linux gate, not a claim that CI created native windows.

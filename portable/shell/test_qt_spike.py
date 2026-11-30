@@ -43,6 +43,8 @@ def make_args(**overrides) -> argparse.Namespace:
         flag = "--" + key.replace("_", "-")
         if value is True:
             argv.append(flag)          # a store_true flag takes no value
+        elif value is False:
+            continue                   # a store_true flag stays absent
         else:
             argv += [flag, str(value)]
     return parser.parse_args(argv)
@@ -195,10 +197,11 @@ class RuntimeGateTests(unittest.TestCase):
         self.assertEqual(set(qt_spike.REPORT_KEYS), {
             "loaded", "wall_seconds", "media_duration", "play", "seek",
             "paused", "button_ready", "clicked", "media_ready", "probe_error",
+            "playing", "play_blocked",
             "media_error_code", "media_network_state", "media_ready_state",
             "media_source_set", "backend_probe_status", "backend_media_open",
-            "window_error", "promise_rejection",
-            "navigation_denied", "network_denied",
+            "window_error", "promise_rejection", "gesture_sent",
+            "gesture_error", "navigation_denied", "network_denied",
             "closed_owned_host"})
 
     def test_smoke_probe_is_a_fixed_constant(self):
@@ -215,6 +218,13 @@ class RuntimeGateTests(unittest.TestCase):
             self.assertNotIn(bad, qt_spike.PROBE_ERRORS)
         for code in qt_spike.PROBE_ERRORS:
             self.assertRegex(code, r"^[a-z_]{1,24}$")
+        # The three play codes are distinct from the generic one, and the
+        # allowlist has no duplicates.
+        self.assertEqual(len(set(qt_spike.PROBE_ERRORS)),
+                         len(qt_spike.PROBE_ERRORS))
+        for code in qt_spike.PLAY_ERROR_CODES.values():
+            self.assertIn(code, qt_spike.PROBE_ERRORS)
+        self.assertNotIn("play_rejected", qt_spike.PLAY_ERROR_CODES.values())
 
     def test_success_gate_is_unchanged_by_the_diagnostics(self):
         source = inspect.getsource(qt_spike._required)
@@ -438,11 +448,12 @@ class ProbeReportContractTests(unittest.TestCase):
 
 # --- the shipped SMOKE_PROBE, really executed ------------------------------
 
-# Fake-DOM + virtual-clock harness. The probe source is injected UNMODIFIED (a
-# JSON string literal), so the shipped constant is what actually runs: only
-# the environment (document, media element, button, MutationObserver, timers)
-# is faked. No Qt, no window, no network, no home directory.
-_JS_HARNESS = r"""
+# Fake-DOM + virtual-clock harness WORLD. The probe source is injected
+# UNMODIFIED (a JSON string literal), so the shipped constant is what actually
+# runs: only the environment (document, media element, button,
+# MutationObserver, timers, fetch) is faked. No Qt, no window, no network, no
+# home directory.
+_JS_WORLD = r"""
 'use strict';
 const PROBE = __PROBE_JSON__;
 
@@ -498,14 +509,43 @@ function makeWorld(options) {
   const video = {
     muted: false, duration: 0, paused: true, readyState: 0,
     networkState: 0, error: null, src: '', currentSrc: '',
-    playCalls: 0, pauseCalls: 0,
+    playCalls: 0, pauseCalls: 0, seekCalls: 0, playingEvents: 0,
     addEventListener(type, slot) {
       log.push('listen:' + type);
       (handlers[type] = handlers[type] || []).push(slot);
     },
-    emit(type) { (handlers[type] || []).slice().forEach((slot) => slot()); },
+    emit(type) {
+      if (type === 'playing') { video.playingEvents += 1; }
+      (handlers[type] || []).slice().forEach((slot) => slot());
+    },
     load() { log.push('load'); },
-    play() { video.playCalls += 1; video.paused = false; return Promise.resolve(); },
+    play() {
+      video.playCalls += 1;
+      if (options.playMode === 'reject') {
+        // A real DOMException shape: name + a private message that must NOT
+        // reach the report. `code` is legacy and also non-allowlisted.
+        const error = new Error(options.playMessage || 'play() failed');
+        error.name = options.playName || 'NotAllowedError';
+        error.code = options.playLegacyCode === undefined
+          ? 0 : options.playLegacyCode;
+        video.paused = true;
+        if (options.playingAfterMs !== undefined) {
+          // A permitted synthetic gesture made the app's OWN play() succeed:
+          // the engine emits a REAL 'playing' event, never a promise.
+          schedule(() => { video.paused = false; video.emit('playing'); },
+                   options.playingAfterMs, false);
+        }
+        return Promise.reject(error);
+      }
+      video.paused = false;
+      if (options.playingAfterMs !== undefined) {
+        // The engine ALSO emits 'playing' after a resolved promise: exactly
+        // one seek must follow, never two.
+        schedule(() => { video.paused = false; video.emit('playing'); },
+                 options.playingAfterMs, false);
+      }
+      return Promise.resolve();
+    },
     pause() { video.pauseCalls += 1; video.paused = true; },
   };
   let currentTime = 0;
@@ -513,6 +553,7 @@ function makeWorld(options) {
     get() { return currentTime; },
     set(value) {
       currentTime = value;
+      video.seekCalls += 1;               // ONE seek, never two
       if (options.seekMode !== 'never') {
         schedule(() => video.emit('seeked'), 0, false);
       }
@@ -602,6 +643,9 @@ async function runScenario(options) {
     }, 25, false);
   }
   await advance(options.advanceMs);
+  // Drain any pending promise continuations (the play/fetch chains) so a LATE
+  // finish() from THIS scenario can never land in the next one's object.
+  for (let i = 0; i < 6; i++) { await flushMicro(); }
   return {
     final: snap(),
     immediate: immediate,
@@ -610,11 +654,17 @@ async function runScenario(options) {
     early_click_calls: world.button.earlyClicks,
     play_calls: world.video.playCalls,
     pause_calls: world.video.pauseCalls,
+    seek_calls: world.video.seekCalls,
+    playing_events: world.video.playingEvents,
     fetch_calls: globalThis.fetchCalls.slice(),
     delays: delays.slice(),
   };
 }
 
+"""
+
+# The scenario SUITE: every scenario of interest in ONE process.
+_JS_SUITE = r"""
 (async () => {
   const results = {
     ready_after_register: await runScenario(
@@ -635,6 +685,39 @@ async function runScenario(options) {
     no_seek: await runScenario(
         {buttonHidden: true, enableAfterMs: 5, mediaMode: 'no-seek',
          seekMode: 'never', advanceMs: 9000, fetchStatus: 200}),
+    play_not_allowed: await runScenario(
+        {buttonHidden: true, enableAfterMs: 5, mediaMode: 'loads',
+         playMode: 'reject', playName: 'NotAllowedError',
+         playMessage: 'play() can only be initiated by a user gesture',
+         advanceMs: 9000, fetchStatus: 200}),
+    play_not_supported: await runScenario(
+        {buttonHidden: true, enableAfterMs: 5, mediaMode: 'loads',
+         playMode: 'reject', playName: 'NotSupportedError',
+         playMessage: 'The element has no supported sources',
+         advanceMs: 9000, fetchStatus: 200}),
+    play_aborted: await runScenario(
+        {buttonHidden: true, enableAfterMs: 5, mediaMode: 'loads',
+         playMode: 'reject', playName: 'AbortError',
+         playMessage: 'The play() request was interrupted',
+         advanceMs: 9000, fetchStatus: 200}),
+    play_unknown_name: await runScenario(
+        {buttonHidden: true, enableAfterMs: 5, mediaMode: 'loads',
+         playMode: 'reject', playName: 'SecurityError',
+         playMessage: 'A private path /home/x/.config leaked',
+         advanceMs: 9000, fetchStatus: 200}),
+    block_then_playing: await runScenario(
+        {buttonHidden: true, enableAfterMs: 5, mediaMode: 'loads',
+         playMode: 'reject', playName: 'NotAllowedError',
+         playMessage: 'play() can only be initiated by a user gesture',
+         playingAfterMs: 1500, advanceMs: 9000, fetchStatus: 200}),
+    block_never_playing: await runScenario(
+        {buttonHidden: true, enableAfterMs: 5, mediaMode: 'loads',
+         playMode: 'reject', playName: 'NotAllowedError',
+         playMessage: 'play() can only be initiated by a user gesture',
+         advanceMs: 9000, fetchStatus: 200}),
+    promise_and_event: await runScenario(
+        {buttonHidden: true, enableAfterMs: 5, mediaMode: 'loads',
+         playingAfterMs: 700, advanceMs: 9000, fetchStatus: 200}),
     button_added_late: await runScenario(
         {buttonHidden: true, buttonDelay: true, enableAfterMs: 30,
          mediaMode: 'loads', advanceMs: 900}),
@@ -642,6 +725,19 @@ async function runScenario(options) {
         {buttonHidden: true, enableAfterMs: 5, mediaMode: 'loads',
          advanceMs: 9000, fetchStatus: 503, fetchBody: {media: null}}),
   };
+  console.log('RESULTS ' + JSON.stringify(results));
+})().catch((error) => {
+  console.log('HARNESS_ERROR ' + String(error));
+  process.exit(1);
+});
+"""
+
+# EXACTLY ONE scenario per process. Two async IIFEs in one file interleave at
+# their await points and would cross-write the probe object, so every
+# single-scenario replay gets its own process - never a shared event loop.
+_JS_ONE = r"""
+(async () => {
+  const results = await runScenario(__OPTIONS__);
   console.log('RESULTS ' + JSON.stringify(results));
 })().catch((error) => {
   console.log('HARNESS_ERROR ' + String(error));
@@ -666,9 +762,8 @@ class SmokeProbeJavaScriptTests(unittest.TestCase):
         if cls.node is None:
             raise unittest.SkipTest("node is unavailable: JS execution skipped")
 
-    def _run_probe(self):
-        harness = _JS_HARNESS.replace("__PROBE_JSON__",
-                                      json.dumps(qt_spike.SMOKE_PROBE))
+    def _run_node(self, harness):
+        """Run ONE harness script in ONE node process; return its RESULTS."""
         root = tempfile.mkdtemp(prefix="tihulu-qt-spike-js-")
         script = os.path.join(root, "harness.js")
         try:
@@ -683,6 +778,18 @@ class SmokeProbeJavaScriptTests(unittest.TestCase):
             return json.loads(lines[-1][len("RESULTS "):])
         finally:
             shutil.rmtree(root, ignore_errors=True)
+
+    def _run_probe(self):
+        """Every scenario of interest, each already isolated in its own run."""
+        return self._run_node(_JS_WORLD.replace(
+            "__PROBE_JSON__", json.dumps(qt_spike.SMOKE_PROBE)) + _JS_SUITE)
+
+    def _run_one(self, **options):
+        """EXACTLY one scenario, in its own process (never shared awaits)."""
+        harness = _JS_WORLD.replace("__PROBE_JSON__",
+                                    json.dumps(qt_spike.SMOKE_PROBE))
+        harness += _JS_ONE.replace("__OPTIONS__", json.dumps(options))
+        return self._run_node(harness)
 
     def test_button_enabled_after_registration_plays_seeks_and_pauses(self):
         result = self._run_probe()["ready_after_register"]
@@ -785,6 +892,87 @@ class SmokeProbeJavaScriptTests(unittest.TestCase):
         self.assertEqual(probe["media_network_state"], 1)
         self.assertEqual(probe["backend_probe_status"], 200)
 
+    # -- the play() rejection classification (real Node executions) ---------
+
+    def _assert_play_classification(self, scenario, expected_code):
+        result = self._run_probe()[scenario]
+        probe = result["final"]
+        self.assertEqual(result["play_calls"], 1)
+        self.assertTrue(probe["clicked"] and probe["started"]
+                        and probe["media_ready"])
+        self.assertFalse(probe["play"])
+        self.assertEqual(probe["error"], expected_code)
+        self.assertIn(probe["error"], qt_spike.PROBE_ERRORS)
+        # NOTHING raw travels with the code: no message, no stack, no raw name.
+        body = json.dumps(probe)
+        for forbidden in (" gesture", "supported sources", "interrupted",
+                          "SecurityError", "NotAllowedError",
+                          "NotSupportedError", "AbortError", "Error:",
+                          "/home/", "play() failed"):
+            self.assertNotIn(forbidden, body, forbidden)
+
+    def test_play_not_allowed_is_its_own_short_code(self):
+        self._assert_play_classification("play_not_allowed",
+                                         "play_not_allowed")
+
+    def test_play_not_supported_is_its_own_short_code(self):
+        self._assert_play_classification("play_not_supported",
+                                         "play_not_supported")
+
+    def test_play_aborted_is_its_own_short_code(self):
+        self._assert_play_classification("play_aborted", "play_aborted")
+
+    def test_unknown_dom_exception_name_collapses_to_play_rejected(self):
+        # A name outside the allowlist, with a private path in its message:
+        # only the generic code survives.
+        self._assert_play_classification("play_unknown_name",
+                                         "play_rejected")
+
+    def test_real_playing_event_clears_the_block_and_completes(self):
+        """A REAL 'playing' event is the only thing that clears a block."""
+        result = self._run_probe()["block_then_playing"]
+        probe = result["final"]
+        self.assertTrue(probe["clicked"] and probe["started"])
+        # The block was really caught first, and only the event cleared it.
+        self.assertEqual(probe["playing"], True)
+        self.assertTrue(probe["play"] and probe["seeked"]
+                        and probe["paused"])
+        self.assertIsNone(probe["error"])
+        self.assertFalse(probe["play_blocked"])
+        # Exactly ONE seek from the event path (the promise path never ran).
+        self.assertEqual(result["seek_calls"], 1)
+        self.assertEqual(result["playing_events"], 1)
+
+    def test_block_without_a_playing_event_keeps_its_code(self):
+        # The bounded deadline must NOT overwrite a recorded block code with
+        # the generic probe_timeout.
+        result = self._run_probe()["block_never_playing"]
+        probe = result["final"]
+        self.assertTrue(probe["clicked"] and probe["started"])
+        self.assertFalse(probe["playing"])
+        self.assertTrue(probe["play_blocked"])
+        self.assertFalse(probe["play"])
+        self.assertEqual(probe["error"], "play_not_allowed")
+
+    def test_promise_and_event_produce_exactly_one_seek(self):
+        result = self._run_probe()["promise_and_event"]
+        probe = result["final"]
+        self.assertIsNone(probe["error"])
+        self.assertTrue(probe["play"] and probe["seeked"]
+                        and probe["paused"])
+        self.assertEqual(result["seek_calls"], 1,
+                         "the promise path and the event path must not "
+                         "both seek")
+        self.assertEqual(result["playing_events"], 1)
+
+    def test_playing_listener_is_bound_before_any_click(self):
+        for name in ("ready_after_register", "block_then_playing"):
+            result = self._run_probe()[name]
+            log = result["log"]
+            self.assertIn("listen:playing", log, name)
+            self.assertLess(log.index("listen:playing"), log.index("click"),
+                            name)
+
     def test_backend_probe_reports_only_status_and_the_media_flag(self):
         result = self._run_probe()["backend_no_media"]
         probe = result["final"]
@@ -820,12 +1008,142 @@ class SmokeProbeJavaScriptTests(unittest.TestCase):
         self.assertNotIn("eval(", source)
         self.assertNotIn("Function(", source)
         self.assertNotIn("String(", source)          # never raw exception text
+        self.assertNotIn(".message", source)
+        self.assertNotIn(".stack", source)
         self.assertNotIn("innerHTML", source)
         self.assertNotIn("console.", source)
         self.assertNotIn("innerText", source)
         self.assertNotIn("retry", source.lower())
 
+    def test_play_failure_table_matches_the_python_allowlist(self):
+        """The JS name->code map and `PLAY_ERROR_CODES` cannot drift apart.
 
+        Executed, not read: for EVERY allowlisted name the probe must answer
+        with the mapped code, and for a non-allowlisted name with the generic
+        one. A table that drifts fails here, not at runtime.
+        """
+        names = list(qt_spike.PLAY_ERROR_CODES) + ["UnknownError",
+                                               "QuotaExceededError"]
+        expected = [qt_spike.PLAY_ERROR_CODES[name] for name in names[:3]] + \
+                   ["play_rejected"] * 2
+        codes = []
+        for name in names:
+            # One isolated process per name: the private message attached here
+            # must never surface anywhere in the result.
+            result = self._run_one(buttonHidden=True, enableAfterMs=5,
+                                   mediaMode='loads', playMode='reject',
+                                   playName=name,
+                                   playMessage='a private message',
+                                   advanceMs=9000, fetchStatus=200)
+            codes.append(result["final"]["error"])
+            self.assertEqual(result["play_calls"], 1)
+            self.assertFalse(result["final"]["play"])
+            body = json.dumps(result["final"])
+            self.assertNotIn("a private message", body)
+            self.assertNotIn(name, body)
+        self.assertEqual(codes, expected)
+        for code in codes:
+            self.assertIn(code, qt_spike.PROBE_ERRORS)
+
+
+class SyntheticGestureTests(unittest.TestCase):
+    """The permitted synthetic Qt widget gesture, on the stub Qt surface.
+
+    The SHIPPED `_run_window` makes every decision (gate, rect query, point
+    validation, delivery): only QtTest, QPoint and the view geometry are fakes
+    that RECORD what was really delivered. No engine setting, environment or
+    policy is touched, and no QApplication or window is created here.
+    """
+
+    def _bridge_for(self, samples, rect='{"x":640,"y":400}'):
+        bridge = _StubBridge()
+        bridge.probe_samples = [None] + list(samples)
+        bridge.gesture_rect = rect
+        return bridge
+
+    def test_blocked_play_sends_exactly_one_owned_widget_gesture(self):
+        bridge = self._bridge_for([BLOCKED_RESULT, UNBLOCKED_RESULT,
+                                   PROBE_RESULT])
+        proxy = object()
+        bridge.focus_proxy = proxy
+        report = _run_window_with_stubs(bridge)
+        self.assertEqual(len(bridge.gesture_clicks), 1)
+        self.assertEqual(bridge.gesture_queries, 1)
+        click = bridge.gesture_clicks[0]
+        self.assertIs(click["target"], proxy)
+        self.assertEqual(click["point"], (640, 400))
+        self.assertEqual(click["button"], 1)          # Qt LeftButton enum
+        self.assertEqual(click["state_key"], 0)       # Qt NoModifier enum
+        self.assertTrue(report["gesture_sent"])
+        self.assertIsNone(report["gesture_error"])
+
+    def test_gesture_is_sent_only_once_per_run(self):
+        # A block that repeats on three ticks must not repeat the gesture.
+        bridge = self._bridge_for([BLOCKED_RESULT, BLOCKED_RESULT,
+                                   BLOCKED_RESULT, PROBE_RESULT])
+        report = _run_window_with_stubs(bridge)
+        self.assertEqual(len(bridge.gesture_clicks), 1)
+        self.assertEqual(bridge.gesture_queries, 1)
+        self.assertTrue(report["gesture_sent"])
+
+    def test_invalid_geometry_refuses_the_gesture(self):
+        bad = ['null', '', 'not json', '{"x":"640","y":400}',
+               '{"x":640,"y":8000}', '{"x":-1,"y":400}',
+               '{"x":640.5,"y":400}', '{"y":400}', '[]',
+               '{"x":1280,"y":400}']
+        for rect in bad:
+            bridge = self._bridge_for([BLOCKED_RESULT, PROBE_RESULT],
+                                      rect=rect)
+            report = _run_window_with_stubs(bridge)
+            self.assertEqual(bridge.gesture_clicks, [], rect)
+            self.assertFalse(report["gesture_sent"], rect)
+            self.assertEqual(report["gesture_error"],
+                             "gesture_point_invalid", rect)
+
+    def test_missing_qt_test_is_a_hold_not_an_install(self):
+        bridge = self._bridge_for([BLOCKED_RESULT, PROBE_RESULT])
+        report = _run_window_with_stubs(bridge, qt_test=None)
+        self.assertEqual(bridge.gesture_clicks, [])
+        self.assertFalse(report["gesture_sent"])
+        self.assertEqual(report["gesture_error"], "qt_test_unavailable")
+
+    def test_a_promise_rejection_alone_is_not_play(self):
+        # Nothing ever plays: the permitted gesture IS delivered once, yet no
+        # play truth, no seek and no pause are fabricated by it.
+        bridge = self._bridge_for([BLOCKED_RESULT] * 6)
+        report = _run_window_with_stubs(bridge)
+        self.assertEqual(len(bridge.gesture_clicks), 1)
+        self.assertTrue(report["gesture_sent"])
+        self.assertTrue(report["play_blocked"])
+        self.assertFalse(report["play"])
+        self.assertFalse(report["playing"])
+        self.assertFalse(report["seek"] and report["paused"])
+        self.assertEqual(report["probe_error"], "play_not_allowed")
+
+    def test_no_gesture_without_the_smoke_flag(self):
+        bridge = self._bridge_for([PROBE_RESULT, PROBE_RESULT])
+        report = _run_window_with_stubs(bridge, smoke=False)
+        self.assertEqual(bridge.gesture_queries, 0)
+        self.assertEqual(bridge.gesture_clicks, [])
+        self.assertFalse(report["gesture_sent"])
+
+    def test_no_gesture_when_the_play_was_not_blocked(self):
+        # A successful media probe never triggers a synthetic gesture.
+        bridge = self._bridge_for([PROBE_RESULT, PROBE_RESULT])
+        report = _run_window_with_stubs(bridge)
+        self.assertEqual(bridge.gesture_queries, 0)
+        self.assertEqual(bridge.gesture_clicks, [])
+        self.assertFalse(report["gesture_sent"])
+
+    def test_the_gesture_changes_no_engine_setting(self):
+        source = inspect.getsource(qt_spike._run_window)
+        for forbidden in ("PlaybackRequiresUserGesture", "QWebEngineSettings",
+                          "setAttribute", "QTWEBENGINE_", "os.environ["):
+            self.assertNotIn(forbidden, source, forbidden)
+        # The gesture is ONE mouse click on the owned widget, nothing else.
+        self.assertIn("GESTURE_RECT_PROBE", source)
+        self.assertIn("QTest.mouseClick", source)
+        self.assertEqual(source.count("QTest.mouseClick"), 1)
 # --- window composition tests --------------------------------------------
 
 class WindowCompositionTests(unittest.TestCase):
@@ -1070,6 +1388,14 @@ class _StubPage:
             self.bridge.navigation_refused = not self.navigate(
                 _StubUrl("https://example.invalid/"))
             return None
+        if script == qt_spike.GESTURE_RECT_PROBE:
+            # The FIXED rect query: its answer is a bridge constant, so an
+            # invalid answer is a real input, never a rewritten script.
+            self.bridge.gesture_queries += 1
+            self.bridge.order.append("rect-query")
+            if callback is not None:
+                callback(self.bridge.gesture_rect)
+            return None
         # The FIXED sampler: the private probe var becomes complete only when
         # the media element really played, seeked and paused, so early ticks
         # return nothing and a later tick - still inside the SAME bounded event
@@ -1077,7 +1403,13 @@ class _StubPage:
         self.bridge.sampler_ran = True
         self.bridge.sample_ticks += 1
         if callback is not None:
-            if self.bridge.sample_ticks >= 2:
+            samples = self.bridge.probe_samples
+            if samples:
+                index = min(self.bridge.sample_ticks - 1, len(samples) - 1)
+                if index > 0:
+                    self.bridge.order.append("probe-complete")
+                callback(samples[index])
+            elif self.bridge.sample_ticks >= 2:
                 self.bridge.order.append("probe-complete")
                 callback(PROBE_RESULT)
             else:
@@ -1125,6 +1457,16 @@ class _StubView:
 
     def close(self):
         self.bridge.view_closed = True
+
+    def focusProxy(self):
+        # The gesture goes to the view's own focus proxy when it has one.
+        return self.bridge.focus_proxy
+
+    def width(self):
+        return 1280
+
+    def height(self):
+        return 800
 
     def deleteLater(self):
         self.bridge.deleted.append("view")
@@ -1223,6 +1565,13 @@ class _StubBridge:
         self.timers_stopped = False
         self.order = []
         self.page = None
+        # The permitted synthetic gesture: what the FIXED rect query answers,
+        # what the sampler answers per tick, and what was really delivered.
+        self.gesture_rect = '{"x":640,"y":400}'
+        self.probe_samples = None
+        self.gesture_queries = 0
+        self.gesture_clicks = []
+        self.focus_proxy = None
 
     def classify(self):
         """(sampler, deadline): the periodic one, then the single-shot one."""
@@ -1244,6 +1593,17 @@ class _StubBridge:
 PROBE_RESULT = ('{"play":true,"seeked":true,"paused":true,"duration":12,'
                 '"button_ready":true,"clicked":true,"media_ready":true,'
                 '"started":true,"error":null}')
+# A CAUGHT play_not_allowed: the browser refused the programmatic play(), no
+# real 'playing' event has happened yet, and nothing has actually played.
+BLOCKED_RESULT = ('{"play":false,"seeked":false,"paused":false,'
+                  '"duration":12,"button_ready":true,"clicked":true,'
+                  '"media_ready":true,"started":true,"playing":false,'
+                  '"play_blocked":true,"error":"play_not_allowed"}')
+# The same probe after a REAL 'playing' event cleared the block.
+UNBLOCKED_RESULT = ('{"play":true,"seeked":false,"paused":false,'
+                    '"duration":12,"button_ready":true,"clicked":true,'
+                    '"media_ready":true,"started":true,"playing":true,'
+                    '"play_blocked":false,"error":null}')
 TEST_ORIGIN = ("http", "127.0.0.1", 18766)
 TEST_ORIGIN_URL = qt_spike.origin_string(TEST_ORIGIN)
 
@@ -1253,18 +1613,56 @@ def _fake_core(bridge):
     import types
     return types.SimpleNamespace(
         QUrl=_StubUrl,
+        QPoint=_StubPoint,
+        Qt=types.SimpleNamespace(
+            MouseButton=types.SimpleNamespace(LeftButton=1),
+            KeyboardModifier=types.SimpleNamespace(NoModifier=0)),
         QEvent=types.SimpleNamespace(Type=types.SimpleNamespace(
             DeferredDelete=0)),
         QTimer=lambda: _StubTimer(bridge),
     )
 
 
-def _run_window_with_stubs(bridge, core=None):
+class _StubPoint:
+    """A QPoint stand-in that carries the delivered coordinates."""
+
+    def __init__(self, x, y):
+        self._x = x
+        self._y = y
+
+    def x(self):
+        return self._x
+
+    def y(self):
+        return self._y
+
+
+def _fake_qt_test(bridge):
+    """A QtTest stand-in that RECORDS what was really delivered."""
+    import types
+
+    def mouseClick(widget, button, stateKey=None, pos=None, delay=-1):
+        bridge.gesture_clicks.append({
+            "target": widget,
+            "button": button,
+            "state_key": stateKey,
+            "point": None if pos is None else (pos.x(), pos.y()),
+            "delay": delay,
+        })
+
+    return types.SimpleNamespace(
+        QTest=types.SimpleNamespace(mouseClick=mouseClick))
+
+
+def _run_window_with_stubs(bridge, core=None, qt_test="default",
+                           smoke=True):
     """Run the SHIPPED `_run_window` against stub Qt objects.
 
     No Qt module is imported: the modules it needs are simple namespace
     objects, so the shipped body executes verbatim and the scripted event
-    loop replays the real event order through the shipped connections.
+    loop replays the real event order through the shipped connections. Only
+    the LAZY QtTest helper is patched, so the shipped gesture decision and
+    delivery still execute for real.
     """
     import types
 
@@ -1289,12 +1687,14 @@ def _run_window_with_stubs(bridge, core=None):
     view = _StubView(bridge)
     fake_widgets = types.SimpleNamespace(QWebEngineView=lambda: view)
     app = _StubApp(bridge)
-    args = make_args(smoke=True)
+    args = make_args(smoke=smoke)
     root = tempfile.mkdtemp()
+    helper = _fake_qt_test(bridge) if qt_test == "default" else qt_test
     try:
-        return qt_spike._run_window(core or _fake_core(bridge),
-                                    fake_webengine, fake_widgets, app,
-                                    args, TEST_ORIGIN, root)
+        with patch.object(qt_spike, "_qt_test_import", return_value=helper):
+            return qt_spike._run_window(core or _fake_core(bridge),
+                                        fake_webengine, fake_widgets, app,
+                                        args, TEST_ORIGIN, root)
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
