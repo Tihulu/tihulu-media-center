@@ -958,3 +958,58 @@
 - Source-archive contracts added to the fail-closed verification runner.
   Independent full local lint gate: 18 stages PASS in 57.26 seconds.
   Cross-platform execution of this new stage remains a separate CI gate.
+
+## CP42 — new packaging CI failures and native inference probe HOLD
+
+- At `c5ef67d`, run
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46525961308
+  passed Linux, failed Windows and Apple Silicon in the new source-archive
+  stage. Earlier application stages remained green; overall CI is not PASS.
+- Windows: embedded-manifest test hash mismatch. Apple Silicon: multiple
+  archive-create fixtures returned exit 2. Fixture newline bytes and
+  canonical temporary-directory paths are under investigation, not yet
+  asserted as proven platform root causes. No protection or test was skipped.
+- First actual opt-in native ASR/Argos smoke displayed original ASR captions
+  and preserved pause, but translated/identity acceptance failed with
+  identity_mismatch. Probe review found a single premature identity sample
+  before translation identity was assigned, presence-only identity checks and
+  a Stop predicate contradicting the still-available ASR Start button.
+- Probe repairs are separate from application changes. Native inference remains
+  HOLD until fresh four-field equality, translated display, seek invalidation
+  and Stop cleanup are actually observed. No failed probe is counted as PASS.
+
+## CP43 — native inference partial acceptance, seek still HOLD
+
+- Independent shell gate: 103 tests PASS, no ResourceWarnings. Actual Linux
+  QtWebEngine generated-fixture run displayed original and translated captions,
+  matched all four snapshot identity fields and preserved manual pause through
+  ASR Stop. Both pipelines disabled, both overlays cleared, navigation/network
+  denied, and the owned host reaped.
+- Process exit 0 is NOT full acceptance: independent source review found its
+  purported post-stop seek merely toggled transport after both pipelines were
+  disabled. Seek flags were neither reported nor required for success.
+- A real seek-before-Stop gate is required: position change through shipped
+  controls, both old overlays cleared, changed identity matching the fresh
+  ASR/translation/control snapshot, fresh translated display and pause retained.
+  Probe validation must also reject non-object control identities.
+- Evidence: `evidence/qt-inference-partial-20261130.json`. The 45.072-second
+  duration includes the fixed smoke timer and is not startup performance.
+- Native seek, EOF, Appearance, translation-only Stop, audible synchronization
+  and Windows/macOS native inference remain unverified. v0.2.4 untouched.
+
+## CP44 — archive portability repairs, replacement CI pending
+
+- Added O_BINARY where available to checked-descriptor source reads and
+  exclusive archive writes. Windows text-mode descriptor translation must not
+  change CRLF source bytes or the hashes covering those bytes.
+- Fixtures now write explicit bytes. A CRLF regression checks both the exact
+  archived bytes and their manifest hash; read/write flag tests retain
+  O_NOFOLLOW where available and O_EXCL.
+- Test-owned temporary roots are canonicalized to avoid the macOS
+  /var-to-/private/var alias. A reproduced alias test confirms production still
+  rejects symlinked output ancestors and accepts the canonical test path.
+- Independent package gate: 64 tests PASS, no ResourceWarnings. Independent
+  full local lint gate: 18 stages PASS in 57.23 seconds.
+- These are locally verified repairs, not replacement Windows/macOS CI
+  acceptance. Determinism means identical input bytes; differently normalized
+  platform checkouts are not asserted to yield identical archives.
