@@ -230,8 +230,8 @@ values: a fully decoded window never claims EOF, and a short tail still does.
 python3 -m unittest discover -s portable/analysis -p "test_*.py" -v
 ```
 
-103 tests across four files (`test_worker.py` 42, `test_worker_edges.py` 1,
-`test_worker_native.py` 59, `test_native_schema.py` 1): strict validation
+104 tests across four files (`test_worker.py` 42, `test_worker_edges.py` 1,
+`test_worker_native.py` 60, `test_native_schema.py` 1): strict validation
 (media/URL/stdin/dirs, decoder, model, device, backend, whisper CLI, native
 model file), protocol schema and error matrix, counter length guards and
 identity precision (u64/u32 max round trip), absolute cue mapping,
@@ -241,6 +241,14 @@ missing-dependency rejection without any download, model rejection before the
 lazy import, owned temp cleanup on backend failure, real ffmpeg decode of
 synthetic PCM (skipped when ffmpeg is unavailable), and portable
 fake-decoder fixtures.
+
+The executable-bit contract is pinned without platform skips or pretends:
+the real POSIX denial is asserted where the platform itself denies it, a
+narrowly scoped `os.access(..., X_OK) = False` simulation proves the
+fail-closed constructor on existence-only platforms (Windows), and a
+regression pins that constructor validation is path-only there (a
+non-executable file is accepted and its genuine exec failure fails closed at
+runtime as `whisper_failed`); no portable-executable format check is claimed.
 
 Startup validation never assumes an ambient environment: the fixture
 provides its own explicit local decoder executable alongside the fake native
