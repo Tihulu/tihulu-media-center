@@ -337,6 +337,16 @@ class AnalysisHostTests(unittest.TestCase):
             command += [f"--{key.replace('_', '-')}", str(value)]
         return patch("analysis.build_worker_command", return_value=command)
 
+    def wait_marker(self, event, timeout=8.0):
+        """Wait for a fixture marker event; never poll-busy."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if [entry for entry in read_marker(self.marker)
+                    if entry["event"] == event]:
+                return
+            time.sleep(0.02)
+        self.fail(f"marker {event} not seen")
+
     def wait_status(self, wanted, timeout=6.0):
         deadline = time.monotonic() + timeout
         seen = None
@@ -777,17 +787,51 @@ class AnalysisHostTests(unittest.TestCase):
             self.assert_reaped(worker)
 
     def test_worker_crash_keeps_the_bridge_and_releases_the_hold(self):
-        """A non-graceful worker exit is reaped and fails the session closed."""
-        with self.patch_fixture("broken"):
+        """A genuinely non-graceful worker death is reaped and fails closed.
+
+        Deterministic, not a race: the gated fixture stays alive and owned
+        until this test has captured the real ``Popen`` and observed it serve,
+        and only then exits through ``os._exit`` — no ``finally``, no
+        ``atexit``, no marker. The proof never depends on the marker.
+        """
+        gate = str(Path(self.tmp.name) / "crash-gate")
+        with self.patch_fixture("crash_gate", gate=gate):
             self.arm_host()
             self.act("start")
+            # Barrier: the fixture records that it is alive and owned before
+            # anything crashes, so the capture below cannot race a reap.
+            self.wait_marker("armed")
+            armed = {event["pid"] for event in read_marker(self.marker)
+                     if event["event"] == "armed"}
             worker = self.owned_worker()
+            self.assertIsNotNone(worker)
+            pid = worker.pid
+            # The captured process is exactly the one that is armed: it is the
+            # one that will crash, so the reaping proof is about this child.
+            self.assertIn(pid, armed, "the captured worker is the armed one")
+            self.assertIsNone(worker.poll(),
+                              "the owned worker must still be running")
+            # Now the genuine non-graceful crash.
+            Path(gate).write_text("go", encoding="utf-8")
             self.wait_status("error")
-            self.assertEqual(self.status()["error"], "worker_startup_failed")
+            status = self.status()
+            self.assertIsNotNone(status["error"])
+            # No marker "exit" may be relied upon: os._exit skips all of it.
+            self.assertNotIn("exit", [event["event"]
+                                      for event in read_marker(self.marker)])
+            # The analysis-owned pause was released, never a user pause.
             self.assertEqual(self.command("state")["state"], "playing")
             self.assertTrue(self.status()["control"]["ok"])
-            # Real reaping proof, independent of any Python `finally`.
+            # Real reaping proof, independent of any Python ``finally``.
             self.assert_reaped(worker)
+            self.assertIsNotNone(worker.poll(), "the child really exited")
+            for stream in (worker.stdin, worker.stdout, worker.stderr):
+                if stream is not None:
+                    self.assertTrue(stream.closed, "pipes must be closed")
+            # The shared Rust bridge was never touched.
+            self.assertIsNone(self.bridge.process.poll())
+            self.assertTrue(self.bridge.command(
+                {"command": "state", "args": []})["ok"])
 
     def test_failure_releases_only_the_analysis_hold_not_a_user_pause(self):
         with self.patch_fixture("broken"):
