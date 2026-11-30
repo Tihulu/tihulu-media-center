@@ -2,10 +2,11 @@
 
 ## Evidence boundary
 
-Neither Tauri nor PySide6 QtWebEngine has been built or tested for Portable
-Next. Existing real Linux acceptance used the OpenCode Chromium browser.
-It proves neither WebKitGTK media compatibility nor native-shell startup,
-memory, shutdown or codec behavior. Windows/macOS real inference is unverified.
+Tauri has not been built or tested for Portable Next. Existing real ASR/Argos
+Linux acceptance used the OpenCode Chromium browser. A later, separate Linux
+PySide6 QtWebEngine generated-WAV feasibility smoke passed (CP40), without
+inference. Neither proves WebKitGTK compatibility, native inference, startup/
+memory performance or broad codec behavior. Windows/macOS runtime is unverified.
 
 ## Two candidates
 
@@ -68,3 +69,7 @@ application change has been performed.
   dependencies first. This is not a final shell choice and does not establish
   media compatibility, packaging, memory use, startup speed or Windows/macOS
   parity. No models/inference are needed for the initial synthetic-media spike.
+
+That spike subsequently passed its bounded generated-WAV load/play/seek/pause,
+denial and host-reap checks with one synthetic Qt input event (CP40). This
+does not select QtWebEngine as the final shell or relax the remaining gates.

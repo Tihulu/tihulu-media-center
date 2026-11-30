@@ -27,6 +27,18 @@ short static codes in `PROBE_ERRORS` plus NUMERIC states (`media_error_code`,
 `media_network_state`, `media_ready_state`, `backend_probe_status`) - never a
 path, a model identifier, a URL or a response body.
 
+If - and ONLY if - the browser refuses a programmatic `play()` with a caught
+`play_not_allowed`, ONE permitted synthetic Qt widget gesture is delivered
+inside the OWNED view (`QtTest.QTest.mouseClick` on the view's focus proxy at
+the centre of the EXISTING `#play-pause-btn`, computed by the fixed constant
+`GESTURE_RECT_PROBE`). It is bounded: `--smoke` only, one click per run, and
+only a finite integral point INSIDE the owned widget, otherwise
+`gesture_point_invalid`. A missing `PySide6.QtTest` is the short code
+`qt_test_unavailable` - never an install. No autoplay, sandbox, CSP,
+permission or any engine setting is changed, no unsafe env is set and no OS or
+global input is used. `gesture_sent` records synthetic Qt input (NOT a human
+gesture): the browser-trusted path can only be accepted at actual runtime.
+
 Hard boundaries:
 * PySide6 is imported ONLY after the owned environment exists, and only
   inside functions, so unit tests and `--help` stay dependency-free; a missing
@@ -54,6 +66,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import math
 import os
 import shutil
 import sys
@@ -74,19 +87,35 @@ PREFERRED_TEMP_ROOT = "/tmp/opencode"
 TITLE = "TIHULU Portable Next - Qt WebEngine spike (Linux feasibility only)"
 REPORT_KEYS = ("loaded", "wall_seconds", "media_duration", "play", "seek",
                "paused", "button_ready", "clicked", "media_ready",
-               "probe_error", "media_error_code", "media_network_state",
+               "probe_error", "playing", "play_blocked",
+               "media_error_code", "media_network_state",
                "media_ready_state", "media_source_set",
                "backend_probe_status", "backend_media_open",
-               "window_error", "promise_rejection",
-               "navigation_denied", "network_denied",
+               "window_error", "promise_rejection", "gesture_sent",
+               "gesture_error", "navigation_denied", "network_denied",
                "closed_owned_host")
 UNSAFE_ENV = ("QTWEBENGINE_CHROMIUM_FLAGS", "QTWEBENGINE_DISABLE_SANDBOX")
 PROFILE_ENV = ("HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")
 # Short STATIC probe error codes. The fixed JavaScript never emits a raw
-# String(exception), frame content, private path, URL or console line: only
-# these codes, so the report can say WHY a media probe stopped without leaking.
+# String(exception), a message, a stack, a raw DOMException name, frame
+# content, a private path, a URL or a console line: only these codes, so the
+# report can say WHY a media probe stopped without leaking.
 PROBE_ERRORS = ("missing_elements", "button_not_ready", "media_not_ready",
-                "probe_timeout", "play_rejected", "play_unavailable")
+                "probe_timeout", "play_not_allowed", "play_not_supported",
+                "play_aborted", "play_rejected", "play_unavailable")
+# The ONLY DOMException names the fixed probe may read, each mapped to one
+# short static code. Every other name, every message and every stack is
+# collapsed to `play_rejected` - a raw name never reaches the report.
+PLAY_ERROR_CODES = {"NotAllowedError": "play_not_allowed",
+                    "NotSupportedError": "play_not_supported",
+                    "AbortError": "play_aborted"}
+# The ONLY probe code a permitted synthetic gesture may try to clear: the
+# browser's user-gesture requirement on play(). Anything else is not a gesture
+# problem, and a missing module or an invalid target is a short HOLD - never
+# an install, never a fallback.
+GESTURE_TRIGGER_CODES = ("play_not_allowed",)
+GESTURE_ERRORS = ("qt_test_unavailable", "gesture_point_invalid",
+                  "gesture_failed")
 
 # The single FIXED probe: a constant, never arbitrary caller JavaScript. It
 # writes only into window.__tihuluSpikeProbe. The shipped UI shows the open
@@ -103,6 +132,7 @@ SMOKE_PROBE = r"""
   var out = {started:false, play:false, seeked:false, paused:false,
              duration:0, button_ready:false, clicked:false,
              media_ready:false, error:null, target:0,
+             playing:false, play_blocked:false,
              media_error_code:0, media_network_state:0, media_ready_state:0,
              media_source_set:false, backend_probe_status:0,
              backend_media_open:false, window_error:false,
@@ -178,9 +208,17 @@ SMOKE_PROBE = r"""
     snapshot();
     var p = video.play();
     if (p && typeof p.then === 'function') {
-      p.then(afterPlay).catch(function () {
-        out.error = 'play_rejected';
-        teardown(); finish();
+      p.then(afterPlay).catch(function (err) {
+        // ONLY an allowlisted DOMException name is read here; no exception is
+        // ever coerced to text, and the message, the stack and a raw name
+        // NEVER reach the report.
+        out.error = playFailure(err);
+        out.play_blocked = true;
+        snapshot();
+        // Published NOW, but NOT torn down: the media listeners stay bound so
+        // a permitted synthetic gesture that starts the app's own play() is
+        // still observed as a REAL 'playing' event.
+        finish();
       });
     } else if (p !== undefined) {
       afterPlay();
@@ -189,8 +227,36 @@ SMOKE_PROBE = r"""
       teardown(); finish();
     }
   }
-  function afterPlay() {
+  function onPlaying() {
     if (done) { return; }
+    // The engine's OWN 'playing' event: the ONLY place a block is cleared,
+    // and `out.play` is the ACTUAL element state at that moment.
+    out.playing = true;
+    out.play = !video.paused;
+    out.error = null;
+    out.play_blocked = false;
+    afterPlay();                     // guarded: never a second seek
+  }
+  function playFailure(err) {
+    // One allowlisted name -> one short static code. Everything else, a
+    // missing error, a non-object error and a raw name collapse to the same
+    // generic code, so no engine detail can propagate.
+    var names = {NotAllowedError: 'play_not_allowed',
+                 NotSupportedError: 'play_not_supported',
+                 AbortError: 'play_aborted'};
+    if (err && typeof err === 'object') {
+      var name = err.name;
+      if (typeof name === 'string' &&
+          Object.prototype.hasOwnProperty.call(names, name)) {
+        return names[name];
+      }
+    }
+    return 'play_rejected';
+  }
+  var seek_started = false;             // ONE seek: the promise OR the event
+  function afterPlay() {
+    if (done || seek_started) { return; }
+    seek_started = true;
     out.play = !video.paused;
     out.target = Math.min(0.5, video.duration || 0.5);
     video.currentTime = out.target;
@@ -207,11 +273,13 @@ SMOKE_PROBE = r"""
       teardown(); finish();
     }, 500);
   }
-  // BOTH media handlers (and the error listener) are bound BEFORE any click,
-  // so the shipped UI's asynchronous discovery can never miss them.
+  // The 'playing' listener is bound BEFORE any click too, so the app's own
+  // playback - started by a permitted synthetic gesture - is observed as a
+  // REAL engine event and never mistaken for the promise path.
   video.addEventListener('error', function () { snapshot(); });
   video.addEventListener('loadedmetadata', onMeta);
   video.addEventListener('seeked', onSeeked);
+  video.addEventListener('playing', onPlaying);
 
   var clicked = false;
   function clickOnce() {
@@ -254,9 +322,13 @@ SMOKE_PROBE = r"""
     done = true;
     snapshot();                     // refresh the numeric states BEFORE the
     btn = document.getElementById('open-configured-btn') || btn;
-    if (!out.clicked) { out.error = 'button_not_ready'; }
-    else if (!out.started) { out.error = 'media_not_ready'; }
-    else if (!out.paused) { out.error = 'probe_timeout'; }
+    // A recorded block code is NEVER overwritten: the deadline only
+    // classifies a failure that has no code yet.
+    if (!out.error) {
+      if (!out.clicked) { out.error = 'button_not_ready'; }
+      else if (!out.started) { out.error = 'media_not_ready'; }
+      else if (!out.paused) { out.error = 'probe_timeout'; }
+    }
     probeBackend(true);
     teardown();
     finish();
@@ -278,6 +350,21 @@ NAV_PROBE = ("try { window.location.href = 'https://example.invalid/'; }"
 # timer passes this constant - never arbitrary caller JavaScript - so no input
 # reaches the engine from outside this module.
 PROBE_READ = "JSON.stringify(window.__tihuluSpikeProbe || null)"
+# The FIXED rect query: it reads ONLY the geometry of the EXISTING
+# `#play-pause-btn` and answers with two finite numbers, the centre in page
+# coordinates. It can never answer with a selector, a path, a URL or engine
+# text, and it is never an arbitrary caller expression.
+GESTURE_RECT_PROBE = r"""
+(function () {
+  var el = document.getElementById('play-pause-btn');
+  if (!el) { return 'null'; }
+  var r = el.getBoundingClientRect();
+  var x = r.left + r.width / 2;
+  var y = r.top + r.height / 2;
+  if (!isFinite(x) || !isFinite(y)) { return 'null'; }
+  return JSON.stringify({x: Math.round(x), y: Math.round(y)});
+})();
+"""
 # The app-side download target: non-routable, so the ONLY way it can be
 # refused is the profile interceptor blocking it BEFORE the wire.
 DOWNLOAD_PROBE_URL = "https://example.invalid/probe"
@@ -444,6 +531,54 @@ def _devnull_fds():
                 pass
 
 
+def _qt_test_import():
+    """Lazy QtTest import, ONLY for a permitted synthetic smoke gesture.
+
+    A missing module is the short code `qt_test_unavailable` - never an
+    install, never a fallback - and this never creates a QApplication.
+    """
+    try:
+        from PySide6 import QtTest
+    except ImportError:
+        return None
+    return QtTest
+
+
+def _gesture_point(raw, view) -> Optional[Tuple[int, int]]:
+    """The gesture target centre, or None: finite, integral, INSIDE the view.
+
+    Anything else - a non-numeric value, a NaN, a float, a missing element, a
+    negative point or a point outside the owned widget - is REFUSED, so a
+    click is never delivered to an unknown target or to another window.
+    """
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    point: List[int] = []
+    for key in ("x", "y"):
+        value = data.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        if not math.isfinite(value) or int(value) != value:
+            return None
+        point.append(int(value))
+    try:
+        width = int(view.width())
+        height = int(view.height())
+    except (AttributeError, TypeError, ValueError):
+        return None
+    if width <= 0 or height <= 0:
+        return None
+    if not 0 <= point[0] < width or not 0 <= point[1] < height:
+        return None
+    return (point[0], point[1])
+
+
 def _qt_import():
     """Lazy Qt import. Returns ((modules), error_code).
 
@@ -575,11 +710,12 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
         "loaded": False, "wall_seconds": 0.0, "media_duration": 0.0,
         "play": False, "seek": False, "paused": False,
         "button_ready": False, "clicked": False, "media_ready": False,
-        "probe_error": None,
+        "probe_error": None, "playing": False, "play_blocked": False,
         "media_error_code": 0, "media_network_state": 0,
         "media_ready_state": 0, "media_source_set": False,
         "backend_probe_status": 0, "backend_media_open": False,
         "window_error": False, "promise_rejection": False,
+        "gesture_sent": False, "gesture_error": None,
         "navigation_denied": False, "network_denied": False,
         "closed_owned_host": False,
     }
@@ -654,6 +790,10 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
             # mistaken for a failed initial page load.
             phase = {"name": "loading"}
             finished = {"closed": False}
+            # One permitted synthetic gesture per run, delivered ONLY inside
+            # the owned widget, ONLY after the browser refused a programmatic
+            # play(). No autoplay, sandbox, CSP or permission setting changes.
+            gesture = {"sent": False}
 
             def on_load_finished(ok: bool) -> None:
                 # Latched ONCE: a later REJECTED probe navigation (or the
@@ -690,7 +830,44 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                 if finished["closed"]:
                     return
                 _apply_probe(report, raw)
+                maybe_send_gesture()
                 advance_on_probe()
+
+            def maybe_send_gesture() -> None:
+                # A synthetic Qt widget gesture, gated three ways: --smoke
+                # only, a CAUGHT play_not_allowed only, and ONCE per run. It
+                # clicks the centre of the existing play-pause control inside
+                # the owned view - never the OS, a global shortcut or another
+                # window - and it changes no engine setting whatsoever.
+                if gesture["sent"] or not args.smoke:
+                    return
+                if report["probe_error"] not in GESTURE_TRIGGER_CODES:
+                    return
+                gesture["sent"] = True
+                page.runJavaScript(GESTURE_RECT_PROBE, on_gesture_rect)
+
+            def on_gesture_rect(raw) -> None:
+                # The shipped point answer is validated BEFORE anything is
+                # delivered: an invalid or off-widget centre refuses the
+                # gesture instead of guessing a target.
+                point = _gesture_point(raw, view)
+                if point is None:
+                    report["gesture_error"] = "gesture_point_invalid"
+                    return
+                qt_test = _qt_test_import()
+                if qt_test is None:
+                    report["gesture_error"] = "qt_test_unavailable"
+                    return
+                target = view.focusProxy() or view
+                try:
+                    qt_test.QTest.mouseClick(
+                        target, QtCore.Qt.MouseButton.LeftButton,
+                        stateKey=QtCore.Qt.KeyboardModifier.NoModifier,
+                        pos=QtCore.QPoint(point[0], point[1]))
+                except Exception:
+                    report["gesture_error"] = "gesture_failed"
+                    return
+                report["gesture_sent"] = True
 
             def sample(_tick=None):
                 # Bounded sampling of the private probe window var only: the
@@ -783,6 +960,8 @@ def _apply_probe(target: Dict[str, Any], raw) -> None:
     target["backend_probe_status"] = _bounded_int(
         probe.get("backend_probe_status"), 0, 599)
     target["backend_media_open"] = probe.get("backend_media_open") is True
+    target["playing"] = probe.get("playing") is True
+    target["play_blocked"] = probe.get("play_blocked") is True
     target["window_error"] = probe.get("window_error") is True
     target["promise_rejection"] = probe.get("promise_rejection") is True
     error = probe.get("error")

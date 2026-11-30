@@ -1,14 +1,16 @@
 # Portable Next — Linux Qt WebEngine feasibility spike
 
-**Status: HOLD for runtime.** This directory is a bounded feasibility
+**Status: Linux generated-WAV feasibility PASS; production/runtime parity HOLD.** This directory is a bounded feasibility
 experiment only. It is NOT a shell selection, NOT parity, NOT packaging, and
 it makes no codec or inference claim. The native shell (Nemotron) is assessed
 separately and is not compared here.
 
-Actual Linux runs confirmed UI load, generated 36-second WAV metadata and
-owned-host cleanup, but programmatic playback was rejected. Playback/seek and
-the complete denial sequence remain unverified. See CP38 in
-`docs/portable-next/CHECKPOINTS.md`; this is not a selected desktop shell.
+Actual Linux runs first rejected programmatic playback with NotAllowedError.
+A later bounded run used one synthetic Qt click inside the owned window,
+confirming generated-WAV load/play/seek/pause, navigation/network denial and
+host cleanup without changing security/autoplay settings. See CP40 in
+`docs/portable-next/CHECKPOINTS.md`. Native inference, broader codecs,
+Windows/macOS runtime, packaging and final shell selection remain HOLD.
 
 ## Why
 
@@ -68,10 +70,31 @@ inside a Qt WebEngine view against the SHIPPED `portable/host/server.py`.
   carries NUMERIC states only — `media_error_code` (0..4),
   `media_network_state` (0..3), `media_ready_state` (0..4),
   `media_source_set`, `backend_probe_status` and `backend_media_open` — plus
-  `window_error` / `promise_rejection` booleans. The fixed codes are
-  (`missing_elements`, `button_not_ready`, `media_not_ready`, `probe_timeout`,
-  `play_rejected`, `play_unavailable`): never a raw exception string, URL,
-  private path, model identifier or response body.
+  `window_error` / `promise_rejection` booleans. A rejected `play()` promise
+  is classified from an ALLOWLISTED `DOMException.name` only:
+  `NotAllowedError` -> `play_not_allowed`, `NotSupportedError` ->
+  `play_not_supported`, `AbortError` -> `play_aborted`, everything else ->
+  `play_rejected`. The full fixed code set is (`missing_elements`,
+  `button_not_ready`, `media_not_ready`, `probe_timeout`,
+  `play_not_allowed`, `play_not_supported`, `play_aborted`,
+  `play_rejected`, `play_unavailable`). No exception is ever coerced to text:
+  a message, a stack and a raw name never reach the report, which is
+  classification only - never proof of an autoplay policy, a codec or a cause.
+* A blocked play has ONE permitted retry path: when the browser refuses a
+  programmatic `play()` with a caught `play_not_allowed`, ONE synthetic Qt
+  widget gesture is delivered inside the OWNED view - `QtTest.QTest.mouseClick`
+  on the view's focus proxy at the centre of the EXISTING `#play-pause-btn`,
+  computed by the fixed constant `GESTURE_RECT_PROBE` (two finite numbers, no
+  selector). It is bounded: `--smoke` only, one click per run, only a finite
+  integral point inside the owned widget (`gesture_point_invalid` otherwise),
+  and a missing `PySide6.QtTest` is the short code `qt_test_unavailable` -
+  never an install. No autoplay, sandbox, CSP, permission or any engine
+  setting changes, no unsafe env, no OS or global input; the 12 s deadline is
+  unchanged. `gesture_sent` records synthetic Qt input (NOT a human gesture),
+  so the browser-trusted path can only be accepted at actual runtime. The
+  probe also binds a `'playing'` listener BEFORE the configured-media click:
+  a block is cleared ONLY by a REAL `'playing'` event, and the event and the
+  promise path can never both seek.
 * One same-origin diagnostic GET `/api/state` with `X-Tihulu-Client: 1`
   separates a click/HTTP failure from a codec one: only the HTTP status number
   and whether the host reports `media !== null` are recorded. The HTML/JS
@@ -148,18 +171,22 @@ python3 -B -m unittest discover -s portable/shell -p "test_*.py" -v
 ```
 
 Unit tests mock Qt and the subprocess lifecycle only; no window, host, model,
-home, display or network is touched. 52 unit tests pass (`0` failures, `0`
+home, display or network is touched. 69 unit tests pass (`0` failures, `0`
 ResourceWarnings). Beyond the argv/env/profile/origin/command/report-contract
 tests, 12 composition tests execute the SHIPPED `_run_window` against stub Qt
 signals/timers with a scripted bounded event loop (real origin load, single
 smoke probe, periodic sampler, async media completion BEFORE the denial
 probes, both separate denial counters, single-shot deadline, permission denial,
-page/view/profile deletion order), and 9 tests really EXECUTE the shipped
-`SMOKE_PROBE` JavaScript with Node in a fake DOM with a virtual clock: a
-button un-hidden only after registration, an already-usable button, a
-never-usable button, a button added late, a click with a media `error`, a
-metadata without seek, and a button becoming usable only after the deadline —
-proving no early click, handlers bound before the click, the bounded <= 8 s
-wait, the failure CLASSIFICATION, the backend probe's single request and that
-no click survives the deadline. These are unit tests: they do NOT run a Qt
-window, so no runtime window fact is claimed.
+page/view/profile deletion order), 14 tests really EXECUTE the shipped
+`SMOKE_PROBE` JavaScript with Node in a fake DOM with a virtual clock (button
+un-hidden only after registration, already-usable, never-usable, added late, a
+media `error`, metadata without seek, usable only after the deadline, one
+isolated process per `play()` rejection name, a REAL `'playing'` event after a
+block, and a block the deadline must not overwrite), and 8 tests exercise the
+SyntheticGestureTests permitted gesture gate on the same stub surface (exactly
+one owned-widget click with its exact Qt enums and point, no repeat, every
+invalid geometry refused, `qt_test_unavailable` HOLD, a promise rejection
+alone never becoming play truth, no gesture without `--smoke`, none when play
+was not blocked, and no engine setting touched). These are unit tests: they do
+NOT run a Qt window, so no runtime window fact is claimed. The play codes are
+classification only, never proof of an autoplay policy or a codec.
