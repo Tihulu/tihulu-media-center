@@ -7,6 +7,16 @@ import server
 
 
 class PositionalReadFallbackTests(unittest.TestCase):
+    def test_loopback_startup_does_not_resolve_a_hostname(self):
+        with patch("socket.getfqdn", side_effect=AssertionError("DNS must not be called")):
+            with server.LoopbackHTTPServer(("127.0.0.1", 0), server.Handler) as host:
+                self.assertEqual(host.server_name, "127.0.0.1")
+                self.assertGreater(host.server_port, 0)
+
+    def test_non_loopback_bind_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "loopback_only"):
+            server.LoopbackHTTPServer(("0.0.0.0", 0), server.Handler)
+
     def test_binary_positional_reads_without_pread_do_not_share_seek_state(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "synthetic.bin"

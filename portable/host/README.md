@@ -64,6 +64,8 @@ It is not an application startup/seek/ASR benchmark or an old-version comparison
 - Exact loopback Host validation; no CORS; custom client header and exact Origin
   required for POST. GET state requires the custom header. No authentication
   guarantee against another process already running as the same OS user.
+- Numeric loopback binding bypasses `HTTPServer`'s reverse-DNS lookup; startup
+  must not wait for a hostname resolver. Non-loopback bind addresses are rejected.
 - Static asset allowlist; no directory listings, arbitrary file paths, uploads,
   external command execution, model management or ASR-enable API.
 - HTTP body <=2048 bytes, bridge output <=8192 bytes, serialized requests and
