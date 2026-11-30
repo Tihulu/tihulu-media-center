@@ -422,3 +422,43 @@
   requires measured benefit for further ports. Native inference reuses C++.
 - HOLD: actual host/UI recognition holds, seek/stale-result acceptance, native
   translation integration and phase-four cross-platform/runtime acceptance.
+
+## CP22 — actual UI/host/native recognition seek acceptance, 2026-11-30
+
+- Host async controller added with optional explicit configuration, bounded
+  concurrency/prefetch and the same owned Rust bridge. Full local gate passed.
+- Real browser exposed a null bridge binding, duplicate media-event forwarding
+  and a host string identity versus UI object contract mismatch. Corrections
+  were tested; an actual host response now passes the shipped JS validator.
+- Continuous probing exposed unnecessary native inference on exact-zero PCM.
+  Worker now skips only digital zero, not amplitude-threshold/VAD detection;
+  nonzero quiet samples still run inference. Strict timestamp guards remain.
+- Three actual generated-speech cases passed through the UI, host, Rust and
+  native CPU worker: red at 0 s, green seek at 12 s, blue seek at 24 s.
+  Analysis-owned pause/resume worked; native user pause survived blue analysis
+  and Stop. Stop cleared text and produced no further analysis fetches during
+  the bounded 700 ms observation.
+- A previous clear-text check inspected retained hidden DOM text, not proven
+  visible replay. It was not counted as visible stale output; hidden text is
+  now explicitly cleared and the final browser test checks both.
+- Sanitized generated-input evidence: `evidence/real-asr-seek-20261130.json`.
+- HOLD: continuous EOF acceptance (running separately), final phase-four CI,
+  translation integration, native packaging and broad runtime/device parity.
+
+### CP22 follow-up: continuous failure retained
+
+- Full local gate passed before the continuous run. Independent final UI
+  discovery: 247 passed, zero failures/cancellations/skips.
+- Continuous playback did not reach EOF: it stopped on `bad_timestamps` near
+  27.226 s. Do not extrapolate the passing seek cases to continuous acceptance.
+- Native CLI inspection of generated input proved a `[BLANK_AUDIO]` annotation
+  with offsets 0..9000 ms for a 5000 ms clip at position 27000 ms. A real speech
+  window at 25000 ms had valid 0..1860 ms offsets; exact-zero input at 30000 ms
+  independently demonstrated native hallucination text, supporting the skip.
+- Separate worker correction targets only that known non-speech annotation;
+  malformed/ordinary speech timestamps must remain rejected.
+- Source review also found per-window re-arming rather than actual prefetch.
+  A separate host task now targets bounded adjacent-window prefetch without
+  unnecessary pause/generation churn. No new Rust migration is proposed.
+- Test host shut down cleanly. These corrections and continuous EOF remain
+  pending; the passing seek/Stop evidence is preserved separately.

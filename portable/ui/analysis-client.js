@@ -405,8 +405,12 @@ class AnalysisClient {
       this._applyResponse(data);
       this._endRequest(token);
       this._notify();
-      // Terminal states stop polling.
-      if (this._status === ANALYSIS_STATUS.ERROR || this._status === ANALYSIS_STATUS.UNAVAILABLE) {
+      // Poll only while analysis is actually enabled: a backend Stop (or a
+      // host that never enabled it) must not keep a 250ms GET cadence alive.
+      // Terminal statuses stop polling too.
+      if (this._enabled !== true
+          || this._status === ANALYSIS_STATUS.ERROR
+          || this._status === ANALYSIS_STATUS.UNAVAILABLE) {
         this._stopPolling();
         return;
       }

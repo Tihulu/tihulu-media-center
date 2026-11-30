@@ -122,7 +122,7 @@
 
       <div class="status-bar" role="status" aria-live="polite" aria-label="Playback status">
         <span id="playback-status" class="status-item">Stopped</span>
-        <span id="analysis-status" class="status-item analysis-status">Analysis: unsupported (ASR not implemented)</span>
+        <span id="analysis-status" class="status-item analysis-status">Analysis: unsupported (backend not connected)</span>
         <span id="buffering-status" class="status-item buffering-status" hidden>Buffering…</span>
         <span id="backend-status" class="status-item backend-status">Backend: browser (native formats only)</span>
       </div>
@@ -147,7 +147,7 @@
 
   <footer class="app-footer" role="contentinfo">
     <p>TIHULU Portable — UX Prototype v0.3.0-alpha.1</p>
-    <p class="footer-notice">ASR, translation, TV, Radio and native codecs: NOT IMPLEMENTED</p>
+    <p class="footer-notice">Optional configured-media ASR runs through the native backend when a worker is configured &mdash; translation, TV, Radio and native codecs: not implemented</p>
   </footer>
 
   <script type="module" src="app.js"></script>

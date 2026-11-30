@@ -83,7 +83,7 @@ describe('DOM Contract Tests', () => {
 
     test('has status bar with playback, analysis, buffering, backend', () => {
       assert.match(html, /<span id="playback-status" class="status-item">/);
-      assert.match(html, /<span id="analysis-status" class="status-item analysis-status">Analysis: unsupported \(ASR not implemented\)<\/span>/);
+      assert.match(html, /<span id="analysis-status" class="status-item analysis-status">Analysis: unsupported \(backend not connected\)<\/span>/);
       assert.match(html, /<span id="buffering-status" class="status-item buffering-status" hidden>/);
       assert.match(html, /<span id="backend-status" class="status-item backend-status">/);
     });
@@ -94,8 +94,11 @@ describe('DOM Contract Tests', () => {
       assert.match(html, /platform-specific hardware integration and is not available in the browser-based UX prototype/);
     });
 
-    test('has footer with NOT IMPLEMENTED notice', () => {
-      assert.match(html, /ASR, translation, TV, Radio and native codecs: NOT IMPLEMENTED/);
+    test('has footer with honest status notice', () => {
+      // Optional configured-media ASR exists through the native backend;
+      // translation, TV, Radio and native codecs remain not implemented.
+      assert.match(html, /Optional configured-media ASR runs through the native backend/);
+      assert.match(html, /translation, TV, Radio and native codecs: not implemented/);
     });
 
     test('loads ES modules and stylesheets', () => {
@@ -443,8 +446,8 @@ describe('DOM Contract Tests', () => {
       assert.match(appJs, /elements\.captionOptionsBtn\.disabled = true;/);
     });
 
-    test('initial analysis status shows unsupported (ASR not implemented)', () => {
-      assert.match(html, /Analysis: unsupported \(ASR not implemented\)/);
+    test('initial analysis status shows unsupported (backend not connected)', () => {
+      assert.match(html, /Analysis: unsupported \(backend not connected\)/);
     });
   });
 

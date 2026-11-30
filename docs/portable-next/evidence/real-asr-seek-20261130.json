@@ -1,0 +1,22 @@
+{
+  "scope": "Chromium UI to loopback host to real Rust state and existing native CPU inference",
+  "synthetic_input": true,
+  "audio_muted": true,
+  "backend_mocked": false,
+  "cases": [
+    {"chapter": "red", "position_seconds": 0, "recognized": true, "rust_state": "playing", "player_resumed": true},
+    {"chapter": "green", "position_seconds": 12, "recognized": true, "rust_epoch": "4", "old_caption_cleared": true, "rust_state": "playing", "player_resumed": true},
+    {"chapter": "blue", "position_seconds": 24, "recognized": true, "rust_epoch": "5", "old_caption_cleared": true, "rust_state": "user_paused", "user_pause_preserved": true}
+  ],
+  "stop": {
+    "enabled": false,
+    "status": "idle",
+    "caption_empty": true,
+    "caption_hidden": true,
+    "rust_state": "user_paused",
+    "user_pause_preserved": true,
+    "additional_analysis_requests_during_700_ms_observation": 0
+  },
+  "passed": true,
+  "not_claimed": ["audible A/V sync", "translation integration", "desktop packaging", "old-version speedup", "macOS or Windows real inference"]
+}

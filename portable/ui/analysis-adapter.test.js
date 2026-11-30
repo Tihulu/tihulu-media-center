@@ -492,3 +492,68 @@ describe('isStaleAnalysisResponse', () => {
     }), false);
   });
 });
+
+describe('AnalysisHoldController terminal release (releaseOwnedPause)', () => {
+  function setupHeld() {
+    const media = createMedia();
+    const bridge = createBridge();
+    const controller = new AnalysisHoldController({
+      media,
+      bridge,
+      videoSource: () => 'blob:session-1',
+      onCuesCleared: () => {}
+    });
+    controller.attach();
+    // Establish a real owned hold on a playing element.
+    controller.applyControl(
+      { state: 'analysis_held', actions: {} },
+      { srcToken: 'blob:session-1' });
+    return { media, bridge, controller };
+  }
+
+  test('a terminal error releases ONLY the owned pause', async () => {
+    const { media, bridge, controller } = setupHeld();
+    await settle();
+    assert.equal(controller.ownedPause, true);
+    const released = controller.releaseOwnedPause({ srcToken: 'blob:session-1' });
+    assert.equal(released, true);
+    assert.equal(media.playCalls, 1, 'the owned pause is resumed');
+    assert.equal(bridge.playCommands, 0, 'Rust already released the hold');
+    await settle();
+    assert.equal(media.paused, false);
+    assert.equal(controller.ownedPause, false);
+    controller.detach();
+  });
+
+  test('a newer user pause survives the terminal cleanup', async () => {
+    const { media, controller } = setupHeld();
+    await settle();
+    controller.userPauseIntent();
+    const released = controller.releaseOwnedPause({ srcToken: 'blob:session-1' });
+    assert.equal(released, false, 'a user pause is never released');
+    assert.equal(media.playCalls, 0);
+    assert.equal(media.paused, true, 'the element stays paused as the user asked');
+    controller.detach();
+  });
+
+  test('a replaced source blocks the terminal release', async () => {
+    const { media, controller } = setupHeld();
+    await settle();
+    const released = controller.releaseOwnedPause({ srcToken: 'blob:other-session' });
+    assert.equal(released, false, 'a replaced source blocks the release');
+    assert.equal(media.playCalls, 0);
+    controller.detach();
+  });
+
+  test('nothing is released when no analysis pause is owned', async () => {
+    const media = createMedia();
+    const controller = new AnalysisHoldController({
+      media, bridge: createBridge(), videoSource: () => 'blob:session-1', onCuesCleared: () => {}
+    });
+    controller.attach();
+    const released = controller.releaseOwnedPause({ srcToken: 'blob:session-1' });
+    assert.equal(released, false);
+    assert.equal(media.playCalls, 0);
+    controller.detach();
+  });
+});
