@@ -17,6 +17,90 @@ Optional explicit media (development only, no uploads):
 python3 portable/host/server.py --bridge ... --media /explicit/regular/file.wav
 ```
 
+## Optional real analysis wiring (default disabled)
+
+An optional ASR backend can be configured with explicit existing local assets
+only. Nothing is scanned, downloaded, loaded or echoed over HTTP, and analysis
+is disabled unless the flags below are given:
+
+```sh
+python3 portable/host/server.py --bridge ... \
+    --media /explicit/regular/file.wav \
+    --analysis-model /explicit/existing/local/model-dir \
+    [--analysis-python INTERPRETER] [--analysis-device cpu] \
+    [--analysis-ffmpeg /explicit/local/ffmpeg]
+```
+
+* `--analysis-backend faster-whisper|whisper-cpp` selects the backend. The
+  native backend requires a model **file** and `--analysis-whisper-cli`
+  (an explicit local executable) instead of a model directory. Native execution
+  is CPU-only; requesting CUDA is rejected rather than silently switched.
+  No backend is chosen automatically and no runtime/model is downloaded.
+* Configuration is validated before any process is spawned; rejection exits 2
+  with a short code and never prints a path or model name.
+* A worker starts only on an authenticated same-origin Start action:
+
+  ```
+  GET  /api/analysis                     (X-Tihulu-Client: 1)
+  POST /api/analysis  {"command":"start"} | {"command":"stop"}
+  ```
+
+  Same-origin custom header, JSON content type and exact Origin rules as
+  `/api/command`; the body is bounded at 256 bytes and accepts exactly one
+  `command` key. There is no path, argument, model or backend API.
+* The public command table is unchanged: `start_analysis`, `stop_analysis`,
+  `apply` and `ack` remain unreachable from `/api/command`. Analysis intents
+  travel through a private adapter on the **same** owned Rust process
+  (`Bridge.internal`), so one Rust state gates playback, arming, and ACK.
+* `portable/host/analysis.py` runs the bounded controller: one owned worker
+  process, one outstanding request, identity captured **after** arming,
+  fresh-state checks before any publication or ACK, and no elapsed-time
+  release. Worker failure, Stop AI and shutdown release only an
+  analysis-owned pause; a user pause always survives.
+* The hold is armed **once per generation**: at Start, when the analyzed
+  coverage actually underruns the Rust clock, or after a seek/reopen/Apply
+  supersedes it. After that first satisfaction the controller keeps the
+  **same identity and generation** for normal adjacent windows: it requests
+  from a coverage cursor, reuses the loaded worker, merges cues into the
+  bounded 64-cue list, purges cues the clock already passed and keeps future
+  cues until they are due. Prefetch never re-arms and never ACKs while it
+  holds no pause, so a future window cannot release, pause or revive anything.
+* Prefetch is bounded at two windows past the Rust clock, so a paused or
+  frozen file is never analyzed to its end. Coverage is the union of the
+  windows the worker really decoded (its actual reported bounds), not the
+  requested window length, so a short or EOF decode reports the truth; EOF
+  stops further decoding while keeping the state and already-delivered cues. A seek backwards (or any discontinuity) after EOF
+  supersedes that state: a NEW generation is armed and the worker is asked
+  again from the new clock, and a manual pause is never undone by it.
+* The only accepted worker retry is the private, validated
+  `native_context_required` hint (an optional `retry_window_ms` attribute on
+  the session error, owned by the session agent): a strict int strictly
+  larger than the current window and at most 20000 ms, at the **same**
+  position and identity, capped at two retries per position and never ending
+  past the prefetch horizon. Anything else fails explicitly
+  (`bad_retry_window`, `retry_exhausted`, `retry_out_of_bounds`). The loaded
+  worker and the current hold are preserved; only actual decoded coverage is
+  published or ACKed, and the budget resets on success or identity reset.
+  Every retry decision reads a **fresh** Rust state: a bridge failure fails
+  the session closed (never a retry authorized from a retained clock), and a
+  superseded identity (seek/open/stop during recovery) drops the old work and
+  reconciles for the new source instead of issuing another request under the
+  old identity. Every retry test runs through the real stdio protocol, the
+  real session Supervisor and the real Rust bridge: no `patch.object` on the
+  shipped implementation remains, and there are no skips.
+
+Test-only scheduling (production unchanged): the host test modules run their
+server loops with an explicit short `poll_interval`, and the server thread
+join is registered as the first cleanup so `shutdown()` actually precedes
+`join()`. A reversed order made every test wait out its full join timeout
+(~2 s each), which is what pushed the suite past the 120 s stage limit.
+
+Real Faster-Whisper inference on an owner-selected model remains a separate
+owner-authorized gate (HOLD): no model was selected here and nothing in this
+repository performs inference. The host tests inject a clearly stubbed
+TEST-ONLY fixture worker through `unittest.mock.patch` on
+`analysis.build_worker_command`; the production CLI has no stub flag.
+
 Only one explicitly selected regular file is served, under an opaque
 `/media/<token>` handle with the fixed reserved media id
 `18446744073709551615`. URLs, stdin, devices and directories are rejected
@@ -66,6 +150,9 @@ It is not an application startup/seek/ASR benchmark or an old-version comparison
   guarantee against another process already running as the same OS user.
 - Numeric loopback binding bypasses `HTTPServer`'s reverse-DNS lookup; startup
   must not wait for a hostname resolver. Non-loopback bind addresses are rejected.
+- Concurrency is bounded: at most 8 clients at a time, a bounded listen
+  backlog (16) and no executor queue. A long media stream or a long inference
+  never starves the API: requests beyond the bound are refused, not queued.
 - Static asset allowlist; no directory listings, arbitrary file paths, uploads,
   external command execution, model management or ASR-enable API.
 - HTTP body <=2048 bytes, bridge output <=8192 bytes, serialized requests and

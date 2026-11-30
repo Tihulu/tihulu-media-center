@@ -11,8 +11,8 @@ import stat as stat_module
 import subprocess
 import sys
 import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
-from socketserver import TCPServer
+from http.server import BaseHTTPRequestHandler
+from socketserver import TCPServer, ThreadingMixIn
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -22,12 +22,39 @@ ARITY = {
     "open": 1, "play": 0, "pause": 0, "resume": 0, "position": 1,
     "seek": 1, "appearance": 0, "stop": 0, "state": 0,
 }
+# Analysis intents are deliberately NOT part of the public command table:
+# arming, acknowledgement and release stay internal to the host's own analysis
+# controller and go through Bridge.internal on the same owned Rust process.
+INTERNAL_ARITY = {"start_analysis": 0, "stop_analysis": 0, "ack": 6}
 
 MEDIA_CHUNK_SIZE = 65536  # 64 KiB
+U64_MAX = (1 << 64) - 1
+U32_MAX = (1 << 32) - 1
+I64_MAX = (1 << 63) - 1
+MAX_CONCURRENT_CLIENTS = 8          # bounded clients; never an unbounded queue
+REQUEST_QUEUE_SIZE = 16             # bounded listen backlog
+CLIENT_GATE_TIMEOUT_S = 1.0         # bounded wait before refusing a client
+MAX_ANALYSIS_BODY_BYTES = 256       # bounded JSON body for analysis actions
 
 
-class LoopbackHTTPServer(HTTPServer):
-    """Numeric loopback only; startup must never wait for reverse DNS."""
+class LoopbackHTTPServer(ThreadingMixIn, TCPServer):
+    """Numeric loopback only; bounded clients; startup avoids reverse DNS.
+
+    Concurrency is bounded: a request is only handed to a handler thread when a
+    client slot is free (8), the listen backlog is bounded and no unbounded
+    executor queue is created. Saturation refuses the connection instead of
+    queueing it, so a long media stream or a long inference can never starve
+    the API. Startup still never waits for a reverse-DNS lookup.
+    """
+
+    daemon_threads = True
+    block_on_close = False            # never wait on already detached handlers
+    allow_reuse_address = True
+    request_queue_size = REQUEST_QUEUE_SIZE
+
+    def __init__(self, *args, **kwargs):
+        self.client_slots = threading.BoundedSemaphore(MAX_CONCURRENT_CLIENTS)
+        super().__init__(*args, **kwargs)
 
     def server_bind(self):
         if self.server_address[0] != "127.0.0.1":
@@ -37,6 +64,28 @@ class LoopbackHTTPServer(HTTPServer):
         TCPServer.server_bind(self)
         self.server_name = "127.0.0.1"
         self.server_port = self.server_address[1]
+
+    def process_request(self, request, client_address):
+        """Accept, then gate before a thread is ever created."""
+        if not self.client_slots.acquire(timeout=CLIENT_GATE_TIMEOUT_S):
+            try:
+                request.close()      # bounded: refuse, never queue
+            except OSError:          # pragma: no cover - defensive
+                pass
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:            # pragma: no cover - defensive
+            self.client_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.client_slots.release()
+
+
 MEDIA_PATH_PREFIX = '/media/'
 # Fixed reserved opaque media id for host-configured media. It is u64::MAX:
 # the UI BigInt counter is prevented from ever producing it, so a configured
@@ -62,6 +111,29 @@ def encode_command(request_id, body):
                 not arg.isdecimal() or len(arg) > 20):
             raise BridgeError("invalid_arguments")
         limit = (1 << 63) - 1 if command in ("position", "seek") else (1 << 64) - 1
+        if int(arg) > limit:
+            raise BridgeError("out_of_range")
+    return ("\t".join([str(request_id), command, *args]) + "\n").encode("ascii")
+
+
+def encode_internal(request_id, command, args=()):
+    """Internal analysis intents; never reachable from an HTTP request body.
+
+    The public table above stays deliberately strict. This private adapter
+    only lets the host's own analysis controller use the *same* owned Rust
+    process, serialization lock, request-id sequence and correlation for
+    arming/acknowledging an analysis hold.
+    """
+    args = list(args)
+    if command not in INTERNAL_ARITY or len(args) != INTERNAL_ARITY[command]:
+        raise BridgeError("invalid_command")
+    for index, arg in enumerate(args):
+        if (not isinstance(arg, str) or not arg.isascii() or
+                not arg.isdecimal() or len(arg) > 20):
+            raise BridgeError("invalid_arguments")
+        # The last two ack arguments are media positions (i64); the four
+        # identity arguments are u64 tokens.
+        limit = I64_MAX if (command == "ack" and index >= 4) else U64_MAX
         if int(arg) > limit:
             raise BridgeError("out_of_range")
     return ("\t".join([str(request_id), command, *args]) + "\n").encode("ascii")
@@ -107,23 +179,46 @@ class Bridge:
                 raise BridgeError("request_counter_exhausted")
             wire = encode_command(next_id, body)
             self.sequence = next_id
-            try:
-                self.process.stdin.write(wire)
-                self.process.stdin.flush()
-                response = self.responses.get(timeout=self.timeout)
-                if isinstance(response, BridgeError):
-                    raise response
-                result = json.loads(response)
-                if (not isinstance(result, dict) or
-                        result.get("request_id") != str(next_id) or
-                        not isinstance(result.get("ok"), bool)):
-                    raise BridgeError("invalid_response")
-                return result
-            except (OSError, ValueError, queue.Empty, BridgeError) as error:
+            return self._round_trip(next_id, wire)
+
+    def internal(self, command, args=()):
+        """One private analysis command on the same owned Rust process.
+
+        Shares the serialization lock, the request-id sequence and the bounded
+        response queue with the public path, so bridge requests stay strictly
+        one-at-a-time and no second Rust state is ever spawned. Never reachable
+        from an HTTP request body: the public command table keeps its strict
+        arity and argument validation.
+        """
+        with self.lock:
+            if self.closed:
+                raise BridgeError("bridge_unavailable")
+            next_id = self.sequence + 1
+            if next_id > (1 << 32) - 1:
                 self.close()
-                if isinstance(error, BridgeError):
-                    raise
-                raise BridgeError("bridge_unavailable") from None
+                raise BridgeError("request_counter_exhausted")
+            wire = encode_internal(next_id, command, args)
+            self.sequence = next_id
+            return self._round_trip(next_id, wire)
+
+    def _round_trip(self, next_id, wire):
+        try:
+            self.process.stdin.write(wire)
+            self.process.stdin.flush()
+            response = self.responses.get(timeout=self.timeout)
+            if isinstance(response, BridgeError):
+                raise response
+            result = json.loads(response)
+            if (not isinstance(result, dict) or
+                    result.get("request_id") != str(next_id) or
+                    not isinstance(result.get("ok"), bool)):
+                raise BridgeError("invalid_response")
+            return result
+        except (OSError, ValueError, queue.Empty, BridgeError) as error:
+            self.close()
+            if isinstance(error, BridgeError):
+                raise
+            raise BridgeError("bridge_unavailable") from None
 
     def close(self):
         if self.closed:
@@ -481,6 +576,60 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def _analysis_unavailable(self):
+        """Bounded status payload when no analysis backend is configured."""
+        return {
+            "ok": True, "available": False, "enabled": False,
+            "status": "unavailable", "error": None, "identity": None,
+            "coverage": None, "cues": [], "eof": False, "control": None,
+        }
+
+    def _analysis_handle(self):
+        """Current bounded analysis snapshot, or the unavailable default."""
+        controller = getattr(self.server, "analysis", None)
+        if controller is None:
+            return self._analysis_unavailable()
+        return controller.snapshot()
+
+    def _analysis_command(self):
+        """Same-origin protected start/stop only; no argument, no path, no model."""
+        if (self.headers.get("Content-Type", "").split(";")[0].strip() !=
+                "application/json" or self.headers.get("Transfer-Encoding")):
+            self._error(415, "invalid_content_type")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "-1"))
+            if not 0 < length <= MAX_ANALYSIS_BODY_BYTES:
+                self._error(413, "invalid_body_size")
+                return
+            raw = self.rfile.read(length)
+            if len(raw) != length:
+                raise ValueError
+            body = json.loads(raw)
+        except (ValueError, OSError):
+            self._error(400, "invalid_json")
+            return
+        if not isinstance(body, dict) or set(body) != {"command"}:
+            self._error(400, "invalid_command")
+            return
+        command = body["command"]
+        controller = getattr(self.server, "analysis", None)
+        if command == "start":
+            action = controller.start_analysis if controller else None
+        elif command == "stop":
+            action = controller.stop_analysis if controller else None
+        else:
+            self._error(400, "unsupported_command")
+            return
+        if action is None:
+            self._error(409, "analysis_unavailable")
+            return
+        try:
+            self._reply(200, action())
+        except Exception:
+            # A controller failure is a short code; never a path or a traceback.
+            self._error(503, "analysis_unavailable")
+
     def _dispatch(self, body):
         try:
             result = self.server.bridge.command(body)
@@ -500,6 +649,11 @@ class Handler(BaseHTTPRequestHandler):
             if self._client_ok():
                 self._dispatch({"command": "state", "args": []})
             return
+        if path == "/api/analysis":
+            # Origin-protected status: same-origin custom header, bounded JSON.
+            if self._client_ok():
+                self._reply(200, self._analysis_handle())
+            return
         if path == "/api/media":
             if self._client_ok():
                 self._reply(200, self._media_descriptor())
@@ -516,7 +670,8 @@ class Handler(BaseHTTPRequestHandler):
         relative = unquote(path).lstrip("/") or "index.html"
         # Explicit allowlist: never serve source tests, arbitrary directories or symlinks.
         allowed = {"index.html", "app.js", "state.js", "bridge-client.js",
-                   "styles.css", "system-font.css"}
+                   "styles.css", "system-font.css", "analysis-client.js",
+                   "analysis-adapter.js"}
         if relative not in allowed:
             self._error(404, "not_found")
             return
@@ -531,7 +686,12 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         if not self._host_ok() or not self._client_ok():
             return
-        if urlsplit(self.path).path != "/api/command":
+        path = urlsplit(self.path).path
+        if path == "/api/analysis":
+            # Origin-protected start/stop only; strict body, no argument or path.
+            self._analysis_command()
+            return
+        if path != "/api/command":
             self._error(404, "not_found")
             return
         if (self.headers.get("Content-Type", "").split(";")[0].strip() !=
@@ -559,6 +719,21 @@ def main():
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--media", type=Path, default=None,
                         help="Single explicit media file to serve (no directory, no stdin, no device)")
+    # Optional real analysis wiring: explicit existing local assets only. The
+    # worker starts only on an authenticated same-origin Start action; nothing
+    # is scanned, downloaded, loaded or exposed over HTTP. Default: disabled.
+    parser.add_argument("--analysis-model", type=Path, default=None,
+                        help="explicit existing local model directory (optional)")
+    parser.add_argument("--analysis-backend", default="faster-whisper",
+                        choices=["faster-whisper", "whisper-cpp"],
+                        help="analysis backend (default: faster-whisper)")
+    parser.add_argument("--analysis-whisper-cli", type=Path, default=None,
+                        help="explicit local whisper.cpp CLI executable (native backend)")
+    parser.add_argument("--analysis-python", default=None,
+                        help="interpreter for the analysis worker (default: current)")
+    parser.add_argument("--analysis-device", default="cpu", choices=["cpu", "cuda"])
+    parser.add_argument("--analysis-ffmpeg", default=None,
+                        help="explicit local ffmpeg executable (optional)")
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("port must be in 0..65535")
@@ -572,15 +747,53 @@ def main():
         print(f"host: media rejected ({error.code})", file=sys.stderr, flush=True)
         bridge.close()
         return 2
+
+    controller = None
+    if args.analysis_model is not None:
+        # Imported only for the optional path: default startup stays light.
+        from analysis import (AnalysisConfig, AnalysisController,
+                              validate_analysis_config)
+        error = validate_analysis_config(
+            media=str(args.media), model=str(args.analysis_model),
+            device=args.analysis_device, ffmpeg=args.analysis_ffmpeg,
+            whisper_cli=(str(args.analysis_whisper_cli)
+                         if args.analysis_whisper_cli else None),
+            python=args.analysis_python, backend=args.analysis_backend)
+        if error:
+            # Short code only: never echo a raw path or model name.
+            print(f"host: analysis config rejected ({error})", file=sys.stderr,
+                  flush=True)
+            bridge.close()
+            media.close()
+            return 2
+        config = AnalysisConfig(
+            media=str(args.media), model=str(args.analysis_model),
+            device=args.analysis_device, ffmpeg=(str(args.analysis_ffmpeg)
+                                                 if args.analysis_ffmpeg else None),
+            whisper_cli=(str(args.analysis_whisper_cli)
+                         if args.analysis_whisper_cli else None),
+            python=args.analysis_python, backend=args.analysis_backend)
+        controller = AnalysisController(bridge=bridge, media=media, config=config)
+        controller.start()      # bounded polling only: no worker, no model load
+
+    server = None
     try:
-        with LoopbackHTTPServer(("127.0.0.1", args.port), Handler) as server:
-            server.bridge = bridge
-            server.media = media
-            print(f"http://127.0.0.1:{server.server_port}", flush=True)
+        server = LoopbackHTTPServer(("127.0.0.1", args.port), Handler)
+        server.bridge = bridge
+        server.media = media
+        server.analysis = controller
+        print(f"http://127.0.0.1:{server.server_port}", flush=True)
+        try:
             server.serve_forever()
-    except KeyboardInterrupt:
-        pass
+        except KeyboardInterrupt:
+            pass
     finally:
+        # Ordered teardown: stop the controller (and its owned worker) first,
+        # then the server, then the owned bridge and media descriptor.
+        if controller is not None:
+            controller.shutdown()
+        if server is not None:
+            server.server_close()
         bridge.close()
         media.close()
 

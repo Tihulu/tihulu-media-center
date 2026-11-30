@@ -479,3 +479,60 @@
   changes or general application-speedup claim.
 - HOLD: continuous EOF and normal-window prefetch acceptance, remaining host
   integration tests and phase-four platform CI.
+
+## CP24 — real continuous native CPU acceptance, 2026-11-30
+
+- Independently reran analysis (103 tests) and session (46 tests): all passed,
+  zero skips and zero captured ResourceWarnings.
+- Native speech offsets extending beyond a full decoded window now produce
+  a private validated context hint, never a cue or invented coverage. The host
+  may retry the same position/identity with genuinely longer decoded audio,
+  capped at two retries, 20 seconds and the fresh-clock prefetch horizon.
+- Actual generated 36-second speech played through the UI, host, real Rust
+  bridge and native CPU worker to EOF. Red, green and blue captions appeared;
+  no analysis errors or intermediate pauses after the initial analysis hold.
+  Actual coverage ended at 36000 ms, EOF true, status ready.
+- A private pass-through diagnostic wrapper observed the real worker. It did
+  not replace inference, modify native results or serve fixture responses.
+- Sanitized evidence: `evidence/real-asr-continuous-20261130.json`.
+- Full local gate was separately attempted and FAILED its existing host stage
+  time budget. This passing runtime test does not override that failure.
+  Test teardown/provisional retry fixtures are being reviewed without raising
+  the timeout or counting mocked peer tests as integration acceptance.
+- HOLD: final host/local/platform gates, seek acceptance after the latest
+  protocol changes, translation, native packaging and audible A/V parity.
+  No installation, release, model download or accepted-release change.
+
+### CP24 follow-up — post-EOF seek remains HOLD
+
+- After the passing continuous run, paused backward seek from EOF to 24 s
+  cleared the caption but did not display blue within 12 seconds. Rust remained
+  user_paused, the host reported no error, and Stop cleared the overlay.
+- This is a failed post-EOF acceptance case, not a passing seek result.
+  EOF/re-arm versus UI polling lifecycle is under investigation; no root cause
+  is claimed yet. Earlier pre-EOF seek evidence is not substituted for it.
+
+## CP25 — integrated retry and post-EOF controller gates, 2026-11-30
+
+- Independent complete `python3 -B portable/check.py --lint`: all 16 stages
+  PASS in 34.23 seconds, including shipped host/session integration.
+- Host retry tests now use actual worker stdio, the shipped Supervisor and
+  real Rust. Provisional Supervisor peer shims and schema-dependent skips were
+  removed. Mismatched identity/request IDs on context hints are covered by two
+  additional session regressions.
+- Test teardown previously joined a running HTTP server before shutting it
+  down because cleanup registration executed LIFO. Ordered shutdown/join/close
+  removes that repeated wait. The shorter server poll interval is test-only;
+  no production deadline or verification timeout was raised.
+- Host EOF handling now checks changed identity before the finished-session
+  early return. Synthetic-worker/real-Rust regressions cover post-EOF backward
+  seek, paused seek and fresh-worker ownership.
+- Independent UI review was corrected: EOF does not disable host analysis,
+  so UI polling continues. No speculative UI auto-restart patch was applied.
+- Latest real-model rerun could not start: the earlier generated fixture and
+  launch script under `/tmp/opencode/portable-real-asr-mnvx8sny/` were absent.
+  Its local raw evidence is therefore unavailable in this environment; the
+  sanitized committed evidence remains. No deletion cause is claimed.
+- HOLD: real-model post-EOF seek verification of this correction, final
+  platform CI, translation, packaging and audible/device parity.
+  Earlier CP24 runtime success does not prove the latest post-EOF fix.

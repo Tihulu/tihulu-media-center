@@ -113,7 +113,9 @@ class HTTPTests(unittest.TestCase):
         self.server = LoopbackHTTPServer(("127.0.0.1", 0), Handler)
         self.server.bridge = FakeBridge()
         self.server.media = MediaSource(None)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread = threading.Thread(
+            target=lambda: self.server.serve_forever(poll_interval=0.02),
+            daemon=True)
         self.thread.start()
         self.port = self.server.server_port
         self.origin = f"http://127.0.0.1:{self.port}"
