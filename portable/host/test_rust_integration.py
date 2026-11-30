@@ -23,7 +23,9 @@ class RealRustTests(unittest.TestCase):
         self.bridge = Bridge([str(BINARY)])
         self.server = LoopbackHTTPServer(("127.0.0.1", 0), Handler)
         self.server.bridge = self.bridge
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread = threading.Thread(
+            target=lambda: self.server.serve_forever(poll_interval=0.02),
+            daemon=True)
         self.thread.start()
 
     def tearDown(self):
