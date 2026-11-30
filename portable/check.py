@@ -25,8 +25,10 @@ def checks(lint=False):
             stages.append((f"{crate}-clippy",
                            ["cargo", "clippy", "--offline", "--locked",
                             "--manifest-path", manifest, "--all-targets", "--", "-D", "warnings"]))
-    for module in ("state.js", "app.js", "bridge-client.js"):
-        stages.append((f"syntax-{module}", ["node", "--check", f"portable/ui/{module}"]))
+    for module in sorted((ROOT / "portable/ui").glob("*.js")):
+        if not module.name.endswith(".test.js"):
+            stages.append((f"syntax-{module.name}",
+                           ["node", "--check", str(module.relative_to(ROOT))]))
     stages.extend([
         ("ui-tests", ["node", "--test", *[
             str(path.relative_to(ROOT))
