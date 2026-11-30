@@ -1080,3 +1080,24 @@
   EOF/back-seek test passed: 15 test executions, no ResourceWarnings.
 - Actual Apple Silicon acceptance still requires fresh CI. No local
   reproduction or passing test is substituted for that platform gate.
+
+## CP48 — three-platform application CI restored (recorded 2026-12-01)
+
+- Independently verified run metadata for
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46533042982:
+  head `f1abc80f13198a46800c10b44ce2ec3f3bdacd42`, conclusion success.
+- Windows x64, Linux x64 and Apple Silicon application contract jobs all
+  passed, including the repaired EOF/back-seek test and source-archive stage.
+  macOS archive-contract CI acceptance is now PASS, superseding CP45/CP47's
+  not-reached status. Previous failures remain recorded above.
+- The PR check watcher also completed successfully for preservation
+  AppDir/headless, syntax/source guards and native-disposable-build jobs.
+  Those builds remain distinct from Portable Next binary packaging.
+- Native Linux inference/seek evidence remains the separately executed CP46
+  gate; CI did not open native windows or run owner-selected model inference.
+- This checkpoint records the tested code revision, not a claim that a later
+  documentation-only commit has itself completed CI.
+- Remaining gates: native EOF/Appearance/translation-only Stop, complete
+  Rust/media-clock synchronization, startup/memory performance, Windows/macOS
+  native inference and a real Portable Next dependency/package/installer.
+  No installer, merge, installation or release; accepted v0.2.4 unchanged.
