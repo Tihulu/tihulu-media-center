@@ -8,6 +8,7 @@ server runs with it so the API surface is the real host, not a replica.
 import http.client
 import json
 import os
+import queue
 import struct
 import subprocess
 import sys
@@ -40,10 +41,17 @@ class HostHarness:
             command += ["--media", str(media)]
         self.process = subprocess.Popen(command, stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE, text=True)
-        self.url = self.process.stdout.readline().strip()
-        if not self.url.startswith("http://127.0.0.1:"):
-            self.process.kill()
-            raise AssertionError("server did not start: " + self.process.stderr.read())
+        startup = queue.Queue(maxsize=1)
+        self.reader = threading.Thread(
+            target=lambda: startup.put(self.process.stdout.readline(256)), daemon=True)
+        self.reader.start()
+        try:
+            self.url = startup.get(timeout=5).strip()
+            if not self.url.startswith("http://127.0.0.1:"):
+                raise AssertionError("server did not produce its loopback startup address")
+        except (queue.Empty, AssertionError) as error:
+            self.close()
+            raise AssertionError("bounded host startup failed") from error
         self.port = int(self.url.rsplit(":", 1)[1])
 
     def request(self, method, path, body=None, headers=None):
@@ -57,12 +65,16 @@ class HostHarness:
             connection.close()
 
     def close(self):
-        self.process.terminate()
-        try:
-            self.process.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            self.process.kill()
-            self.process.wait(timeout=3)
+        if self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait(timeout=3)
+        else:
+            self.process.wait()
+        self.reader.join(timeout=1)
         for pipe in (self.process.stdout, self.process.stderr):
             if pipe:
                 pipe.close()

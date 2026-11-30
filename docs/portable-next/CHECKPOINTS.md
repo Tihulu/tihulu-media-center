@@ -291,3 +291,18 @@
 - HOLD: actual phase-three Windows/macOS execution, selected-model inference,
   host/UI-to-analysis wiring, native desktop packaging and release acceptance.
 - No production model/settings, installation, receiver, merge or release touched.
+
+## CP14 — Apple Silicon timeout retained as failure, 2026-11-30
+
+- Run `46326633833` on `bfda7bc`: Linux and Windows succeeded; Apple Silicon
+  failed at the 120-second `host-real-rust-tests` stage. Packaging/source/native
+  preservation checks succeeded. This is not three-platform acceptance.
+- Previous quiet timeout reporting omitted the stalled test. Added verbose
+  Python suite execution, a 45-second diagnostic traceback and bounded partial
+  output preservation; the 120-second stage limit is unchanged.
+- Replaced the media test harness's unbounded startup `readline()` with a
+  five-second bounded startup wait and owned-process/reader cleanup.
+- Full local lint/test gate and six runner tests passed. The macOS root cause
+  is still unverified; this checkpoint improves diagnosis rather than claiming
+  the platform failure is fixed.
+- No macOS skip, timeout increase, production install or release.

@@ -48,12 +48,14 @@ class CheckRunnerTests(unittest.TestCase):
             self.assertFalse(checks.run()["passed"])
             self.assertEqual(run.call_count, 1)
 
-    def test_timeout_fails_without_raw_output(self):
+    def test_timeout_preserves_only_bounded_diagnostic_tail(self):
         with patch.object(checks.subprocess, "run",
-                          side_effect=subprocess.TimeoutExpired("tool", 120)):
+                          side_effect=subprocess.TimeoutExpired(
+                              "tool", 120, stderr=b"synthetic stalled test\n" * 60)):
             result = checks.run()
             self.assertFalse(result["passed"])
-            self.assertNotIn("diagnostic_tail", result["stages"][0])
+            self.assertEqual(result["stages"][0]["error"], "stage_timed_out")
+            self.assertEqual(len(result["stages"][0]["diagnostic_tail"]), 40)
 
 
 if __name__ == "__main__":
