@@ -1,0 +1,33 @@
+{
+  "scope": "Actual Linux QtWebEngine synthetic WAV diagnostic; no model/inference",
+  "shell_unit_tests": 52,
+  "exit_code": 5,
+  "report": {
+    "loaded": true,
+    "wall_seconds": 11.892,
+    "media_duration": 36.0,
+    "play": false,
+    "seek": false,
+    "paused": false,
+    "button_ready": true,
+    "clicked": true,
+    "media_ready": true,
+    "probe_error": "play_rejected",
+    "media_error_code": 0,
+    "media_network_state": 1,
+    "media_ready_state": 4,
+    "media_source_set": true,
+    "backend_probe_status": 200,
+    "backend_media_open": false,
+    "window_error": false,
+    "promise_rejection": false,
+    "navigation_denied": false,
+    "network_denied": false,
+    "closed_owned_host": true,
+    "ok": false
+  },
+  "passed": false,
+  "interpretation": "UI load, generated WAV metadata and owned-host cleanup confirmed; programmatic play rejected. Denial probes wait for media completion and were not reached.",
+  "unknown": "No DOMException name was captured; autoplay-policy rejection versus another play failure is not proven. Backend probe is a separate request-time sample, not a terminal media-state assertion.",
+  "not_claimed": ["native playback acceptance", "security-denial acceptance", "codec parity", "native inference", "packaging", "final shell selection"]
+}
