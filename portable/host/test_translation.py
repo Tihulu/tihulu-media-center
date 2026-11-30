@@ -55,6 +55,12 @@ TRANSLATION_FIXTURE = str(PORTABLE_DIR / "translation" /
                           "worker_fixture.py")
 RESERVED_MEDIA_ID = "18446744073709551615"
 TEST_POLL_S = 0.02
+# Fresh-job budget. Measured end-to-end on the real Rust bridge path
+# (identity flip -> published cues) at ~0.33 s; 8.0 s keeps ~24x headroom for a
+# slower platform's child spawn. Not a blind increase: the supervisor already
+# caps a first request at min(150 s, startup + inference), so a genuinely
+# stuck child surfaces as a TERMINAL error, which the wait propagates.
+FRESH_JOB_TIMEOUT_S = 8.0
 TRANSLATION_KEYS = {"configured", "enabled", "status", "error", "source",
                     "target", "identity", "cues"}
 
@@ -78,6 +84,48 @@ def read_marker(path):
     except (OSError, ValueError):
         return []
     return events
+
+
+def wait_for_fresh_cues(get_snapshot, old_identity, *, timeout=FRESH_JOB_TIMEOUT_S,
+                        poll_s=TEST_POLL_S):
+    """Wait until the NEW session identity has actually PUBLISHED its cues.
+
+    The controller records a new Rust identity the moment a new ASR batch
+    arrives (`submit_cues`), but the fresh job is still being translated at
+    that point, so "identity changed" alone is NOT proof that a fresh job ran
+    — polling only the identity observes the intermediate state and then
+    asserts on an empty cue list (the Apple Silicon failure). This helper keeps
+    polling until cues are published under that same NEW identity, records the
+    intermediate observation for diagnostics, and propagates a terminal
+    translation error immediately instead of waiting out the deadline.
+
+    Returns a dict: snapshot, new_identity, saw_intermediate, terminal_error,
+    timed_out.
+    """
+    deadline = time.monotonic() + timeout
+    new_identity = None
+    saw_intermediate = False
+    snapshot = None
+    while time.monotonic() < deadline:
+        snapshot = get_snapshot()
+        if snapshot["status"] == STATUS_ERROR:
+            return {"snapshot": snapshot, "new_identity": new_identity,
+                    "saw_intermediate": saw_intermediate,
+                    "terminal_error": snapshot["error"], "timed_out": False}
+        identity = snapshot.get("identity")
+        if identity is not None and identity != old_identity:
+            if new_identity is None:
+                new_identity = identity
+            if identity == new_identity and snapshot["cues"]:
+                return {"snapshot": snapshot, "new_identity": new_identity,
+                        "saw_intermediate": saw_intermediate,
+                        "terminal_error": None, "timed_out": False}
+            if not snapshot["cues"]:
+                saw_intermediate = True
+        time.sleep(poll_s)
+    return {"snapshot": snapshot, "new_identity": new_identity,
+            "saw_intermediate": saw_intermediate, "terminal_error": None,
+            "timed_out": True}
 
 
 class ConfigValidationTests(unittest.TestCase):
@@ -129,6 +177,158 @@ class ConfigValidationTests(unittest.TestCase):
             self.assertIn("translation config rejected", result.stderr)
             self.assertNotIn("http://", result.stdout)
             self.assertNotIn("Traceback", result.stderr)
+
+
+class FreshJobIdentityTests(unittest.TestCase):
+    """Hermetic proof of the EOF/back-seek fresh-job wait: no Rust bridge.
+
+    The SHIPPED TranslationController is driven directly with a controllable
+    identity/playhead provider, and the translation worker is the shipped
+    fixture injected at the single documented patch factory. The fixture's
+    ``gate`` scenario is the deterministic barrier: while the gate is absent
+    the owned worker holds the response, so the controller sits exactly in the
+    state the Apple Silicon job polled — new identity recorded, the job still
+    in flight (the deterministic analogue of a slower platform's child spawn),
+    nothing published yet. No application logic is mocked anywhere.
+    """
+
+    IDENT_A = {"media": RESERVED_MEDIA_ID, "epoch": "1",
+               "revision": "0", "generation": "1"}
+    IDENT_B = {"media": RESERVED_MEDIA_ID, "epoch": "2",
+               "revision": "0", "generation": "1"}
+    CUE_A = {"cue_id": "1", "start_ms": "29500", "end_ms": "30500",
+             "text": "old a"}
+    CUE_B = {"cue_id": "2", "start_ms": "2000", "end_ms": "3000",
+             "text": "fresh b"}
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        base = Path(self.tmp.name)
+        self.package_dir = base / "argos-package"
+        self.package_dir.mkdir()
+        (self.package_dir / "metadata.json").write_text(json.dumps(
+            {"from_code": "en", "to_code": "de"}))
+        (self.package_dir / "model").mkdir()
+        (self.package_dir / "sentencepiece.model").write_bytes(b"fake")
+        self.gate = str(base / "gate")
+        self.command = [sys.executable, "-u", TRANSLATION_FIXTURE,
+                        "--scenario", "gate", "--requests", "0",
+                        "--package-dir", str(self.package_dir),
+                        "--source", "en", "--target", "de",
+                        "--gate", self.gate]
+        self.patch = patch("translation.supervisor.build_worker_command",
+                           return_value=self.command)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+        self.identity = dict(self.IDENT_A)
+        self.position = 29500
+        self.controller = TranslationController(
+            config={"python": sys.executable,
+                    "package_dir": str(self.package_dir),
+                    "source": "en", "target": "de"},
+            identity_provider=lambda: dict(self.identity),
+            position_provider=lambda: self.position)
+        self.controller.start_translation()
+        self.controller.start()
+        self.addCleanup(self.controller.shutdown)
+
+    def release(self):
+        Path(self.gate).write_text("go", encoding="utf-8")
+
+    def hold(self):
+        Path(self.gate).unlink(missing_ok=True)
+
+    def test_back_seek_identity_precedes_the_fresh_publication(self):
+        """New identity first, published cues only after the fresh job.
+
+        Deterministic barrier: while the gate is absent the worker holds the
+        response, so the state the failing job polled is pinned.
+        """
+        # EOF session: the request is held, nothing publishes yet.
+        self.controller.submit_cues(identity=self.IDENT_A, cues=[self.CUE_A])
+        held = self.controller.snapshot()
+        self.assertEqual(held["identity"], self.IDENT_A)
+        self.assertEqual(held["cues"], [])
+        self.assertEqual(held["status"], STATUS_ANALYZING)
+
+        # Release the EOF session: it publishes under its own identity.
+        self.release()
+        published = wait_for_fresh_cues(self.controller.snapshot,
+                                        old_identity=None)
+        self.assertIsNone(published["terminal_error"])
+        self.assertFalse(published["timed_out"], published)
+        self.assertEqual(published["new_identity"], self.IDENT_A)
+        self.assertEqual(published["snapshot"]["status"], STATUS_READY)
+        self.assertTrue(published["snapshot"]["cues"])
+
+        # Back-seek to a NEW session with the response held again: the identity
+        # is already the new one while the fresh job is still in flight and
+        # the cues are still empty — exactly the intermediate state, now
+        # deterministic instead of timing dependent. This is also the
+        # "slow child" case: nothing here depends on how long the child takes.
+        self.hold()
+        self.identity = dict(self.IDENT_B)
+        self.position = 2000
+        self.controller.submit_cues(identity=self.IDENT_B, cues=[self.CUE_B])
+        intermediate = self.controller.snapshot()
+        self.assertEqual(intermediate["identity"], self.IDENT_B,
+                         "a new ASR batch records the new identity at once")
+        self.assertEqual(intermediate["cues"], [],
+                         "the fresh job has not been translated yet")
+        self.assertEqual(intermediate["status"], STATUS_ANALYZING)
+
+        # The fixed wait condition: NEW identity AND its published cues.
+        # (The barrier above pinned the intermediate state; release it so the
+        # fresh job can finish, exactly like the real back-seek does.)
+        self.release()
+        outcome = wait_for_fresh_cues(self.controller.snapshot,
+                                      old_identity=self.IDENT_A)
+        self.assertIsNone(outcome["terminal_error"], outcome)
+        self.assertFalse(outcome["timed_out"], outcome)
+        payload = outcome["snapshot"]
+        self.assertEqual(payload["identity"], self.IDENT_B)
+        self.assertEqual(payload["identity"], outcome["new_identity"],
+                         "published cues must belong to the NEW identity")
+        self.assertTrue(payload["cues"], "a fresh job must run")
+        texts = [cue["text"] for cue in payload["cues"]]
+        self.assertEqual(texts, ["de:fresh b"],
+                         "the fresh job's text, never a replay of the old one")
+        self.assertNotIn("de:old a", texts)
+
+    def test_terminal_error_propagates_from_the_fresh_wait(self):
+        """A broken fresh job fails closed instead of being waited out."""
+        self.controller.submit_cues(identity=self.IDENT_A, cues=[self.CUE_A])
+        self.release()
+        published = wait_for_fresh_cues(self.controller.snapshot,
+                                        old_identity=None)
+        self.assertFalse(published["timed_out"], published)
+
+        # Shed the owned worker through the shipped session-change path so the
+        # next job spawns a fresh child, then swap in a crashing fixture at the
+        # same single documented patch factory.
+        self.controller.on_session_change()
+        self.patch.stop()
+        crash = [sys.executable, "-u", TRANSLATION_FIXTURE,
+                 "--scenario", "crash", "--requests", "0",
+                 "--package-dir", str(self.package_dir),
+                 "--source", "en", "--target", "de"]
+        self.patch = patch("translation.supervisor.build_worker_command",
+                           return_value=crash)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+        self.hold()
+        self.identity = dict(self.IDENT_B)
+        self.controller.submit_cues(identity=self.IDENT_B, cues=[self.CUE_B])
+        outcome = wait_for_fresh_cues(self.controller.snapshot,
+                                      old_identity=self.IDENT_A,
+                                      timeout=FRESH_JOB_TIMEOUT_S)
+        self.assertIsNotNone(outcome["terminal_error"],
+                             "a terminal translation error must propagate")
+        self.assertFalse(outcome["timed_out"])
+        self.assertEqual(outcome["snapshot"]["status"], STATUS_ERROR)
+        self.assertIs(outcome["snapshot"]["enabled"], False)
+        self.assertEqual(outcome["snapshot"]["cues"], [])
 
 
 @unittest.skipUnless(BINARY.is_file(),
@@ -575,21 +775,32 @@ class TranslationHostTests(unittest.TestCase):
             self.wait_status("ready", key="translation")
             self.command("seek", "29500")
             self.wait_marker(self.marker, "request", timeout=1.0)
+            eof_identity = self.status()["identity"]
+            self.assertIsNotNone(eof_identity)
             self.command("seek", "2000")
-            # Wait for the translation identity to actually change: a fresh
-            # job for the new session, never a replay of the old one.
-            deadline = time.monotonic() + 8.0
-            payload = None
-            while time.monotonic() < deadline:
-                payload = self.status()["translation"]
-                if (payload["identity"] is not None
-                        and payload["identity"] != ready["identity"]):
-                    break
-                time.sleep(0.05)
-            self.assertIsNotNone(payload)
-            self.assertNotEqual(payload["identity"], ready["identity"],
+            # The back-seek must start a NEW session. The translation records
+            # the new identity as soon as the new ASR batch arrives, but the
+            # fresh job is still being translated then, so "identity changed"
+            # alone is not proof that a fresh job ran — polling only the
+            # identity observed that intermediate, cue-less state on the Apple
+            # Silicon job. Wait for the NEW identity AND its published cues.
+            outcome = wait_for_fresh_cues(lambda: self.status()["translation"],
+                                          eof_identity)
+            self.assertIsNone(outcome["terminal_error"],
+                              f"translation failed closed: {outcome}")
+            self.assertFalse(outcome["timed_out"], outcome)
+            payload = outcome["snapshot"]
+            self.assertIsNotNone(payload["identity"])
+            self.assertNotEqual(payload["identity"], eof_identity,
                                 "the back-seek must start a new identity")
+            self.assertNotEqual(payload["identity"], ready["identity"])
+            self.assertEqual(payload["identity"], outcome["new_identity"],
+                             "the published cues must belong to the new identity")
             self.assertTrue(payload["cues"], "a fresh job must run")
+            texts = [cue["text"] for cue in payload["cues"]]
+            self.assertTrue(any(text.startswith("de:") for text in texts),
+                            "the fresh job's translated text must publish")
+            self.assertNotIn("de:stale", texts)
 
 
 
