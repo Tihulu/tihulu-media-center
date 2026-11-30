@@ -645,3 +645,46 @@
   Separate real generated silence window at 6000 ms decoded 5000 ms in
   32.115 ms; nonempty exact-zero PCM skipped CLI with null native timings,
   no native return code and no generated JSON. No silence speedup inferred.
+
+## CP30 — standalone translation contracts; real startup failure retained
+
+- Optional standalone Python worker/supervisor added, not connected to the
+  host/UI. No Rust, ASR hold/ACK, installed package or owner-default changes.
+- Worker validates bounded cue text, exact configured language pair, canonical
+  four-field identities (including valid zeros), strict JSON and atomic output.
+  Dependency imports run with isolated temporary HOME/XDG settings; tests
+  verify dependency output suppression and cleanup without production bypasses.
+- Parent uses owned stdio, a shared request deadline, cancellation event,
+  exact correlation and fresh identity checks. Tests include actual saturated
+  owned-pipe cancellation, but use a fixture worker and a labelled identity
+  provider rather than real Argos or Rust.
+- Independent local gate: 17 stages PASS, 47.43 seconds.
+- Privately located one existing Argos runtime and one explicit en-to-tr
+  extracted package. First real supervisor probe FAILED with worker_closed
+  after 0.067 s. Source inspection found script invocation versus relative
+  import mismatch; actual shipped-CLI regressions are now required.
+- HOLD: real Argos success, platform translation tests and host/UI integration.
+  Do not treat these synthetic passes as translation acceptance.
+
+## CP31 — real standalone offline translation PASS, 2026-11-30
+
+- Fixed script-versus-package import launch mismatch and added genuine shipped
+  CLI tests. Parent now distinguishes allowlisted null-correlation startup
+  refusals from stale responses; no text can publish from a startup error.
+- Existing Argos 1.11.0 exposes ChunkType.NONE but does not implement its
+  PackageTranslation constructor branch. The selected adapter explicitly uses
+  Package plus CTranslate2 CPU/int8 and apply_packaged_translation with a local
+  no-SBD splitter. No default package scan, fallback, extra model or upgrade.
+- Independent complete local lint gate: 17 stages PASS, 47.73 seconds.
+  Translation tests include fixtures and failure-path isolation; those are
+  distinct from the following actual local-package inference.
+- Real shipped supervisor/worker translated two generated sentences en-to-tr:
+  "This is the red chapter." -> "Bu kırmızı bölüm." (3.633 s);
+  "The green garden is quiet." -> "Yeşil bahçe sessiz." (0.013 s).
+  Same owned worker confirmed; cue IDs, intervals and zero-valued revision
+  preserved. Parent called owned cancellation after the probe.
+- Sanitized evidence: `evidence/real-translation-20261130.json`.
+- No translation-quality improvement, application speedup or real Rust identity
+  provider claimed. Existing model/runtime paths remain private.
+- HOLD: translation platform CI, ASR-to-translation host/UI wiring, seek/Stop
+  integration acceptance, native packaging and audible/device parity.
