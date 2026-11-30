@@ -19,6 +19,13 @@ Start with platform-neutral, testable components rather than rewriting every
 backend at once. Rust cannot by itself remove inference latency or guarantee
 codec/device compatibility.
 
+Owner clarification (2026-11-30): a full Rust rewrite is **not a goal**.
+Keep working Python/JavaScript/native components where appropriate. Any
+additional Rust migration needs a measured bottleneck and a demonstrated
+benefit; removing redundant work or fixing asynchronous behavior may be the
+better optimization. Native Whisper.cpp integration reuses C++ inference,
+not a claimed Rust inference port.
+
 1. **Portable Rust core:** typed media time, source epochs, processing revisions,
    explicit user-pause vs analysis-hold state, current-position acknowledgement,
    bounded cue scheduling and cancellation intents. No hardware, models or GUI.

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Optional real offline Faster-Whisper ASR worker for Portable Next.
+"""Optional real offline ASR worker for Portable Next.
 
-Standard library only, except that Faster-Whisper (and its NumPy dependency)
-is imported lazily *only* when this CLI is started explicitly. Nothing here
-reads settings, HOME, Qt, receiver services or production models; every input
-comes from explicit command-line flags, and every request carries its own
+Two explicitly selected backends share one protocol: Faster-Whisper (default)
+and a local whisper.cpp CLI. Standard library only, except that Faster-Whisper
+(and its NumPy dependency) is imported lazily *only* when this CLI is started
+explicitly for the default backend — never on the whisper.cpp path. Nothing
+here reads settings, HOME, Qt, receiver services or production models; every
+input comes from explicit command-line flags, and every request carries its own
 session identity.
 
 Protocol (one JSON object per line on stdin, one JSON response per line on
@@ -62,6 +64,13 @@ DEVICES = ("cpu", "cuda")
 CPU_COMPUTE_TYPE = "int8"                # Fixed config; no GPU probing
 CUDA_COMPUTE_TYPE = "float16"
 READ_CHUNK = 65536
+BACKENDS = ("faster-whisper", "whisper-cpp")  # Explicit --backend only
+NATIVE_TIMEOUT_S = 120.0                # Hard ceiling per whisper.cpp request
+NATIVE_OUTPUT_LIMIT = 1024 * 1024       # JSON bounded before any loads
+NATIVE_PIPE_LIMIT = 64 * 1024           # Bounded stdout/stderr drain, discarded
+NATIVE_EXIT_WAIT_S = 10.0               # Bounded wait after pipe EOF
+NATIVE_MAX_ENTRIES = 1024               # Pinned-shape bound on transcription
+NATIVE_JSON_SUFFIX = ".json"            # Appended by whisper.cpp to the -of base
 
 
 class WorkerError(Exception):
@@ -158,6 +167,65 @@ def validate_model_dir(path: str | None) -> str | None:
 
 def validate_device(device: str | None) -> str | None:
     return None if device in DEVICES else "bad_device"
+
+
+def validate_backend(backend: str | None) -> str | None:
+    """Only the explicit CLI selection: never env, PATH or owner settings."""
+    return None if backend in BACKENDS else "bad_backend"
+
+
+def validate_whisper_cli(path: str | None) -> str | None:
+    """Validate the explicit local whisper.cpp executable (native, required)."""
+    if not isinstance(path, str) or not path or len(path) > 1024:
+        return "bad_whisper_cli"
+    if "://" in path:
+        return "bad_whisper_cli"
+    if not os.path.isfile(path) or not os.access(path, os.X_OK):
+        return "bad_whisper_cli"
+    return None
+
+
+def validate_model_file(path: str | None) -> str | None:
+    """The whisper.cpp backend takes an explicit existing regular file."""
+    if not isinstance(path, str) or not path or len(path) > 1024:
+        return "bad_model"
+    if "://" in path or path in ("-", "/dev/stdin", "/dev/stdout", "/dev/stderr"):
+        return "bad_model"
+    if not os.path.isfile(path) or not os.access(path, os.R_OK):
+        return "bad_model"
+    return None
+
+
+def whisper_entry(entry: object) -> tuple[float, float, str]:
+    """One pinned whisper.cpp transcription entry, strictly typed.
+
+    A real ``-oj`` run reports
+    ``{"offsets": {"from": <ms>, "to": <ms>}, "text": <str>}``. The reported
+    offsets are used exactly as they are, converted to the seconds tuples the
+    worker's window validation expects: no offset or duration is invented, and
+    strict integer typing rejects booleans, floats and numeric strings before
+    any conversion.
+    """
+    # Real CLI output also includes display timestamps (and, with -ojf,
+    # tokens). Those bounded metadata fields do not replace numeric offsets.
+    if (not isinstance(entry, dict) or not {"offsets", "text"}.issubset(entry)
+            or not set(entry).issubset({"offsets", "text", "timestamps", "tokens"})):
+        raise BackendError("bad_timestamps")
+    offsets = entry["offsets"]
+    if not isinstance(offsets, dict) or set(offsets) != {"from", "to"}:
+        raise BackendError("bad_timestamps")
+    start_ms = offsets["from"]
+    end_ms = offsets["to"]
+    # ``type(...) is int``, not isinstance: bool is an int subclass here.
+    for value in (start_ms, end_ms):
+        if type(value) is not int or not 0 <= value <= U64_MAX:
+            raise BackendError("bad_timestamps")
+    if end_ms < start_ms:
+        raise BackendError("bad_timestamps")
+    text = entry["text"]
+    if not isinstance(text, str):
+        raise BackendError("bad_text")
+    return start_ms / 1000.0, end_ms / 1000.0, text
 
 
 # --------------------------------------------------------------------------
@@ -334,6 +402,175 @@ class StubBackend:
         if self._error:
             raise RuntimeError(self._error)
         return list(self._segments)
+
+
+def _drain_pipe(pipe, limit: int) -> threading.Thread:
+    """Start one bounded drain thread: read to EOF, discard, never echo."""
+
+    def drain() -> None:
+        total = 0
+        fileno = pipe.fileno()
+        while True:
+            try:
+                data = os.read(fileno, READ_CHUNK)
+            except OSError:
+                break
+            if not data:
+                break
+            total += len(data)
+            if total > limit:
+                total = limit  # keep draining, stop counting (bounded memory)
+
+    thread = threading.Thread(target=drain, daemon=True)
+    thread.start()
+    return thread
+
+
+class WhisperCppBackend:
+    """Explicit local whisper.cpp CLI on an owner-selected existing model.
+
+    Selected only by ``--backend whisper-cpp`` together with an explicit
+    ``--whisper-cli``: nothing is auto-detected, no environment is read and
+    Faster-Whisper is never imported on this path. Every request invokes the
+    CLI with ``-ng`` (CPU only); ``--device cuda`` is rejected explicitly at
+    startup instead of silently switching to something the CLI can do. Each
+    request owns one bounded child process and one owned temporary output
+    directory, both released on every exit path, and the JSON output file is
+    strictly bounded and strictly parsed before any of it reaches the worker.
+    """
+
+    def __init__(self, cli: str, model: str,
+                 timeout_s: float = NATIVE_TIMEOUT_S,
+                 output_limit: int = NATIVE_OUTPUT_LIMIT,
+                 exit_wait_s: float = NATIVE_EXIT_WAIT_S) -> None:
+        error = validate_whisper_cli(cli)
+        if error:
+            raise BackendError(error)
+        error = validate_model_file(model)
+        if error:
+            raise BackendError(error)
+        self.cli = cli
+        self.model = model
+        self.timeout_s = timeout_s
+        self.output_limit = output_limit
+        self.exit_wait_s = exit_wait_s
+
+    def transcribe(self, wav_path: str, language: str | None):
+        """Yield ``(start_s, end_s, text)`` parsed from one pinned CLI run."""
+        tree = tempfile.mkdtemp(prefix="tihulu-asr-native-")
+        base = os.path.join(tree, "whisper")   # the CLI's own -of output base
+        argv = [self.cli, "-m", self.model, "-f", wav_path,
+                "-oj", "-of", base, "-ng"]
+        if language is not None:
+            argv += ["-l", language]
+        try:
+            if self._run(argv):
+                raise BackendError("whisper_failed")
+            yield from self._parse(base + NATIVE_JSON_SUFFIX)
+        finally:
+            shutil.rmtree(tree, ignore_errors=True)  # owned temp cleanup
+
+    def _run(self, argv: list[str]) -> int:
+        """Run one owned whisper CLI request; never leaks the child or pipes.
+
+        Same bounded pattern as the decoder: two bounded reader *threads* that
+        drain and discard plus a deadline in the owner thread, so a platform
+        that cannot register a pipe still leaks nothing. On normal pipe EOF
+        the child is first given a bounded moment to report its exit status;
+        only a timeout kills it. Every failure path terminates, kills, waits
+        and closes before returning.
+        """
+        try:
+            process = subprocess.Popen(
+                argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, close_fds=True,
+            )
+        except OSError as exc:
+            raise BackendError("whisper_failed") from exc
+        threads: list[threading.Thread] = []
+        try:
+            threads.append(_drain_pipe(process.stdout, NATIVE_PIPE_LIMIT))
+            threads.append(_drain_pipe(process.stderr, NATIVE_PIPE_LIMIT))
+        except Exception:
+            self._reap(process)  # partial thread start: unstarted, never joined
+            raise BackendError("whisper_failed") from None
+        deadline = time.monotonic() + self.timeout_s
+        try:
+            while any(thread.is_alive() for thread in threads):
+                if time.monotonic() >= deadline:
+                    raise BackendError("whisper_timeout")
+                for thread in threads:
+                    thread.join(0.02)
+            # Pipe EOF: give a finishing child a bounded window to report its
+            # exit status; only silence past it terminates and kills it.
+            try:
+                returncode = process.wait(timeout=min(
+                    self.exit_wait_s, max(0.0, deadline - time.monotonic())))
+            except subprocess.TimeoutExpired:
+                raise BackendError("whisper_timeout") from None
+            return returncode
+        except Exception:
+            self._reap(process)
+            raise
+        finally:
+            for pipe in (process.stdout, process.stderr):
+                if pipe is not None:
+                    try:
+                        pipe.close()
+                    except OSError:
+                        pass
+            for thread in threads:
+                if thread.ident is not None:
+                    thread.join(0.1)  # bounded, including partial thread start
+
+    @staticmethod
+    def _reap(process: subprocess.Popen) -> None:
+        """Owned cleanup on every failure path: terminate, kill, wait, close."""
+        if process.poll() is None:
+            try:
+                process.terminate()
+            except OSError:
+                pass
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:  # pragma: no cover - defensive
+                try:
+                    process.kill()
+                except OSError:
+                    pass
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:  # pragma: no cover
+                    pass
+        for pipe in (process.stdout, process.stderr):
+            if pipe is not None:
+                try:
+                    pipe.close()
+                except OSError:
+                    pass
+
+    def _parse(self, json_path: str):
+        """Strictly parse the pinned ``-oj`` output; never invent anything."""
+        try:
+            size = os.path.getsize(json_path)
+        except OSError as exc:
+            raise BackendError("whisper_output") from exc
+        if size > self.output_limit:
+            raise BackendError("whisper_output")   # bounded before any loads
+        try:
+            with open(json_path, "r", encoding="utf-8") as handle:
+                document = json.load(handle)
+        except (OSError, ValueError) as exc:
+            raise BackendError("whisper_output") from exc
+        if not isinstance(document, dict):
+            raise BackendError("whisper_output")
+        entries = document.get("transcription")
+        if not isinstance(entries, list):
+            raise BackendError("whisper_output")
+        for index, entry in enumerate(entries):
+            if index >= NATIVE_MAX_ENTRIES:
+                raise BackendError("whisper_output")
+            yield whisper_entry(entry)
 
 
 def load_backend(model: str, device: str):  # pragma: no cover - real path
@@ -541,13 +778,22 @@ def startup_error(code: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="tihulu-asr-worker",
-        description="Explicit offline Faster-Whisper window worker "
-                    "(stdin/stdout JSON lines).",
+        description="Explicit offline ASR window worker: Faster-Whisper "
+                    "(default) or whisper.cpp (stdin/stdout JSON lines).",
     )
     parser.add_argument("--media", required=True,
                         help="explicit local media file to analyze")
     parser.add_argument("--model", required=True,
-                        help="explicit existing local model directory")
+                        help="explicit existing local model directory "
+                             "(faster-whisper, default) or GGML model file "
+                             "(whisper-cpp)")
+    parser.add_argument("--backend", default="faster-whisper",
+                        choices=list(BACKENDS),
+                        help="faster-whisper (default, lazy import at start) "
+                             "or whisper-cpp (explicit local CLI)")
+    parser.add_argument("--whisper-cli", default=None,
+                        help="required with --backend whisper-cpp: explicit "
+                             "local whisper.cpp executable; never looked up")
     parser.add_argument("--device", default="cpu", choices=list(DEVICES),
                         help="cpu (default, int8) or cuda (explicit)")
     parser.add_argument("--ffmpeg", default=None,
@@ -557,19 +803,38 @@ def main(argv: list[str] | None = None) -> int:
     error = validate_media_file(args.media)
     if error:
         return startup_error(error)
-    error = validate_model_dir(args.model)
+    error = validate_backend(args.backend)
     if error:
         return startup_error(error)
+    if args.backend == "whisper-cpp":
+        # Native initial support is CPU only: cuda is rejected explicitly
+        # instead of silently switching to something the CLI can do.
+        if args.device != "cpu":
+            return startup_error("bad_device")
+        error = validate_whisper_cli(args.whisper_cli)
+        if error:
+            return startup_error(error)
+        error = validate_model_file(args.model)
+        if error:
+            return startup_error(error)
+        try:
+            backend = WhisperCppBackend(args.whisper_cli, args.model)
+        except WorkerError as exc:
+            return startup_error(exc.code)
+    else:
+        error = validate_model_dir(args.model)
+        if error:
+            return startup_error(error)
+        try:
+            backend = load_backend(args.model, args.device)  # lazy import here
+        except WorkerError as exc:
+            return startup_error(exc.code)
     error = validate_device(args.device)
     if error:
         return startup_error(error)
     try:
         ffmpeg = resolve_decoder(args.ffmpeg)
     except DecoderError as exc:
-        return startup_error(exc.code)
-    try:
-        backend = load_backend(args.model, args.device)  # lazy import here
-    except WorkerError as exc:
         return startup_error(exc.code)
 
     worker = Worker(backend, FfmpegDecoder(args.media, ffmpeg))

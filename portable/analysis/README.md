@@ -1,10 +1,10 @@
-# Portable Next ASR worker (optional Faster-Whisper)
+# Portable Next ASR worker (optional Faster-Whisper / whisper.cpp)
 
-Optional, **real** offline Faster-Whisper window worker for Portable Next,
-following the reviewed boundary rules in
-`docs/portable-next/ASR-ADAPTER-DECISION.md` (candidate path 1: explicit
-operator-selected media and model on the command line, opaque session identity
-in the protocol).
+Optional, **real** offline ASR window worker for Portable Next, following the
+reviewed boundary rules in `docs/portable-next/ASR-ADAPTER-DECISION.md`
+(candidate path 1: explicit operator-selected media and model on the command
+line, opaque session identity in the protocol). Two backends share one
+protocol: Faster-Whisper (default) and an explicit local whisper.cpp CLI.
 
 **Standard library only**, except Faster-Whisper/NumPy which are imported
 lazily *only when this CLI starts* — importing the module never imports them.
@@ -15,8 +15,8 @@ paths or production settings; nothing downloads anything
 **Real model inference status: HOLD / unverified.** No model was selected for
 this checkpoint (model availability was not inventoried), so the test suite
 never performs inference; it injects a clearly stubbed backend and decodes
-locally generated synthetic PCM through real ffmpeg when available. The real
-Faster-Whisper path is **unverified** here. No accuracy, latency or hardware
+locally generated synthetic PCM through real ffmpeg when available. Both real
+backends are therefore **unverified** here. No accuracy, latency or hardware
 claim is made.
 
 ## Running
@@ -29,12 +29,31 @@ python3 portable/analysis/worker.py \
     --ffmpeg /explicit/local/ffmpeg   # optional; default: validated PATH ffmpeg
 ```
 
+The explicit whisper.cpp alternative (CPU only, `--model` is a regular GGML
+model file, `--whisper-cli` is then required):
+
+```
+python3 portable/analysis/worker.py \
+    --media /explicit/local/file.mkv \
+    --backend whisper-cpp \
+    --whisper-cli /explicit/local/whisper-cli \
+    --model /explicit/existing/local/ggml-model.bin
+```
+
+The backend is selected explicitly and only: `--backend faster-whisper`
+(default) or `--backend whisper-cpp`; `--whisper-cli` is ignored on the
+default path. Nothing is auto-selected, no environment variable is read and no
+PATH lookup is done for the native CLI — a wrong or missing selection is a
+startup error, never a silent fallback.
+
 The worker loads the model once, then serves newline-delimited JSON on stdin
 and answers one JSON object per line on stdout. EOF exits cleanly (status 0).
-`--device cuda` is explicit-only (float16, no GPU detection probe). A missing
-dependency, model directory, decoder or unreadable media file is reported as a
-single JSON error line on stdout and exit status 2; no raw path or stderr
-content is ever written to stdout.
+For the default Faster-Whisper backend `--device cuda` is explicit-only
+(float16, no GPU detection probe); for `--backend whisper-cpp` it is rejected
+explicitly (`bad_device`), because the native CLI is invoked with `-ng` (CPU
+only). A missing dependency, model directory/file, decoder, whisper CLI or
+unreadable media file is reported as a single JSON error line on stdout and
+exit status 2; no raw path or stderr content is ever written to stdout.
 
 ## Protocol
 
@@ -73,12 +92,19 @@ Response:
 
 `bad_line` (oversized input line; the worker then terminates explicitly),
 `bad_json`, `bad_request`, `bad_identity`, `bad_position`, `bad_window`,
-`bad_source`, `bad_media`, `bad_model`, `bad_device`, `bad_decoder`,
-`no_decoder`, `decoder_failed`, `decoder_timeout` (hard 40 s ceiling),
-`decoder_output` (>640 KiB decode output, bounded read), `decoder_terminated`,
-`no_backend` (Faster-Whisper unavailable), `model_error`, `backend_error`,
-`bad_timestamps` (backend timestamps outside the decoded window, inverted,
-  non-finite or zero-length), `bad_text`.
+`bad_source`, `bad_media`, `bad_model` (faster-whisper model directory, or a
+whisper.cpp model that is not an existing readable regular file), `bad_device`
+(unknown device, or `--device cuda` with the CPU-only whisper.cpp backend),
+`bad_backend` (unknown `--backend`), `bad_decoder`, `bad_whisper_cli` (missing
+or invalid explicit `--whisper-cli`), `no_decoder`, `decoder_failed`,
+`decoder_timeout` (hard 40 s ceiling), `decoder_output` (>640 KiB decode
+output, bounded read), `decoder_terminated`, `no_backend` (Faster-Whisper
+unavailable), `model_error`, `backend_error`, `whisper_failed` (whisper.cpp
+spawn failure or nonzero exit), `whisper_timeout` (hard 120 s ceiling),
+`whisper_output` (missing, larger than 1 MiB, unparsable or structurally wrong
+JSON, or more than 1024 transcription entries), `bad_timestamps` (backend
+timestamps outside the decoded window, inverted, non-finite or zero-length,
+or offsets that are not strict pinned-shape u64 integers), `bad_text`.
 
 Malformed requests are rejected before ffmpeg or the model runs.
 
@@ -100,15 +126,59 @@ before allocation and terminate the worker explicitly; the host owns process
 cancellation per analysis generation (terminate the worker and restart),
 because stdin cannot cancel an in-flight inference.
 
+## Native whisper.cpp backend (CPU only, explicit)
+
+`--backend whisper-cpp` requires `--whisper-cli /explicit/local/whisper-cli`
+(an existing local executable, never a URL, never a PATH lookup, never
+auto-selected) and `--model /explicit/local/ggml-model.bin` — a regular file,
+not a directory. There is no fallback, no environment detection and no
+implicit device switch: `--device cuda` is rejected with `bad_device` instead
+of silently running something else, because native initial support is CPU
+only.
+
+Each request runs the same bounded, cross-platform process pattern as the
+decode: two bounded reader *threads* (stdout and stderr drained and discarded,
+never echoed, never `capture_output`), a hard 120 s deadline in the owner
+thread, and terminate → kill → wait → close on every failure path, plus the
+backend's own temporary output directory, which is removed on every exit path.
+No Unix process groups, no global registries, no raw paths in any error.
+
+The CLI is invoked as a list (never a shell string):
+
+```
+<whisper-cli> -m MODEL -f WAV -oj -of OWNED_TEMP_BASE -ng [-l LANG]
+```
+
+`-ng` forces CPU. A language is passed only for an explicit non-`auto` source.
+
+`-oj` writes JSON to `OWNED_TEMP_BASE.json`, which is bounded to 1 MiB
+**before** it is loaded and strictly parsed. The pinned shape is:
+
+```json
+{"transcription": [{"offsets": {"from": 0, "to": 2780}, "text": " hallo"}]}
+```
+
+top-level informational keys (`systeminfo`, `model`, `params`, `result`) may
+also be present. Offsets are milliseconds and are used exactly as reported —
+converted to the seconds tuples the worker's existing window validation
+checks, never invented, never clamped. A missing/wrong-typed offset
+(`bad_timestamps`), a non-string `text` (`bad_text`), a missing, oversized,
+unparsable or structurally wrong file and more than 1024 entries
+(`whisper_output`) are short-code errors, and no raw path is ever written.
+Faster-Whisper is never imported on this path; the lazy default-backend import
+is untouched. **Real native inference on an owner-selected CLI/model is a
+separate owner-authorized gate (HOLD); this backend is untested here.**
+
 ## Testing
 
 ```
 python3 -m unittest discover -s portable/analysis -p "test_*.py" -v
 ```
 
-43 tests (this file plus `test_worker_edges.py`): strict validation
-(media/URL/stdin/dirs, decoder, model, device), protocol schema and error
-matrix, counter length guards and identity precision (u64/u32 max round
+79 tests across three files (`test_worker.py` 42, `test_worker_edges.py` 1,
+`test_worker_native.py` 36): strict validation (media/URL/stdin/dirs, decoder,
+model, device, backend, whisper CLI, native model file), protocol schema and
+error matrix, counter length guards and identity precision (u64/u32 max round
 trip), absolute cue mapping, EOF/short-file, empty-audio and
 pipe-EOF-with-delayed-exit boundaries, invalid timestamp rejection, cue/text
 bounds, `bad_line` termination at the cap, missing-dependency rejection
@@ -116,15 +186,21 @@ without any download, model rejection before the lazy import, owned temp
 cleanup on backend failure, real ffmpeg decode of synthetic PCM (skipped when
 ffmpeg is unavailable), and portable fake-decoder fixtures.
 
-The fake decoder is **portable by construction**: `worker.subprocess.Popen`
-is patched to capture the ffmpeg argv and spawn an owned *Python* child
-(`sys.executable -u -c <script>`) with the decoder's own pipe kwargs — no
-`/bin/sh`, `printf` or `sleep` binaries, and child ownership is proven via
-`Popen.poll()`/`wait()` (never `os.kill`, which is unsafe on Windows). Output
-limit, hard timeout, stderr/nonzero exit, EOF-then-delayed-exit,
-silent-after-EOF timeout, argv/protocol-whitelist inspection and
-reader-thread cleanup all run through this fixture. **Verified on Linux only;
-no claim that these fixtures were executed on Windows or macOS.**
+The fake decoder and fake native CLI are **portable by construction**:
+`worker.subprocess.Popen` is patched to capture the real argv and spawn an
+owned *Python* child (`sys.executable -u -c <script>`) with the backend's own
+pipe kwargs — no `/bin/sh`, `printf` or `sleep` binaries, and child ownership
+is proven via `Popen.poll()`/`wait()` (never `os.kill`, which is unsafe on
+Windows). Output limit, hard timeout, stderr/nonzero exit,
+EOF-then-delayed-exit, silent-after-EOF timeout, argv/protocol-whitelist
+inspection and reader-thread cleanup all run through the decoder fixture. The
+native fixture additionally has that owned child write the pinned whisper.cpp
+JSON to the captured `-of` base (mirrored to a witness file), so the exact
+argv, the 1 MiB/1024-entry bounds, malformed/missing/oversize output, the
+120 s deadline, terminate→kill→wait reaping, temp cleanup, the strict u64
+offset schema and the never-imported Faster-Whisper boundary all run against
+real files and a real process. **Verified on Linux only; no claim that these
+fixtures were executed on Windows or macOS.**
 
 ## Limitations / pending integration
 
@@ -132,6 +208,10 @@ no claim that these fixtures were executed on Windows or macOS.**
   per analysis generation and terminate its own process to cancel.
 - Real Faster-Whisper inference on an owner-selected model is a separate
   owner-authorized gate (HOLD); this worker's real path is untested here.
+- Real whisper.cpp inference on an owner-selected CLI and GGML model is a
+  separate owner-authorized gate (HOLD); the native path is untested here.
 - Windows/macOS decode/runtime parity, CUDA devices and Word-level timing are
   untested; CPU int8 is a fixed configuration, not a tuned one.
+- The native backend is CPU only, an explicit owner choice, and never
+  auto-selected; no CLI/model discovery is performed anywhere.
 - The cue queue stays in the Rust core; this worker only reports cues.

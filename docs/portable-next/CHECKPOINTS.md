@@ -385,3 +385,40 @@
   assigned-path-only edits and evidence-based test reporting.
 - A separate Step 5 task now owns only the isolated native worker adapter.
   Actual inference and phase-four acceptance remain HOLD.
+
+## CP20 — caption UI async-control unit checkpoint, 2026-11-30
+
+- Step 5 corrected asynchronous owned-pause correlation, state-derived
+  analysis control and request-time source/discontinuity invalidation.
+- Independent syntax checks covered all five non-test JavaScript modules.
+  Independent Node discovery: 231 passed, zero failed/cancelled/skipped.
+- Added task-ordered media-event stand-ins and stale-in-flight response tests;
+  these are functional unit tests, not real-browser/real-ASR acceptance.
+- Appearance now targets the live caption overlay separately from processing.
+- HOLD: actual host endpoint compatibility, real native-worker inference,
+  browser hold/ACK behavior and phase-four platform CI. Other agents still own
+  those separate paths; they are not included in this UI checkpoint.
+- No installation, production-model access, merge or release.
+
+## CP21 — real native CPU inference on generated speech, 2026-11-30
+
+- Isolated Step 5 implementation added explicit `whisper-cpp` worker selection,
+  existing-executable/model-file validation, bounded native JSON/process
+  handling and tests. No auto-selection, environment detection or downloads.
+- Independent analysis suite: 80 passed. First real inference failed because
+  the parser rejected legitimate CLI display-timestamp metadata. Coordinator
+  added its regression and accepts known optional metadata while preserving
+  strict numeric offsets, bounds and rejection of unknown fields.
+- Actual existing CPU runtime/model processed generated speech at media
+  positions 0, 12000 and 24000 ms. Each 8000 ms window covered its request and
+  recognized the expected red/green/blue keyword. Worker round trips were
+  3.280, 3.230 and 2.867 seconds on this one environment.
+- These timings include the current native per-request process/model path.
+  They are not application-speedup, warm-cache or old-version comparisons.
+- Input was synthesized locally with the existing FFmpeg flite filter; no
+  owner recordings/settings were read or modified. Asset manifests and raw
+  local evidence remain private. Initial failures remain preserved locally.
+- Owner clarified that full Rust migration is not the objective; PLAN now
+  requires measured benefit for further ports. Native inference reuses C++.
+- HOLD: actual host/UI recognition holds, seek/stale-result acceptance, native
+  translation integration and phase-four cross-platform/runtime acceptance.
