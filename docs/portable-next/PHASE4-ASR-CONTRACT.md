@@ -10,6 +10,12 @@ existing local assets only: `--media`, `--analysis-model`, `--analysis-python`,
 settings imports or inference during startup. A worker starts only on an
 explicit authenticated same-origin Start action. No model/path HTTP API.
 
+Optional native-runtime extension: `--analysis-backend whisper-cpp` plus an
+explicit `--analysis-whisper-cli` selects a local executable and GGML model
+file. Default `faster-whisper` still requires its own model directory.
+No backend/model fallback is automatic, and neither selection proves inference
+acceptance. Native worker options are `--backend` and `--whisper-cli`.
+
 Analysis is available only for the configured media's reserved u64 handle.
 Selecting a browser blob invalidates/stops analysis instead of claiming the
 backend can read that file.

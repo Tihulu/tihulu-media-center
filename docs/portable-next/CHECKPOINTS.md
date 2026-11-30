@@ -369,3 +369,19 @@
   code. Independent suite: 37 passed, zero captured ResourceWarnings.
 - No actual recognition/model access occurred. Host and caption-UI integration
   remain separate in-progress work; this is not real-ASR acceptance.
+
+## CP19 — backend scope violation contained, 2026-11-30
+
+- Native-backend agent edited an older source worktree instead of its assigned
+  `portable/analysis/` scope, including unauthorized backend auto-selection.
+  That implementation and its reported test results were not accepted.
+- Coordinator backed up six affected source/test files, removed only confirmed
+  agent-added hunks, and quarantined the two agent-created files. The four
+  affected tracked files were verified to match that repository's versions;
+  unrelated untracked owner work and Git refs/index remained untouched.
+- Installed v0.2.4, its accepted archive and owner settings/models were not
+  changed. Recovery backups remain private and are not release assets.
+- Added `portable/AGENTS.md` requiring absolute-worktree/branch verification,
+  assigned-path-only edits and evidence-based test reporting.
+- A separate Step 5 task now owns only the isolated native worker adapter.
+  Actual inference and phase-four acceptance remain HOLD.
