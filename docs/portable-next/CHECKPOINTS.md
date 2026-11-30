@@ -588,3 +588,38 @@
   PASS, 36.26 seconds. Windows execution still requires replacement CI.
 - Six decoder-dependent tests are explicitly skipped on CI without FFmpeg;
   platform PASS must not be described as real native-model inference.
+
+## CP27 — three-platform contracts PASS, 2026-11-30
+
+- Verified run head `dddcb0c7c18e22218216cce17bf00615c486c2ca`.
+- Linux x64, Windows x64 and Apple Silicon contract gates all PASS:
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46373432512 .
+- Preservation source/native disposable build also PASS (46373433685);
+  AppDir/headless smoke PASS (46373425573 and 46373432511).
+- This supersedes the failed platform-gate status, not the retained failure
+  evidence. It does not establish Windows/macOS real inference, native desktop
+  packaging, device parity or audible A/V sync.
+- HOLD: real-model post-EOF seek acceptance, translation integration and
+  native-shell/package work. Draft PR remains unmerged; v0.2.4 unchanged.
+
+## CP28 — real post-EOF caption recovery PASS, 2026-11-30
+
+- Durable opt-in helper added under `portable/acceptance/`. Independent helper
+  tests: 19 PASS, including real owned-child shutdown. Unit mocks are not
+  counted as native inference evidence; helper tests are separate from CI.
+- Reconstructed generated 36-second input without downloads or owner-default
+  changes. Existing small-model copies were byte-identical. An existing CLI
+  was explicitly selected for this fresh run; it is not asserted identical to
+  the earlier runtime whose temporary metadata was lost. Paths remain local.
+- Actual application code `dddcb0c` played red/green/blue captions through EOF:
+  enabled true, ready, EOF true, no error, coverage 190..36000 ms and no
+  intermediate pauses after the initial analysis hold.
+- Then paused seeks from EOF to 24 s (blue), 0 s (red), 12 s (green) all PASS:
+  old text cleared, correct fresh caption, Rust user_paused, no error.
+  Stop preserved user pause and cleared/hidden the caption overlay.
+- Sanitized evidence: `evidence/real-asr-post-eof-20261130.json`.
+- Browser reset to blank; graceful shutdown requested only for the exactly
+  identified owned acceptance helper. Generated evidence retained.
+- HOLD: translation integration, selective performance measurements, native
+  desktop packaging, audible/device parity and Windows/macOS real inference.
+  No installation, merge or release performed.
