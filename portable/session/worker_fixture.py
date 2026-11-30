@@ -19,11 +19,31 @@ import sys
 import time
 
 MAX_LINE = 4096
+WINDOW_MS_MAX = 20_000          # worker contract upper bound, mirrored here
 SCENARIOS = (
     "ok", "short_eof", "shifted", "wrong_correlation", "wrong_identity",
     "error_response", "bad_json", "invalid_utf8", "oversized",
     "runtime_error", "timeout", "bad_cues",
+    "native_context_hint", "hint_wrong_code", "hint_on_ok", "hint_bool",
+    "hint_below_window", "hint_above_max", "hint_unknown_field",
+    "hint_wrong_identity", "hint_wrong_correlation",
 )
+
+
+def _hint_response(request: dict, identity: dict,
+                   retry_window_ms: int) -> dict:
+    """A graceful native boundary hint: no cues, no coverage claim."""
+    return {
+        "ok": False,
+        "request_id": request["request_id"],
+        "identity": identity,
+        "analyzed_start_ms": "0",
+        "analyzed_end_ms": "0",
+        "cues": [],
+        "eof": False,
+        "error": "native_context_required",
+        "retry_window_ms": retry_window_ms,
+    }
 
 
 def _decimal(value: int) -> str:
@@ -155,6 +175,34 @@ def main(argv: list[str] | None = None) -> int:
     else:  # "ok"
         payload = _response(request, decoded_ms=window_ms,
                             cues=_ok_cues(position_ms))
+
+    if args.scenario == "native_context_hint":
+        payload = _hint_response(request, identity, window_ms + 1000)
+    elif args.scenario == "hint_wrong_code":
+        payload = _hint_response(request, identity, window_ms + 1000)
+        payload["error"] = "decoder_failed"
+    elif args.scenario == "hint_on_ok":
+        payload = _response(request, decoded_ms=window_ms,
+                            cues=_ok_cues(position_ms))
+        payload["retry_window_ms"] = window_ms + 1000
+    elif args.scenario == "hint_bool":
+        payload = _hint_response(request, identity, window_ms + 1000)
+        payload["retry_window_ms"] = True
+    elif args.scenario == "hint_below_window":
+        payload = _hint_response(request, identity, window_ms)
+    elif args.scenario == "hint_above_max":
+        payload = _hint_response(request, identity, WINDOW_MS_MAX + 1000)
+    elif args.scenario == "hint_unknown_field":
+        payload = _hint_response(request, identity, window_ms + 1000)
+        payload["unexpected"] = 1
+    elif args.scenario == "hint_wrong_identity":
+        # A well-formed graceful hint must never outrank correlation: a
+        # drifted identity keeps it a stale, terminal response.
+        payload = _hint_response(request, dict(
+            identity, epoch=str(int(identity["epoch"]) + 1)), window_ms + 1000)
+    elif args.scenario == "hint_wrong_correlation":
+        payload = _hint_response(request, identity, window_ms + 1000)
+        payload["request_id"] = "999999"
 
     sys.stdout.write(json.dumps(payload) + "\n")
     sys.stdout.flush()
