@@ -39,6 +39,7 @@ def checks(lint=False):
         ("host-real-rust-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/host"]),
         ("analysis-worker-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/analysis"]),
         ("analysis-session-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/session"]),
+        ("translation-contract-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/translation"]),
     ])
     return stages
 
