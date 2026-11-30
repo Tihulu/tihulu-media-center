@@ -623,3 +623,25 @@
 - HOLD: translation integration, selective performance measurements, native
   desktop packaging, audible/device parity and Windows/macOS real inference.
   No installation, merge or release performed.
+
+## CP29 — initial native CPU timing attribution, 2026-11-30
+
+- Opt-in microbenchmark ran three actual 5000 ms generated-speech windows with
+  the explicitly selected existing native CPU CLI/model. No silent/empty input,
+  no mocked inference and no downloads; all native exit codes zero.
+- Decode: 25.502..31.221 ms; WAV write: 0.102..0.129 ms;
+  native CLI wall including spawn: 1512.289..1594.990 ms.
+- CLI-reported model load: 103.73..125.63 ms, approximately 7..8% of CLI wall.
+  CLI-reported totals: 1477.41..1560.93 ms. These are native reports, not an
+  independent model-initialization profiler.
+- Python worker reuse does not imply loaded native-model reuse: native CLI is
+  invoked per non-silent window. Nevertheless these samples do not justify a
+  new Rust port or persistent service solely to remove model reload time.
+- Sanitized numeric evidence: `evidence/native-microbenchmark-20261130.json`.
+- No caption-accuracy, cold-cache, whole-application speedup, v0.2.4 comparison
+  or Windows/macOS performance claim. Further optimization requires matching
+  workload and startup/seek measurements.
+- Independent acceptance/helper suite after measurement fixes: 44 tests PASS.
+  Separate real generated silence window at 6000 ms decoded 5000 ms in
+  32.115 ms; nonempty exact-zero PCM skipped CLI with null native timings,
+  no native return code and no generated JSON. No silence speedup inferred.

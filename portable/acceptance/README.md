@@ -87,3 +87,66 @@ an absolute path) and three `chapter-*.txt` inputs.
 ```
 python3 -m unittest discover -s portable/acceptance -p "test_*.py" -v
 ```
+
+
+## Optional native microbenchmark (`measure_native.py`)
+
+A separate, **opt-in** helper for measuring one shipped decode+CLI path per
+window. It is **not** acceptance, **not** an HTTP API and **not** wired into
+any host, server or CI gate: it is a small operator-run probe the coordinator
+can use to decide whether a portable Rust port is worth building.
+
+```
+python3 portable/acceptance/measure_native.py \
+    --ffmpeg /explicit/local/ffmpeg \
+    --whisper-cli /explicit/local/whisper-cli \
+    --model /explicit/existing/local/model.bin \
+    --media /explicit/local/generated.wav \
+    --output-dir /explicit/empty-or-new/dir \
+    [--positions 0,12000,24000] [--window-ms 5000] [--language en]
+```
+
+Every flag is explicit and required. There is no autodiscovery, no scan, no
+download, no default model and no device switch. `--output-dir` must be a
+dedicated empty directory (or new); a non-empty one is refused with
+`output_dir_not_empty` and **nothing present is ever overwritten or deleted**.
+At most three positions are measured and the window is bounded 2000..20000 ms.
+
+**Privacy.** Nothing reads HOME, recordings, settings or any private asset, and
+no owner material may be used as input. Never point `--output-dir` at a cloud
+synced or shared location: generated artifacts are retained on disk by design.
+
+Output is one line of **numeric JSON**: per-window `decode_ms`,
+`wav_write_ms`, `cli_wall_ms`, `decoded_ms`, `empty_decode`, `zero_pcm`,
+`cli_skipped`, `cli_returncode` and `cli_json_bytes`, plus CLI-reported
+`model_load_ms`/`cli_total_ms` parsed only from narrowly recognized
+`whisper_print_timings:` lines. Raw stderr, paths, model names and caption text
+are never emitted; captions are never parsed and accuracy is never claimed.
+
+A window whose decode is **empty**, or whose decoded PCM is an **exact digital
+zero** across the whole window, is skipped before any WAV is written and before
+the CLI is spawned — the same rule the shipped worker applies. Such a window
+reports `cli_skipped: true` with `cli_wall_ms`, `model_load_ms` and
+`cli_total_ms` set to `null`, so a skipped window never claims an inference
+speed. Non-zero amplitude audio is always measured.
+
+**Attribution.** `decode_ms` measures the shipped `FfmpegDecoder`;
+`cli_wall_ms` is the whole owned whisper.cpp child (spawn + weights load +
+inference + JSON write), so it attributes *microbenchmark overhead*, not a
+loaded-model reuse comparison. `model_load_ms` is what the CLI reports, not
+proof of application speedup. A `cli_timing_zero` window reports a zero or a
+silent CLI honestly instead of claiming an inference speed.
+
+The CLI child is bounded at 120 s with an owned reap on every exit path; its
+stderr is drained as a bounded 32 KiB ring and its JSON output is bounded at
+1 MiB. Failures print a short code only.
+
+```
+python3 -m unittest discover -s portable/acceptance -p "test_measure_native.py" -v
+```
+
+14 unit tests: timing recognition (including hostile lines and an exact zero),
+output-directory rules, exact CLI argv and child stdio, numeric-only metrics,
+zero-PCM/zero-timing reporting, failure codes, the JSON size bound, and
+argument guards. Mocked subprocesses only — no model, no CLI, no ffmpeg, no
+inference.
