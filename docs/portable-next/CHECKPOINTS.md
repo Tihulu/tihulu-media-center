@@ -462,3 +462,20 @@
   unnecessary pause/generation churn. No new Rust migration is proposed.
 - Test host shut down cleanly. These corrections and continuous EOF remain
   pending; the passing seek/Stop evidence is preserved separately.
+
+## CP23 — exact silence and native annotation acceptance, 2026-11-30
+
+- Worker skips inference only for nonempty exact-zero PCM, preserving actual
+  decoded coverage/EOF. Very quiet nonzero samples remain eligible for ASR.
+- Native parser drops only the exact trimmed `[BLANK_AUDIO]` annotation after
+  strict entry validation. It does not clamp ordinary speech offsets or
+  manufacture a display interval.
+- Independent analysis suite: 94 passed, zero captured ResourceWarnings.
+- Real CPU worker reran the previously failing 27000 ms / 5000 ms generated
+  speech-tail case: covered=true, zero cues, no error, 2.349 s round trip.
+  Empty output is the expected non-speech annotation behavior, not a speech
+  keyword accuracy claim.
+- Raw synthetic local evidence retained privately. No downloads, owner-default
+  changes or general application-speedup claim.
+- HOLD: continuous EOF and normal-window prefetch acceptance, remaining host
+  integration tests and phase-four platform CI.

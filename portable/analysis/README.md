@@ -169,22 +169,54 @@ Faster-Whisper is never imported on this path; the lazy default-backend import
 is untouched. **Real native inference on an owner-selected CLI/model is a
 separate owner-authorized gate (HOLD); this backend is untested here.**
 
+A real optional `timestamps` (display strings) / `tokens` metadata key inside a
+transcription entry is accepted as bounded metadata; the numeric `offsets`
+remain the only timing source and stay strictly validated.
+
+## The non-speech marker is padding, not text
+
+A measured cause from real CLI output: an all-speech-free window reports
+`{"offsets": {"from": 0, "to": 9000}, "text": " [BLANK_AUDIO]"}` — padding
+whose window can exceed the decoded length. `[BLANK_AUDIO]`, whitespace
+trimmed and matched **exactly**, is filtered after `whisper_entry`'s strict
+shape/u64/order validation and before the worker's cue window validation: no
+cue and no timestamp error, nothing clamped or invented, and the reported
+coverage/EOF stay worker-controlled. The marker is not a regex, not a prefix
+and not a generic text drop: identical offsets with ordinary speech text still
+fail `bad_timestamps`, and invalid marker entries (negative, inverted, bool,
+float, string, oversized or unshaped offsets) are still rejected.
+
+## Exact digital zero is skipped before inference
+
+A measured optimization on the generated-silence path only. When a decoded
+window is non-empty and **exactly every sample is digital zero**, the worker
+skips inference entirely and reports the real decoded coverage with no cues.
+
+Proven cause: real CPU runs on the all-zero windows decoded between chapters
+hallucinate text whose offsets then fail the worker's window validation
+(`bad_timestamps`). The guard is exact equality to zero across the whole
+buffer — never an amplitude threshold, never a VAD heuristic, never a
+quiet-speech drop — so a single nonzero sample or amplitude-1 content still
+transcribes unchanged. `analyzed_end_ms` and `eof` stay the actual decoded
+values: a fully decoded window never claims EOF, and a short tail still does.
+
 ## Testing
 
 ```
 python3 -m unittest discover -s portable/analysis -p "test_*.py" -v
 ```
 
-79 tests across three files (`test_worker.py` 42, `test_worker_edges.py` 1,
-`test_worker_native.py` 36): strict validation (media/URL/stdin/dirs, decoder,
-model, device, backend, whisper CLI, native model file), protocol schema and
-error matrix, counter length guards and identity precision (u64/u32 max round
-trip), absolute cue mapping, EOF/short-file, empty-audio and
-pipe-EOF-with-delayed-exit boundaries, invalid timestamp rejection, cue/text
-bounds, `bad_line` termination at the cap, missing-dependency rejection
-without any download, model rejection before the lazy import, owned temp
-cleanup on backend failure, real ffmpeg decode of synthetic PCM (skipped when
-ffmpeg is unavailable), and portable fake-decoder fixtures.
+94 tests across four files (`test_worker.py` 42, `test_worker_edges.py` 1,
+`test_worker_native.py` 50, `test_native_schema.py` 1): strict validation
+(media/URL/stdin/dirs, decoder, model, device, backend, whisper CLI, native
+model file), protocol schema and error matrix, counter length guards and
+identity precision (u64/u32 max round trip), absolute cue mapping,
+EOF/short-file, empty-audio and pipe-EOF-with-delayed-exit boundaries, invalid
+timestamp rejection, cue/text bounds, `bad_line` termination at the cap,
+missing-dependency rejection without any download, model rejection before the
+lazy import, owned temp cleanup on backend failure, real ffmpeg decode of
+synthetic PCM (skipped when ffmpeg is unavailable), and portable
+fake-decoder fixtures.
 
 The fake decoder and fake native CLI are **portable by construction**:
 `worker.subprocess.Popen` is patched to capture the real argv and spawn an

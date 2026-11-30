@@ -20,6 +20,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -32,9 +33,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import worker  # noqa: E402
 from worker import (  # noqa: E402
     BackendError,
+    StubBackend,
     WhisperCppBackend,
     Worker,
+    WINDOW_MS_MAX,
     _write_wav,
+    is_non_speech_marker,
     main,
     validate_backend,
     validate_model_file,
@@ -78,7 +82,7 @@ class StubDecoder:
         return self._pcm
 
 
-class FakeWhisperCliTests(unittest.TestCase):
+class FakeWhisperCliFixture:
     """Portable fake native CLI: an owned *Python* child, no shell anywhere.
 
     ``worker.subprocess.Popen`` is wrapped to capture the real whisper.cpp
@@ -209,6 +213,10 @@ else:
         lines = [json.loads(line) for line in out.getvalue().splitlines()
                  if line.strip()]
         return code, lines
+
+
+class FakeWhisperCliTests(FakeWhisperCliFixture, unittest.TestCase):
+    """The fixture above, exercised against the shipped worker code."""
 
     # -- argv schema and pinned JSON offsets ---------------------------
 
@@ -624,6 +632,223 @@ class WhisperEntryTests(unittest.TestCase):
             whisper_entry({"offsets": {"from": 100, "to": 100},
                            "text": " x"}),
             (0.1, 0.1, " x"))
+
+
+class ExactSilenceSkipTests(unittest.TestCase):
+    """Exact digital zero is skipped before the backend; nothing else is.
+
+    Proven cause: real CPU runs on the all-zero windows decoded between
+    chapters hallucinate text whose offsets then fail the worker's window
+    validation (``bad_timestamps``). Skipping inference keeps the real decoded
+    coverage. The guard is exact equality to zero across the whole buffer —
+    never an amplitude threshold, VAD heuristic or quiet-speech drop — and the
+    strict zero-length/out-of-window ASR timestamp checks are untouched.
+    """
+
+    def test_exact_zero_window_skips_inference_but_reports_real_coverage(self):
+        backend = StubBackend(segments=[(0.0, 1.0, "never produced")])
+        analysis = Worker(backend, StubDecoder(pcm=b"\x00" * 64000))
+        response = analysis.handle_line(request(position_ms="5000",
+                                                window_ms=2000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(backend.calls, [],
+                         "exact zero must never reach the backend")
+        self.assertEqual(response["cues"], [])
+        self.assertEqual(response["analyzed_start_ms"], "5000")
+        self.assertEqual(response["analyzed_end_ms"], "7000")
+        self.assertFalse(response["eof"], "a fully decoded window is not EOF")
+
+    def test_exact_zero_short_tail_still_reports_actual_eof(self):
+        backend = StubBackend()
+        analysis = Worker(backend, StubDecoder(pcm=b"\x00" * 16000))
+        response = analysis.handle_line(request(position_ms="2500",
+                                                window_ms=2000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(backend.calls, [])
+        self.assertEqual(response["analyzed_start_ms"], "2500")
+        self.assertEqual(response["analyzed_end_ms"], "3000")
+        self.assertTrue(response["eof"], "0.5 s decoded of a 2 s window is EOF")
+
+    def test_a_single_nonzero_sample_still_transcribes(self):
+        # No amplitude threshold and no quiet-speech drop: exactly one
+        # nonzero sample is not digital zero and must reach the backend.
+        pcm = bytearray(b"\x00" * 64000)
+        pcm[-2:] = b"\x01\x00"
+        backend = StubBackend(segments=[(1.0, 2.0, "quiet words")])
+        analysis = Worker(backend, StubDecoder(pcm=bytes(pcm)))
+        response = analysis.handle_line(request(position_ms="0",
+                                                window_ms=2000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(len(backend.calls), 1)
+        self.assertEqual(response["cues"], [
+            {"start_ms": "1000", "end_ms": "2000", "text": "quiet words"},
+        ])
+
+    def test_tiny_amplitude_speech_is_not_dropped(self):
+        # Amplitude 1 everywhere: still transcription, never silence-skipped.
+        pcm = b"\x01\x00" * 16000        # 1 s at amplitude 1
+        backend = StubBackend(segments=[(0.0, 0.5, "very quiet words")])
+        analysis = Worker(backend, StubDecoder(pcm=pcm))
+        response = analysis.handle_line(request(position_ms="0",
+                                                window_ms=2000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(len(backend.calls), 1)
+        self.assertEqual(response["cues"][0]["text"], "very quiet words")
+        self.assertTrue(response["eof"], "1 s decoded of a 2 s window is EOF")
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg not available")
+class RealSilenceFfmpegTests(unittest.TestCase):
+    """A locally generated all-zero window through the real ffmpeg decoder."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media = os.path.join(self.tmp.name, "silence.wav")
+        _write_wav(b"\x00\x00" * (16000 * 8), self.media)   # 8 s digital zero
+        self.decoder = worker.FfmpegDecoder(self.media, shutil.which("ffmpeg"))
+
+    def test_real_silence_skips_inference_and_reports_coverage(self):
+        backend = StubBackend(segments=[(0.0, 1.0, "never produced")])
+        analysis = Worker(backend, self.decoder)
+        response = analysis.handle_line(request(position_ms="5000",
+                                                window_ms=2000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(backend.calls, [])
+        self.assertEqual(response["analyzed_start_ms"], "5000")
+        self.assertEqual(response["analyzed_end_ms"], "7000")
+        self.assertFalse(response["eof"])
+
+    def test_real_silence_tail_reports_actual_eof(self):
+        # A short tail at the file end: EOF is the actual decoded length.
+        backend = StubBackend()
+        analysis = Worker(backend, self.decoder)
+        response = analysis.handle_line(request(position_ms="7500",
+                                                window_ms=2000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(backend.calls, [])
+        self.assertEqual(response["analyzed_start_ms"], "7500")
+        self.assertEqual(response["analyzed_end_ms"], "8000")
+        self.assertTrue(response["eof"])
+
+
+class BlankAudioMarkerTests(FakeWhisperCliFixture, unittest.TestCase):
+    """The exact whisper.cpp non-speech marker is padding, not spoken text.
+
+    Filtering sits after ``whisper_entry``'s strict shape/type/order
+    validation and before the worker's cue window validation: a valid marker
+    yields no cue and no speech timestamp error (its padding window may exceed
+    the decoded length), invalid marker entries are still rejected, and
+    ordinary speech timestamps are still strictly validated. No clamping, no
+    invented timing, no regex, no generic text dropping.
+    """
+
+    MARKER = " [BLANK_AUDIO]"
+
+    def marker_body(self, offsets, marker=None, metadata=False) -> None:
+        entry = {"offsets": offsets,
+                 "text": self.MARKER if marker is None else marker}
+        if metadata:
+            entry = {"timestamps": {"from": "00:00:00,000",
+                                    "to": "00:00:09,000"}, **entry}
+        self.body = json.dumps({"transcription": [entry]})
+
+    def test_canonical_marker_with_known_metadata_is_not_a_cue(self):
+        # Position 27000, decoded 5 s, native padding offsets 0..9000 ms.
+        self.marker_body({"from": 0, "to": 9000}, metadata=True)
+        self.assertEqual(self.transcribe(), [])
+        self.assert_child_owned()
+
+    def test_marker_only_window_keeps_valid_coverage_and_honest_eof(self):
+        self.marker_body({"from": 0, "to": 9000})
+        analysis = Worker(WhisperCppBackend(self.cli, self.model),
+                          StubDecoder(pcm=pcm_for(5.0)))
+        # A fully decoded 5 s window: coverage stands, no EOF is claimed and
+        # the 9000 ms padding never becomes a cue or a timestamp error.
+        response = analysis.handle_line(request(position_ms="27000",
+                                                window_ms=5000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(response["cues"], [])
+        self.assertEqual(response["analyzed_start_ms"], "27000")
+        self.assertEqual(response["analyzed_end_ms"], "32000")
+        self.assertFalse(response["eof"], "decoded exactly the 5 s window")
+        self.assert_child_owned()
+        # The same short decode of a longer requested window is EOF, because
+        # the real decoded length is short — the worker decides, not padding.
+        response = analysis.handle_line(request(position_ms="27000",
+                                                window_ms=WINDOW_MS_MAX))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(response["cues"], [])
+        self.assertEqual(response["analyzed_end_ms"], "32000")
+        self.assertTrue(response["eof"], "5 s decoded of a 20 s window")
+
+    def test_marker_after_short_tail_reports_actual_eof(self):
+        self.marker_body({"from": 0, "to": 9000})
+        analysis = Worker(WhisperCppBackend(self.cli, self.model),
+                          StubDecoder(pcm=pcm_for(1.0)))
+        response = analysis.handle_line(request(position_ms="1000",
+                                                window_ms=2000))
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(response["cues"], [])
+        self.assertEqual(response["analyzed_end_ms"], "2000")
+        self.assertTrue(response["eof"], "1 s decoded of a 2 s window")
+
+    def test_invalid_marker_entries_remain_rejected(self):
+        invalid = [
+            {"from": -1, "to": 9000},                 # negative
+            {"from": 9000, "to": 0},                  # inverted
+            {"from": True, "to": 9000},               # bool is not int
+            {"from": 0.0, "to": 9000.0},              # float is not int
+            {"from": "0", "to": "9000"},              # string is not int
+            {"from": 0, "to": 18446744073709551616},  # beyond u64
+        ]
+        for offsets in invalid:
+            self.marker_body(offsets)
+            with self.assertRaises(BackendError, msg=offsets) as caught:
+                self.transcribe()
+            self.assertEqual(caught.exception.code, "bad_timestamps", offsets)
+        # A marker entry without the pinned offsets shape is rejected too.
+        self.body = json.dumps({"transcription": [{"text": self.MARKER}]})
+        with self.assertRaises(BackendError) as caught:
+            self.transcribe()
+        self.assertEqual(caught.exception.code, "bad_timestamps")
+
+    def test_speech_with_out_of_window_offsets_still_fails(self):
+        # Identical offsets with ordinary speech text must still fail: the
+        # marker filter never clamps or drops speech timing.
+        self.body = json.dumps({"transcription": [
+            {"offsets": {"from": 0, "to": 9000}, "text": " real words"}]})
+        analysis = Worker(WhisperCppBackend(self.cli, self.model),
+                          StubDecoder(pcm=pcm_for(5.0)))
+        response = analysis.handle_line(request(position_ms="27000",
+                                                window_ms=WINDOW_MS_MAX))
+        self.assertEqual(response["error"], "bad_timestamps")
+
+    def test_marker_and_speech_mixed_yields_only_speech(self):
+        self.body = json.dumps({"transcription": [
+            {"offsets": {"from": 0, "to": 9000}, "text": " [BLANK_AUDIO] "},
+            {"offsets": {"from": 0, "to": 1000}, "text": " real words"}]})
+        self.assertEqual(self.transcribe(), [(0.0, 1.0, " real words")])
+
+    def test_marker_lookalike_user_text_is_not_dropped(self):
+        near = ["[blank_audio]", "BLANK_AUDIO", " [BLANK_AUDIO] said",
+                "[BLANK_AUDIO][BLANK_AUDIO]", "[BLANK_AUDIO]."]
+        for text in near:
+            self.body = json.dumps({"transcription": [
+                {"offsets": {"from": 0, "to": 1000}, "text": text}]})
+            self.assertEqual(self.transcribe(), [(0.0, 1.0, text)], text)
+
+
+class NonSpeechMarkerTests(unittest.TestCase):
+    def test_exact_marker_only(self):
+        self.assertTrue(is_non_speech_marker(" [BLANK_AUDIO] "))
+        self.assertTrue(is_non_speech_marker("[BLANK_AUDIO]"))
+        self.assertFalse(is_non_speech_marker("[BLANK_AUDIO] said"))
+        self.assertFalse(is_non_speech_marker("[blank_audio]"))
+        self.assertFalse(is_non_speech_marker("BLANK_AUDIO"))
+        self.assertFalse(is_non_speech_marker("[BLANK_AUDIO][BLANK_AUDIO]"))
+        self.assertFalse(is_non_speech_marker(""))
+        self.assertFalse(is_non_speech_marker("blank"))
 
 
 if __name__ == "__main__":
