@@ -149,4 +149,49 @@ python3 -m unittest discover -s portable/acceptance -p "test_measure_native.py" 
 output-directory rules, exact CLI argv and child stdio, numeric-only metrics,
 zero-PCM/zero-timing reporting, failure codes, the JSON size bound, and
 argument guards. Mocked subprocesses only — no model, no CLI, no ffmpeg, no
-inference.
+  inference.
+
+## Optional Linux native-shell measurements (`measure_shell.py`)
+
+Runs the shipped Qt spike with a generated WAV, no ASR/translation/models.
+Existing local Python, Qt and Rust bridge are required; nothing is installed.
+
+```sh
+python3 -B portable/acceptance/measure_shell.py \
+  --python /explicit/local/python \
+  --bridge /explicit/local/tihulu-playback-bridge \
+  --output /explicit/new-report.json --pss
+```
+
+The report path is created exclusively and retained, including partial failure
+evidence. The child keeps its 12-second smoke timer; the parent watchdog is
+30 seconds. Missing milestones, bad pipe data, truncated process trees or
+failed child runs are HOLD, never inferred startup measurements.
+
+`child_main_to_event_ms` measures Qt-ready, first page load, media-ready and
+owned teardown from the child's monotonic main-entry clock. The parent's
+`launch_to_event_receipt_ms` additionally includes spawn and pipe delivery.
+The approximately 12-second close time includes the deliberate smoke timer
+and is **not startup performance**.
+
+RSS sampling covers the verified owned descendant tree, including separate
+host sessions, at up to 20 Hz. Summed RSS double-counts shared pages.
+Optional `--pss` reads bounded `smaps_rollup` numeric fields at up to 5 Hz,
+rechecking process start identity before and after each read. Only complete
+samples produce PSS totals; unavailable reads are reported explicitly.
+RSS and PSS peaks occur at potentially different times and are not subtracted
+or ratioed. Neither is a measurement of model/inference memory.
+
+The helper reads no process arguments, environment or full memory maps.
+PID/start-time checks constrain sampling and watchdog cleanup to owned
+processes. No global process scan or owner-process signalling is permitted.
+These are separate Linux tests, **not native-window application CI**:
+
+```sh
+python3 -B -W error::ResourceWarning -m unittest portable.acceptance.test_measure_shell
+```
+
+Three actual generated-WAV measurements are recorded in
+`docs/portable-next/evidence/native-shell-performance-20261201.json`.
+No accepted-release speedup, final shell choice or installer readiness follows
+from this baseline.

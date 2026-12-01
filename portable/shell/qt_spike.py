@@ -112,9 +112,17 @@ REPORT_KEYS = ("loaded", "wall_seconds", "media_duration", "play", "seek",
                "asr_stop_clicked", "asr_stopped", "overlays_cleared",
                "stop_analysis_disabled", "stop_translation_disabled",
                "seek_clicked", "seek_cleared", "seek_translated",
-               "seek_identity_ok", "seek_error", "inference_error",
+               "seek_identity_ok", "seek_error",
+               "appearance_open_clicked", "appearance_changed",
+               "appearance_cancel_clicked", "appearance_restored",
+               "appearance_identity_ok", "appearance_error",
+               "translation_stop_clicked", "translation_stopped",
+               "translation_stop_analysis_enabled",
+               "translation_stop_translation_disabled",
+               "translation_restart_clicked", "translation_restarted",
+               "translation_restart_error", "inference_error",
                "navigation_denied", "network_denied",
-               "closed_owned_host")
+               "metrics_error", "closed_owned_host")
 UNSAFE_ENV = ("QTWEBENGINE_CHROMIUM_FLAGS", "QTWEBENGINE_DISABLE_SANDBOX")
 PROFILE_ENV = ("HOME", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")
 # The optional inference configuration: ONE small explicit JSON file whose
@@ -153,7 +161,16 @@ INFERENCE_ERRORS = ("missing_elements", "transport_unavailable",
                     "play_blocked", "asr_not_available", "caption_timeout",
                     "pause_timeout", "translation_not_configured",
                     "identity_mismatch", "translated_timeout",
-                    "asr_stop_timeout", "seek_no_result", "seek_no_ui")
+                    "asr_stop_timeout", "seek_no_result", "seek_no_ui",
+                    "appearance_no_ui", "appearance_no_change",
+                    "appearance_no_restore", "appearance_identity_mismatch",
+                    "translation_stop_failed", "translation_restart_failed")
+# The OPTIONAL timing hook: one closed set of event names, one short code for
+# a dropped write. Nothing else is ever emitted and nothing is ever read back.
+METRICS_EVENTS = ("qt_ready", "window_loaded", "media_ready", "closed")
+METRICS_MAX_LINE_BYTES = 256
+METRICS_FD_MIN = 3
+METRICS_ERRORS = ("metrics_dropped",)
 # Short STATIC probe error codes. The fixed JavaScript never emits a raw
 # String(exception), a message, a stack, a raw DOMException name, frame
 # content, a private path, a URL or a console line: only these codes, so the
@@ -452,7 +469,15 @@ INFERENCE_PROBE = r"""
              asr_stopped:false, overlays_cleared:false,
              stop_analysis_disabled:false, stop_translation_disabled:false,
              seek_clicked:false, seek_cleared:false, seek_translated:false,
-             seek_identity_ok:false, seek_error:null, error:null};
+             seek_identity_ok:false, seek_error:null,
+             appearance_open_clicked:false, appearance_changed:false,
+             appearance_cancel_clicked:false, appearance_restored:false,
+             appearance_identity_ok:false, appearance_error:null,
+             translation_stop_clicked:false, translation_stopped:false,
+             translation_stop_analysis_enabled:false,
+             translation_stop_translation_disabled:false,
+             translation_restart_clicked:false, translation_restarted:false,
+             translation_restart_error:null, error:null};
   function finish() { window.__tihuluInferenceProbe = out; }
   finish();                                  // the fixed object exists FIRST
   var done = false;                          // nothing after the deadline
@@ -461,9 +486,19 @@ INFERENCE_PROBE = r"""
   var fetch_inflight = false;                // exactly ONE request, ever
   var snapshot_token = 0;                    // the phase a response belongs to
   var current_phase = null;                   // the phase currently in force
+  var phase_seq = 0;                          // retires superseded wait loops
+  // The LATEST COMPLETED snapshot per phase. A phase's predicate only ever
+  // reads its OWN record, never a flag latched by an earlier phase.
+  var phase_snapshots = {};
+  var postseek_identity = null;               // captured at the seek success
+  var translation_stop_seen = null;           // the last stop-phase
+                                                // snapshot
   var identity_seen = false;                 // a real snapshot was parsed once
   var identity_drift = false;                // a REAL mismatch was observed
   var preseed_identity = null;               // captured internally, never read
+  var appearance_before = null;             // captured inline overlay styles
+  var sizeInput = null;                     // the shipped appearance control
+  var optionsBtn = null;                    // the shipped options button
   var video = document.getElementById('video-player');
   var asrBtn = document.getElementById('asr-btn');
   var translationBtn = document.getElementById('translation-btn');
@@ -562,6 +597,51 @@ INFERENCE_PROBE = r"""
         }
         var matched = (!identity_drift && !pending && tidMatchesAsr &&
                        tidMatchesControl && controlOk);
+        // The COMPLETED record for THIS phase, and nowhere else.
+        var record = {
+          phase: phase, complete: true,
+          asr: asr, control: control, tid: tid, matched: matched,
+          pending_translation: pending,
+          asr_enabled: (data && data.enabled === true),
+          asr_disabled: (data && data.enabled === false),
+          translation_enabled: (t && t.enabled === true),
+          translation_disabled: (t && t.enabled === false),
+          // ALL THREE identities of THIS snapshot equal the captured post-seek
+          // one: the translated identity, the root ASR identity and the fresh
+          // trusted control identity, each compared for real. The ASR + control
+          // pair is also recorded alone, because the SHIPPED translation stop
+          // CLEARS the translation identity (so it can never match there).
+          asr_control_matches_postseek:
+              (postseek_identity !== null &&
+               identityEqual(asr, postseek_identity) &&
+               identityEqual(control, postseek_identity)),
+          identity_matches_postseek:
+              (postseek_identity !== null &&
+               identityEqual(tid, postseek_identity) &&
+               identityEqual(asr, postseek_identity) &&
+               identityEqual(control, postseek_identity)),
+          // The SHIPPED TranslationController.stop_translation() resets its
+          // identity to None: a disabled translation MUST report null.
+          translation_identity_null: (tid === null || tid === undefined),
+          paused: (video.paused === true)
+        };
+        phase_snapshots[phase] = record;
+        // The post-seek identity is captured ONLY from a completed seek-phase
+        // snapshot that really matched; it is never the pre-seek one.
+        if (phase === 'seek' && matched) {
+          postseek_identity = {media: tid.media, epoch: tid.epoch,
+                               revision: tid.revision,
+                               generation: tid.generation};
+        }
+        if (phase === 'translation_stop') {
+          // A TRANSLATION-only stop: ASR must stay ENABLED and only the
+          // translation section may be disabled. Captured per read and
+          // latched only on success.
+          translation_stop_seen = {
+            asr_enabled: (data && data.enabled === true),
+            translation_disabled: (t && t.enabled === false)
+          };
+        }
         if (phase === 'stop' || phase === 'seek') {
           // The snapshot is the authority for the stop/seek contract.
           out.stop_analysis_disabled = (data && data.enabled === false);
@@ -597,8 +677,10 @@ INFERENCE_PROBE = r"""
   // module-level deadline has written its verdict.
   function waitFor(predicate, cap_ms, onOk, onFail) {
     var waited = 0;
+    var seq = phase_seq;                      // this poll belongs to one phase
     function tick() {
-      if (done) { return; }
+      // A superseded phase's poll is retired: it never latches a later fact.
+      if (done || seq !== phase_seq) { return; }
       if (predicate()) { onOk(); return; }
       waited += POLL_MS;
       if (waited >= cap_ms) { onFail(); return; }
@@ -690,6 +772,7 @@ INFERENCE_PROBE = r"""
   // `change` handler perform the seek. No transport toggle, no currentTime
   // poke and no private Rust intent.
   function startSeekPhase() {
+    phase_seq += 1;               // retire the previous poll
     if (!usable(seekSlider)) {
       out.seek_error = 'seek_no_ui';
       finishStopPhase();
@@ -745,9 +828,294 @@ INFERENCE_PROBE = r"""
   function finishSeekPhase() {
     out.seek_translated = true;
     finish();
+    startAppearancePhase();
+  }
+  // APPEARANCE preview + cancel, through the SHIPPED controls only:
+  // `#caption-options-btn` opens the panel (the overlays then show the PENDING
+  // appearance), `#caption-size` changes it, and closing the panel again
+  // CANCELS - the app resets the pending appearance from the applied one and
+  // restores both overlays. Nothing is persisted: no Apply action is ever
+  // taken, so the host identity cannot move.
+  function startAppearancePhase() {
+    phase_seq += 1;               // retire the previous poll
+    optionsBtn = document.getElementById('caption-options-btn');
+    sizeInput = document.getElementById('caption-size');
+    if (!usable(optionsBtn) || !sizeInput) {
+      out.appearance_error = 'appearance_no_ui';
+      return;
+    }
+    out.appearance_open_clicked = true;
+    optionsBtn.click();
+    finish();
+    waitFor(function () {
+      return usable(sizeInput) && !optionsBtn.disabled;
+    }, 5000, changeAppearance, function () {
+      out.appearance_error = 'appearance_no_ui';
+      return;
+    });
+  }
+  function otherSize(control) {
+    // A VALID OTHER value from the control's OWN min/max/step: the shipped
+    // range input is min 50, max 200, step 10 and starts at 100, but the value
+    // is read from the control instead of assumed, so a baseline that is
+    // already at one extreme still yields a real change.
+    var min = parseFloat(control.min);
+    var max = parseFloat(control.max);
+    var step = parseFloat(control.step);
+    var value = parseFloat(control.value);
+    if (!isFinite(min) || !isFinite(max) || !isFinite(step) || step <= 0 ||
+        !isFinite(value)) { return null; }
+    var up = value + step;
+    while (up <= max + 1e-9) {
+      if (Math.abs(up - value) > 1e-9) { return String(up); }
+      up += step;
+    }
+    var down = value - step;
+    while (down >= min - 1e-9) {
+      if (Math.abs(down - value) > 1e-9) { return String(down); }
+      down -= step;
+    }
+    return null;                                // a range with one value only
+  }
+  function changeAppearance() {
+    phase_seq += 1;               // retire the previous poll
+    var next = otherSize(sizeInput);
+    if (next === null) {
+      out.appearance_error = 'appearance_no_ui';
+      fail('appearance_no_ui');
+      return;
+    }
+    sizeInput.value = next;
+    appearance_before = {caption: computedFontSize(caption),
+                         translated: computedFontSize(translated)};
+    if (appearance_before.caption === null ||
+        appearance_before.translated === null) {
+      out.appearance_error = 'appearance_no_ui';
+      fail('appearance_no_ui');
+      return;
+    }
+    if (typeof sizeInput.dispatchEvent === 'function' &&
+        typeof window.Event === 'function') {
+      sizeInput.dispatchEvent(new window.Event('input', {bubbles: true}));
+    }
+    finish();
+    waitFor(function () {
+      // BOTH overlays must show the new computed style immediately, and a
+      // COMPLETED snapshot of THIS phase must still carry the post-seek
+      // identity on all three fields with the manual pause preserved.
+      return appearance_changed_both() && appearance_preview_ok();
+    }, 5000, cancelAppearance, function () {
+      if (appearance_identity_drifted()) {
+        out.appearance_error = 'appearance_identity_mismatch';
+        fail('appearance_identity_mismatch');
+        return;
+      }
+      out.appearance_error = 'appearance_no_change';
+      fail('appearance_no_change');
+      return;
+    });
+  }
+  function cancelAppearance() {
+    phase_seq += 1;               // retire the previous poll
+    out.appearance_changed = true;
+    out.appearance_cancel_clicked = true;
+    appearance_action = 'appearance_cancel';   // its OWN record/token
+    optionsBtn.click();                   // closing the panel CANCELS
+    finish();
+    waitFor(function () {
+      // Both overlays restored AND a fresh COMPLETED snapshot of this phase
+      // still matching the post-seek identity with the pause preserved.
+      return appearance_restored_both() && appearance_snapshot_ok();
+    }, 5000, verifyAppearanceIdentity, function () {
+      if (appearance_identity_drifted()) {
+        out.appearance_error = 'appearance_identity_mismatch';
+        fail('appearance_identity_mismatch');
+        return;
+      }
+      out.appearance_error = 'appearance_no_restore';
+      fail('appearance_no_restore');
+      return;
+    });
+  }
+  // The appearance phase is TWO DISTINCT phases with their own records and
+  // their own snapshot tokens: `appearance_preview` (while the panel is open
+  // and the preview is applied) and `appearance_cancel` (after the cancel
+  // restores both overlays). A stale PREVIEW record can therefore never pass
+  // the CANCEL: the cancel needs a response that completed AFTER it.
+  var appearance_action = 'appearance_preview';
+  function current_appearance_phase() { return appearance_action; }
+  function appearance_preview_ok() {
+    // A COMPLETED snapshot of the PREVIEW phase with the post-seek identity
+    // intact on all three fields: a pending translation identity retries, a
+    // drift is a real mismatch, and the manual pause must be preserved. The
+    // read is (re)started here, so the check never trusts a historical flag.
+    readSnapshot('appearance_preview');
+    var record = phase_snapshots.appearance_preview;
+    if (!record || !record.complete) { return false; }
+    if (record.pending_translation) { return false; }
+    return record.identity_matches_postseek && record.paused;
+  }
+  function appearance_snapshot_ok() {
+    readSnapshot(current_appearance_phase());
+    var record = phase_snapshots.appearance_cancel;
+    if (!record || !record.complete) { return false; }
+    if (record.pending_translation) { return false; }
+    return record.identity_matches_postseek && record.paused;
+  }
+  function appearance_identity_drifted() {
+    // A completed, non-pending snapshot of the CURRENT appearance phase that no
+    // longer matches: a REAL drift. Either the preview or the cancel record is
+    // checked, whichever phase is in force.
+    var record = phase_snapshots[current_appearance_phase()];
+    return !!record && record.complete && !record.pending_translation &&
+           !record.identity_matches_postseek;
+  }
+  function verifyAppearanceIdentity() {
+    phase_seq += 1;               // retire the previous poll
+    out.appearance_restored = true;
+    // The poll already proved it on a COMPLETED snapshot of this phase; the
+    // verifier only latches. No earlier phase's flag is ever read here.
+    if (!appearance_snapshot_ok()) {
+      out.appearance_error = 'appearance_identity_mismatch';
+      fail('appearance_identity_mismatch');
+      return;
+    }
+    out.appearance_identity_ok = true;
+    finish();
+    startTranslationStopPhase();
+  }
+  function computedFontSize(element) {
+    // The COMPUTED font size in px: an inline style can be overridden by the
+    // host CSS (including !important), so the inline value is NOT proof. A
+    // missing/NaN/non-positive size is a refusal, never a silent pass.
+    if (!element || typeof window.getComputedStyle !== 'function') {
+      return null;
+    }
+    var raw = window.getComputedStyle(element).fontSize;
+    if (typeof raw !== 'string' || !/^[0-9]+(\.[0-9]+)?px$/.test(raw.trim())) {
+      return null;
+    }
+    var px = parseFloat(raw);
+    return (isFinite(px) && px > 0) ? px : null;
+  }
+  function fontChanged(before, after) {
+    return (before !== null && after !== null && before !== after);
+  }
+  function appearance_changed_both() {
+    var now = {caption: computedFontSize(caption),
+               translated: computedFontSize(translated)};
+    if (now.caption === null || now.translated === null) { return false; }
+    return fontChanged(appearance_before.caption, now.caption) &&
+           fontChanged(appearance_before.translated, now.translated);
+  }
+  function appearance_restored_both() {
+    var now = {caption: computedFontSize(caption),
+               translated: computedFontSize(translated)};
+    if (now.caption === null || now.translated === null) { return false; }
+    return now.caption === appearance_before.caption &&
+           now.translated === appearance_before.translated;
+  }
+  // A TRANSLATION-ONLY stop through the EXISTING button: ASR keeps running,
+  // the original caption stays non-empty, the translation section is disabled
+  // and its DOM empty, and the identity plus the manual pause are unchanged.
+  function translation_stop_snapshot_ok() {
+    // A COMPLETED snapshot of the translation-stop phase, on the SHIPPED wire
+    // contract: ASR stays ENABLED, the translation section is DISABLED and its
+    // identity is NULL (stop_translation() resets it), the ROOT ASR identity
+    // and the trusted control identity BOTH still equal the captured post-seek
+    // one, and the manual pause is preserved. The cleared translation identity
+    // is therefore never required to match.
+    var record = phase_snapshots.translation_stop;
+    if (!record || !record.complete) { return false; }
+    return record.asr_enabled && record.translation_disabled &&
+           record.translation_identity_null &&
+           record.asr_control_matches_postseek && record.paused;
+  }
+  function startTranslationStopPhase() {
+    phase_seq += 1;               // retire the previous poll
+    if (!usable(translationBtn)) {
+      out.translation_restart_error = 'translation_stop_failed';
+      fail('translation_stop_failed');
+      return;
+    }
+    out.translation_stop_clicked = true;
+    translationBtn.click();
+    finish();
+    waitFor(function () {
+      readSnapshot('translation_stop');
+      return translation_stop_snapshot_ok() &&
+             textOf(caption).length > 0 &&
+             textOf(translated).length === 0;
+    }, 8000, verifyTranslationStopIdentity, function () {
+      out.translation_restart_error = 'translation_stop_failed';
+      fail('translation_stop_failed');
+      return;
+    });
+  }
+  function verifyTranslationStopIdentity() {
+    phase_seq += 1;               // retire the previous poll
+    // Latch the stop facts from THIS phase's completed snapshot only.
+    var record = phase_snapshots.translation_stop;
+    out.translation_stop_analysis_enabled = record.asr_enabled === true;
+    out.translation_stop_translation_disabled =
+        record.translation_disabled === true;
+    // A translation-only stop must never move the ASR/control identity: both
+    // must still equal the captured post-seek one, the disabled translation
+    // identity must be NULL (the shipped reset), and the manual pause
+    // preserved. The cleared translation identity is never required to match.
+    if (!record.asr_control_matches_postseek ||
+        !record.translation_identity_null || video.paused !== true) {
+      out.translation_restart_error = 'translation_stop_failed';
+      fail('translation_stop_failed');
+      return;
+    }
+    out.translation_stopped = true;
+    finish();
+    startTranslationRestartPhase();
+  }
+  // A single translation RESTART through the EXISTING button, awaiting a fresh
+  // original AND translated DOM with the SAME strict four-field identity. No
+  // ASR restart is ever performed: the ASR button is never clicked here.
+  function restart_snapshot_ok() {
+    // A COMPLETED snapshot of the RESTART phase: both sections enabled, ALL
+    // THREE identities equal to the captured post-seek one (a pending
+    // translation identity retries rather than passing), pause preserved. The
+    // old DOM is never accepted: the stop phase already required it empty.
+    var record = phase_snapshots.restart;
+    if (!record || !record.complete) { return false; }
+    if (record.pending_translation) { return false; }
+    return record.asr_enabled && record.translation_enabled &&
+           record.identity_matches_postseek && record.paused;
+  }
+  function startTranslationRestartPhase() {
+    phase_seq += 1;               // retire the previous poll
+    if (!usable(translationBtn)) {
+      out.translation_restart_error = 'translation_restart_failed';
+      fail('translation_restart_failed');
+      return;
+    }
+    out.translation_restart_clicked = true;
+    translationBtn.click();
+    finish();
+    waitFor(function () {
+      if (textOf(translated).length > 0) { readSnapshot('restart'); }
+      return restart_snapshot_ok() &&
+             textOf(caption).length > 0 &&
+             textOf(translated).length > 0;
+    }, 12000, finishTranslationRestartPhase, function () {
+      out.translation_restart_error = 'translation_restart_failed';
+      fail('translation_restart_failed');
+      return;
+    });
+  }
+  function finishTranslationRestartPhase() {
+    phase_seq += 1;               // retire the previous poll
+    out.translation_restarted = true;
+    finish();
     finishStopPhase();
   }
   function finishStopPhase() {
+    phase_seq += 1;               // retire the previous poll
     // An INDEPENDENT ASR stop on the EXISTING button. The correct contract is
     // the shipped one: the ASR Start control REMAINS AVAILABLE after a stop
     // (the app re-offers it), so this must NOT demand that it disappear.
@@ -763,12 +1131,14 @@ INFERENCE_PROBE = r"""
       readSnapshot('stop');
       return out.stop_analysis_disabled === true &&
              out.stop_translation_disabled === true &&
+             !usable(translationBtn) &&
              textOf(caption).length === 0 &&
              textOf(translated).length === 0 &&
              video.paused === true;
     }, 10000, afterStop, function () { fail('asr_stop_timeout'); });
   }
   function afterStop() {
+    phase_seq += 1;               // retire the previous poll
     out.asr_stopped = true;
     out.overlays_cleared = true;
     finish();
@@ -860,6 +1230,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--duration-s", type=float, default=DEFAULT_DURATION_S,
                         help="bounded window lifetime (default 15, max 30; "
                              "max 45 with --smoke-inference)")
+    parser.add_argument("--metrics-fd", type=int, default=None, metavar="N",
+                        help="optional inherited POSIX PIPE descriptor for "
+                             "one-line JSON timing facts (>=3, FIFO only); "
+                             "absent means nothing is emitted")
     return parser
 
 
@@ -1005,6 +1379,12 @@ def build_inference_flags(config: Optional[Dict[str, str]]) -> List[str]:
 
 
 def validate_args(args: argparse.Namespace) -> Optional[str]:
+    # The optional metrics descriptor is validated by SHAPE only: the FIFO and
+    # non-blocking checks happen in open_metrics_sink, still before Qt.
+    fd = getattr(args, "metrics_fd", None)
+    if fd is not None:
+        if isinstance(fd, bool) or not isinstance(fd, int) or fd < METRICS_FD_MIN:
+            return "metrics_bad_fd"
     if not isinstance(args.python, str) or not args.python:
         return "bad_python"
     if not os.path.isfile(args.python):
@@ -1141,6 +1521,91 @@ def _devnull_fds():
                 pass
 
 
+class _MetricsSink:
+    """One-line JSON facts on an INHERITED POSIX pipe, and nothing else.
+
+    The descriptor belongs to the harness that passed it: this sink never
+    closes it, never reads it, and never writes anything except the fixed
+    event lines. Every write is bounded and non-blocking, so a full or broken
+    pipe can only DROP a metric - it can never hang the run, and a dropped
+    metric is reported as a short code instead of being silently swallowed.
+    """
+
+    def __init__(self, fd: int, t0: float) -> None:
+        self._fd = fd
+        self._t0 = t0
+        self._sent: List[str] = []
+        self.dropped = False
+
+    def emit(self, event: str) -> None:
+        """Emit ONE event at most once, on the one monotonic clock."""
+        if event not in METRICS_EVENTS or event in self._sent:
+            return
+        self._sent.append(event)
+        elapsed = time.monotonic() - self._t0
+        if not math.isfinite(elapsed) or elapsed < 0.0:
+            self.dropped = True
+            return
+        # The clock is MONOTONIC SECONDS (time.monotonic), while the field is
+        # MILLISECONDS: the value is converted, never relabelled.
+        elapsed_ms = round(elapsed * 1000.0, 3)
+        if not math.isfinite(elapsed_ms) or elapsed_ms < 0.0:
+            self.dropped = True
+            return
+        line = json.dumps({"event": event, "elapsed_ms": elapsed_ms},
+                          separators=(",", ":")) + "\n"
+        try:
+            payload = line.encode("ascii")
+        except UnicodeEncodeError:
+            self.dropped = True
+            return
+        if len(payload) > METRICS_MAX_LINE_BYTES:
+            self.dropped = True
+            return
+        try:
+            written = os.write(self._fd, payload)
+        except BlockingIOError:
+            # A full pipe DROPS the metric; it never blocks the run.
+            self.dropped = True
+            return
+        except OSError:
+            # A broken pipe DROPS the metric; it never raises.
+            self.dropped = True
+            return
+        # A SHORT write is a drop too: the line is atomic by size (<=PIPE_BUF),
+        # but a partial write would corrupt the protocol for the reader.
+        if not isinstance(written, int) or written != len(payload):
+            self.dropped = True
+
+
+def open_metrics_sink(fd: Any, t0: float
+                      ) -> Tuple[Optional[_MetricsSink], Optional[str]]:
+    """Validate an inherited metrics descriptor and return a bounded sink.
+
+    Fail-closed and generic: a non-integer, a too-small, a non-FIFO or a
+    non-POSIX descriptor is ONE short code, reported before any Qt import and
+    before any host spawn. The descriptor is never closed here.
+    """
+    import stat as stat_module
+    if os.name != "posix":
+        return None, "metrics_unsupported"
+    if isinstance(fd, bool) or not isinstance(fd, int):
+        return None, "metrics_bad_fd"
+    if fd < METRICS_FD_MIN:
+        return None, "metrics_bad_fd"
+    try:
+        mode = os.fstat(fd).st_mode
+    except OSError:
+        return None, "metrics_bad_fd"
+    if not stat_module.S_ISFIFO(mode):
+        return None, "metrics_bad_fd"
+    try:
+        os.set_blocking(fd, False)
+    except OSError:
+        return None, "metrics_bad_fd"
+    return _MetricsSink(fd, t0), None
+
+
 def _qt_test_import():
     """Lazy QtTest import, ONLY for a permitted synthetic smoke gesture.
 
@@ -1233,7 +1698,8 @@ def origin_string(origin: Tuple[str, str, int]) -> str:
     return f"{origin[0]}://{origin[1]}:{origin[2]}"
 
 
-def run_spike(args: argparse.Namespace, acceptance) -> int:
+def run_spike(args: argparse.Namespace, acceptance,
+               metrics: Optional["_MetricsSink"] = None) -> int:
     """Own the host, own the window, own the profile; report fixed JSON."""
     unsafe = check_inherited_env()
     if unsafe:
@@ -1256,6 +1722,9 @@ def run_spike(args: argparse.Namespace, acceptance) -> int:
             print(json.dumps({"ok": False, "error": "qt_app_failed"}))
             return 3
         QtCore.qInstallMessageHandler(lambda *_a: None)   # logs: DEVNULL
+        if metrics is not None:
+            # The view is constructible: the engine reached its first gate.
+            metrics.emit("qt_ready")
 
         process = None
         start_kwargs = {}
@@ -1278,7 +1747,7 @@ def run_spike(args: argparse.Namespace, acceptance) -> int:
                 return 3
             report = _run_window(QtCore, QtWebEngineCore,
                                  QtWebEngineWidgets, app, args,
-                                 origin, profile.root)
+                                 origin, profile.root, metrics=metrics)
         except Exception:
             # A generic Qt/Python failure is a short code; the finally below
             # always performs the owned cleanup.
@@ -1292,6 +1761,12 @@ def run_spike(args: argparse.Namespace, acceptance) -> int:
         # flag can only be true when the process really exited and its
         # pipes are closed, never assumed.
         report["closed_owned_host"] = _host_is_reaped(process)
+        if metrics is not None:
+            # Emitted AFTER the owned host has really stopped: it is a fact
+            # about the child's own teardown, never a wall-clock timestamp.
+            metrics.emit("closed")
+            if metrics.dropped:
+                report["metrics_error"] = "metrics_dropped"
         ok = _required(report, inference=bool(getattr(args, "smoke_inference",
                                                      False)))
         if not ok:
@@ -1317,12 +1792,14 @@ def _required(report: Dict[str, Any], inference: bool = False) -> bool:
     """Success requires every proven fact; an unproven denial is a HOLD.
 
     An EXPLICIT `--smoke-inference` run additionally requires the fixed native
-    path to have really completed: ASR started and ready, a FIRST translated
-    result with a fresh 4-field identity matching host/control, a REAL seek
-    through the app's own seek control (old DOM cleared, a FRESH identity at
-    the sought position, the manual pause preserved), both sections disabled
-    and both overlays cleared, and no short error code. The baseline gate is
-    untouched.
+    path to have really completed: ASR ready, a first translated result with a
+    matching 4-field identity, a real seek through the app's own control, the
+    SHIPPED appearance preview changing BOTH overlays and CANCEL restoring them
+    with the identity and manual pause unchanged, a translation-only stop (ASR
+    still enabled, original caption non-empty, translation disabled/empty,
+    identity unchanged), a single translation RESTART awaiting a fresh DOM with
+    the SAME identity, then both sections disabled and both overlays cleared,
+    with no short error code anywhere. The baseline gate is untouched.
     """
     base = (report["loaded"] and report["play"] and report["seek"]
             and report["paused"] and report["closed_owned_host"]
@@ -1338,6 +1815,21 @@ def _required(report: Dict[str, Any], inference: bool = False) -> bool:
                 and report["seek_translated"]
                 and report["seek_identity_ok"]
                 and report["seek_error"] is None
+                # the appearance preview + cancel, on the shipped controls
+                and report["appearance_open_clicked"]
+                and report["appearance_changed"]
+                and report["appearance_cancel_clicked"]
+                and report["appearance_restored"]
+                and report["appearance_identity_ok"]
+                and report["appearance_error"] is None
+                # the translation-only stop and the single restart
+                and report["translation_stop_clicked"]
+                and report["translation_stopped"]
+                and report["translation_stop_analysis_enabled"]
+                and report["translation_stop_translation_disabled"]
+                and report["translation_restart_clicked"]
+                and report["translation_restarted"]
+                and report["translation_restart_error"] is None
                 and report["inference_error"] is None)
 
 
@@ -1362,10 +1854,17 @@ def _apply_inference(target: Dict[str, Any], raw) -> None:
                 "asr_stop_clicked", "asr_stopped", "overlays_cleared",
                 "stop_analysis_disabled", "stop_translation_disabled",
                 "seek_clicked", "seek_cleared", "seek_translated",
-                "seek_identity_ok"):
+                "seek_identity_ok", "appearance_open_clicked",
+                "appearance_changed", "appearance_cancel_clicked",
+                "appearance_restored", "appearance_identity_ok",
+                "translation_stop_clicked", "translation_stopped",
+                "translation_stop_analysis_enabled",
+                "translation_stop_translation_disabled",
+                "translation_restart_clicked", "translation_restarted"):
         target[key] = probe.get(key) is True
     target["identity_fields"] = _bounded_int(probe.get("identity_fields"), 0, 4)
-    for key in ("inference_error", "seek_error"):
+    for key in ("inference_error", "seek_error", "appearance_error",
+                "translation_restart_error"):
         # The FIXED probe writes its short code under `error`; the seek step
         # writes its own under `seek_error`.
         code = probe.get(key)
@@ -1375,7 +1874,9 @@ def _apply_inference(target: Dict[str, Any], raw) -> None:
 
 
 def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
-                origin, profile_root) -> Dict[str, Any]:
+                origin, profile_root,
+                metrics: Optional["_MetricsSink"] = None
+                ) -> Dict[str, Any]:
     """One window, one duration. SEPARATE navigation and network counters."""
     _scheme, host, port = origin
     report: Dict[str, Any] = {
@@ -1398,9 +1899,18 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
         "stop_translation_disabled": False,
         "seek_clicked": False, "seek_cleared": False,
         "seek_translated": False, "seek_identity_ok": False,
-        "seek_error": None, "inference_error": None,
+        "seek_error": None, "appearance_open_clicked": False,
+        "appearance_changed": False, "appearance_cancel_clicked": False,
+        "appearance_restored": False, "appearance_identity_ok": False,
+        "appearance_error": None, "translation_stop_clicked": False,
+        "translation_stopped": False,
+        "translation_stop_analysis_enabled": False,
+        "translation_stop_translation_disabled": False,
+        "translation_restart_clicked": False,
+        "translation_restarted": False, "translation_restart_error": None,
+        "inference_error": None,
         "navigation_denied": False, "network_denied": False,
-        "closed_owned_host": False,
+        "metrics_error": None, "closed_owned_host": False,
     }
     state = {"nav": 0, "net": 0}
 
@@ -1488,6 +1998,9 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                 if phase["name"] != "loading" or not ok:
                     return
                 report["loaded"] = True
+                if metrics is not None:
+                    # The FIRST successful allowed-origin load.
+                    metrics.emit("window_loaded")
                 if args.smoke:
                     phase["name"] = "smoke"
                     page.runJavaScript(SMOKE_PROBE)
@@ -1534,6 +2047,9 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                 if finished["closed"]:
                     return
                 _apply_probe(report, raw)
+                if metrics is not None and report["media_ready"]:
+                    # The FIRST baseline probe with real media metadata.
+                    metrics.emit("media_ready")
                 maybe_send_gesture()
                 advance_on_probe()
 
@@ -1691,17 +2207,27 @@ def _apply_probe(target: Dict[str, Any], raw) -> None:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    # The ONE monotonic origin for every timing fact is captured at entry.
+    started = time.monotonic()
     args = build_parser().parse_args(argv)
     # validate_args runs BEFORE any Qt import, any host spawn and any profile
     # change: a refused configuration never reaches the engine.
     error = validate_args(args)
     if error:
         return _fail(error)
+    # The metrics descriptor is validated (and made non-blocking) HERE, while
+    # nothing has been imported yet and nothing has been spawned: a refused
+    # descriptor is a short code, never a partial run. Absent means nothing.
+    metrics = None
+    if getattr(args, "metrics_fd", None) is not None:
+        metrics, metrics_error = open_metrics_sink(args.metrics_fd, started)
+        if metrics_error:
+            return _fail(metrics_error)
     unsafe = check_inherited_env()
     if unsafe:
         return _fail(unsafe)
     acceptance = _load_acceptance()
-    return run_spike(args, acceptance)
+    return run_spike(args, acceptance, metrics=metrics)
 
 
 if __name__ == "__main__":  # pragma: no cover - runtime entry point

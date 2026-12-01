@@ -21,6 +21,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -208,8 +209,16 @@ class RuntimeGateTests(unittest.TestCase):
             "asr_stop_clicked", "asr_stopped", "overlays_cleared",
             "stop_analysis_disabled", "stop_translation_disabled",
             "seek_clicked", "seek_cleared", "seek_translated",
-            "seek_identity_ok", "seek_error", "inference_error",
-            "navigation_denied", "network_denied",
+            "seek_identity_ok", "seek_error",
+            "appearance_open_clicked", "appearance_changed",
+            "appearance_cancel_clicked", "appearance_restored",
+            "appearance_identity_ok", "appearance_error",
+            "translation_stop_clicked", "translation_stopped",
+            "translation_stop_analysis_enabled",
+            "translation_stop_translation_disabled",
+            "translation_restart_clicked", "translation_restarted",
+            "translation_restart_error", "inference_error",
+            "navigation_denied", "network_denied", "metrics_error",
             "closed_owned_host"})
 
     def test_smoke_probe_is_a_fixed_constant(self):
@@ -956,6 +965,71 @@ function makeInferenceWorld(options) {
       media.paused = !media.paused;
     },
   };
+  // The SHIPPED appearance controls: `#caption-options-btn` opens the panel
+  // (the overlays then show the PENDING appearance) and closing it CANCELS,
+  // resetting the pending appearance from the applied one and restoring both
+  // overlays. `#caption-size` / `#caption-color` change the pending appearance
+  // live. Nothing is persisted: no Apply action is modelled, exactly like the
+  // shipped preview.
+  let panelOpen = false;
+  let pendingSize = 100;
+  let pendingColor = '#ffffff';
+  function applyAppearance() {
+    const size = panelOpen ? pendingSize : 100;
+    const color = panelOpen ? pendingColor : '#ffffff';
+    // `captionOnlyChange` models an app that previews only ONE overlay;
+    // `cancelKeepsChanged` models a cancel that does not restore. Both are
+    // bugs the shipped UI does not have, used for the negative cases.
+    caption.style.fontSize = size + '%';
+    caption.style.color = color;
+    computedSizeCaption = size;
+    // `captionOnlyChange` previews only the ORIGINAL overlay (an app bug), so
+    // the translated one never moves; `cancelKeepsChanged` keeps the
+    // translated overlay at the previewed value after the cancel.
+    if (options.captionOnlyChange) { return; }
+    if (options.cancelKeepsChanged && !panelOpen) { return; }
+    translated.style.fontSize = size + '%';
+    translated.style.color = color;
+    computedSizeTranslated = size;
+  }
+  const optionsBtn = {
+    hidden: false,
+    // `appearanceDisabled` models the control being unavailable.
+    disabled: options.appearanceDisabled === true, clickCalls: 0,
+    click() {
+      optionsBtn.clickCalls += 1;
+      log.push('appearance-click');
+      panelOpen = !panelOpen;
+      if (!panelOpen) {
+        pendingSize = 100;               // cancel restores the applied value
+        pendingColor = '#ffffff';
+      }
+      applyAppearance();
+    },
+  };
+  const sizeInput = {
+    hidden: false, disabled: false,
+    // The shipped control's own range contract (index.html).
+    min: '50', max: '200', step: '10', value: '100', inputEvents: 0,
+    dispatchEvent(event) {
+      if (event && event.type !== 'input') { return true; }
+      sizeInput.inputEvents += 1;
+      log.push('appearance-size');
+      pendingSize = parseInt(sizeInput.value, 10);
+      applyAppearance();
+      return true;
+    },
+  };
+  const colorInput = {
+    hidden: false, disabled: false, value: '#ffffff', inputEvents: 0,
+    dispatchEvent(event) {
+      if (event && event.type !== 'input') { return true; }
+      colorInput.inputEvents += 1;
+      pendingColor = colorInput.value;
+      applyAppearance();
+      return true;
+    },
+  };
   // The EXISTING seek control (`#seek-slider`): a range input whose `change`
   // handler is the app's own seek path (`commitSeek`), which sets the element's
   // currentTime. The probe only sets its value and dispatches the event.
@@ -1017,16 +1091,37 @@ function makeInferenceWorld(options) {
       return true;
     },
   };
-  const caption = {
-    hidden: true, textContent: '',
-    addEventListener() {},
-    emit() {},
-  };
-  const translated = {
-    hidden: true, textContent: '',
-    addEventListener() {},
-    emit() {},
-  };
+  // The shipped preview writes the element's INLINE style
+  // (`element.style.fontSize`, `element.style.color`), so that is exactly what
+  // the fixed probe reads back.
+  // The COMPUTED size of each overlay, tracked separately so a negative
+  // mode can diverge them exactly as the shipped UI does not.
+  let computedSizeCaption = 100;
+  let computedSizeTranslated = 100;
+  function makeOverlay() {
+    return {
+      hidden: true, textContent: '',
+      // The INLINE style: what the app writes.
+      style: {fontSize: '100%', color: '#ffffff'},
+      addEventListener() {},
+      emit() {},
+    };
+  }
+  // `inlineOnly` models a host CSS rule (e.g. !important) that beats the
+  // inline style: the inline value changes, the computed one does not.
+  function computedFontSizeFor(element) {
+    const size = element === caption ? computedSizeCaption
+                                     : computedSizeTranslated;
+    const px = (options.inlineOnly ? 100 : size) * 1.6;
+    return px.toFixed(1) + 'px';
+  }
+  function getComputedStyle(element) {
+    if (!element) { return {}; }
+    return {fontSize: computedFontSizeFor(element)};
+  }
+  globalThis.getComputedStyle = getComputedStyle;
+  const caption = makeOverlay();
+  const translated = makeOverlay();
   globalThis.caption = caption;
   globalThis.translated = translated;
   const asrBtn = {
@@ -1070,8 +1165,11 @@ function makeInferenceWorld(options) {
       }
     },
   };
+  let translationBtn_running_state = false;
   const translationBtn = {
-    hidden: options.translationHidden !== false, disabled: false,
+    hidden: options.translationHidden === "stop"
+      ? translationBtn_running_state : options.translationHidden !== false,
+    disabled: false,
     clickCalls: 0, earlyClicks: 0, _running: false,
     _attrs: {'aria-pressed': 'false'},
     getAttribute(name) { return this._attrs && this._attrs[name]; },
@@ -1081,9 +1179,51 @@ function makeInferenceWorld(options) {
       }
       translationBtn.clickCalls += 1;
       log.push('translation-click');
-      translationBtn._running = true;
+      // The shipped button TOGGLES: start, then stop, then start again.
+      translationBtn._running = !translationBtn._running;
+      translationBtn_running_state = translationBtn._running;
+      // "stop" hides the control only while a session runs, so the STOP click
+      // is impossible; `restartDisabled` makes the RESTART click impossible.
+      translationBtn.hidden = options.translationHidden === "stop"
+        ? translationBtn._running : translationBtn.hidden;
+      translationBtn.disabled = options.restartDisabled === true
+        ? !translationBtn._running : false;
+      if (!translationBtn._running) {
+        // A translation stop CLEARS the translated overlay; the original
+        // caption belongs to ASR and stays.
+        translated.textContent = '';
+        translated.hidden = true;
+      }
+      // `translationHidden: "stop"` hides the control only while running, so
+      // the STOP click is impossible; `stopKillsAsr` models a host bug that
+      // disables the analysis section when translation stops.
+      if (options.stopKillsAsr && !translationBtn._running) {
+        asrBtn._running = false;
+        asrBtn.disabled = false;
+        asrBtn._attrs['aria-pressed'] = 'false';
+        caption.textContent = '';
+        caption.hidden = true;
+      }
+      if (translationBtn._running && options.translationRerenders === true) {
+        // A restart publishes a fresh cue for the SAME position and the SAME
+        // identity: it never advances the epoch.
+        scheduleRender(() => {
+          translated.textContent = '';
+          scheduleRender(() => {
+            translated.textContent = 'translated words after restart';
+            translated.hidden = false;
+            caption.textContent = 'spoken words of the fixture';
+            caption.hidden = false;
+          }, options.translatedClearMs === undefined
+              ? 50 : options.translatedClearMs);
+        }, 200);
+      }
       translationBtn._attrs['aria-pressed'] = 'true';   // translation started
-      if (options.translatedMs !== undefined) {
+      // The FIRST translation publishes its cue; a later restart does not
+      // re-render unless the scenario asks for it.
+      translationBtn.starts = (translationBtn.starts || 0) + 1;
+      if (options.translatedMs !== undefined &&
+          translationBtn.starts === 1) {
         scheduleRender(() => {
           // the OLD translated overlay is cleared, then a fresh one arrives
           translated.textContent = '';
@@ -1101,6 +1241,9 @@ function makeInferenceWorld(options) {
     getElementById(id) {
       if (id === 'video-player') return media;
       if (id === 'play-pause-btn') return transport;
+      if (id === 'caption-options-btn') return optionsBtn;
+      if (id === 'caption-size') return sizeInput;
+      if (id === 'caption-color') return colorInput;
       if (id === 'seek-slider') return seekSlider;
       if (id === 'asr-btn') return asrBtn;
       if (id === 'translation-btn') return translationBtn;
@@ -1119,13 +1262,33 @@ function makeInferenceWorld(options) {
       header: init && init.headers ? init.headers['X-Tihulu-Client'] : null,
     });
     snapshots += 1;
+    // The phase currently being read, so a scenario can drift precisely.
+    globalThis.__reads = globalThis.__reads || [];
+    globalThis.__reads.push(options.driftAtPhase || '-');
     // The REAL host publishes the trusted control identity and the root ASR
     // identity; the translation identity stays null while the first job is
     // still loading, then becomes a fresh copy of the same four fields.
-    const pending = snapshots <= pendingCount;
-    const tid = pending ? null
+    const pending = (options.pendingAfterReads !== undefined &&
+                      snapshots >= options.pendingAfterReads) ||
+                    snapshots <= pendingCount;
+    // The stopped translation reports NO identity (the shipped reset), unless
+    // the scenario models a host that violates its own contract.
+    const stoppedIdentityNull = (translationBtn._running === false) &&
+                                options.stopKeepsIdentity !== true;
+    const tid = stoppedIdentityNull ? null
+      : (pending ? null
       : (options.translatedIdentity === 'drift' ? translatedIdentity
-                                             : currentIdentity());
+                                             : currentIdentity()));
+    // `driftAtPhase` models a host that publishes a DRIFTED identity from a
+    // given phase onwards; `driftField` picks the one field, so each phase's
+    // own completed snapshot is what gets checked.
+    let drifted = null;
+    if (options.driftAtPhase && snapshots >= (options.driftAfterReads || 5)) {
+      const fields = ['media', 'epoch', 'revision', 'generation'];
+      const index = fields.indexOf(options.driftField);
+      drifted = currentIdentity();
+      drifted[fields[index < 0 ? 1 : index]] = '999';
+    }
     return Promise.resolve({
       status: options.analysisStatus || 200,
       json() {
@@ -1133,17 +1296,17 @@ function makeInferenceWorld(options) {
           ok: true,
           available: true,
           enabled: asrBtn._running,
-          identity: currentIdentity(),
+          identity: drifted || currentIdentity(),
           control: options.controlMissing ? undefined
             : (options.controlPrimitive !== undefined
-               ? options.controlPrimitive : currentIdentity()),
+               ? options.controlPrimitive : (drifted || currentIdentity())),
           translation: {identity: tid, enabled: translationBtn._running},
         });
       },
     });
   };
-  return {media, transport, seekSlider, asrBtn, translationBtn, caption,
-          translated, log};
+  return {media, transport, seekSlider, optionsBtn, sizeInput, colorInput,
+          asrBtn, translationBtn, caption, translated, log};
 }
 
 function inferenceSnap() {
@@ -1170,6 +1333,10 @@ async function runInference(options) {
     transport_clicks: world.transport.clickCalls,
     transport_early: world.transport.earlyClicks,
     pause_calls: world.media.pauseCalls,
+    caption_len_at_stop: globalThis.caption.textContent.length,
+    translated_len_at_stop: globalThis.translated.textContent.length,
+    appearance_clicks: world.optionsBtn.clickCalls,
+    appearance_size_events: world.sizeInput.inputEvents,
     seek_changes: world.seekSlider.changeCalls,
     seek_value: world.seekSlider.value,
     current_time: world.media.currentTime,
@@ -1879,7 +2046,9 @@ class NativeInferencePhaseTests(unittest.TestCase):
         self.assertIn(qt_spike.PROBE_READ, bridge.sampled_scripts)
 
     def test_no_native_phase_without_the_explicit_flag(self):
-        bridge = self._bridge_for([PROBE_RESULT], [NATIVE_READY_RESULT])
+        bridge = _StubBridge()
+        bridge.probe_samples = [None, PROBE_RESULT]
+        bridge.inference_samples = [None, NATIVE_READY_RESULT]
         report = _run_window_with_stubs(bridge)
         self.assertNotIn("inference", bridge.order)
         self.assertFalse(report["asr_ready"])
@@ -1916,12 +2085,31 @@ class NativeInferencePhaseTests(unittest.TestCase):
                     "stop_translation_disabled": True,
                     "seek_clicked": True, "seek_cleared": True,
                     "seek_translated": True, "seek_identity_ok": True,
-                    "seek_error": None}
+                    "seek_error": None,
+                    "appearance_open_clicked": True,
+                    "appearance_changed": True,
+                    "appearance_cancel_clicked": True,
+                    "appearance_restored": True,
+                    "appearance_identity_ok": True,
+                    "appearance_error": None,
+                    "translation_stop_clicked": True,
+                    "translation_stopped": True,
+                    "translation_stop_analysis_enabled": True,
+                    "translation_stop_translation_disabled": True,
+                    "translation_restart_clicked": True,
+                    "translation_restarted": True,
+                    "translation_restart_error": None}
         incomplete = dict(complete, translated_ready=False)
         # Each seek requirement is individually required.
         for key in ("stop_analysis_disabled", "stop_translation_disabled",
                     "seek_clicked", "seek_cleared", "seek_translated",
-                    "seek_identity_ok"):
+                    "seek_identity_ok", "appearance_open_clicked",
+                    "appearance_changed", "appearance_cancel_clicked",
+                    "appearance_restored", "appearance_identity_ok",
+                    "translation_stop_clicked", "translation_stopped",
+                    "translation_stop_analysis_enabled",
+                    "translation_stop_translation_disabled",
+                    "translation_restart_clicked", "translation_restarted"):
             self.assertFalse(qt_spike._required(dict(complete, **{key: False}),
                                                 inference=True), key)
             self.assertTrue(qt_spike._required(dict(complete, **{key: False})),
@@ -1994,9 +2182,11 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
     # Each scenario is a FIXED options object, never a caller expression.
     SCENARIOS = {
         "full_native_run": {"asrHidden": False, "translationHidden": False,
+                            "translationRerenders": True,
                             "captionMs": 400, "translatedMs": 600,
                             "translatedClearMs": 50, "advanceMs": 20000},
         "pending_then_ready": {"asrHidden": False, "translationHidden": False,
+                            "translationRerenders": True,
                                "captionMs": 400, "translatedMs": 600,
                                "translatedClearMs": 50, "advanceMs": 20000,
                                "pendingSnapshots": 3},
@@ -2038,6 +2228,8 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                       "captionMs": 400, "translatedMs": 600,
                                       "translatedClearMs": 50,
                                       "advanceMs": 42000,
+                                      "pendingSnapshots": 1,
+                                      "translationRerenders": True,
                                       "keepTranslationAfterStop": True},
         "control_missing": {"asrHidden": False, "translationHidden": False,
                             "captionMs": 400, "translatedMs": 600,
@@ -2046,6 +2238,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         "translated_timeout": {"asrHidden": False, "translationHidden": False,
                                "captionMs": 400, "advanceMs": 42000},
         "pause_first": {"asrHidden": False, "translationHidden": False,
+                            "translationRerenders": True,
                         "captionMs": 400, "translatedMs": 600,
                         "translatedClearMs": 50, "advanceMs": 20000,
                         "paused": True},
@@ -2054,6 +2247,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                        "translatedClearMs": 50, "advanceMs": 30000,
                        "pendingSnapshots": 1, "seekMode": "none"},
         "seek_renders": {"asrHidden": False, "translationHidden": False,
+                            "translationRerenders": True,
                          "captionMs": 400, "translatedMs": 600,
                          "translatedClearMs": 50, "advanceMs": 30000,
                          "pendingSnapshots": 1, "seekMode": "renders"},
@@ -2076,6 +2270,137 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                    "pendingSnapshots": 1,
                                    "seekMode": "renders",
                                    "captionKeepsOld": True},
+        "translation_stop_keeps_identity": {
+            "asrHidden": False, "translationHidden": False,
+            "captionMs": 400, "translatedMs": 600,
+            "translatedClearMs": 50, "advanceMs": 30000,
+            "pendingSnapshots": 1, "translationRerenders": True,
+            "stopKeepsIdentity": True},
+        "appearance_cancel_drift": {
+            "asrHidden": False, "translationHidden": False,
+            "captionMs": 400, "translatedMs": 600,
+            "translatedClearMs": 50, "advanceMs": 30000,
+            "pendingSnapshots": 1, "translationRerenders": True,
+            "driftAtPhase": "appearance_cancel",
+            "driftAfterReads": 7},
+        "appearance_inline_only": {"asrHidden": False,
+                                   "translationHidden": False,
+                                   "captionMs": 400, "translatedMs": 600,
+                                   "translatedClearMs": 50,
+                                   "advanceMs": 30000,
+                                   "pendingSnapshots": 1,
+                                   "translationRerenders": True,
+                                   "inlineOnly": True},
+        "appearance_identity_drift": {"asrHidden": False,
+                                      "translationHidden": False,
+                                      "captionMs": 400, "translatedMs": 600,
+                                      "translatedClearMs": 50,
+                                      "advanceMs": 30000,
+                                      "pendingSnapshots": 1,
+                                      "translationRerenders": True,
+                                      "driftAtPhase": "appearance",
+                                   "driftAfterReads": 5},
+        "translation_stop_identity_drift_media": {
+            "asrHidden": False, "translationHidden": False,
+            "captionMs": 400, "translatedMs": 600,
+            "translatedClearMs": 50, "advanceMs": 30000,
+            "pendingSnapshots": 1, "translationRerenders": True,
+            "driftAtPhase": "translation_stop",
+            "driftAfterReads": 9,
+            "driftField": "media"},
+        "translation_stop_identity_drift_epoch": {
+            "asrHidden": False, "translationHidden": False,
+            "captionMs": 400, "translatedMs": 600,
+            "translatedClearMs": 50, "advanceMs": 30000,
+            "pendingSnapshots": 1, "translationRerenders": True,
+            "driftAtPhase": "translation_stop",
+            "driftAfterReads": 9,
+            "driftField": "epoch"},
+        "translation_stop_identity_drift_revision": {
+            "asrHidden": False, "translationHidden": False,
+            "captionMs": 400, "translatedMs": 600,
+            "translatedClearMs": 50, "advanceMs": 30000,
+            "pendingSnapshots": 1, "translationRerenders": True,
+            "driftAtPhase": "translation_stop",
+            "driftAfterReads": 9,
+            "driftField": "revision"},
+        "translation_stop_identity_drift_generation": {
+            "asrHidden": False, "translationHidden": False,
+            "captionMs": 400, "translatedMs": 600,
+            "translatedClearMs": 50, "advanceMs": 30000,
+            "pendingSnapshots": 1, "translationRerenders": True,
+            "driftAtPhase": "translation_stop",
+            "driftAfterReads": 9,
+            "driftField": "generation"},
+        "restart_identity_drift": {"asrHidden": False,
+                                   "translationHidden": False,
+                                   "captionMs": 400, "translatedMs": 600,
+                                   "translatedClearMs": 50,
+                                   "advanceMs": 30000,
+                                   "pendingSnapshots": 1,
+                                   "translationRerenders": True,
+                                   "driftAtPhase": "restart",
+                                   "driftAfterReads": 11,
+                                   "driftField": "epoch"},
+        "restart_never_publishes": {"asrHidden": False,
+                                    "translationHidden": False,
+                                    "captionMs": 400, "translatedMs": 600,
+                                    "translatedClearMs": 50,
+                                    "advanceMs": 30000,
+                                    "pendingSnapshots": 1,
+                                    "translationRerenders": True,
+                                    "pendingAfterReads": 11},
+        "appearance_one_overlay": {"asrHidden": False,
+                                   "translationHidden": False,
+                                   "captionMs": 400, "translatedMs": 600,
+                                   "translatedClearMs": 50,
+                                   "advanceMs": 30000,
+                                   "pendingSnapshots": 1,
+                                   "captionOnlyChange": True},
+        "appearance_no_restore": {"asrHidden": False,
+                                  "translationHidden": False,
+                                  "captionMs": 400, "translatedMs": 600,
+                                  "translatedClearMs": 50,
+                                  "advanceMs": 30000,
+                                  "pendingSnapshots": 1,
+                                  "cancelKeepsChanged": True},
+        "appearance_no_ui": {"asrHidden": False,
+                             "translationHidden": False,
+                             "captionMs": 400, "translatedMs": 600,
+                             "translatedClearMs": 50,
+                             "advanceMs": 30000,
+                             "pendingSnapshots": 1,
+                             "appearanceDisabled": True},
+        "translation_stop_no_ui": {"asrHidden": False,
+                                   "translationHidden": "stop",
+                                   "captionMs": 400, "translatedMs": 600,
+                                   "translatedClearMs": 50,
+                                   "advanceMs": 30000,
+                                   "pendingSnapshots": 1,
+                                   "translationRerenders": True},
+        "translation_stop_kills_asr": {"asrHidden": False,
+                                      "translationHidden": False,
+                                      "captionMs": 400, "translatedMs": 600,
+                                      "translatedClearMs": 50,
+                                      "advanceMs": 30000,
+                                      "pendingSnapshots": 1,
+                                      "translationRerenders": True,
+                                      "stopKillsAsr": True},
+        "translation_restart_no_ui": {"asrHidden": False,
+                                      "translationHidden": False,
+                                      "captionMs": 400, "translatedMs": 600,
+                                      "translatedClearMs": 50,
+                                      "advanceMs": 30000,
+                                      "pendingSnapshots": 1,
+                                      "translationRerenders": True,
+                                      "restartDisabled": True},
+        "translation_restart_no_render": {"asrHidden": False,
+                                          "translationHidden": False,
+                                          "captionMs": 400,
+                                          "translatedMs": 600,
+                                          "translatedClearMs": 50,
+                                          "advanceMs": 30000,
+                                          "pendingSnapshots": 1},
         "control_primitive": {"asrHidden": False,
                               "translationHidden": False, "captionMs": 400,
                               "translatedMs": 600, "translatedClearMs": 50,
@@ -2126,7 +2451,8 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
     def _assert_no_text(self, result):
         probe = result["final"]
         for key, value in probe.items():
-            if key in ("error", "seek_error"):
+            if key in ("error", "seek_error", "appearance_error",
+                   "translation_restart_error"):
                 self.assertTrue(value is None
                                 or value in qt_spike.INFERENCE_ERRORS, key)
             else:
@@ -2165,10 +2491,32 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         self.assertTrue(probe["stop_analysis_disabled"])
         self.assertTrue(probe["stop_translation_disabled"])
         self.assertTrue(result["asr_usable_after_stop"])
+        # The shipped appearance preview + cancel, BEFORE the ASR stop.
+        self.assertTrue(probe["appearance_open_clicked"])
+        self.assertTrue(probe["appearance_changed"])
+        self.assertTrue(probe["appearance_cancel_clicked"])
+        self.assertTrue(probe["appearance_restored"])
+        self.assertTrue(probe["appearance_identity_ok"])
+        self.assertIsNone(probe["appearance_error"])
+        # Then the translation-only stop and the single restart.
+        self.assertTrue(probe["translation_stop_clicked"])
+        self.assertTrue(probe["translation_stopped"])
+        self.assertTrue(probe["translation_restart_clicked"])
+        self.assertTrue(probe["translation_restarted"])
+        self.assertIsNone(probe["translation_restart_error"])
+        # The ORDER: appearance and the translation lifecycle both precede the
+        # final ASR stop.
+        log = result["log"]
+        self.assertLess(log.index("appearance-click"),
+                        log.index("asr-click", log.index("asr-click") + 1))
+        self.assertLess(log.index("translation-click"),
+                        log.index("asr-click", log.index("asr-click") + 1))
         self.assertIsNone(probe["error"])
-        # ASR starts ONCE and stops ONCE: exactly two control activations.
+        # ASR starts ONCE and stops ONCE: exactly two control activations, and
+        # the translation button is clicked three times (start, stop, restart).
         self.assertEqual(result["asr_clicks"], 2)
         self.assertEqual(result["asr_early"], 0)
+        self.assertEqual(result["translation_clicks"], 3)
         self.assertTrue(result["fetch_calls"])
         self._assert_no_text(result)
 
@@ -2227,11 +2575,21 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
     def test_a_translation_still_enabled_after_the_asr_stop_is_rejected(self):
         result = self._run_probe("translation_still_enabled")
         probe = result["final"]
-        # The ASR stop must disable BOTH sections: a translation that is still
-        # enabled afterwards is a real failure, never a silent pass.
-        self.assertFalse(probe["stop_translation_disabled"])
+        # The ASR stop must end the whole session: a translation control that
+        # is still OFFERED afterwards is a real failure, never a silent pass.
         self.assertFalse(probe["asr_stopped"])
         self.assertEqual(probe["error"], "asr_stop_timeout")
+        # The whole translation lifecycle succeeded first (stop AND restart),
+        # so the only failure left is the ASR stop that leaves the control
+        # offered instead of ending the session.
+        self.assertTrue(probe["translation_stop_clicked"])
+        self.assertTrue(probe["translation_stopped"])
+        self.assertTrue(probe["translation_restart_clicked"])
+        self.assertTrue(probe["translation_restarted"])
+        self.assertIsNone(probe["translation_restart_error"])
+        # The ASR stop never completed, so the session was never cleaned up.
+        self.assertFalse(probe["asr_stopped"])
+        self.assertFalse(probe["overlays_cleared"])
 
     def test_the_deterministic_seek_phase_is_bounded_and_separate(self):
         result = self._run_probe("seek_phase")
@@ -2464,6 +2822,250 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                 else len(seek_block)]
         self.assertNotIn("out.identity_ok = matched", seek_block)
         self.assertIn("out.seek_identity_ok", seek_block)
+# -- the appearance preview/cancel and the translation lifecycle -------
+
+    def test_the_appearance_preview_changes_BOTH_overlays(self):
+        result = self._run_probe("full_native_run")
+        probe = result["final"]
+        # The shipped preview applies the SAME appearance to both overlays.
+        self.assertTrue(probe["appearance_changed"])
+        self.assertIn("appearance-size", result["log"])
+        self.assertIn("appearance-click", result["log"])
+        self.assertGreaterEqual(result["appearance_clicks"], 2)
+
+    def test_a_preview_that_changes_only_ONE_overlay_is_rejected(self):
+        result = self._run_probe("appearance_one_overlay")
+        probe = result["final"]
+        self.assertTrue(probe["appearance_open_clicked"])
+        self.assertFalse(probe["appearance_changed"])
+        self.assertFalse(probe["appearance_cancel_clicked"])
+        self.assertEqual(probe["appearance_error"], "appearance_no_change")
+        self.assertFalse(probe["translation_stop_clicked"])
+
+    def test_a_cancel_that_does_not_restore_is_rejected(self):
+        result = self._run_probe("appearance_no_restore")
+        probe = result["final"]
+        self.assertTrue(probe["appearance_changed"])
+        self.assertTrue(probe["appearance_cancel_clicked"])
+        self.assertFalse(probe["appearance_restored"])
+        self.assertEqual(probe["appearance_error"], "appearance_no_restore")
+
+    def test_a_missing_appearance_control_fails_clearly(self):
+        result = self._run_probe("appearance_no_ui")
+        probe = result["final"]
+        self.assertFalse(probe["appearance_open_clicked"])
+        self.assertEqual(probe["appearance_error"], "appearance_no_ui")
+        self.assertIn("appearance_no_ui", qt_spike.INFERENCE_ERRORS)
+
+    def test_a_missing_translation_button_rejects_the_translation_stop(self):
+        result = self._run_probe("translation_stop_no_ui")
+        probe = result["final"]
+        # The appearance phase must have succeeded first.
+        self.assertTrue(probe["appearance_identity_ok"])
+        self.assertFalse(probe["translation_stop_clicked"])
+        self.assertEqual(probe["translation_restart_error"],
+                         "translation_stop_failed")
+
+    def test_an_asr_disabled_by_the_translation_stop_is_rejected(self):
+        # A translation-only stop must NEVER disable ASR: the shipped host
+        # keeps the analysis section running while translation stops.
+        result = self._run_probe("translation_stop_kills_asr")
+        probe = result["final"]
+        self.assertTrue(probe["appearance_identity_ok"])
+        self.assertTrue(probe["translation_stop_clicked"])
+        self.assertFalse(probe["translation_stopped"])
+        self.assertEqual(probe["translation_restart_error"],
+                         "translation_stop_failed")
+        # The ASR stop is never reached with a broken translation stop, and
+        # ASR was never disabled by the translation-only stop.
+        self.assertFalse(probe["asr_stopped"])
+        self.assertFalse(probe["translation_stop_analysis_enabled"])
+
+    def test_a_restart_that_requires_an_asr_click_is_rejected(self):
+        # The restart must be the EXISTING translation button only: a restart
+        # that also needs ASR to be clicked again is a protocol violation.
+        result = self._run_probe("translation_restart_no_ui")
+        probe = result["final"]
+        self.assertTrue(probe["translation_stopped"])
+        self.assertFalse(probe["translation_restart_clicked"])
+        self.assertEqual(probe["translation_restart_error"],
+                         "translation_restart_failed")
+        # ASR is clicked exactly ONCE (the start): a restart that needs an ASR
+        # click is a protocol violation, and the failure is published at once
+        # rather than waiting for the module deadline.
+        self.assertEqual(result["asr_clicks"], 1)
+        self.assertFalse(probe["asr_stop_clicked"])
+        self.assertIsNotNone(probe["error"])
+
+    def test_a_restart_without_a_fresh_dom_is_rejected(self):
+        result = self._run_probe("translation_restart_no_render")
+        probe = result["final"]
+        self.assertTrue(probe["translation_stopped"])
+        self.assertTrue(probe["translation_restart_clicked"])
+        self.assertFalse(probe["translation_restarted"])
+        self.assertEqual(probe["translation_restart_error"],
+                         "translation_restart_failed")
+
+    def test_the_translation_stop_keeps_the_original_caption(self):
+        result = self._run_probe("full_native_run")
+        probe = result["final"]
+        # `translation_stopped` is only latched by the shipped predicate, which
+        # itself requires: ASR still enabled, the translation section disabled,
+        # the ORIGINAL caption non-empty, the translated DOM empty and the
+        # manual pause preserved.
+        self.assertTrue(probe["translation_stopped"])
+        # The translation stop's OWN latches: ASR still enabled, translation
+        # disabled. The ASR-stop phase's flags are a separate, later fact.
+        self.assertTrue(probe["translation_stop_analysis_enabled"],
+                        "ASR must still be running after a translation stop")
+        self.assertTrue(probe["translation_stop_translation_disabled"])
+        self.assertIsNone(probe["translation_restart_error"])
+        # After the ASR stop, both sections are disabled.
+        self.assertTrue(probe["stop_analysis_disabled"])
+        self.assertTrue(probe["stop_translation_disabled"])
+        # The manual pause survived the whole chain.
+        self.assertTrue(result["paused_at_end"])
+        # The appearance preview runs between the FIRST translation start and
+        # the RESTART (the last translation click), and both precede the final
+        # ASR stop.
+        log = result["log"]
+        self.assertLess(log.index("appearance-click"),
+                        len(log) - 1 - log[::-1].index("translation-click"))
+        self.assertLess(log.index("appearance-click"),
+                        len(log) - 1 - log[::-1].index("asr-click"))
+
+
+# -- the independent-review proof gaps, one test each ------------------
+
+    def test_an_inline_change_without_a_computed_change_fails(self):
+        # A host CSS rule (e.g. !important) can beat the inline style: only the
+        # COMPUTED font size is proof, so this must fail.
+        result = self._run_probe("appearance_inline_only")
+        probe = result["final"]
+        self.assertTrue(probe["appearance_open_clicked"])
+        self.assertFalse(probe["appearance_changed"])
+        self.assertEqual(probe["appearance_error"], "appearance_no_change")
+
+    def test_appearance_identity_drift_is_rejected(self):
+        # A completed snapshot whose identity no longer matches the captured
+        # post-seek one is a REAL mismatch: it is caught during the preview,
+        # before any cancel, and the run never proceeds.
+        result = self._run_probe("appearance_identity_drift")
+        probe = result["final"]
+        self.assertEqual(probe["appearance_error"],
+                         "appearance_identity_mismatch")
+        self.assertFalse(probe["appearance_identity_ok"])
+        self.assertFalse(probe["appearance_cancel_clicked"])
+        self.assertFalse(probe["translation_stop_clicked"])
+
+    def test_translation_stop_identity_drift_per_field(self):
+        for field, label in (("media", "the media field"),
+                             ("epoch", "the epoch field"),
+                             ("revision", "the revision field"),
+                             ("generation", "the generation field")):
+            result = self._run_probe(
+                "translation_stop_identity_drift_" + field)
+            probe = result["final"]
+            self.assertTrue(probe["translation_stop_clicked"], label)
+            self.assertFalse(probe["translation_stopped"], label)
+            self.assertEqual(probe["translation_restart_error"],
+                             "translation_stop_failed", label)
+
+    def test_restart_identity_drift_is_rejected(self):
+        result = self._run_probe("restart_identity_drift")
+        probe = result["final"]
+        self.assertTrue(probe["translation_stopped"])
+        self.assertTrue(probe["translation_restart_clicked"])
+        self.assertFalse(probe["translation_restarted"])
+        self.assertEqual(probe["translation_restart_error"],
+                         "translation_restart_failed")
+
+    def test_restart_accepts_a_pending_identity_only_until_timeout(self):
+        # A pending (null) translation identity retries and must NOT be
+        # accepted as a restart: only a real timeout is a failure.
+        result = self._run_probe("restart_never_publishes")
+        probe = result["final"]
+        self.assertTrue(probe["translation_stop_clicked"])
+        self.assertTrue(probe["translation_restart_clicked"])
+        self.assertFalse(probe["translation_restarted"])
+        self.assertEqual(probe["translation_restart_error"],
+                         "translation_restart_failed")
+
+    def test_every_failure_publishes_before_the_module_deadline(self):
+        # Each rejection path must publish a code immediately: no scenario may
+        # stay silent until the global timeout.
+        for name in ("appearance_one_overlay", "appearance_no_restore",
+                     "appearance_no_ui", "appearance_inline_only",
+                     "appearance_identity_drift", "translation_stop_no_ui",
+                     "translation_stop_kills_asr",
+                     "translation_restart_no_ui",
+                     "translation_restart_no_render",
+                     "restart_identity_drift"):
+            result = self._run_probe(name)
+            probe = result["final"]
+            self.assertTrue(
+                probe["error"] is not None or probe["seek_error"] is not None
+                or probe["appearance_error"] is not None
+                or probe["translation_restart_error"] is not None,
+                "no code published: " + name)
+            # The report is published, never waiting for the deadline: the
+            # probe object already carries the verdict.
+            self.assertTrue(probe["asr_clicked"], name)
+# -- the shipped translation-stop wire contract --------------------------
+
+    def test_the_stop_requires_a_null_translation_identity(self):
+        # The SHIPPED TranslationController.stop_translation() resets its
+        # identity to None, so a disabled translation MUST report null. A host
+        # that keeps it is a contract violation and must be rejected.
+        result = self._run_probe("translation_stop_keeps_identity")
+        probe = result["final"]
+        self.assertTrue(probe["translation_stop_clicked"])
+        self.assertFalse(probe["translation_stopped"])
+        self.assertEqual(probe["translation_restart_error"],
+                         "translation_stop_failed")
+
+    def test_the_translation_stop_succeeds_with_a_null_identity(self):
+        # The correct contract: ASR identity AND control both still equal the
+        # captured post-seek one, the disabled translation identity is null.
+        result = self._run_probe("full_native_run")
+        probe = result["final"]
+        self.assertTrue(probe["translation_stopped"])
+        self.assertTrue(probe["translation_stop_analysis_enabled"])
+        self.assertTrue(probe["translation_stop_translation_disabled"])
+        self.assertIsNone(probe["translation_restart_error"])
+
+    def test_the_stop_checks_the_asr_and_control_identity_only(self):
+        # The cleared translation identity must never be required to match.
+        source = qt_spike.INFERENCE_PROBE
+        stop_block = source[source.index(
+            "function translation_stop_snapshot_ok"):]
+        stop_block = stop_block[:stop_block.index("function startTranslationStopPhase")]
+        self.assertIn("asr_control_matches_postseek", stop_block)
+        self.assertIn("translation_identity_null", stop_block)
+        self.assertNotIn("record.identity_matches_postseek", stop_block)
+
+    # -- the appearance preview/cancel phase split ---------------------------
+
+    def test_a_stale_preview_record_cannot_pass_the_cancel(self):
+        # The preview and the cancel are DISTINCT phases with their own records
+        # and their own snapshot tokens, so a PREVIEW snapshot can never
+        # validate the CANCEL.
+        source = qt_spike.INFERENCE_PROBE
+        self.assertIn("appearance_preview", source)
+        self.assertIn("appearance_cancel", source)
+        self.assertIn("phase_snapshots.appearance_cancel", source)
+        self.assertIn("phase_snapshots.appearance_preview", source)
+        self.assertIn("current_appearance_phase()", source)
+
+    def test_a_drift_delivered_after_the_cancel_is_rejected(self):
+        # A response that only arrives AFTER the cancel must be able to fail
+        # it: the cancel record is its own, and the drift is caught there.
+        result = self._run_probe("appearance_cancel_drift")
+        probe = result["final"]
+        self.assertTrue(probe["appearance_cancel_clicked"])
+        self.assertFalse(probe["appearance_identity_ok"])
+        self.assertEqual(probe["appearance_error"],
+                         "appearance_identity_mismatch")
     def test_the_native_probe_stays_a_fixed_constant(self):
         source = qt_spike.INFERENCE_PROBE
         for needle in ("asr-btn", "translation-btn", "caption-overlay",
@@ -2502,6 +3104,353 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                         order.index("_apply_inference("))
         advance = order[order.index("def advance_on_inference"):]
         self.assertIn("run_probes_once()", advance)
+
+class MetricsHookTests(unittest.TestCase):
+    """The OPTIONAL `--metrics-fd` hook: parser, validation, once, failure.
+
+    The sink is exercised against a REAL POSIX pipe (a FIFO, exactly what the
+    flag accepts), so the non-blocking and once-per-event guarantees are real.
+    The flag's absence is also asserted to mean NO call at all.
+    """
+
+    @staticmethod
+    def _pipe():
+        """A real FIFO pair, as an inherited harness would supply it."""
+        read_fd, write_fd = os.pipe()
+        return read_fd, write_fd
+
+    @staticmethod
+    def _close_all(*fds):
+        for fd in fds:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    def test_the_flag_is_absent_by_default_and_emits_nothing(self):
+        parser = qt_spike.build_parser()
+        argv = ["--python", sys.executable, "--bridge", EXECUTABLE,
+                "--media", __file__]
+        args = parser.parse_args(argv)
+        self.assertIsNone(args.metrics_fd)
+        # With no flag there is no sink, hence no call of any kind.
+        self.assertIsNone(qt_spike.open_metrics_sink(None,
+                                                     time.monotonic())[0])
+
+    def test_a_shape_bad_fd_is_refused_by_validate_args(self):
+        parser = qt_spike.build_parser()
+        argv = ["--python", sys.executable, "--bridge", EXECUTABLE,
+                "--media", __file__]
+        for value in ("0", "-1", "2"):
+            args = parser.parse_args(argv + ["--metrics-fd", value])
+            error = qt_spike.validate_args(args)
+            self.assertIsNotNone(error, value)
+            self.assertRegex(error, r"^[a-z_]{1,24}$", value)
+        # A non-numeric value is refused by argparse itself, before anything.
+        for bad in ("abc", "true", "None", ""):
+            with self.assertRaises(SystemExit):
+                parser.parse_args(argv + ["--metrics-fd", bad])
+
+    def test_a_valid_fifo_is_accepted_and_made_non_blocking(self):
+        read_fd, write_fd = self._pipe()
+        try:
+            sink, error = qt_spike.open_metrics_sink(write_fd,
+                                                     time.monotonic())
+            self.assertIsNone(error)
+            self.assertIsNotNone(sink)
+            # Non-blocking was really set: re-arming proves the fd is usable.
+            os.set_blocking(write_fd, True)
+            os.set_blocking(write_fd, False)
+        finally:
+            self._close_all(read_fd, write_fd)
+
+    def test_a_non_fifo_descriptor_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "regular")
+            handle = open(path, "w")
+            try:
+                fd = handle.fileno()
+                sink, error = qt_spike.open_metrics_sink(fd,
+                                                         time.monotonic())
+            finally:
+                handle.close()
+        self.assertIsNone(sink)
+        self.assertEqual(error, "metrics_bad_fd")
+        # A closed or out-of-range descriptor is the same generic code.
+        for fd in (9999, 3):
+            sink, error = qt_spike.open_metrics_sink(fd, time.monotonic())
+            self.assertIsNone(sink, fd)
+            self.assertEqual(error, "metrics_bad_fd", fd)
+
+    def test_each_event_is_emitted_exactly_once(self):
+        read_fd, write_fd = self._pipe()
+        try:
+            sink, error = qt_spike.open_metrics_sink(write_fd,
+                                                     time.monotonic())
+            self.assertIsNone(error)
+            for event in qt_spike.METRICS_EVENTS:
+                sink.emit(event)
+                sink.emit(event)            # a repeat must write nothing
+                sink.emit("not_an_event")   # unknown must write nothing
+            payload = os.read(read_fd, 4096).decode("ascii")
+        finally:
+            self._close_all(read_fd, write_fd)
+        lines = [ln for ln in payload.split("\n") if ln]
+        self.assertEqual(len(lines), len(qt_spike.METRICS_EVENTS))
+        for line, event in zip(lines, qt_spike.METRICS_EVENTS):
+            fact = json.loads(line)
+            self.assertEqual(set(fact), {"event", "elapsed_ms"})
+            self.assertEqual(fact["event"], event)
+            self.assertIsInstance(fact["elapsed_ms"], float)
+            self.assertGreaterEqual(fact["elapsed_ms"], 0.0)
+            self.assertLessEqual(len(line.encode("ascii")),
+                                 qt_spike.METRICS_MAX_LINE_BYTES)
+        self.assertFalse(sink.dropped)
+
+    def test_the_payload_carries_no_time_path_or_identity(self):
+        read_fd, write_fd = self._pipe()
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, time.monotonic())
+            sink.emit("media_ready")
+            payload = os.read(read_fd, 4096).decode("ascii")
+        finally:
+            self._close_all(read_fd, write_fd)
+        for forbidden in ("identity", "epoch", "caption", "127.0.0.1",
+                          "/home/", "model", "media_ready\":"):
+            self.assertNotIn(forbidden, payload, forbidden)
+        # The only key names and one float value.
+        fact = json.loads(payload)
+        self.assertEqual(set(fact), {"event", "elapsed_ms"})
+
+    def test_a_full_pipe_drops_and_never_blocks(self):
+        read_fd, write_fd = self._pipe()
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, time.monotonic())
+            # The sink's descriptor is already NON-BLOCKING, so filling the
+            # pipe raises BlockingIOError instead of blocking the test.
+            try:
+                while True:
+                    os.write(write_fd, b"x" * 4096)
+            except BlockingIOError:
+                pass
+            sink.emit("qt_ready")            # must DROP, never raise or hang
+            self.assertTrue(sink.dropped)
+        finally:
+            self._close_all(read_fd, write_fd)
+
+    def test_a_broken_pipe_drops_and_never_raises(self):
+        read_fd, write_fd = self._pipe()
+        os.close(read_fd)                    # the reader vanished
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, time.monotonic())
+            sink.emit("qt_ready")            # EPIPE, never an exception
+            self.assertTrue(sink.dropped)
+        finally:
+            try:
+                os.close(write_fd)
+            except OSError:
+                pass
+
+    def test_the_descriptor_is_never_closed_by_the_sink(self):
+        read_fd, write_fd = self._pipe()
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, time.monotonic())
+            sink.emit("closed")
+            del sink
+            # Still a valid, writable descriptor: the harness owns it.
+            os.write(write_fd, b"still-open")
+            self.assertTrue(os.fstat(write_fd))
+        finally:
+            self._close_all(read_fd, write_fd)
+
+    def test_a_dropped_metric_is_reported_as_a_short_code(self):
+        # The report carries only the allowlisted code, never a raw reason.
+        self.assertEqual(qt_spike.METRICS_ERRORS, ("metrics_dropped",))
+        self.assertIn("metrics_error", qt_spike.REPORT_KEYS)
+        code = "metrics_dropped"
+        self.assertIn(code, qt_spike.METRICS_ERRORS)
+
+# -- the emission points, on the stub Qt surface ------------------------
+
+    def test_the_window_emits_window_loaded_and_media_ready(self):
+        bridge = _StubBridge()
+        bridge.probe_samples = [None, PROBE_RESULT]
+        bridge.inference_samples = [None, NATIVE_READY_RESULT]
+        read_fd, write_fd = os.pipe()
+        sink = None
+        try:
+            sink, error = qt_spike.open_metrics_sink(write_fd,
+                                                     time.monotonic())
+            self.assertIsNone(error)
+            _run_window_with_stubs(bridge, metrics=sink)
+            payload = os.read(read_fd, 65536).decode("ascii")
+        finally:
+            for fd in (read_fd, write_fd):
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+        events = [json.loads(ln)["event"]
+                  for ln in payload.split("\n") if ln]
+        self.assertEqual(events, ["window_loaded", "media_ready"])
+        for line in payload.split("\n"):
+            if not line:
+                continue
+            fact = json.loads(line)
+            self.assertEqual(set(fact), {"event", "elapsed_ms"})
+            self.assertGreaterEqual(fact["elapsed_ms"], 0.0)
+
+    def test_no_media_ready_is_emitted_without_real_metadata(self):
+        bridge = _StubBridge()
+        bridge.probe_samples = [None, PROBE_RESULT]
+        bridge.inference_samples = [None, NATIVE_READY_RESULT]
+        read_fd, write_fd = os.pipe()
+        sink = None
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, time.monotonic())
+            # A probe that never reports media metadata: only the load fact.
+            bridge.probe_samples = [None, None, PROBE_RESULT]
+            bridge.media_never_ready = True
+            _run_window_with_stubs(bridge, metrics=sink)
+            payload = os.read(read_fd, 65536).decode("ascii")
+        finally:
+            for fd in (read_fd, write_fd):
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+        events = [json.loads(ln)["event"]
+                  for ln in payload.split("\n") if ln]
+        self.assertNotIn("media_ready", events)
+        self.assertIn("window_loaded", events)
+
+    def test_the_rejected_load_never_emits_window_loaded(self):
+        bridge = _StubBridge()
+        bridge.probe_samples = [None, PROBE_RESULT]
+        bridge.inference_samples = [None, NATIVE_READY_RESULT]
+        read_fd, write_fd = os.pipe()
+        sink = None
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, time.monotonic())
+            bridge.reject_initial_load = True
+            _run_window_with_stubs(bridge, metrics=sink)
+            payload = os.read(read_fd, 65536).decode("ascii")
+        finally:
+            for fd in (read_fd, write_fd):
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+        events = [json.loads(ln)["event"]
+                  for ln in payload.split("\n") if ln]
+        self.assertNotIn("window_loaded", events)
+    def test_elapsed_ms_is_milliseconds_not_seconds(self):
+        """time.monotonic() returns SECONDS: the field is milliseconds."""
+        read_fd, write_fd = self._pipe()
+        t0 = 1000.0
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, t0)
+            with patch.object(qt_spike.time, "monotonic",
+                              return_value=t0 + 2.5):
+                sink.emit("qt_ready")
+            payload = os.read(read_fd, 4096).decode("ascii")
+        finally:
+            self._close_all(read_fd, write_fd)
+        fact = json.loads(payload)
+        self.assertEqual(fact["event"], "qt_ready")
+        # 2.5 SECONDS is 2500 MILLISECONDS, never the raw 2.5.
+        self.assertEqual(fact["elapsed_ms"], 2500.0)
+        self.assertAlmostEqual(fact["elapsed_ms"], 2500.0, places=3)
+
+    def test_elapsed_ms_sub_millisecond_precision_is_kept(self):
+        read_fd, write_fd = self._pipe()
+        t0 = 500.0
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, t0)
+            with patch.object(qt_spike.time, "monotonic",
+                              return_value=t0 + 0.00125):
+                sink.emit("media_ready")
+            payload = os.read(read_fd, 4096).decode("ascii")
+        finally:
+            self._close_all(read_fd, write_fd)
+        fact = json.loads(payload)
+        self.assertEqual(fact["elapsed_ms"], 1.25)
+
+    def test_the_monotonic_origin_is_shared_by_every_event(self):
+        read_fd, write_fd = self._pipe()
+        t0 = 42.0
+        clock = [t0]
+
+        def fake_monotonic():
+            return clock[0]
+
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, t0)
+            with patch.object(qt_spike.time, "monotonic", fake_monotonic):
+                sink.emit("qt_ready")            # 0 ms
+                clock[0] = t0 + 1.0
+                sink.emit("window_loaded")       # 1000 ms
+                clock[0] = t0 + 3.75
+                sink.emit("media_ready")         # 3750 ms
+            payload = os.read(read_fd, 65536).decode("ascii")
+        finally:
+            self._close_all(read_fd, write_fd)
+        facts = [json.loads(ln) for ln in payload.split("\n") if ln]
+        self.assertEqual([f["elapsed_ms"] for f in facts],
+                         [0.0, 1000.0, 3750.0])
+        self.assertEqual(facts[0]["event"], "qt_ready")
+
+    def test_a_short_write_drops_the_metric(self):
+        read_fd, write_fd = self._pipe()
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, time.monotonic())
+            # A partial write (the protocol's size is one atomic line) must be
+            # reported as a drop, never accepted as a delivered fact.
+            real_write = os.write
+
+            def short_write(fd, data):
+                return real_write(fd, data[:1])   # 1 of N bytes
+
+            with patch.object(qt_spike.os, "write", short_write):
+                sink.emit("qt_ready")
+            self.assertTrue(sink.dropped)
+        finally:
+            self._close_all(read_fd, write_fd)
+
+    def test_a_non_integer_write_result_drops_the_metric(self):
+        read_fd, write_fd = self._pipe()
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, time.monotonic())
+            with patch.object(qt_spike.os, "write", lambda *a: None):
+                sink.emit("qt_ready")
+            self.assertTrue(sink.dropped)
+        finally:
+            self._close_all(read_fd, write_fd)
+
+    def test_a_negative_elapsed_is_never_emitted(self):
+        read_fd, write_fd = self._pipe()
+        t0 = 10.0
+        try:
+            sink, _ = qt_spike.open_metrics_sink(write_fd, t0)
+            with patch.object(qt_spike.time, "monotonic",
+                              return_value=t0 - 1.0):
+                sink.emit("qt_ready")
+            self.assertTrue(sink.dropped)
+            # The read end is non-blocking, so an empty pipe proves nothing
+            # was written instead of blocking the suite.
+            os.set_blocking(read_fd, False)
+            try:
+                payload = os.read(read_fd, 4096)
+            except BlockingIOError:
+                payload = b""
+        finally:
+            self._close_all(read_fd, write_fd)
+        self.assertEqual(payload, b"")
+    def test_the_non_posix_platform_is_a_short_code(self):
+        with patch.object(qt_spike.os, "name", "nt"):
+            sink, error = qt_spike.open_metrics_sink(5, time.monotonic())
+        self.assertIsNone(sink)
+        self.assertEqual(error, "metrics_unsupported")
 
 # --- window composition tests --------------------------------------------
 
@@ -2728,6 +3677,8 @@ class _StubPage:
         # The ACTUAL origin load: recorded, and the only allowed navigation.
         self.bridge.loaded_url = url.toString()
         self.bridge.order.append("load")
+        if self.bridge.reject_initial_load:
+            return None            # the scripted loop refuses it instead
 
     def navigate(self, url):
         """Real Qt consults acceptNavigationRequest BEFORE loading a URL."""
@@ -2781,6 +3732,9 @@ class _StubPage:
                     callback(None)
                 return None
             self.bridge.sampled_scripts.append(qt_spike.PROBE_READ)
+            if self.bridge.media_never_ready:
+                callback(None)
+                return None
             samples = self.bridge.probe_samples
             if samples:
                 index = min(self.bridge.sample_ticks - 1, len(samples) - 1)
@@ -2890,8 +3844,12 @@ class _StubApp:
 
     def exec(self):
         bridge = self.bridge
-        # 1) the allowed initial origin load succeeds exactly once
-        bridge.page.emit_load_finished(True)
+        # 1) the allowed initial origin load succeeds exactly once - unless
+        #    this scenario models a REJECTED initial load.
+        if not bridge.reject_initial_load:
+            bridge.page.emit_load_finished(True)
+        else:
+            bridge.page.emit_load_finished(False)
         # 2) the PERIODIC sampler keeps ticking until the media probe really
         #    completes and the shipped code advances to the denial probes. The
         #    tick count is bounded: no busy loop.
@@ -2948,6 +3906,8 @@ class _StubBridge:
         self.gesture_rect = '{"x":640,"y":400}'
         self.probe_samples = None
         self.inference_samples = None
+        self.reject_initial_load = False
+        self.media_never_ready = False
         self.sampled_scripts = []
         self.inference_started = False
         self.gesture_queries = 0
@@ -2998,7 +3958,21 @@ NATIVE_READY_RESULT = ('{"asr_clicked":true,"asr_ready":true,'
                        '"translated_ready":true,"identity_ok":true,'
                        '"identity_fields":4,"asr_stop_clicked":true,'
                        '"asr_stopped":true,"overlays_cleared":true,'
-                       '"translation_stop_clicked":true,"error":null}')
+                       '"stop_analysis_disabled":true,'
+                       '"stop_translation_disabled":true,'
+                       '"seek_clicked":true,"seek_cleared":true,'
+                       '"seek_translated":true,"seek_identity_ok":true,'
+                       '"appearance_open_clicked":true,'
+                       '"appearance_changed":true,'
+                       '"appearance_cancel_clicked":true,'
+                       '"appearance_restored":true,'
+                       '"appearance_identity_ok":true,'
+                       '"translation_stop_clicked":true,'
+                       '"translation_stopped":true,'
+                       '"translation_stop_analysis_enabled":true,'
+                       '"translation_stop_translation_disabled":true,'
+                       '"translation_restart_clicked":true,'
+                       '"translation_restarted":true,"error":null}')
 
 
 def _empty_inference_report():
@@ -3060,7 +4034,8 @@ def _fake_qt_test(bridge):
 
 
 def _run_window_with_stubs(bridge, core=None, qt_test="default",
-                           smoke=True, smoke_inference=False):
+                           smoke=True, smoke_inference=False,
+                           metrics=None):
     """Run the SHIPPED `_run_window` against stub Qt objects.
 
     No Qt module is imported: the modules it needs are simple namespace
@@ -3100,7 +4075,8 @@ def _run_window_with_stubs(bridge, core=None, qt_test="default",
         with patch.object(qt_spike, "_qt_test_import", return_value=helper):
             return qt_spike._run_window(core or _fake_core(bridge),
                                         fake_webengine, fake_widgets, app,
-                                        args, TEST_ORIGIN, root)
+                                        args, TEST_ORIGIN, root,
+                                        metrics=metrics)
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

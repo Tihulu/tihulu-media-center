@@ -1101,3 +1101,56 @@
   Rust/media-clock synchronization, startup/memory performance, Windows/macOS
   native inference and a real Portable Next dependency/package/installer.
   No installer, merge, installation or release; accepted v0.2.4 unchanged.
+
+## CP49 — measured native baseline, no optimization claim (2026-12-01)
+
+- Added optional one-shot numeric timing pipe events to the Qt spike and a
+  separate Linux measurement companion. The default shell path emits nothing.
+  Review caught seconds mislabeled as milliseconds; conversion and regression
+  tests now require 2.5 seconds to emit 2500 milliseconds.
+- Parent watchdog is separate from the child's fixed smoke timer. Sampling
+  includes owned descendants across process sessions; start-time identity
+  checks protect cleanup against PID reuse. Review corrected the process-group
+  leader comparison before real measurements were accepted.
+- Independent measurement gate: 60 tests PASS, no ResourceWarnings.
+  Three actual generated-WAV, no-inference runs completed successfully with
+  all four milestones, no watchdog and no truncated process tree.
+- Media-ready from child main: 487.769–527.723 ms; parent receipt:
+  509.896–551.584 ms. These are local repeated runs, not cold-cache results.
+- Seven owned processes peaked at summed RSS 774836–776204 KiB.
+  Optional complete-sample PSS peaked at 485412–486046 KiB, with 57/60/60
+  complete samples and 2/3/3 unavailable reads. RSS/PSS peaks are independent
+  instants, not a basis for subtraction or ratios.
+- Evidence: `evidence/native-shell-performance-20261201.json`. Approximate
+  12-second teardown still includes the fixed smoke timer, not startup work.
+- No baseline comparison to v0.2.4, no inference-memory claim, no demonstrated
+  Rust-port benefit and no speedup claimed. Native Appearance/translation-only
+  Stop acceptance continues separately.
+
+## CP50 — native Appearance and translation-only Stop PASS (2026-12-01)
+
+- Independent shipped shell unit gate: 152 tests PASS, no ResourceWarnings.
+  Final actual QtWebEngine run passed the original captions, translation,
+  real seek, changed identity, manual pause and final ASR Stop gates.
+- Appearance opened through existing controls. Both computed font sizes
+  changed in preview and returned to their captured baseline on cancel,
+  without processing Apply. Separate completed preview/cancel snapshots
+  required all identities to match the post-seek identity and pause retained.
+- Translation-only Stop kept ASR enabled and the original caption visible,
+  disabled translation and cleared its overlay. The disabled translation
+  identity correctly became null while ASR/control identities remained
+  unchanged. Translation restarted once without restarting ASR and produced
+  a translated overlay validated against its own completed snapshot.
+- Final ASR Stop disabled both pipelines and cleared both overlays while
+  preserving pause. Navigation/network denial and owned-host teardown passed.
+- Independent full local lint gate: 18 stages PASS in 57.38 seconds.
+  Measurement tests and real performance runs remain the separate CP49 gate.
+- Evidence: `evidence/qt-appearance-translation-stop-20261201.json`.
+  The 44.984-second duration includes the fixed smoke timer.
+- Review rejected earlier false proof based on inline styles and stale
+  identity flags; negative regressions now require computed styles, separate
+  phase responses and the shipped null-identity Stop contract. The earlier
+  process exit 0 was not treated as final acceptance.
+- Native EOF recovery, complete Rust/media-clock synchronization, audible A/V
+  synchronization and Windows/macOS native acceptance remain open. No
+  accepted-release speedup, installer, merge, installation or release claim.

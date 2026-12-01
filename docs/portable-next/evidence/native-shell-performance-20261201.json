@@ -1,0 +1,21 @@
+{
+  "scope": "Linux QtWebEngine generated-WAV baseline; no ASR/translation/models",
+  "measurement_tests": 60,
+  "runs": [
+    {"media_ready_child_ms": 527.723, "media_ready_parent_receipt_ms": 551.584, "window_loaded_child_ms": 456.403, "peak_rss_kib": 774836, "peak_pss_kib": 485412, "peak_owned_processes": 7, "rss_samples": 234, "pss_samples": 59, "pss_complete_samples": 57, "pss_unavailable_reads": 2},
+    {"media_ready_child_ms": 496.861, "media_ready_parent_receipt_ms": 520.066, "window_loaded_child_ms": 447.731, "peak_rss_kib": 776204, "peak_pss_kib": 485624, "peak_owned_processes": 7, "rss_samples": 249, "pss_samples": 63, "pss_complete_samples": 60, "pss_unavailable_reads": 3},
+    {"media_ready_child_ms": 487.769, "media_ready_parent_receipt_ms": 509.896, "window_loaded_child_ms": 440.429, "peak_rss_kib": 775756, "peak_pss_kib": 486046, "peak_owned_processes": 7, "rss_samples": 249, "pss_samples": 63, "pss_complete_samples": 60, "pss_unavailable_reads": 3}
+  ],
+  "all_child_exit_codes_zero": true,
+  "all_four_milestones_received_each_run": true,
+  "all_watchdogs_false": true,
+  "all_process_trees_untruncated": true,
+  "all_pss_bad_reads_zero": true,
+  "rss_max_sampling_hz": 20,
+  "pss_max_sampling_hz": 5,
+  "child_clock_basis": "Monotonic milliseconds from Python main entry",
+  "parent_clock_basis": "Launch-to-event receipt includes spawn and IPC delivery",
+  "memory_basis": "Verified owned descendants across sessions; complete PSS samples only. RSS double-counts shared pages; independently observed RSS/PSS peaks must not be subtracted or ratioed.",
+  "close_time_is_not_startup": true,
+  "not_claimed": ["cold-cache startup", "accepted-release speedup", "inference memory", "Windows/macOS runtime performance", "final shell selection", "installer readiness"]
+}
