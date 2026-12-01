@@ -17,12 +17,14 @@ import http.client
 import json
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
+from typing import Dict, Optional
 import wave
 from pathlib import Path
 from unittest.mock import patch
@@ -45,6 +47,7 @@ from translation_controller import (  # noqa: E402
     TranslationController,
     translation_config_dict,
 )
+from translation.worker import u64_str  # noqa: E402
 
 
 BINARY = (PORTABLE_DIR / "bridge" / "target" / "debug" /
@@ -55,6 +58,8 @@ TRANSLATION_FIXTURE = str(PORTABLE_DIR / "translation" /
                           "worker_fixture.py")
 RESERVED_MEDIA_ID = "18446744073709551615"
 TEST_POLL_S = 0.02
+# The seek position the EOF tests use (inside the 30 s generated WAV).
+EOF_SEEK_MS = 29500
 # Fresh-job budget. Measured end-to-end on the real Rust bridge path
 # (identity flip -> published cues) at ~0.33 s; 8.0 s keeps ~24x headroom for a
 # slower platform's child spawn. Not a blind increase: the supervisor already
@@ -84,6 +89,67 @@ def read_marker(path):
     except (OSError, ValueError):
         return []
     return events
+
+
+def _identity_of(mapping: object) -> Optional[Dict[str, str]]:
+    """The full four-field canonical identity of a snapshot/control mapping."""
+    if not isinstance(mapping, dict):
+        return None
+    identity = {}
+    for key in ("media", "epoch", "revision", "generation"):
+        value = mapping.get(key)
+        if not u64_str(value):
+            return None
+        identity[key] = value
+    return identity
+
+
+def wait_for_fresh_eof_snapshot(get_status, initial_identity, *,
+                                timeout=FRESH_JOB_TIMEOUT_S,
+                                seek_ms: int = EOF_SEEK_MS):
+    """Wait until a NEW near-EOF session is really live, never a marker.
+
+    A snapshot is accepted only when it carries a NON-None identity that
+    differs from `initial_identity`, all four canonical fields present, the
+    SAME identity as the fresh Rust control of that very snapshot, the
+    controller's own EOF flag, and decoded coverage reaching BEYOND the seek
+    position (proof the near-EOF session really decoded). A missing identity
+    is the transient reconciliation state and simply keeps waiting: it never
+    aborts the wait, so the race that made `assertIsNotNone` flake cannot
+    recur. A terminal ASR/translation error fails immediately instead of
+    waiting out the deadline. The OLD request marker in the generated fixture
+    history is deliberately irrelevant: this wait reads the LIVE snapshot.
+    """
+    deadline = time.monotonic() + timeout
+    seen = None
+    while time.monotonic() < deadline:
+        seen = get_status()
+        if seen.get("error") is not None:
+            return {"snapshot": seen, "identity": None, "timed_out": False,
+                    "terminal_error": seen.get("error")}
+        translation = seen.get("translation") or {}
+        if translation.get("status") == STATUS_ERROR:
+            return {"snapshot": seen, "identity": None, "timed_out": False,
+                    "terminal_error": translation.get("error")}
+        identity = _identity_of(seen.get("identity"))
+        control = _identity_of(seen.get("control"))
+        coverage = seen.get("coverage") or {}
+        end_ms = coverage.get("end_ms")
+        decoded_past = (end_ms is not None and str(end_ms).isdigit()
+                        and int(end_ms) > seek_ms)
+        # BOTH proofs are required: the controller's own EOF flag AND coverage
+        # decoded past the seek position. The shipped `eof` fixture reports
+        # both (its first window decodes 3 s of the requested 10 s), so this
+        # regression is run against it consciously; the `windows` fixture
+        # never decodes short and would never satisfy this wait.
+        near_eof = seen.get("eof") is True and decoded_past
+        if (identity is not None and identity != initial_identity
+                and control is not None and identity == control and near_eof):
+            return {"snapshot": seen, "identity": identity, "timed_out": False,
+                    "terminal_error": None}
+        time.sleep(TEST_POLL_S)
+    return {"snapshot": seen, "identity": None, "timed_out": True,
+            "terminal_error": None}
 
 
 def wait_for_fresh_cues(get_snapshot, old_identity, *, timeout=FRESH_JOB_TIMEOUT_S,
@@ -766,7 +832,10 @@ class TranslationHostTests(unittest.TestCase):
         self.assertEqual(snapshot["cues"], [])
 
     def test_eof_then_back_seek_starts_a_fresh_job(self):
-        asr_patch, tr_patch = self.patch_fixtures("windows")
+        # The shipped `eof` fixture decodes a SHORT first window per owned
+        # child, so every new session really reaches EOF: this regression
+        # needs that (the `windows` fixture always decodes the full window).
+        asr_patch, tr_patch = self.patch_fixtures("eof")
         with asr_patch, tr_patch:
             self.arm_host()
             self.act("start")
@@ -774,9 +843,19 @@ class TranslationHostTests(unittest.TestCase):
             self.act("translation_start")
             self.wait_status("ready", key="translation")
             self.command("seek", "29500")
-            self.wait_marker(self.marker, "request", timeout=1.0)
-            eof_identity = self.status()["identity"]
+            # The OLD request marker (position 0, still in the generated
+            # fixture history) must never release this wait: the near-EOF
+            # session is only proven by a LIVE snapshot carrying a NEW
+            # canonical identity equal to the fresh control, the controller's
+            # own EOF flag and coverage decoded past the seek position. A
+            # transient identity=None (normal reconciliation) keeps waiting
+            # instead of aborting the run.
+            eof = wait_for_fresh_eof_snapshot(self.status, ready["identity"])
+            self.assertIsNone(eof["terminal_error"], eof)
+            self.assertFalse(eof["timed_out"], eof)
+            eof_identity = eof["identity"]
             self.assertIsNotNone(eof_identity)
+            self.assertNotEqual(eof_identity, ready["identity"])
             self.command("seek", "2000")
             # The back-seek must start a NEW session. The translation records
             # the new identity as soon as the new ASR batch arrives, but the
@@ -1627,6 +1706,102 @@ class ShippedOrderCompositionTests(unittest.TestCase):
                         text.startswith("de:")
                         for text in (c["text"] for c in
                                      payload["translation"]["cues"])))
+
+class FreshEofWaitHelperTests(unittest.TestCase):
+    """Deterministic sequences for the EOF-wait TEST HELPER (no app mocking).
+
+    The Windows failure was a marker race: `wait_marker(..., 'request')`
+    matched the HISTORICAL request at position 0 and the identity was then
+    read mid-reconciliation as `None`. These cases pin the fix: the live
+    snapshot decides, the old marker is irrelevant, a transient `None` waits,
+    and a non-matching control or a missing EOF flag cannot pass.
+    """
+
+    INITIAL = {"media": "18446744073709551615", "epoch": "1",
+               "revision": "0", "generation": "3"}
+    FRESH = {"media": "18446744073709551615", "epoch": "1",
+             "revision": "0", "generation": "4"}
+
+    def test_identity_helper_reuses_the_shipped_u64_wire_validator(self):
+        self.assertEqual(_identity_of(self.FRESH), self.FRESH)
+        for value in (None, True, 4, "١", "18446744073709551616", "1" * 100):
+            with self.subTest(value=value):
+                self.assertIsNone(_identity_of(dict(self.FRESH, generation=value)))
+
+    def _snapshot(self, identity, control, *, eof, end_ms, error=None,
+                  translation_error=None):
+        translation = {"status": "error", "error": translation_error} \
+            if translation_error else {"status": "ready", "enabled": True}
+        return {"ok": True, "enabled": True, "status": "error" if error else "ready",
+                "error": error, "identity": identity, "control": control,
+                "eof": eof, "coverage": {"start_ms": "29500", "end_ms": str(end_ms)},
+                "cues": [], "translation": translation}
+
+    def test_the_stale_marker_and_a_transient_identity_never_pass(self):
+        """Old marker present + identity None + no EOF: the wait keeps polling
+        and ends in an honest timeout, never an accepted identity."""
+        marker = Path(tempfile.mkdtemp(prefix="tihulu-stale-marker-")) / "m.jsonl"
+        marker.write_text(json.dumps({"event": "request", "position": 0,
+                                      "pid": "1"}) + "\n", encoding="utf-8")
+        self.addCleanup(lambda: shutil.rmtree(marker.parent, ignore_errors=True))
+        # The old marker is in the history, and the sequence is exactly the
+        # Windows shape: a transient identity, then a not-yet-EOF session.
+        sequence = [
+            self._snapshot(None, None, eof=False, end_ms=0),
+            self._snapshot(None, self.FRESH, eof=False, end_ms=0),
+            self._snapshot(self.INITIAL, self.INITIAL, eof=False, end_ms=5000),
+        ]
+        reads = {"index": 0}
+
+        def replay():
+            # Deterministic, bounded: the CURRENT entry, latched at the end.
+            index = min(reads["index"], len(sequence) - 1)
+            reads["index"] += 1
+            return sequence[index]
+
+        result = wait_for_fresh_eof_snapshot(replay, self.INITIAL, timeout=0.3)
+        self.assertTrue(result["timed_out"], result)
+        self.assertIsNone(result["identity"])
+
+    def test_the_live_near_eof_session_is_accepted(self):
+        result = wait_for_fresh_eof_snapshot(
+            lambda: self._snapshot(self.FRESH, self.FRESH, eof=True, end_ms=34500),
+            self.INITIAL, timeout=1.0)
+        self.assertFalse(result["timed_out"], result)
+        self.assertEqual(result["identity"], self.FRESH)
+
+    def test_a_mismatched_control_or_missing_eof_never_passes(self):
+        # A FRESH identity whose control is the OLD one is a drift, not EOF.
+        for identity, control, eof, end_ms in (
+                (self.FRESH, self.INITIAL, True, 34500),
+                (self.FRESH, self.FRESH, False, 34500),
+                (self.FRESH, self.FRESH, True, 1000),
+                (self.INITIAL, self.INITIAL, True, 34500)):
+            with self.subTest(identity=identity["generation"],
+                              control=control["generation"], eof=eof, end_ms=end_ms):
+                result = wait_for_fresh_eof_snapshot(
+                    lambda: self._snapshot(identity, control, eof=eof,
+                                           end_ms=end_ms),
+                    self.INITIAL, timeout=0.15)
+                self.assertTrue(result["timed_out"], result)
+                self.assertIsNone(result["identity"])
+
+    def test_a_terminal_error_fails_immediately(self):
+        for error, translation_error in (("native_context_required", None),
+                                         (None, "translate_failed")):
+            with self.subTest(error=error, translation_error=translation_error):
+                started = time.monotonic()
+                result = wait_for_fresh_eof_snapshot(
+                    lambda: self._snapshot(None, None, eof=False, end_ms=0,
+                                           error=error,
+                                           translation_error=translation_error),
+                    self.INITIAL, timeout=5.0)
+                self.assertFalse(result["timed_out"], result)
+                self.assertEqual(result["terminal_error"],
+                                 error or translation_error)
+                self.assertLess(time.monotonic() - started, 1.0,
+                                "a terminal error must not wait out the deadline")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
