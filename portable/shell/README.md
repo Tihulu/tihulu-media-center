@@ -450,3 +450,31 @@ These are unit tests: they do NOT run a Qt window, so no runtime window fact is
 claimed. The play and inference codes are classification only, never proof of
 an autoplay policy, a codec, accuracy or a cause, and a non-empty caption is
 NOT an accuracy claim.
+
+## Audio isolation phase (optional `--smoke-inference`)
+
+After the translation restart and BEFORE the existing ASR stop / EOF recovery,
+the optional native smoke runs a bounded AUDIO-ISOLATION phase through the
+SHIPPED UI controls only: `#volume-slider` (a real `input` event at 25 %,
+observed on the actual element) and `#mute-btn` (two real clicks, each toggling
+the element's ACTUAL `muted` boolean in one direction and back, with
+`aria-pressed` mirroring the truth), then restores the original level and
+muted state. The phase captures the element's OWN baseline boolean (an unmuted
+baseline is the common native case and passes exactly like a muted one) and
+requires the element PAUSED strictly before every action, so no audible audio
+can be produced either way; the original muted state and level are restored
+before any resume, so the later EOF resume keeps the element's own original
+behaviour. No audible A/V-synchronisation is claimed or measured. The SMOKE
+probe never mutes and this phase does not assume that it does. Nothing is
+assigned directly on the element, nothing is persisted, no ASR click is made
+and no Rust ACK is ever issued. Reported facts: `audio_slider_changed`,
+`audio_mute_toggled` (either direction), `audio_level_retained`,
+`audio_restored`, `audio_identity_pause_ok` plus the short `audio_error` code
+(`audio_no_ui`, `audio_muted_not_boolean`, `audio_pause_failed`,
+`audio_base_snapshot_failed`, `audio_volume_unfinished`, `audio_mute_unfinished`,
+`audio_restore_mute_failed`, `audio_restore_level_failed`,
+`audio_identity_mismatch`). A missing, disabled or unfinished control is a
+rejection, never a skip; every mutation needs its own completed snapshot (all
+three identities matching the captured post-seek one, pause preserved, both
+sections enabled, both overlays non-empty) before the step is accepted, and
+the captured level must survive on BOTH the element and the control.

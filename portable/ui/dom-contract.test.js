@@ -94,6 +94,13 @@ describe('DOM Contract Tests', () => {
       assert.match(html, /platform-specific hardware integration and is not available in the browser-based UX prototype/);
     });
 
+    test('has disabled accessible element-local audio controls', () => {
+      assert.match(html, /id="volume-slider" min="0" max="100" step="1" value="100" aria-label="Volume" disabled/);
+      assert.match(html, /id="mute-btn"[^>]*aria-pressed="false" disabled/);
+      assert.match(html, /<label for="volume-slider">Volume<\/label>/);
+      assert.match(appJs, /audioControls\.setEnabled\(enabled\)/);
+    });
+
     test('has footer with honest status notice', () => {
       // ASR and offline translation are opt-in, not universally available.
       // The unimplemented native/device backends remain explicitly labelled.

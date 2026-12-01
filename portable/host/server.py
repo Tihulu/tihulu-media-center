@@ -688,7 +688,7 @@ class Handler(BaseHTTPRequestHandler):
         # Explicit allowlist: never serve source tests, arbitrary directories or symlinks.
         allowed = {"index.html", "app.js", "state.js", "bridge-client.js",
                    "styles.css", "system-font.css", "analysis-client.js",
-                   "analysis-adapter.js"}
+                    "analysis-adapter.js", "media-audio.js"}
         if relative not in allowed:
             self._error(404, "not_found")
             return

@@ -1,0 +1,39 @@
+{
+  "scope": "Element-local volume/mute controls; Linux Qt generated fixture with existing CPU ASR/offline translation",
+  "ui_tests": 349,
+  "shell_tests": 185,
+  "source_archive_tests": 65,
+  "native_exit_code": 0,
+  "wall_seconds_including_fixed_smoke_timer": 45.293,
+  "volume_changed_through_existing_slider": true,
+  "mute_toggled_through_button": true,
+  "level_retained_on_both_mute_clicks": true,
+  "initial_volume_and_muted_state_restored": true,
+  "current_completed_identity_snapshots_required_per_audio_action": true,
+  "asr_translation_enabled_and_captions_visible_during_audio_phase": true,
+  "manual_pause_preserved_during_audio_phase": true,
+  "prior_seek_appearance_translation_stop_restart_gates": true,
+  "subsequent_eof_and_recovery_gates": true,
+  "final_asr_stop_and_overlay_cleanup": true,
+  "navigation_and_network_denials_verified": true,
+  "owned_host_reaped": true,
+  "failed_attempt_retained": {
+    "shell_tests": 184,
+    "native_exit_code": 5,
+    "wall_seconds": 45.198,
+    "error": "audio_baseline_not_muted",
+    "finding": "The probe incorrectly assumed a muted initial element. It now captures either initial boolean and restores it without changing autoplay policy or application defaults."
+  },
+  "local_gate": {"stages": 21, "passed": true, "seconds": 59.45},
+  "source_bundle": {
+    "scope": "source-only working-tree verification snapshot",
+    "sources": 33,
+    "members": 34,
+    "byte_identical_repeat_builds": true,
+    "audio_module_exact_bytes_in_archive": true,
+    "archive_sha256": "166ea95ca4996fb7388d6eb89bfa5d4079b92e5d9b178c1c762314ba8dd2320a",
+    "archive_bytes": 164836
+  },
+  "feature_preservation_status": "PARTIAL; no baseline feature promoted to PRESERVED; replacement remains HOLD",
+  "not_claimed": ["audible output quality or A/V synchronization", "Windows/macOS native audio acceptance", "persistent audio settings migration", "complete transport parity", "performance speedup", "installer or release readiness"]
+}

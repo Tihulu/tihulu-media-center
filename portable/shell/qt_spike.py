@@ -129,7 +129,12 @@ REPORT_KEYS = ("loaded", "wall_seconds", "media_duration", "play", "seek",
                "eof_html_ended", "eof_after_end_snapshot",
                "eof_asr_control_match", "eof_translation_identity_null",
                "eof_tid_agrees_with_asr", "eof_tid_matches_24_prior",
-               "eof_sections_enabled", "inference_error",
+               "eof_sections_enabled",
+               "audio_slider_changed", "audio_mute_toggled",
+               "audio_level_retained", "audio_restored",
+               "audio_identity_pause_ok", "audio_mute_clicked",
+               "audio_restore_mute_clicked", "audio_restore_level_clicked",
+               "audio_error", "inference_error",
                "navigation_denied", "network_denied",
                "metrics_error", "closed_owned_host")
 UNSAFE_ENV = ("QTWEBENGINE_CHROMIUM_FLAGS", "QTWEBENGINE_DISABLE_SANDBOX")
@@ -177,7 +182,12 @@ INFERENCE_ERRORS = ("missing_elements", "transport_unavailable",
                     "eof_seek_failed", "eof_not_reached",
                     "eof_identity_mismatch", "eof_overlays_stale",
                     "recovery_seek_failed", "recovery_not_paused",
-                    "recovery_no_captions", "recovery_identity_mismatch")
+                    "recovery_no_captions", "recovery_identity_mismatch",
+                    "audio_no_ui", "audio_muted_not_boolean",
+                    "audio_pause_failed", "audio_base_snapshot_failed",
+                    "audio_volume_unfinished", "audio_mute_unfinished",
+                    "audio_restore_mute_failed", "audio_restore_level_failed",
+                    "audio_identity_mismatch")
 # The OPTIONAL timing hook: one closed set of event names, one short code for
 # a dropped write. Nothing else is ever emitted and nothing is ever read back.
 METRICS_EVENTS = ("qt_ready", "window_loaded", "media_ready", "closed")
@@ -500,7 +510,13 @@ INFERENCE_PROBE = r"""
              eof_html_ended:false, eof_after_end_snapshot:false,
              eof_asr_control_match:false, eof_translation_identity_null:false,
              eof_tid_agrees_with_asr:false, eof_tid_matches_24_prior:false,
-             eof_sections_enabled:false, error:null};
+             eof_sections_enabled:false,
+             // The AUDIO-ISOLATION phase's own contract, declared up front so
+             // a probe that never reaches them can never look complete.
+             audio_slider_changed:false, audio_mute_toggled:false,
+             audio_level_retained:false, audio_restored:false,
+             audio_identity_pause_ok:false, audio_error:null,
+             error:null};
   function finish() { window.__tihuluInferenceProbe = out; }
   finish();                                  // the fixed object exists FIRST
   var done = false;                          // nothing after the deadline
@@ -1185,8 +1201,243 @@ INFERENCE_PROBE = r"""
     phase_seq += 1;               // retire the previous poll
     out.translation_restarted = true;
     finish();
-    // The EOF recovery runs BEFORE the existing ASR stop, so the shipped
-    // session is still live when the media really ends.
+    // The audio-isolation phase runs BEFORE the existing ASR stop, while both
+    // sections are still live and both captions non-empty. It is bounded,
+    // uses ONLY the shipped controls, restores everything it touched, and
+    // never persists anything.
+    startAudioIsolationPhase();
+  }
+  // AUDIO ISOLATION: prove the optional native-inference smoke never needs
+  // sound. The ACTUAL muted boolean is captured from the element and in every
+  // mutation the element is PAUSED strictly FIRST, so no audible audio can be
+  // produced whichever way the browser starts; the original muted state and
+  // level are restored BEFORE any resume, so the future EOF resume keeps the
+  // element's own original behaviour (no audible A/V-sync claim is made).
+  //
+  // The SHIPPED controls are used exclusively: `#volume-slider` (a real range
+  // input: the value is set on the control and a genuine `input` event is
+  // dispatched, exactly like a user drag) and `#mute-btn` (a real click). No
+  // property of the element is ever assigned directly by this probe.
+  //
+  // The SMOKE probe never mutes and never claims to: this phase captures the
+  // element's OWN boolean instead of assuming one, so an unmuted baseline (the
+  // common native case) passes exactly like a muted one.
+  //
+  // EVERY mutation gets its OWN completed snapshot record (audio_base,
+  // audio_volume, audio_mute, audio_restore_mute, audio_restore): each
+  // requires a FRESH read issued AFTER the action, all three identities
+  // matching the captured post-seek one, the actual pause preserved, BOTH
+  // sections enabled and both overlays non-empty. An earlier phase's flags
+  // never qualify.
+  //
+  // The level proof is an IMMUTABLE capture taken after the volume change:
+  // `audio.volume` AND the slider's own value must both equal it after EACH
+  // mute click, so a mute implementation that moves either side (or only one
+  // of them) fails instead of self-comparing moving values. The baseline pause
+  // is STRICT before every action: an element that is not already paused is a
+  // rejection, never repaired by the transport and then claimed preserved.
+  function audio_snapshot_ok(phase) {
+    // The read is (re)issued HERE, so the check never trusts a historical
+    // flag: a phase whose own snapshot has not completed yet keeps polling.
+    readSnapshot(phase);
+    var record = phase_snapshots[phase];
+    if (!record || !record.complete) { return false; }
+    if (record.pending_translation) { return false; }
+    return record.identity_matches_postseek && record.paused === true &&
+           record.asr_enabled === true && record.translation_enabled === true &&
+           textOf(caption).length > 0 && textOf(translated).length > 0;
+  }
+  function audio_identity_drifted(phase) {
+    var record = phase_snapshots[phase];
+    return !!record && record.complete && !record.pending_translation &&
+           !record.identity_matches_postseek;
+  }
+  function reject_audio(code, phase) {
+    out.audio_error = code;
+    if (phase && audio_identity_drifted(phase)) {
+      out.audio_error = 'audio_identity_mismatch';
+    }
+    out.error = out.audio_error;
+    fail(out.audio_error);
+  }
+  function startAudioIsolationPhase() {
+    phase_seq += 1;               // retire the previous poll
+    volumeSlider = document.getElementById('volume-slider');
+    muteBtn = document.getElementById('mute-btn');
+    if (!usable(volumeSlider) || !usable(muteBtn)) {
+      reject_audio('audio_no_ui');
+      return;
+    }
+    // The element's OWN muted boolean: an unmuted baseline is the common
+    // native case and passes exactly like a muted one. A NON-BOOLEAN value is
+    // the only rejection here, and it is a type guard, never a value policy.
+    if (typeof video.muted !== 'boolean') {
+      reject_audio('audio_muted_not_boolean');
+      return;
+    }
+    // The baseline is captured FROM THE ELEMENT, never assumed.
+    audio_baseline = {
+      volume: video.volume,
+      muted: video.muted,
+      slider: parseFloat(volumeSlider.value)
+    };
+    if (!isFinite(audio_baseline.volume) || !isFinite(audio_baseline.slider) ||
+        volumeSlider.value === '' || volumeSlider.value === null ||
+        volumeSlider.value === undefined) {
+      reject_audio('audio_no_ui');
+      return;
+    }
+    if (video.paused !== true) { reject_audio('audio_pause_failed'); return; }
+    waitFor(function () { return audio_snapshot_ok('audio_base'); }, 6000,
+            changeAudioVolume, function () {
+              if (audio_identity_drifted('audio_base')) {
+                reject_audio('audio_identity_mismatch', 'audio_base');
+                return;
+              }
+              reject_audio('audio_base_snapshot_failed', 'audio_base');
+            });
+  }
+  function audioTargetValue(control, wanted) {
+    var min = parseFloat(control.min);
+    var max = parseFloat(control.max);
+    var step = parseFloat(control.step);
+    if (!isFinite(min) || !isFinite(max) || !isFinite(step) || step <= 0) {
+      return null;
+    }
+    // The contract's 25, snapped onto the control's OWN step grid.
+    var snapped = Math.round((wanted - min) / step) * step + min;
+    if (snapped < min) { snapped = min; }
+    if (snapped > max) { snapped = max; }
+    if (Math.abs(snapped - parseFloat(control.value)) < 1e-9) {
+      snapped = parseFloat(control.value) + step;      // a real change
+      if (snapped > max) { snapped = parseFloat(control.value) - step; }
+    }
+    if (snapped < min || snapped > max) { return null; }
+    return snapped;
+  }
+  function changeAudioVolume() {
+    phase_seq += 1;               // retire the previous poll
+    var target = audioTargetValue(volumeSlider, 25);
+    if (target === null) { reject_audio('audio_no_ui'); return; }
+    volumeSlider.value = String(target);
+    if (typeof volumeSlider.dispatchEvent === 'function' &&
+        typeof window.Event === 'function') {
+      volumeSlider.dispatchEvent(new window.Event('input', {bubbles: true}));
+    }
+    finish();
+    waitFor(function () {
+      // The element really moved to the control's percentage, and the control
+      // shows it: an unfinished UI never passes.
+      return video.paused === true &&
+             Math.abs(video.volume - (target / 100)) < 1e-6 &&
+             Math.abs(parseFloat(volumeSlider.value) - target) < 1e-9 &&
+             audio_snapshot_ok('audio_volume');
+    }, 4000, verifyAudioVolume, function () {
+      reject_audio('audio_volume_unfinished', 'audio_volume');
+    });
+  }
+  function verifyAudioVolume() {
+    phase_seq += 1;               // retire the previous poll
+    out.audio_slider_changed = true;
+    // The IMMUTABLE level target, captured from the element and the control
+    // exactly as they now stand: both sides, not one moving value.
+    audio_target = {volume: video.volume, slider: parseFloat(volumeSlider.value)};
+    if (!isFinite(audio_target.volume) || !isFinite(audio_target.slider)) {
+      reject_audio('audio_volume_unfinished', 'audio_volume');
+      return;
+    }
+    finish();
+    toggleAudioMute();
+  }
+  function toggleAudioMute() {
+    phase_seq += 1;               // retire the previous poll
+    if (video.paused !== true) { reject_audio('audio_pause_failed'); return; }
+    out.audio_mute_clicked = true;
+    // FIRST click: the element's OWN opposite state. No direct assignment.
+    muteBtn.click();
+    finish();
+    waitFor(function () {
+      // The element followed the control to the opposite of the captured
+      // boolean, the button mirrors the truth, and the CAPTURED level survives
+      // on BOTH the element and the control.
+      return video.paused === true &&
+             video.muted === !audio_baseline.muted &&
+             muteBtn.getAttribute('aria-pressed') ===
+                 String(!audio_baseline.muted) &&
+             Math.abs(video.volume - audio_target.volume) < 1e-6 &&
+             Math.abs(parseFloat(volumeSlider.value) -
+                      audio_target.slider) < 1e-9 &&
+             audio_snapshot_ok('audio_mute');
+    }, 4000, verifyAudioMute, function () {
+      reject_audio('audio_mute_unfinished', 'audio_mute');
+    });
+  }
+  function verifyAudioMute() {
+    phase_seq += 1;               // retire the previous poll
+    // Toggled in EITHER direction is the claim: never "unmuted".
+    out.audio_mute_toggled = true;
+    finish();
+    restoreAudioMute();
+  }
+  function restoreAudioMute() {
+    phase_seq += 1;               // retire the previous poll
+    if (video.paused !== true) { reject_audio('audio_pause_failed'); return; }
+    out.audio_restore_mute_clicked = true;
+    // SECOND click: back to the element's own captured boolean.
+    muteBtn.click();
+    finish();
+    waitFor(function () {
+      // The capture is restored, the CAPTURED level survives on both sides,
+      // and the RE-MUTE has its OWN fresh completed snapshot.
+      return video.paused === true &&
+             video.muted === audio_baseline.muted &&
+             muteBtn.getAttribute('aria-pressed') ===
+                 String(audio_baseline.muted) &&
+             Math.abs(video.volume - audio_target.volume) < 1e-6 &&
+             Math.abs(parseFloat(volumeSlider.value) -
+                      audio_target.slider) < 1e-9 &&
+             audio_snapshot_ok('audio_restore_mute');
+    }, 4000, finishAudioLevel, function () {
+      reject_audio('audio_restore_mute_failed', 'audio_restore_mute');
+    });
+  }
+  function finishAudioLevel() {
+    phase_seq += 1;               // retire the previous poll
+    // The level survived BOTH mute mutations: only now is it "retained".
+    out.audio_level_retained = true;
+    out.audio_identity_pause_ok = true;
+    finish();
+    restoreAudioVolume();
+  }
+  function restoreAudioVolume() {
+    phase_seq += 1;               // retire the previous poll
+    if (video.paused !== true) { reject_audio('audio_pause_failed'); return; }
+    out.audio_restore_level_clicked = true;
+    volumeSlider.value = String(audio_baseline.slider);
+    if (typeof volumeSlider.dispatchEvent === 'function' &&
+        typeof window.Event === 'function') {
+      volumeSlider.dispatchEvent(new window.Event('input', {bubbles: true}));
+    }
+    finish();
+    waitFor(function () {
+      // The baseline level is back on the element AND the control, the muted
+      // state stays the captured one, and the restore has its OWN snapshot.
+      return video.paused === true &&
+             Math.abs(video.volume - audio_baseline.volume) < 1e-6 &&
+             Math.abs(parseFloat(volumeSlider.value) -
+                      audio_baseline.slider) < 1e-9 &&
+             video.muted === audio_baseline.muted &&
+             audio_snapshot_ok('audio_restore');
+    }, 4000, finishAudioIsolationPhase, function () {
+      reject_audio('audio_restore_level_failed', 'audio_restore');
+    });
+  }
+  function finishAudioIsolationPhase() {
+    phase_seq += 1;               // retire the previous poll
+    out.audio_restored = true;
+    finish();
+    // The EOF recovery runs AFTER the audio phase, so the shipped session is
+    // still live when the media really ends.
     startEofPhase();
   }
   // A bounded EOF recovery, entirely inside the same window: the EXISTING
@@ -2091,6 +2342,13 @@ def _required(report: Dict[str, Any], inference: bool = False) -> bool:
                 and report["appearance_restored"]
                 and report["appearance_identity_ok"]
                 and report["appearance_error"] is None
+                # the bounded audio-isolation phase, on the shipped controls
+                and report["audio_slider_changed"]
+                and report["audio_mute_toggled"]
+                and report["audio_level_retained"]
+                and report["audio_restored"]
+                and report["audio_identity_pause_ok"]
+                and report["audio_error"] is None
                 # the translation-only stop and the single restart
                 and report["translation_stop_clicked"]
                 and report["translation_stopped"]
@@ -2148,12 +2406,16 @@ def _apply_inference(target: Dict[str, Any], raw) -> None:
                 "eof_translation_identity_null",
                 "eof_tid_agrees_with_asr",
                 "eof_tid_matches_24_prior",
-                "eof_sections_enabled"):
+                "eof_sections_enabled",
+                "audio_slider_changed", "audio_mute_toggled",
+                "audio_level_retained", "audio_restored",
+                "audio_identity_pause_ok", "audio_mute_clicked",
+                "audio_restore_mute_clicked", "audio_restore_level_clicked"):
         target[key] = probe.get(key) is True
     target["identity_fields"] = _bounded_int(probe.get("identity_fields"), 0, 4)
     for key in ("inference_error", "seek_error", "appearance_error",
                 "translation_restart_error", "eof_error",
-                "recovery_error"):
+                "recovery_error", "audio_error"):
         # The FIXED probe writes its short code under `error`; the seek step
         # writes its own under `seek_error`.
         code = probe.get(key)
@@ -2197,6 +2459,11 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
         "translation_stop_translation_disabled": False,
         "translation_restart_clicked": False,
         "translation_restarted": False, "translation_restart_error": None,
+        "audio_slider_changed": False, "audio_mute_toggled": False,
+        "audio_level_retained": False, "audio_restored": False,
+        "audio_identity_pause_ok": False, "audio_mute_clicked": False,
+        "audio_restore_mute_clicked": False,
+        "audio_restore_level_clicked": False, "audio_error": None,
         "eof_seek_clicked": False, "eof_reached": False,
         "eof_overlays_cleared": False, "eof_identity_ok": False,
         "eof_controller_eof": False, "eof_error": None,

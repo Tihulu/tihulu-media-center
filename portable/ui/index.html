@@ -65,6 +65,12 @@
         <input type="range" id="seek-slider" class="seek-slider" min="0" max="100" value="0" step="0.1" aria-label="Seek position" disabled>
       </div>
 
+      <div class="audio-controls" role="group" aria-label="Audio controls">
+        <button id="mute-btn" class="secondary-btn" aria-label="Mute audio" aria-pressed="false" disabled>Mute</button>
+        <label for="volume-slider">Volume</label>
+        <input type="range" id="volume-slider" min="0" max="100" step="1" value="100" aria-label="Volume" disabled>
+      </div>
+
       <div class="caption-controls" role="group" aria-label="Caption controls">
         <fieldset class="caption-fieldset">
           <legend>Captions</legend>

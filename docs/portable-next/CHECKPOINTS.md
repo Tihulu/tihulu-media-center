@@ -1376,3 +1376,67 @@
 - Evidence: `evidence/feature-preservation-guard-20261201.json`.
   Independent Step 5 review and fresh three-platform CI remain separate gates.
   No feature/data migration, hardware test, installation, merge or release.
+
+## CP61 — preservation integrity three-platform CI PASS
+
+- Independently verified run metadata for
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46581264268:
+  head `6d7ff9e3530db68ebf078577fb5aaddb6b348ef8`, conclusion success;
+  Windows, Linux and Apple Silicon application contract jobs passed.
+- All preservation/source/native-disposable-build PR checks also passed.
+  The new feature-registry integrity and guard contracts actually ran in
+  application CI using the two pinned public Git source refs.
+- --require-ready remains exit 3/HOLD with 120 blockers. This CI result proves
+  neither complete feature preservation nor data migration or installation.
+- The next bounded candidate gap is local media volume/mute controls, with
+  separate UI implementation and native isolation verification. Existing
+  keyboard assignments, caption/translation paths, pause ownership and source
+  identity must not change. No baseline row is promoted to PRESERVED.
+
+## CP62 — element-local audio controls and native isolation PASS
+
+- Added accessible volume range and mute/unmute controls, backed only by the
+  existing HTML media element. Initial values are read, never overwritten;
+  mute preserves level, native volumechange synchronizes UI, and cleanup
+  removes listeners. No bridge intent, model, persistence or new shortcut.
+  Existing KeyM caption-options behavior remains unchanged.
+- Coordinator implemented the actual UI after rejecting an unverifiable agent
+  handoff; its claimed files/test counts were retracted and never accepted.
+  Independent Step 5 review then identified missing disable-on-error/source
+  replacement wiring; this was repaired and regression-tested.
+- Host serves exactly the new runtime asset under its existing static allowlist;
+  a real HTTP test verifies MIME/security headers and denies its test source.
+  No arbitrary static directory or file access was enabled.
+- Independent UI gate: 349 PASS, no failures/cancellations/skips. Shell gate:
+  185 PASS, no ResourceWarnings. Duplicate inherited test execution in an
+  earlier agent suite was removed; existing 173 cases remain, plus 12 audio
+  cases. Tests require complete audio report wiring and reject stale identity,
+  moving volume/slider baselines and missing restoration.
+- First actual native audio run failed with audio_baseline_not_muted.
+  Review found the probe had invented a muted baseline. It now captures either
+  actual boolean, toggles it only while paused and restores it; no application
+  default, autoplay policy, sandbox or gesture rules changed.
+- Final actual Linux Qt run passed volume change, two mute clicks preserving
+  the captured level, restoration, current matching identities, both pipelines
+  enabled, captions visible and manual pause retained at each audio action.
+  Prior seek/Appearance/translation Stop/restart and subsequent EOF/recovery/
+  final ASR Stop gates also passed; owned-host teardown succeeded.
+- Evidence: `evidence/native-media-audio-20261201.json`; final 45.293-second
+  duration includes the fixed smoke timer. No audible-output/A/V-sync,
+  Windows/macOS native runtime or persistent-setting migration claim.
+- Transport remains PARTIAL. All 59 baseline IDs, zero PRESERVED declarations,
+  false data-fixture/verification claims and replacement HOLD remain intact.
+
+## CP63 — audio dependency included in source verification
+
+- Added media-audio.js to the exact source allowlist and independent fixture
+  inventory: 33 source files plus the embedded manifest, 34 archive members.
+  A missing-audio-dependency regression fails before creating output.
+- Independent archive gate: 65 tests PASS. Two actual private source archives
+  were byte-identical; both verified, with exact audio-module bytes included.
+  Hash/size are recorded in CP62's evidence; no archive was published.
+- Independent full local lint gate: 21 stages PASS in 59.45 seconds.
+  Separate native-window acceptance is not silently included in application CI.
+- These are source-only artifacts, not runtime dependency bundles, complete
+  corresponding-source delivery, installers or releases. Fresh three-platform
+  CI remains the next verification gate.

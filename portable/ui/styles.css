@@ -660,6 +660,19 @@ body {
   color: var(--text-muted);
 }
 
+.audio-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block: var(--space-sm);
+}
+
+.audio-controls input[type="range"] {
+  width: min(12rem, 45vw);
+  accent-color: var(--accent);
+}
+
 .footer-notice {
   margin-top: var(--space-xs);
   color: var(--accent);
