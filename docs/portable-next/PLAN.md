@@ -26,6 +26,32 @@ benefit; removing redundant work or fixing asynchronous behavior may be the
 better optimization. Native Whisper.cpp integration reuses C++ inference,
 not a claimed Rust inference port.
 
+Owner clarification (2026-12-01): **feature preservation is mandatory**.
+The prototype's smaller scope is not permission to remove existing workflows.
+Performance work must not silently disable, hide or deprecate baseline
+features. Preserve working adapters rather than force a full rewrite.
+
+Before any replacement proposal:
+
+- Maintain a source-linked baseline feature inventory and map every feature to
+  its actual candidate entry point, persisted-data requirements and evidence.
+- Record missing or unverified features explicitly; a disabled navigation
+  placeholder, source-only implementation or unit test is not runtime parity.
+- Require relevant native/device acceptance for each migrated workflow,
+  separately on supported platforms. Do not infer native codecs/devices from
+  generated-WAV or cross-platform contract tests.
+- Preserve channels, settings, model selections, recordings and installation
+  coexistence. Migration and rollback need isolated fixture verification;
+  passing tests never authorize access to owner production data.
+- Missing baseline features block replacement readiness. Do not reduce the
+  inventory, remove tests or relabel an existing feature as unsupported merely
+  to make the gate green.
+
+Routine isolated development and approved paired-agent reviews continue
+autonomously. Installation/replacement, destructive data changes, expanded
+private/cloud access, merge and release remain separate authorization
+boundaries; do not infer them from the instruction to avoid routine questions.
+
 1. **Portable Rust core:** typed media time, source epochs, processing revisions,
    explicit user-pause vs analysis-hold state, current-position acknowledgement,
    bounded cue scheduling and cancellation intents. No hardware, models or GUI.

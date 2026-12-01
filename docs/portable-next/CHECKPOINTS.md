@@ -1327,3 +1327,52 @@
   installer verification. No merge, installation or release; v0.2.4 unchanged.
 - This records the tested code head; a later documentation-only commit is
   not itself asserted to have completed this CI run.
+
+## CP59 — no-feature-loss inventory and explicit replacement HOLD
+
+- Owner made preservation of existing features mandatory and authorized
+  routine autonomous paired Step 5 Preview/Nemotron 550B work. This does not
+  authorize production-data access, destructive operations, installation,
+  merge or release. `PLAN.md` now states that missing/UNKNOWN features block
+  replacement and performance is not permission to remove workflows.
+- Added source-linked baseline inventory and independent candidate audit.
+  Coordinator verified 59 unique legacy IDs and 44 literal SHA-qualified
+  baseline references with zero unresolved literal paths.
+- Review corrected invalid source prefixes, a private/incorrect worktree path,
+  unsupported runtime-acceptance classifications, Node-test/browser conflation
+  and a candidate-only row mixed into the baseline. The frozen variants remain
+  source-only, not an installed-binary identity. Abbreviated document leads
+  are not presented as independently resolved source anchors.
+- Baseline classes: 48 documented claims, 10 source implementations, one
+  UNKNOWN. There are no blanket accepted-runtime rows. Candidate comparison
+  explicitly retains missing TV/radio/recording/EPG/playlists/tracks/full-file
+  transcription/settings workflows instead of deleting them from scope.
+- Corrected a stale UI footer that called offline translation unimplemented.
+  It now says optional ASR/translation require explicitly configured workers;
+  TV/Radio/native codecs remain honestly unimplemented. 69 DOM tests PASS.
+
+## CP60 — executable feature-preservation structural guard PASS
+
+- Added a strict 59-ID registry and fail-closed guard. Deleting a feature from
+  the registry or baseline table, unknown keys/IDs/statuses, unsupported source
+  refs, malformed evidence paths and absent public files fail structural checks.
+- Read-only public reference lookups are bounded and permit only the pinned
+  frozen/accepted commits. Registry reads are size-bounded, binary, checked for
+  regular-file identity and confined before content reads; unsafe components
+  are rejected. Invalid reports emit no arbitrary IDs or status strings.
+- Review corrected a false-readiness path: unverified global claims are now
+  blockers. The initial schema forbids self-attested verification, so changing
+  status flags cannot authorize replacement; future verification needs a
+  separately reviewed schema evolution.
+- Independent guard unit gate: 28 tests PASS, no ResourceWarnings. Actual
+  shipped CLI against repository refs: --check exits 0; --require-ready exits
+  3, ready false, with 120 blockers. Candidate rows: 10 PARTIAL, 3 UNVERIFIED,
+  46 MISSING, zero PRESERVED; all data-fixture declarations remain unverified.
+- Added guard contracts and registry integrity to the fail-closed runner.
+  Independent local lint gate: 20 stages PASS in 59.11 seconds. Its report
+  explicitly says replacement readiness was not evaluated: structural CI
+  success is not feature parity. CI fetches only the two pinned public refs
+  needed by offline reference checks; model/installation behavior is unchanged.
+- Evidence: `evidence/feature-preservation-guard-20261201.json`.
+  Independent Step 5 review and fresh three-platform CI remain separate gates.
+  No feature/data migration, hardware test, installation, merge or release.

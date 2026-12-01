@@ -95,10 +95,11 @@ describe('DOM Contract Tests', () => {
     });
 
     test('has footer with honest status notice', () => {
-      // Optional configured-media ASR exists through the native backend;
-      // translation, TV, Radio and native codecs remain not implemented.
-      assert.match(html, /Optional configured-media ASR runs through the native backend/);
-      assert.match(html, /translation, TV, Radio and native codecs: not implemented/);
+      // ASR and offline translation are opt-in, not universally available.
+      // The unimplemented native/device backends remain explicitly labelled.
+      assert.match(html, /Optional configured-media ASR and offline translation require explicitly configured workers/);
+      assert.match(html, /TV, Radio and native codecs: not implemented in this prototype/);
+      assert.doesNotMatch(html, /translation, TV, Radio and native codecs: not implemented/);
     });
 
     test('loads ES modules and stylesheets', () => {
