@@ -11,6 +11,7 @@ import stat as stat_module
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler
 from socketserver import TCPServer, ThreadingMixIn
 from pathlib import Path
@@ -699,6 +700,69 @@ class Handler(BaseHTTPRequestHandler):
         content_type = mimetypes.guess_type(relative)[0] or "application/octet-stream"
         self._reply(200, target.read_bytes(), content_type)
 
+    def _drain_bounded_body(self, cap: int = MAX_ANALYSIS_BODY_BYTES) -> None:
+        """Bounded drain of a KNOWN-length body before a rejection reply.
+
+        An unknown route answers 404 and closes the connection. Closing a
+        socket that still holds UNREAD received bytes can reset the connection.
+        This is a plausible explanation for the observed Windows error 10053,
+        not a packet-level diagnosis. A valid, fully framed body is therefore
+        drained first, under these bounds only:
+
+        * ONE single `Content-Length` header (duplicates are refused, never
+          merged or summed) and NO `Transfer-Encoding` at all, including an
+          empty value: a chunked or unknown-length body is never read, it is
+          refused and may reset, and that is never claimed as graceful
+          transport for an attacker;
+        * the length text is pure ASCII digits and short enough to count
+          before conversion. An oversized, non-numeric or comma-list length
+          is never drained; long digit strings never reach int();
+        * the drain reads at most one recv per iteration (`read1`, so a single
+          call can never buffer more than the socket timeout allows), the
+          socket timeout is set to the REMAINING total budget before each
+          read, and the loop stops at a total monotonic deadline — a client
+          that trickles bytes cannot stretch it beyond the per-connection
+          timeout;
+        * the previous timeout is always restored, and an incomplete body ends
+          the drain at the deadline instead of blocking the reply.
+
+        This is a guard for the unknown-route rejection only; the validated
+        API handlers below are unchanged.
+        """
+        if self.headers.get_all("Transfer-Encoding"):
+            return
+        lengths = self.headers.get_all("Content-Length") or []
+        if len(lengths) != 1:
+            return
+        length_text = lengths[0].strip()
+        if not length_text or len(length_text) > 4:
+            return                      # count BEFORE any int() conversion
+        if not (length_text.isascii() and length_text.isdigit()):
+            return
+        length = int(length_text)
+        if not 0 < length <= cap:
+            return
+        previous = self.connection.gettimeout()
+        budget = min(3.0, previous if previous and previous > 0 else 3.0)
+        deadline = time.monotonic() + budget
+        try:
+            while length > 0:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return
+                self.connection.settimeout(remaining)
+                chunk = self.rfile.read1(min(length, 256))
+                if not chunk:
+                    return
+                length -= len(chunk)
+        except OSError:
+            return
+        finally:
+            try:
+                self.connection.settimeout(previous)
+            except OSError:
+                pass
+
     def do_POST(self):
         self.close_connection = True
         if not self._host_ok() or not self._client_ok():
@@ -709,6 +773,9 @@ class Handler(BaseHTTPRequestHandler):
             self._analysis_command()
             return
         if path != "/api/command":
+            # Drain a bounded, fully framed body before 404 to avoid an
+            # unread-body close potentially masking the response with a reset.
+            self._drain_bounded_body()
             self._error(404, "not_found")
             return
         if (self.headers.get("Content-Type", "").split(";")[0].strip() !=

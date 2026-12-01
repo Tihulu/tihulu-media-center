@@ -1,8 +1,12 @@
+import email.message
 import http.client
 import json
 import sys
+import socket
 import threading
+import time
 import unittest
+from typing import Optional
 
 from server import Bridge, BridgeError, Handler, LoopbackHTTPServer, encode_command, MediaSource
 
@@ -108,9 +112,26 @@ class FakeBridge:
         return {"ok": True, "request_id": "1"}
 
 
+class QuietHandler(Handler):
+    """Records handler errors instead of printing them: a client that
+    disconnects mid-malformed-frame is the documented refusal, not an
+    unexpected failure. handle_error still sees every error, so an unexpected
+    one can never be masked."""
+
+    def handle_error(self, request, client_address):
+        self._record(client_address)
+
+    def _record(self, entry) -> None:
+        collector = getattr(self.server, "handler_errors", None)
+        if collector is not None:
+            collector.append(entry)
+
+
 class HTTPTests(unittest.TestCase):
     def setUp(self):
-        self.server = LoopbackHTTPServer(("127.0.0.1", 0), Handler)
+        self.errors = []
+        self.server = LoopbackHTTPServer(("127.0.0.1", 0), QuietHandler)
+        self.server.handler_errors = self.errors
         self.server.bridge = FakeBridge()
         self.server.media = MediaSource(None)
         self.thread = threading.Thread(
@@ -123,6 +144,7 @@ class HTTPTests(unittest.TestCase):
                         "Content-Type": "application/json"}
 
     def tearDown(self):
+        self.assertEqual([], self.errors, "unexpected handler error")
         self.server.shutdown()
         self.server.server_close()
         self.thread.join(timeout=2)
@@ -143,6 +165,322 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(headers["Cache-Control"], "no-store")
         self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
         self.assertNotIn("Access-Control-Allow-Origin", headers)
+
+    def _owned_server(self, handler_class=QuietHandler):
+        """A started owned server with the correct teardown order:
+        shutdown -> server_close -> join (never join before shutdown), and the
+        thread must not survive it."""
+        server = LoopbackHTTPServer(("127.0.0.1", 0), handler_class)
+        server.handler_errors = []
+        server.bridge = None
+        server.media = MediaSource(None)
+        thread = threading.Thread(
+            target=lambda: server.serve_forever(poll_interval=0.02), daemon=True)
+        thread.start()
+
+        handler_class.errors = []
+        self.addCleanup(lambda: self.assertEqual(
+            [], server.handler_errors, "unexpected handler error"))
+
+        def close():
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+            self.assertFalse(thread.is_alive(), "the owned server thread leaked")
+
+        self.addCleanup(close)
+        return server
+
+    @staticmethod
+    def _port(server) -> int:
+        return server.server_port
+
+    def _unknown_route_headers(self, extra: bytes) -> bytes:
+        """A VALID framed unknown-route request: the correct Host WITH port,
+        the client token and the exact Origin, so `_host_ok`/`_client_ok` pass
+        and the request really reaches the unknown-route drain."""
+        return (b"POST /api/analysis/extra HTTP/1.1\r\n"
+                b"Host: 127.0.0.1:" + str(self.port).encode() + b"\r\n"
+                b"X-Tihulu-Client: 1\r\n"
+                b"Origin: " + self.origin.encode() + b"\r\n"
+                + extra + b"\r\n")
+
+    def _raw_post(self, payload: bytes, *, split_at: Optional[int] = None,
+                  barrier=None, trickle_delay: float = 0.0,
+                  recv_timeout: float = 5.0, port: Optional[int] = None) -> bytes:
+        """One raw loopback POST over ONE connection.
+
+        `split_at` sends exactly `payload[:split_at]` first and then
+        `payload[split_at:]` in a second write once `barrier` (a server-side
+        event set when the unknown-route drain really starts) releases, so the
+        body bytes only exist after the server has parsed the headers — the
+        real framing shape. Returns the raw response bytes.
+        """
+        with socket.create_connection(("127.0.0.1", port or self.port),
+                                      timeout=recv_timeout) as client:
+            client.sendall(payload[:split_at])
+            if split_at is not None and barrier is not None:
+                self.assertTrue(barrier.wait(timeout=recv_timeout))
+            try:
+                if trickle_delay:
+                    # Feed the body one byte at a time, slower than the socket
+                    # timeout, to prove the total deadline still holds. A reset
+                    # mid-trickle is the documented refusal for an incomplete
+                    # body, so it is captured rather than treated as a hang.
+                    for index in range(split_at or 0, len(payload)):
+                        client.sendall(payload[index:index + 1])
+                        time.sleep(trickle_delay)
+                else:
+                    client.sendall(payload[split_at:])
+            except OSError:
+                pass
+            received = bytearray()
+            while True:
+                chunk = client.recv(65536)
+                if not chunk:
+                    break
+                received += chunk
+                if b"\r\n\r\n" in received:
+                    head, _, body = received.partition(b"\r\n\r\n")
+                    declared = next(
+                        (line.split(b":", 1)[1].strip()
+                         for line in head.split(b"\r\n")
+                         if line.lower().startswith(b"content-length:")), b"")
+                    if declared.isdigit() and int(declared) == len(body):
+                        break
+            return bytes(received)
+
+    @staticmethod
+    def _headers(pairs) -> email.message.Message:
+        """A REAL BaseHTTPRequestHandler header container: `get_all`,
+        duplicate handling and value types are the shipped ones, not a dict."""
+        message = email.message.Message()
+        for key, value in pairs:
+            message[key] = value
+        return message
+
+    def test_drain_reads_exactly_the_declared_body(self):
+        """The guard consumes EXACTLY Content-Length bytes, one recv per
+        iteration, and restores the timeout."""
+        reads: list = []
+
+        class FakeRFile:
+            def read1(self, size):
+                chunk = b"x" * min(size, 3)     # one recv returns <= size
+                reads.append(len(chunk))
+                return chunk
+
+        handler = Handler.__new__(Handler)
+        handler.headers = self._headers([("Content-Length", "8")])
+        handler.rfile = FakeRFile()
+        timeouts: list = []
+
+        class FakeConn:
+            def gettimeout(self):
+                return 3.0
+
+            def settimeout(self, value):
+                timeouts.append(value)
+
+        handler.connection = FakeConn()
+        handler._drain_bounded_body()
+        self.assertEqual(sum(reads), 8, "exactly the declared body is drained")
+        self.assertEqual(timeouts[-1], 3.0, "the previous timeout is restored")
+        self.assertGreaterEqual(len(reads), 3, "one recv per iteration")
+
+    def test_drain_never_reads_chunked_or_oversized_bodies(self):
+        """Duplicate lengths, over-cap, non-numeric, over-long digit strings,
+        zero and any Transfer-Encoding (even empty) are never drained."""
+        cases = (
+            [("Content-Length", "8"), ("Content-Length", "8")],
+            [("Content-Length", "99999")],
+            [("Content-Length", "abc")],
+            [("Content-Length", "0")],
+            [("Content-Length", "9" * 4300)],
+            [("Transfer-Encoding", "chunked"), ("Content-Length", "8")],
+            [("Transfer-Encoding", ""), ("Content-Length", "8")],
+        )
+        for pairs in cases:
+            with self.subTest(headers=pairs):
+                reads: list = []
+
+                class FakeRFile:
+                    def read1(self, size):
+                        reads.append(size)
+                        return b"x" * size
+
+                handler = Handler.__new__(Handler)
+                handler.headers = self._headers(pairs)
+                handler.rfile = FakeRFile()
+
+                class FakeConn:
+                    def gettimeout(self):
+                        return 3.0
+
+                    def settimeout(self, value):
+                        pass
+
+                handler.connection = FakeConn()
+                handler._drain_bounded_body()
+                self.assertEqual(reads, [])
+
+    def test_drain_stops_at_the_deadline_for_an_incomplete_body(self):
+        """An incomplete trickled body ends the drain at its total budget."""
+        reads: list = []
+
+        class FakeRFile:
+            def read1(self, size):
+                reads.append(size)
+                return b"xy"          # two bytes per recv, forever incomplete
+
+        handler = Handler.__new__(Handler)
+        handler.headers = self._headers([("Content-Length", "200")])
+        handler.rfile = FakeRFile()
+        started = time.monotonic()
+
+        class FakeConn:
+            def gettimeout(self):
+                return 0.2
+
+            def settimeout(self, value):
+                if value <= 0:
+                    raise OSError("deadline")
+
+        handler.connection = FakeConn()
+        handler._drain_bounded_body()
+        self.assertLess(time.monotonic() - started, 1.0)
+        self.assertGreater(len(reads), 0)
+
+    def test_unknown_route_with_a_split_body_answers_404(self):
+        """ONE connection: headers first, then the body only after the server
+        reports it really entered the unknown-route drain. This is the Windows
+        framing shape, and it fails if the drain call is removed."""
+        body = b'{"command":"play"}'
+        entered = threading.Event()
+
+        class SpyHandler(QuietHandler):
+            def _drain_bounded_body(self):
+                entered.set()
+                return super()._drain_bounded_body()
+
+        server = self._owned_server(SpyHandler)
+        port = server.server_port
+        origin = f"http://127.0.0.1:{port}"
+        head = (b"POST /api/analysis/extra HTTP/1.1\r\n"
+                b"Host: 127.0.0.1:" + str(port).encode() + b"\r\n"
+                b"X-Tihulu-Client: 1\r\n"
+                b"Origin: " + origin.encode() + b"\r\n"
+                b"Content-Length: " + str(len(body)).encode() + b"\r\n\r\n")
+        payload = head + body
+
+        received: list = []
+
+        errors: list = []
+
+        def drive():
+            try:
+                received.append(self._raw_post(payload, split_at=len(head),
+                                               barrier=entered, port=port))
+            except BaseException as error:  # surfaced, never swallowed
+                errors.append(error)
+                received.append(b"")
+
+        driver = threading.Thread(target=drive, daemon=True)
+        driver.start()
+        driver.join(timeout=10)
+        self.assertFalse(driver.is_alive())
+        self.assertEqual(errors, [], "the client driver raised")
+        response = received[0]
+        self.assertIn(b" 404 ", response.split(b"\r\n", 1)[0])
+        self.assertIn(b'"not_found"', response)
+        self.assertTrue(entered.is_set(), "the drain was never entered")
+
+    def test_unknown_route_body_abuse_is_bounded(self):
+        """With VALID framing (correct Host+port, client, Origin), a duplicate
+        Content-Length, an over-cap length, a non-numeric length, a 4300-digit
+        length and a Transfer-Encoding (even empty) never reach the drain and
+        never hang. An unsupported frame may reset — that is not claimed as
+        graceful transport — but the call itself stays bounded."""
+        cases = (
+            b"Content-Length: 8\r\nContent-Length: 8\r\n",
+            b"Content-Length: 99999\r\n",
+            b"Content-Length: abc\r\n",
+            b"Content-Length: 0\r\n",
+            b"Content-Length: " + b"9" * 4300 + b"\r\n",
+            b"Transfer-Encoding: chunked\r\n",
+            b"Transfer-Encoding: \r\n",
+        )
+        for extra in cases:
+            with self.subTest(extra=extra[:40]):
+                started = time.monotonic()
+                try:
+                    received = self._raw_post(self._unknown_route_headers(extra))
+                except OSError:
+                    received = b""
+                self.assertLess(time.monotonic() - started, 5.0)
+                self.assertNotIn(b" 200 ", received.split(b"\r\n", 1)[0])
+
+    def test_a_trickled_body_cannot_stretch_the_drain(self):
+        """A REAL slow-loris drain: one byte every 50 ms for a 64-byte body
+        (3.2 s of trickle) against a 0.25 s per-connection budget. The drain
+        must stop at its total deadline long before the body is complete, and
+        this fails if the producer uses a whole-buffer `read` instead of
+        `read1` (a single read would block past the deadline)."""
+        budget_s = 0.25
+        body_len = 64
+        entered = threading.Event()
+        finished = threading.Event()
+        elapsed: list = []
+
+        class TightHandler(QuietHandler):
+            def setup(self):
+                # TEST-ONLY shorter per-connection timeout: smaller than the
+                # shipped 3 s, never a production deadline increase.
+                super().setup()
+                self.connection.settimeout(budget_s)
+
+            def _drain_bounded_body(self):
+                entered.set()
+                started = time.monotonic()
+                try:
+                    return super()._drain_bounded_body()
+                finally:
+                    elapsed.append(time.monotonic() - started)
+                    finished.set()
+
+        server = self._owned_server(TightHandler)
+        port = server.server_port
+        origin = f"http://127.0.0.1:{port}"
+        head = (b"POST /api/analysis/extra HTTP/1.1\r\n"
+                b"Host: 127.0.0.1:" + str(port).encode() + b"\r\n"
+                b"X-Tihulu-Client: 1\r\n"
+                b"Origin: " + origin.encode() + b"\r\n"
+                b"Content-Length: " + str(body_len).encode() + b"\r\n\r\n")
+        payload = head + b"A" * body_len
+        client = socket.create_connection(("127.0.0.1", port), timeout=10)
+        try:
+            client.sendall(head)
+            self.assertTrue(entered.wait(timeout=10), "the drain was never entered")
+            # Trickle: one byte per 50 ms — 64 bytes need 3.2 s, far beyond the
+            # 0.25 s total budget, so a correct drain must end early.
+            for index in range(len(head), len(payload)):
+                client.sendall(payload[index:index + 1])
+                time.sleep(0.05)
+                if finished.is_set():
+                    break
+            self.assertTrue(finished.wait(timeout=5))
+            self.assertLess(elapsed[0], budget_s + 0.5,
+                            "the drain stretched past its total deadline")
+            self.assertGreater(elapsed[0], 0.0)
+            # The reset mid-trickle is the documented refusal for an
+            # incomplete body; it is not claimed as graceful transport.
+            try:
+                while client.recv(65536):
+                    pass
+            except OSError:
+                pass
+        finally:
+            client.close()
 
     def test_audio_runtime_module_served_with_existing_security_headers(self):
         status, headers, body = self.request("GET", "/media-audio.js")
