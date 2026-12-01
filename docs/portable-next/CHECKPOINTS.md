@@ -1537,3 +1537,61 @@
 - No runtime implementation, installation, owner data, receiver service,
   model or recording was changed. Fresh CI remains separate from this local
   evidence; no replacement, merge or release is authorized.
+
+## CP68 — audit checkpoint CI: Windows rejected-route connection error
+
+- At `fc3a171`, application run
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46616530013
+  passed Linux and Apple Silicon. Windows host tests ran 150 cases in 40.284
+  seconds with one error: test_unknown_api_paths_still_404 received
+  ConnectionAbortedError/WinError 10053 while awaiting the POST
+  /api/analysis/extra response. EOF regressions passed.
+- This checkpoint changed audit metadata, not runtime behavior. The failure
+  therefore exposes an existing intermittent transport/test issue, not proof
+  that the audit changed HTTP semantics. Overall application CI is HOLD.
+- Source review found unknown POST routes close after writing 404 without
+  consuming a valid small request body. TCP close with unread bytes is a
+  plausible cause, not yet a confirmed native Windows diagnosis.
+- Nemotron 550B implementation and independent Step 5 review are assigned.
+  Any drain must have strict framing/byte limits and a total deadline;
+  unsupported or slow bodies must not create unbounded work.
+- No retry is treated as 404, no test is skipped, and no assertion/deadline is
+  weakened to conceal the error. Preservation build/source jobs passed.
+- The 59-row audit and replacement HOLD remain valid; no installed
+  application, owner data or receiver service was modified.
+
+## CP69 — bounded unknown-route body discard locally verified
+
+- Unknown authenticated POST routes now discard only a single ASCII,
+  known-length body up to the existing 256-byte cap before returning 404.
+  Any Transfer-Encoding, duplicate Content-Length, invalid/long length or
+  unsupported body remains undrained; no malformed-input transport guarantee
+  or general HTTP-hardening claim is made.
+- Buffered read1 performs at most one raw read per iteration. A monotonic total
+  deadline and remaining socket timeout bound the entire discard to at most
+  the existing three seconds; the original timeout is restored in finally.
+  Discarded bytes never reach command/analysis dispatch.
+- Review rejected earlier tests that used a filling read, duplicated payloads,
+  unrelated barrier connections or invalid Host headers bypassing the path.
+  Final regressions use real HTTPMessage framing and one connection with a
+  server-side drain barrier. The trickle test uses a smaller 0.25-second
+  fixture budget and observes completion before its 64-byte body can arrive.
+- Owned test servers shut down, close and join in order; unexpected handler
+  errors fail tests instead of being silently masked.
+- Independent full local lint gate: 21 stages PASS in 61.42 seconds.
+  Three targeted runs of 17 HTTP/unknown-route tests passed: 51 executions,
+  no ResourceWarnings. An initial coordinator invocation used unsupported
+  root-level module names and failed import; it was corrected and not counted
+  as application failure or a passing test.
+- Evidence: `evidence/http-rejected-body-20261201.json`. Windows 10053 remains
+  causally unproven; fresh Windows CI and final independent review are
+  separate gates. Existing Host/Origin checks and valid API handlers are
+  unchanged. GET/auth-rejected/oversized-body cases remain outside this repair.
+- No feature test was removed, no timeout increased and no connection reset
+  was treated as successful 404 for a valid small request. Replacement
+  readiness remains HOLD; installed application and owner data untouched.
+- Final independent Step 5 review verified the shipped read1/deadline/framing,
+  same-connection barrier and ordered cleanup. It ran 27 server tests plus
+  the real-Rust unknown-route regression successfully. A prose ambiguity about
+  integer conversion was narrowed to long digit strings; small out-of-range
+  lengths are safely converted then rejected. Platform CI is still required.
