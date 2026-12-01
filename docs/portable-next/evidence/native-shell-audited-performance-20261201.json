@@ -1,0 +1,21 @@
+{
+  "scope": "Linux generated-WAV no-inference baseline after per-thread owned-process discovery repair",
+  "measurement_tests": 73,
+  "runs": [
+    {"media_ready_child_ms": 468.971, "media_ready_parent_receipt_ms": 489.361, "peak_owned_processes": 8, "peak_rss_kib": 842876, "peak_pss_kib": 509816, "rss_samples": 225, "pss_samples": 57, "complete_pss_samples": 56},
+    {"media_ready_child_ms": 466.185, "media_ready_parent_receipt_ms": 485.173, "peak_owned_processes": 8, "peak_rss_kib": 841616, "peak_pss_kib": 511085, "rss_samples": 228, "pss_samples": 57, "complete_pss_samples": 56},
+    {"media_ready_child_ms": 454.458, "media_ready_parent_receipt_ms": 472.973, "peak_owned_processes": 8, "peak_rss_kib": 840692, "peak_pss_kib": 509275, "rss_samples": 223, "pss_samples": 56, "complete_pss_samples": 55}
+  ],
+  "all_child_exit_codes_zero": true,
+  "all_milestones_complete": true,
+  "all_sampling_complete": true,
+  "all_tree_status_complete": true,
+  "all_watchdogs_false": true,
+  "all_trees_untruncated": true,
+  "pss_unavailable_reads_each_run": 1,
+  "pss_bad_reads_each_run": 0,
+  "prior_baseline_correction": "The original main-thread-only discovery reported seven processes. Bounded all-thread discovery reports eight; prior lower memory totals are not the current complete-tree baseline.",
+  "bounds": {"processes": 64, "threads_per_process": 128, "rss_hz_max": 20, "pss_hz_max": 5},
+  "memory_basis": "Only complete PSS samples summed; RSS double-counts shared pages; independently observed RSS/PSS peaks not subtracted or ratioed.",
+  "limits": ["Unobserved descendants after root/parent death are unrecoverable without broader process-management changes", "No cold-cache control", "No ASR/translation models", "No performance speedup claimed", "No Windows/macOS runtime measurement"]
+}

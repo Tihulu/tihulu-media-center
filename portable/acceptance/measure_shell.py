@@ -28,9 +28,25 @@ Sampling reads /proc for the owned tree only: a process joins when BOTH its
 PPID (its discoverer) and its (pid, starttime) identity verify, so neither an
 unrelated process nor a recycled pid is ever read, counted or signalled, and
 only bounded `stat`/`statm`/`task/*/children` reads happen — never argv,
-environ, cmdline or maps. Missing milestones are NEVER inferred: the
+environ, cmdline or maps. The descendant walk enumerates the KERNEL's own
+thread list (`/proc/<pid>/task/<tid>/children`, main thread included): a child
+of ANY thread still carries the PROCESS pid as its PPID in `stat`, so
+ownership is re-verified against the process, never against the creating
+thread, and no global /proc scan ever happens. Provenance is explicit: a
+thread/children read that fails for a process that is STILL ALIVE is
+`sampling_complete=false` with a short code (`children_unavailable`,
+`task_tree_unavailable`, `task_tree_truncated`), never a silent root-only
+undercount; a process that simply EXITED mid-read is a normal short-lived
+observation and is never a HOLD. Missing milestones are NEVER inferred: the
 measurement HOLDS with `incomplete_milestones`; a truncated owned tree or a
-zero-sample run also HOLDS rather than claiming a whole-tree peak.
+zero-sample run also HOLDS rather than claiming a whole-tree peak. The root
+identity is pinned SYNCHRONOUSLY immediately after the spawn (an unreaped
+child pid cannot be recycled), and when the root has exited normally the
+already-pinned tree is re-checked so an owned cross-session survivor is
+cleaned instead of leaked. Documented UNRECOVERABLE limitation: a descendant
+that was never observed before the parent dies (root death, or this parent
+dying first) is unpinned and cannot be cleaned; no subreaper or any other
+global change is made to chase it.
 """
 from __future__ import annotations
 
@@ -71,7 +87,10 @@ SAMPLE_HZ_MAX = 20.0
 PROC_CAP_MAX = 64
 SAMPLE_INTERVAL_S = 1.0 / SAMPLE_HZ_MAX
 EXIT_DRAIN_S = 0.2                 # post-exit grace before EOF is assumed
-PROC_READ_MAX = 64 * 1024          # bounded stat / children read
+PROC_READ_MAX = 64 * 1024          # bounded stat read
+TASK_CAP_MAX = 128                 # bounded per-process thread list
+TID_NAME_MAX = 10                  # a decimal TID is at most 10 digits
+CHILDREN_READ_MAX = 4096           # bounded one-thread children read
 STATM_READ_MAX = 128 * 1024        # bounded statm read
 SMAPS_ROLLUP_MAX = 16 * 1024       # bounded smaps_rollup read (PSS is optional)
 PSS_KB_MAX = 1024 * 1024 * 1024    # 1 TiB in kB: anything past it is bogus
@@ -304,23 +323,77 @@ def process_rss_kib(pid: int, *, proc_root: str = "/proc") -> Optional[int]:
         return None
 
 
-def _children_of(pid: int, proc_root: str) -> List[int]:
-    raw = _bounded_read(os.path.join(proc_root, str(pid), "task", str(pid),
-                                     "children"), PROC_READ_MAX)
-    if raw is None or len(raw) > PROC_READ_MAX:
-        return []
-    kids: List[int] = []
-    for token in raw.split():
+def _thread_ids(pid: int, proc_root: str) -> Tuple[str, List[int]]:
+    """The KERNEL's own thread list for one verified pid.
+
+    ("ok", tids) | ("exited", []) | ("task_unavailable", [])
+    | ("task_truncated", []). The entries of `/proc/<pid>/task` are the
+    canonical TIDs of THAT process only: no global /proc scan, and a
+    non-numeric entry is never followed. A pid that is already gone is
+    "exited" (a normal short-lived observation, never a failure); a LIVE
+    process whose task directory cannot be read is "task_unavailable"
+    (fail closed); more than TASK_CAP_MAX threads is "task_truncated".
+    """
+    task_dir = os.path.join(proc_root, str(pid), "task")
+    try:
+        entries = os.listdir(task_dir)
+    except OSError:
+        if _proc_identity(pid, proc_root) is None:
+            return "exited", []            # gone: nothing to walk
+        return "task_unavailable", []       # live but unreadable: fail closed
+    tids: List[int] = []
+    for name in entries:
+        if len(name) > TID_NAME_MAX:
+            continue                        # not a thread id
         try:
-            kids.append(int(token))
+            tid = int(name)
         except ValueError:
+            continue                        # not a thread id: never followed
+        if tid <= 0:
             continue
-    return kids
+        tids.append(tid)
+        if len(tids) > TASK_CAP_MAX:
+            return "task_truncated", []
+    return "ok", sorted(set(tids))
+
+
+def _thread_children(pid: int, proc_root: str) -> Tuple[str, List[int]]:
+    """The children of EVERY thread of one verified pid, unioned.
+
+    ("ok", kids) | ("exited", []) | ("unavailable", [])
+    | ("task_unavailable", []) | ("task_truncated", []). A process forked by a
+    NON-main thread still reports the PROCESS pid as its PPID in
+    `/proc/<child>/stat`, so the caller re-verifies ownership against the
+    process itself. A thread that exited while we read is skipped quietly
+    (its task directory is simply gone); a LIVE process whose children file
+    cannot be read is never an empty list — it is "unavailable".
+    """
+    status, tids = _thread_ids(pid, proc_root)
+    if status != "ok":
+        return status, []
+    kids: List[int] = []
+    for tid in tids:
+        path = os.path.join(proc_root, str(pid), "task", str(tid), "children")
+        raw = _bounded_read(path, CHILDREN_READ_MAX)
+        if raw is None or len(raw) > CHILDREN_READ_MAX:
+            tid_dir = os.path.join(proc_root, str(pid), "task", str(tid))
+            if not os.path.isdir(tid_dir):
+                continue                    # this THREAD exited: normal
+            if _proc_identity(pid, proc_root) is None:
+                return "exited", []        # the whole process is gone
+            return "unavailable", []       # live, unreadable: fail closed
+        for token in raw.split():
+            try:
+                kids.append(int(token))
+            except ValueError:
+                continue
+    return "ok", sorted(set(kids))
 
 
 def _owned_tree_pids(root_pid: int, proc_root: str,
                      pinned: Dict[int, Tuple[int, int, int]]
-                     ) -> Tuple[List[int], Dict[int, Tuple[int, int, int]], bool]:
+                     ) -> Tuple[List[int], Dict[int, Tuple[int, int, int]],
+                                 object]:
     """Walk the OWNED tree from the root by verified PPID + (pid, starttime).
 
     A process is owned when its PPID equals its discoverer AND its starttime
@@ -328,6 +401,13 @@ def _owned_tree_pids(root_pid: int, proc_root: str,
     PGID is deliberately NOT a requirement: the owned host runs in its own new
     session, and Qt/Rust/ASR descendants of it must still be counted. An
     unrelated process is never read, never counted and never signalled.
+
+    The third element is the provenance status: False (the walk was complete,
+    nothing is under-reported) or a short code — `owned_tree_truncated`
+    (process cap), `task_tree_truncated` (thread cap), `children_unavailable`
+    or `task_tree_unavailable` (a LIVE verified process whose thread/children
+    data cannot be read). An exited process is NEVER a status: short-lived
+    children are normal and must not turn a normal run into a HOLD.
     """
     root = _proc_identity(root_pid, proc_root)
     if root is None:
@@ -338,12 +418,20 @@ def _owned_tree_pids(root_pid: int, proc_root: str,
     pinned[root_pid] = root                # the root is pinned, so its GROUP
     verified = {root_pid: root}           # can be signalled and revalidated
     queue = [root_pid]
-    truncated = False
+    status = False
     while queue:
         parent = queue.pop(0)
-        for child in _children_of(parent, proc_root):
+        child_status, children = _thread_children(parent, proc_root)
+        if child_status == "unavailable":
+            status = "children_unavailable"     # live, unreadable: HOLD
+        elif child_status == "task_unavailable":
+            status = "task_tree_unavailable"    # live, no task dir: HOLD
+        elif child_status == "task_truncated":
+            status = "task_tree_truncated"      # thread cap: HOLD
+        # "exited" and "ok" carry no status: an exited tree is normal.
+        for child in children:
             if child in verified or len(verified) >= PROC_CAP_MAX:
-                truncated = True
+                status = "owned_tree_truncated"
                 continue
             identity = _proc_identity(child, proc_root)
             if identity is None or identity[0] != parent:
@@ -354,7 +442,7 @@ def _owned_tree_pids(root_pid: int, proc_root: str,
             pinned[child] = identity
             verified[child] = identity
             queue.append(child)
-    return sorted(verified), pinned, truncated
+    return sorted(verified), pinned, status
 
 
 class OwnedTree:
@@ -371,11 +459,16 @@ class OwnedTree:
         self.pinned: Dict[int, Tuple[int, int, int]] = {}
         self.truncated = False
 
-    def sample(self) -> Tuple[List[int], bool]:
-        """The verified owned pids right now, and whether the cap truncated."""
-        pids, self.pinned, truncated = _owned_tree_pids(
+    def sample(self) -> Tuple[List[int], object]:
+        """The verified owned pids right now, and the provenance status.
+
+        The status is False (complete) or a short code from `_owned_tree_pids`
+        (truncation or a live-but-unreadable tree); the first code seen is
+        latched. A short-lived EXITED tree is not a status.
+        """
+        pids, self.pinned, status = _owned_tree_pids(
             self.root_pid, self.proc_root, self.pinned)
-        self.truncated = self.truncated or truncated
+        self.truncated = self.truncated or status
         return pids, self.truncated
 
     def rss_kib(self) -> Tuple[int, int, bool]:
@@ -449,9 +542,20 @@ class OwnedTree:
     def terminate(self, process: subprocess.Popen) -> None:
         """Bounded owned cleanup: TERM the verified groups, then KILL, then any
         remaining verified process individually. Only verified identities are
-        ever signalled; unrelated processes are never touched."""
+        ever signalled; unrelated processes are never touched.
+
+        A final bounded sample is taken IMMEDIATELY before any signal so a
+        cross-session survivor is known; a failed sample keeps the already
+        pinned set and NEVER aborts the cleanup. The verified GROUP leaders are
+        revalidated ONCE (pid == pgid) before the signal loop.
+        """
+        try:
+            self.sample()                         # bounded final refresh
+        except Exception:
+            pass                                  # keep the known owned set
+        groups = self._groups()                   # revalidated once
         for sig in (signal.SIGTERM, signal.SIGKILL):
-            for group in self._groups():
+            for group in groups:
                 try:
                     os.killpg(group, sig)
                 except OSError:
@@ -525,7 +629,11 @@ def run_measurement(build_command: Callable[[int], List[str]], *,
     appends the inherited pipe number. The child's own stdout/stderr go to
     DEVNULL (never echoed, never blocking). Missing milestones stay incomplete
     (never inferred); a timeout cleans the verified tree (groups and
-    individuals) and is reported honestly, never as a timing.
+    individuals) and is reported honestly, never as a timing. The walk's
+    provenance is explicit in `sampling_complete`: a capped or live-but-
+    unreadable tree HOLDS with its own code instead of a root-only number,
+    and after a NORMAL root exit the pinned tree is re-checked so an owned
+    cross-session survivor is cleaned instead of leaked.
 
     Optional PSS (`pss=True`) is a DIFFERENT, cheaper-fidelity number than
     summed RSS: it is read at <= 5 Hz from smaps_rollup only, so peak_rss_kib
@@ -560,13 +668,21 @@ def run_measurement(build_command: Callable[[int], List[str]], *,
         os.close(write_fd)
         raise MeasureError("child_spawn_failed") from exc
 
+    # The root identity is pinned SYNCHRONOUSLY, immediately after the spawn and
+    # BEFORE anything else: an unreaped child pid cannot be recycled, so the
+    # pin is exact even if the child exits before the first loop sample.
+    tree = OwnedTree(process.pid, proc_root=proc_root)
+    try:
+        tree.sample()
+    except Exception:                                # pragma: no cover - defensive
+        pass                                         # the loop re-pins anyway
+
     try:
         try:
             os.close(write_fd)                       # the parent holds no writer
             write_fd = -1
         except OSError:                              # pragma: no cover - defensive
             write_fd = -1
-        tree = OwnedTree(process.pid, proc_root=proc_root)
         parser = MetricsParser()
         watchdog = False
         parse_error: Optional[str] = None
@@ -587,7 +703,7 @@ def run_measurement(build_command: Callable[[int], List[str]], *,
                 break
             if now - sampled_at >= SAMPLE_INTERVAL_S:     # <= 20 Hz, owned only
                 sampled_at = now
-                rss, live, truncated = tree.rss_kib()
+                rss, live, _walk_status = tree.rss_kib()
                 if live:
                     samples += 1
                     peak_rss = max(peak_rss, rss)
@@ -602,6 +718,7 @@ def run_measurement(build_command: Callable[[int], List[str]], *,
                 pss_skipped += int(outcome["skipped"])
                 if outcome["complete"] and outcome["pss_kib"] is not None:
                     peak_pss = max(peak_pss, int(outcome["pss_kib"]))
+            waited_from = time.monotonic()
             try:
                 ready, _, _ = select.select([read_fd], [], [],
                                             min(SAMPLE_INTERVAL_S, remaining))
@@ -609,7 +726,10 @@ def run_measurement(build_command: Callable[[int], List[str]], *,
                 break
             if not ready:
                 if process.poll() is not None:
-                    idle += SAMPLE_INTERVAL_S
+                    # The REAL elapsed wait, never a fixed cadence assumption:
+                    # near the deadline the select may wait much less than one
+                    # sample interval and the drain must not end early.
+                    idle += max(0.0, time.monotonic() - waited_from)
                     if idle >= EXIT_DRAIN_S:
                         break
                 continue
@@ -642,6 +762,15 @@ def run_measurement(build_command: Callable[[int], List[str]], *,
         process.wait(timeout=REAP_WAIT_S)
     except subprocess.TimeoutExpired:                # pragma: no cover - defensive
         tree.terminate(process)
+    # The root exited NORMALLY: a verified pinned descendant that is still
+    # alive (the owned host pattern: a new-session survivor) is now a leak.
+    # Re-check the pinned records and clean the survivor through the same
+    # bounded, revalidated cleanup. A descendant never observed before this
+    # point is unpinned and unrecoverable - a documented limitation.
+    survivors = [pid for pid in sorted(tree.pinned)
+                 if tree._still_owned(pid) is not None]
+    if survivors:
+        tree.terminate(process)
     returncode = process.poll()
     if parse_error is None:
         try:
@@ -659,7 +788,9 @@ def run_measurement(build_command: Callable[[int], List[str]], *,
         "child_returncode": returncode,
         "rss": {"peak_rss_kib": peak_rss, "peak_processes": peak_procs,
                 "samples": samples},
-        "tree_truncated": truncated,
+        "tree_truncated": bool(tree.truncated),
+        "tree_status": tree.truncated if tree.truncated else "complete",
+        "sampling_complete": tree.truncated is False,
         "sample_rates_hz": {"rss": SAMPLE_HZ_MAX, "pss": PSS_HZ_MAX},
         "pss": {"requested": pss, "available": pss_complete > 0,
                 "peak_pss_kib": peak_pss if pss_complete else None,
@@ -690,8 +821,10 @@ def run_measurement(build_command: Callable[[int], List[str]], *,
         if missing:
             report.update(ok=False, error="incomplete_milestones",
                           missing=list(missing))
-        elif truncated:
-            report.update(ok=False, error="owned_tree_truncated")
+        elif tree.truncated:
+            # Explicit provenance: a capped walk or a live-but-unreadable tree
+            # is reported with its OWN code, never a silent root-only number.
+            report.update(ok=False, error=tree.truncated)
         elif returncode != 0:
             report.update(ok=False, error="child_exit_nonzero")
         else:

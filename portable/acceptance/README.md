@@ -176,6 +176,9 @@ and is **not startup performance**.
 
 RSS sampling covers the verified owned descendant tree, including separate
 host sessions, at up to 20 Hz. Summed RSS double-counts shared pages.
+Discovery reads every owned process's task children lists, bounded to 128
+threads per process and 64 processes. Live but unreadable metadata or a cap
+hit makes the measurement HOLD rather than silently reporting a partial tree.
 Optional `--pss` reads bounded `smaps_rollup` numeric fields at up to 5 Hz,
 rechecking process start identity before and after each read. Only complete
 samples produce PSS totals; unavailable reads are reported explicitly.
@@ -193,5 +196,11 @@ python3 -B -W error::ResourceWarning -m unittest portable.acceptance.test_measur
 
 Three actual generated-WAV measurements are recorded in
 `docs/portable-next/evidence/native-shell-performance-20261201.json`.
+Those original runs undercounted a non-main-thread descendant. The corrected
+eight-process baseline is in
+`docs/portable-next/evidence/native-shell-audited-performance-20261201.json`;
+use it rather than the earlier seven-process memory totals.
+Descendants never observed before their parent/root dies cannot be recovered
+by this sampler; no subreaper or global process-management change is made.
 No accepted-release speedup, final shell choice or installer readiness follows
 from this baseline.
