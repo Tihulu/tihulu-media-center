@@ -51,6 +51,19 @@ class _FakeStream:
 
 
 class CheckRunnerTests(unittest.TestCase):
+    def test_feature_registry_integrity_is_not_replacement_readiness(self):
+        stages = dict(checks.checks())
+        self.assertEqual(stages["feature-preservation-contract-tests"][-1],
+                         "portable/preservation")
+        self.assertEqual(stages["feature-preservation-registry-integrity"][-1],
+                         "--check")
+        with patch.object(checks.subprocess, "run",
+                          return_value=subprocess.CompletedProcess([], 0, "", "")):
+            report = checks.run()
+        self.assertTrue(report["passed"])
+        self.assertFalse(report["feature_preservation_readiness_evaluated"])
+        self.assertFalse(report["application_runtime_acceptance"])
+
     def test_resource_warning_fails_even_when_unittest_exits_zero(self):
         with patch.object(checks.subprocess, "run", return_value=subprocess.CompletedProcess(
                 [], 0, "", "ResourceWarning: synthetic leaked process\n")):

@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'portable/**'
+      - 'docs/portable-next/feature-preservation.json'
+      - 'docs/portable-next/FEATURE-PRESERVATION-BASELINE.md'
       - '.github/workflows/media-portable-next.yml'
   workflow_dispatch:
 
@@ -33,6 +35,8 @@ jobs:
             label: Apple Silicon core and UI contracts
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch pinned public source references for preservation integrity
+        run: git fetch --no-tags --depth=1 origin 7821769eb7aed576dd426ec18ffce3696d93a00d c12128a2a534e2ef8c3fda4cadcc5e431d9ad583
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.96.0'

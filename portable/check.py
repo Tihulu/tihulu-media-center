@@ -41,13 +41,16 @@ def checks(lint=False):
         ("analysis-session-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/session"]),
         ("translation-contract-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/translation"]),
         ("source-archive-contract-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/package"]),
+        ("feature-preservation-contract-tests", [sys.executable, "-B", "portable/run_tests.py", "portable/preservation"]),
+        ("feature-preservation-registry-integrity", [sys.executable, "-B", "portable/preservation/guard.py", "--check"]),
     ])
     return stages
 
 
 def run(lint=False):
     evidence = {"scope": "portable synthetic contracts and host/Rust integration",
-                "application_runtime_acceptance": False, "stages": []}
+                "application_runtime_acceptance": False,
+                "feature_preservation_readiness_evaluated": False, "stages": []}
     environment = dict(os.environ, TIHULU_REQUIRE_BRIDGE="1", PYTHONDONTWRITEBYTECODE="1",
                        PYTHONWARNINGS="always::ResourceWarning")
     for name, command in checks(lint):
