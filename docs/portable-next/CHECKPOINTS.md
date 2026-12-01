@@ -1440,3 +1440,44 @@
 - These are source-only artifacts, not runtime dependency bundles, complete
   corresponding-source delivery, installers or releases. Fresh three-platform
   CI remains the next verification gate.
+
+## CP64 — audio checkpoint CI: Windows EOF test race, overall HOLD
+
+- At `8473bff`, application run
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46587582933
+  passed Linux and Apple Silicon. Windows host-real-rust-tests ran 145 tests
+  in 38.550 seconds with one failure: EOF/back-seek test line 779 captured
+  a transient null analysis identity.
+- Source review found the preceding request-marker wait can match an earlier
+  request already in the file; it does not prove a new near-EOF session has
+  armed or published decoded EOF coverage.
+- A test-only repair is assigned: keep the existing eight-second bound, await
+  the fresh near-EOF session/control identity and EOF observation, then retain
+  the full post-back-seek publication assertions. No assertion, feature,
+  production behavior or timeout is removed to hide the failure.
+- Preservation build/source jobs passed. The CP62 native Linux audio isolation
+  result remains separately verified; overall cross-platform CI stays HOLD
+  until the repaired test runs on Windows.
+
+## CP65 — fresh EOF session wait repaired, replacement CI pending
+
+- Replaced the EOF regression's historical-marker wait with a bounded live
+  snapshot predicate: new non-null identity, all four fields equal the current
+  control, decoded EOF flag and coverage past the near-end seek position.
+  Transient null identity is pending, not immediate test failure.
+- The test now deliberately uses the shipped `eof` fixture. Review confirmed
+  `windows` always answers a full window and cannot satisfy an EOF predicate.
+  This is protocol-fixture coverage, not an actual decoder/HTML-ended claim;
+  real native EOF remains the separately verified CP62 gate.
+- Deterministic helper regressions cover stale/null snapshots, wrong control,
+  missing EOF, insufficient coverage and terminal errors. The test reuses the
+  shipped u64 validator instead of a permissive Unicode digit check.
+- Review caught and repaired an incorrect nested identity lookup and a
+  wall-clock-fraction-dependent test stub before handoff acceptance.
+- Independent full local lint gate: 21 stages PASS in 60.64 seconds.
+  Five runs of five helper tests plus the real-Rust EOF/back-seek regression:
+  30 executions PASS, no ResourceWarnings. Original post-back-seek fresh
+  translation identity/text assertions remain required.
+- Only test code changed; production host/UI/workers, eight-second wait bound
+  and feature inventory statuses are unchanged. Windows acceptance still
+  requires fresh CI; local repeated success is not a substitute.
