@@ -219,16 +219,80 @@ RESTART through the same button, awaiting a fresh original AND translated DOM
 with the same strict four-field identity - and only then the existing ASR stop,
 which must also leave the translation control no longer offered.
 
+Inside the SAME window, BEFORE that final ASR stop, a bounded EOF recovery is
+then exercised through the EXISTING controls only: the same seek slider moves
+to `max(duration - 2, 0)` (34 s for the 36 s fixture), the EXISTING transport
+resumes the element if it is manually paused, and the REAL HTML media end is
+observed (`video.ended`) together with the pause and the position. The
+same-origin snapshot is then read from the existing `/api/analysis` endpoint
+with the fixed headers, and the CONTROLLER EOF flag (`eof`) plus a FRESH
+four-field identity are required. Every seek is a NEW Rust session, so the
+reference is not the post-seek identity any more: ASR and the trusted
+controller must each be canonical, AGREE with each other on all four fields,
+and the identity must DIFFER from the captured 24 s post-seek one - a replay
+of it, or a controller that publishes a different field, is a different
+session's fact. The SHIPPED silence contract applies to the translation side:
+`submit_cues` ignores an EMPTY batch and a new session resets the identity,
+and the fixture's last speech is at 24 s, so the 34-36 s window legitimately
+publishes NO translation identity - no job, not a stale one. A NULL
+translation identity at the EOF is therefore the CORRECT state; a PUBLISHED
+one must be canonical and match the CURRENT ASR/control identity, which
+rejects the stale 24 s one. An HTML end alone is never claimed as proof, and
+the controller EOF flag and the HTML media end are reported SEPARATELY
+(`eof_controller_eof`, `eof_reached`). ASR and translation stay configured at
+the EOF (the media ended, the session did not), and BOTH old overlays must be
+cleared - no stale transcript log, no old cue. A read ISSUED before the real
+end can never validate it, whatever its payload says when it lands: the
+marker is captured when the request is issued, and the EOF needs one taken
+while the element had really ended. The EOF gate reports its own independent,
+sanitised facts on EVERY response, before any gate and even when the phase
+fails (`eof_html_ended`, `eof_after_end_snapshot`,
+`eof_asr_control_match`, `eof_translation_identity_null`,
+`eof_tid_agrees_with_asr`, `eof_tid_matches_24_prior`,
+`eof_sections_enabled`), so a failure always names the unmet clause. The last
+two exist because a host can legitimately publish NOTHING for the silent end,
+but a host that RETAINS the previous session's translation identity (fresh
+ASR/control, stale fanout) must be told apart from the correct state: the
+report then shows `eof_translation_identity_null` FALSE,
+`eof_tid_agrees_with_asr` FALSE and `eof_tid_matches_24_prior` TRUE - the
+previous session's identity is still there - with no identity value reported.
+
+The slider then goes back to 12 s while the element STAYS paused, and BOTH old
+overlays must clear BEFORE both a fresh original and a fresh translated
+caption appear with a FRESH four-field identity that matches ASR, control and
+translation AND differs from the captured near-EOF ASR one (12 s has speech
+again, so all THREE identities must be published there). This recovery is a
+seek, never an ASR restart: the shipped session continues, nothing clicks the
+ASR start control and BOTH sections stay configured, so the only ASR clicks in
+the whole window are the start and the final stop. The manual pause is
+preserved, and only then the existing ASR stop
+runs, leaving both sections disabled with both overlays empty. The EOF facts
+are exported separately (`eof_seek_clicked`, `eof_reached`,
+`eof_overlays_cleared`, `eof_identity_ok`, `eof_controller_eof`, `eof_error`,
+`recovery_seek_clicked`, `recovery_cleared`, `recovery_captions`,
+`recovery_identity_ok`, `recovery_paused`, `recovery_error`) and are REQUIRED
+for a successful `--smoke-inference` run. The 45 s window and the internal 40 s
+deadline are unchanged, as are the two new phase bounds (8 s each).
+
 The report carries booleans (`asr_clicked`, `asr_ready`, `caption_original`,
 `paused_for_translation`, `translation_clicked`, `translated_cleared`,
 `translated_ready`, `identity_ok`, `asr_stop_clicked`, `asr_stopped`,
 `overlays_cleared`, `stop_analysis_disabled`, `stop_translation_disabled`,
-`seek_clicked`, `seek_cleared`, `seek_translated`, `seek_identity_ok`), a
+`seek_clicked`, `seek_cleared`, `seek_translated`,
+`seek_identity_ok`, `eof_seek_clicked`, `eof_reached`,
+`eof_overlays_cleared`, `eof_identity_ok`, `eof_controller_eof`,
+`eof_html_ended`, `eof_after_end_snapshot`, `eof_asr_control_match`,
+`eof_translation_identity_null`, `eof_sections_enabled`,
+`recovery_seek_clicked`, `recovery_cleared`, `recovery_captions`,
+`recovery_identity_ok`, `recovery_paused`), a
 bounded `identity_fields` count (0..4) and short static codes
 (`inference_error` / `seek_error`: `missing_elements`, `transport_unavailable`,
 `play_blocked`, `asr_not_available`, `caption_timeout`, `pause_timeout`,
 `translation_not_configured`, `identity_mismatch`, `translated_timeout`,
-`asr_stop_timeout`, `seek_no_result`, `seek_no_ui`) — never a
+`asr_stop_timeout`, `seek_no_result`, `seek_no_ui`, `eof_seek_failed`,
+`eof_not_reached`, `eof_identity_mismatch`, `eof_overlays_stale`,
+`recovery_seek_failed`, `recovery_not_paused`, `recovery_no_captions`,
+`recovery_identity_mismatch`) — never a
 caption, a cue, an identity value, a model identifier, a path or a response
 body. A non-empty caption is NOT proof of accuracy: this fixture only proves
 the native path ran, and only the actual runtime can accept it.
@@ -340,7 +404,7 @@ python3 -B -m unittest discover -s portable/shell -p "test_*.py" -v
 ```
 
 Unit tests mock Qt and the subprocess lifecycle only; no window, host, model,
-home, display or network is touched. 152 unit tests pass (`0` failures, `0`
+home, display or network is touched. 173 unit tests pass (`0` failures, `0`
 ResourceWarnings). Beyond the argv/env/profile/origin/command/report-contract
 tests, 12 composition tests execute the SHIPPED `_run_window` against stub Qt
 signals/timers with a scripted bounded event loop (real origin load, single
@@ -365,7 +429,7 @@ be emitted), 5 tests execute the SHIPPED `_run_window` phase machine with the
 native phase (its position between the media probe and the denial probes, its
 absence without the explicit flag, a short native error still reaching the
 denials, the mode-aware gate, and that no caption, identity value or path
-passes), and 50 tests really EXECUTE the shipped `INFERENCE_PROBE` in a fake
+passes), and 69 tests really EXECUTE the shipped `INFERENCE_PROBE` in a fake
 DOM - one node process per scenario. They cover the reported regressions
 directly: a pending identity that later MATCHES is accepted (the one-shot
 latch bug), a drift in EACH of the four fields is rejected, a missing control

@@ -594,6 +594,17 @@ class AnalysisController:
         # included — means a newer session replaced ours.
         if self._identity is not None and identity != self._identity:
             self._drop_work()
+            # A superseded session invalidates translation work too, exactly
+            # like _reconcile_new_session does: stale source cues must never
+            # reach the translator or the overlay. Without this, a NEW session
+            # that produces no cue yet (a silent seek, the pump idle at a
+            # session boundary, a near-EOF window with nothing to decode)
+            # would keep the PREVIOUS session's translation identity and cues
+            # in the host snapshot forever. Explicit translation stays
+            # enabled: this is an invalidation, never a Stop. Called outside
+            # the analysis lock, so the bounded worker cancel can never
+            # deadlock against the translation thread.
+            self._invalidate_translation()
             with self._condition:
                 self._identity = None
                 self._armed = False
@@ -1029,6 +1040,7 @@ class AnalysisController:
         """
         self._cancel_owned("analysis_eof")
         control = self._bridge_stop_analysis() if self._armed else None
+        adopted = False
         with self._condition:
             previous = dict(self._identity) if self._identity else None
             self._armed = False
@@ -1044,10 +1056,19 @@ class AnalysisController:
                     # Verified own release: adopt this exact identity.
                     self._identity = released
                     self._eof_release = True
+                    adopted = True
             # Cues and coverage stay published: they remain valid media-time
             # data for the UI to render until the clock passes them.
             self._status = STATUS_READY
             self._condition.notify_all()
+        # A verified own release advanced the generation, so the translator's
+        # identity is definitively from a session that no longer exists. The
+        # stale translation work is invalidated here — outside the analysis
+        # lock, bounded, and WITHOUT disabling translation and without any
+        # manual pause override — so a terminal EOF never leaves a stale
+        # translated snapshot (and no Rust ACK is ever issued by translation).
+        if adopted:
+            self._invalidate_translation()
 
     # -- failure and stop transitions --------------------------------------
 

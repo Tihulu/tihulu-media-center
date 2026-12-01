@@ -120,7 +120,16 @@ REPORT_KEYS = ("loaded", "wall_seconds", "media_duration", "play", "seek",
                "translation_stop_analysis_enabled",
                "translation_stop_translation_disabled",
                "translation_restart_clicked", "translation_restarted",
-               "translation_restart_error", "inference_error",
+               "translation_restart_error", "eof_seek_clicked",
+               "eof_reached", "eof_overlays_cleared", "eof_identity_ok",
+               "eof_controller_eof", "eof_error",
+               "recovery_seek_clicked", "recovery_cleared",
+               "recovery_captions", "recovery_identity_ok",
+               "recovery_paused", "recovery_error",
+               "eof_html_ended", "eof_after_end_snapshot",
+               "eof_asr_control_match", "eof_translation_identity_null",
+               "eof_tid_agrees_with_asr", "eof_tid_matches_24_prior",
+               "eof_sections_enabled", "inference_error",
                "navigation_denied", "network_denied",
                "metrics_error", "closed_owned_host")
 UNSAFE_ENV = ("QTWEBENGINE_CHROMIUM_FLAGS", "QTWEBENGINE_DISABLE_SANDBOX")
@@ -164,7 +173,11 @@ INFERENCE_ERRORS = ("missing_elements", "transport_unavailable",
                     "asr_stop_timeout", "seek_no_result", "seek_no_ui",
                     "appearance_no_ui", "appearance_no_change",
                     "appearance_no_restore", "appearance_identity_mismatch",
-                    "translation_stop_failed", "translation_restart_failed")
+                    "translation_stop_failed", "translation_restart_failed",
+                    "eof_seek_failed", "eof_not_reached",
+                    "eof_identity_mismatch", "eof_overlays_stale",
+                    "recovery_seek_failed", "recovery_not_paused",
+                    "recovery_no_captions", "recovery_identity_mismatch")
 # The OPTIONAL timing hook: one closed set of event names, one short code for
 # a dropped write. Nothing else is ever emitted and nothing is ever read back.
 METRICS_EVENTS = ("qt_ready", "window_loaded", "media_ready", "closed")
@@ -477,7 +490,17 @@ INFERENCE_PROBE = r"""
              translation_stop_analysis_enabled:false,
              translation_stop_translation_disabled:false,
              translation_restart_clicked:false, translation_restarted:false,
-             translation_restart_error:null, error:null};
+             translation_restart_error:null,
+             eof_seek_clicked:false, eof_reached:false,
+             eof_overlays_cleared:false, eof_identity_ok:false,
+             eof_controller_eof:false, eof_error:null,
+             recovery_seek_clicked:false, recovery_cleared:false,
+             recovery_captions:false, recovery_identity_ok:false,
+             recovery_paused:false, recovery_error:null,
+             eof_html_ended:false, eof_after_end_snapshot:false,
+             eof_asr_control_match:false, eof_translation_identity_null:false,
+             eof_tid_agrees_with_asr:false, eof_tid_matches_24_prior:false,
+             eof_sections_enabled:false, error:null};
   function finish() { window.__tihuluInferenceProbe = out; }
   finish();                                  // the fixed object exists FIRST
   var done = false;                          // nothing after the deadline
@@ -491,6 +514,7 @@ INFERENCE_PROBE = r"""
   // reads its OWN record, never a flag latched by an earlier phase.
   var phase_snapshots = {};
   var postseek_identity = null;               // captured at the seek success
+  var eof_identity = null;                    // captured at the EOF phase
   var translation_stop_seen = null;           // the last stop-phase
                                                 // snapshot
   var identity_seen = false;                 // a real snapshot was parsed once
@@ -568,6 +592,10 @@ INFERENCE_PROBE = r"""
     }
     fetch_inflight = true;
     var token = snapshot_token;
+    // The element's own state AS OF THE ISSUE of this read: a response that
+    // was requested before the real end can NEVER validate it, whatever it
+    // says when it lands.
+    var read_issued_ended = (video.ended === true);
     fetch('/api/analysis', {method: 'GET', cache: 'no-store',
                             headers: {'X-Tihulu-Client': '1'}})
       .then(function (response) { return response.json(); })
@@ -623,7 +651,39 @@ INFERENCE_PROBE = r"""
           // The SHIPPED TranslationController.stop_translation() resets its
           // identity to None: a disabled translation MUST report null.
           translation_identity_null: (tid === null || tid === undefined),
-          paused: (video.paused === true)
+          paused: (video.paused === true),
+          // The element's own ended flag AS OF THE ISSUE of this read: a
+          // response requested before the real end can never validate a
+          // later EOF fact.
+          ended_at_read: (read_issued_ended === true),
+          // --- the EOF gate's independent, sanitised facts -------------
+          // The ASR + control pair agrees with each other, all four fields,
+          // canonical on both sides: a missing or primitive control is a
+          // rejection, never a pass.
+          asr_control_agree: (canonicalIdentity(asr) !== null &&
+                              canonicalIdentity(control) !== null &&
+                              identityEqual(asr, control)),
+          // A published translation identity agrees with the CURRENT
+          // ASR/control pair (all four fields), or there is none to agree.
+          tid_agrees_with_asr: (!(tid === null || tid === undefined) &&
+                                canonicalIdentity(tid) !== null &&
+                                canonicalIdentity(asr) !== null &&
+                                canonicalIdentity(control) !== null &&
+                                identityEqual(tid, asr) &&
+                                identityEqual(tid, control)),
+          // A published translation identity is still the PREVIOUS session's
+          // one: the diagnosis of a stale fanout, with no value published.
+          tid_matches_prior: (!(tid === null || tid === undefined) &&
+                              canonicalIdentity(tid) !== null &&
+                              postseek_identity !== null &&
+                              identityEqual(tid, postseek_identity)),
+          sections_enabled: (data && data.enabled === true &&
+                             t && t.enabled === true),
+          html_ended: (video.ended === true),
+          // The SHIPPED snapshot's own EOF flag: never inferred from the DOM.
+          analysis_eof: (data && data.eof === true),
+          analysis_status: (data && typeof data.status === 'string')
+                           ? data.status : null
         };
         phase_snapshots[phase] = record;
         // The post-seek identity is captured ONLY from a completed seek-phase
@@ -771,6 +831,26 @@ INFERENCE_PROBE = r"""
   // the existing slider's value to the fixed 24 s position and lets the app's
   // `change` handler perform the seek. No transport toggle, no currentTime
   // poke and no private Rust intent.
+  function seekTo(seconds) {
+    // The EXISTING slider is the app's OWN seek path: set its value to the
+    // percentage the control itself defines and dispatch a real change event,
+    // whose handler sets the element's currentTime. Never a direct poke, and
+    // no private Rust intent.
+    if (!usable(seekSlider)) { return false; }
+    var duration = (typeof video.duration === 'number' &&
+                    isFinite(video.duration)) ? video.duration : 0;
+    if (duration <= 0) { return false; }
+    var percentage = (seconds / duration) * 100;
+    if (!isFinite(percentage) || percentage < 0 || percentage > 100) {
+      return false;
+    }
+    seekSlider.value = String(percentage);
+    if (typeof seekSlider.dispatchEvent === 'function' &&
+        typeof window.Event === 'function') {
+      seekSlider.dispatchEvent(new window.Event('change', {bubbles: true}));
+    }
+    return true;
+  }
   function startSeekPhase() {
     phase_seq += 1;               // retire the previous poll
     if (!usable(seekSlider)) {
@@ -788,17 +868,10 @@ INFERENCE_PROBE = r"""
       return;
     }
     out.seek_clicked = true;
-    seekSlider.value = String(percentage);
-    finish();
-    if (typeof seekSlider.dispatchEvent === 'function') {
-      var event = null;
-      if (typeof window.Event === 'function') {
-        event = new window.Event('change', {bubbles: true});
-      } else if (document.createEvent) {
-        event = document.createEvent('Event');
-        event.initEvent('change', true, false);
-      }
-      if (event) { seekSlider.dispatchEvent(event); }
+    if (!seekTo(24)) {
+      out.seek_error = 'seek_no_ui';
+      finishStopPhase();
+      return;
     }
     finish();
     waitFor(function () {
@@ -1112,8 +1185,196 @@ INFERENCE_PROBE = r"""
     phase_seq += 1;               // retire the previous poll
     out.translation_restarted = true;
     finish();
-    finishStopPhase();
+    // The EOF recovery runs BEFORE the existing ASR stop, so the shipped
+    // session is still live when the media really ends.
+    startEofPhase();
   }
+  // A bounded EOF recovery, entirely inside the same window: the EXISTING
+  // slider seeks to max(duration - 2, 0) (34 s for the 36 s fixture), the
+  // EXISTING transport resumes the element if it is manually paused, and the
+  // REAL HTML media end is observed (`video.ended`) together with the pause
+  // and the position. The same-origin snapshot is then read from the existing
+  // API, and only a CONTROLLER EOF flag plus a FRESH identity (canonical,
+  // agreeing, and CHANGED from the captured post-seek one - every seek is a
+  // new session) is accepted - HTML end alone is never claimed as proof.
+  function startEofPhase() {
+    phase_seq += 1;               // retire the previous poll
+    out.eof_seek_clicked = true;
+    var duration = (typeof video.duration === 'number' &&
+                    isFinite(video.duration)) ? video.duration : 0;
+    if (duration <= 0 || !seekTo(Math.max(duration - 2, 0))) {
+      out.eof_error = 'eof_seek_failed';
+      fail('eof_seek_failed');
+      return;
+    }
+    if (video.paused && usable(transport)) {
+      transport.click();                        // the EXISTING transport
+      finish();
+    }
+    finish();
+    waitFor(function () {
+      readSnapshot('eof');
+      var record = phase_snapshots.eof;
+      // The facts are collected FIRST, on every response and independently of
+      // every gate, and they stay on the report when the phase fails: the
+      // code always names the clause that was actually unmet.
+      if (record && record.complete) {
+        out.eof_html_ended = record.html_ended;
+        out.eof_after_end_snapshot = record.ended_at_read;
+        out.eof_asr_control_match = record.asr_control_agree;
+        out.eof_translation_identity_null = record.translation_identity_null;
+        out.eof_tid_agrees_with_asr = record.tid_agrees_with_asr;
+        out.eof_tid_matches_24_prior = record.tid_matches_prior;
+        out.eof_controller_eof = record.analysis_eof;
+        out.eof_sections_enabled = record.sections_enabled;
+      }
+      var ended = (video.ended === true && video.paused === true &&
+                   video.currentTime >= video.duration - 1.0);
+      if (!ended) { return false; }
+      if (!record || !record.complete) { return false; }
+      // A NULL translation identity is NOT a mismatch here: the silent end
+      // publishes no job, so the pending state retries instead of failing.
+      // A read issued BEFORE the real end is stale, whatever its payload:
+      // the EOF needs a response taken while the element had really ended.
+      if (record.ended_at_read !== true) { return false; }
+      // The SHIPPED snapshot carries the analysis EOF flag and the fresh
+      // identity; BOTH are required, and neither is inferred from the DOM.
+      if (record.analysis_eof !== true) { return false; }
+      // ASR and translation stay CONFIGURED at EOF: the media ended, the
+      // session did not. A host that tears either down is rejected, and the
+      // failure code names the first unmet clause of the record itself.
+      if (!record.asr_enabled || !record.translation_enabled) { return false; }
+      // EVERY seek moves the Rust identity, so the EOF snapshot must carry a
+      // FRESH ASR/control generation: all four fields canonical, the two
+      // agreeing with each other, and CHANGED from the captured post-seek
+      // one (a replay of it is a different session's fact).
+      if (!record.asr_control_agree ||
+          !identityChanged(postseek_identity, record.asr)) { return false; }
+      // The SHIPPED silence contract: the translation section fans out ONLY
+      // non-empty cue batches, and a new session resets its identity, so a
+      // NULL translation identity at the silent end is the CORRECT "no
+      // result" state. A PUBLISHED one must be canonical and match the
+      // CURRENT ASR/control identity, which rejects the stale 24 s one.
+      if (!record.translation_identity_null) {
+        if (!canonicalIdentity(record.tid) ||
+            !identityEqual(record.tid, record.asr) ||
+            !identityEqual(record.tid, record.control)) { return false; }
+      }
+      out.eof_reached = true;
+      out.eof_overlays_cleared = (textOf(caption).length === 0 &&
+                                  textOf(translated).length === 0);
+      out.eof_controller_eof = true;
+      return out.eof_overlays_cleared && record.paused;
+    }, 8000, verifyEofIdentity, function () {
+      if (video.ended === true) {
+        // The HTML media really ended but the CONTRACT did not: name the
+        // first unmet fact, never a generic failure.
+        var ended_record = phase_snapshots.eof;
+        var sessions_live = !!ended_record &&
+                             ended_record.asr_enabled === true &&
+                             ended_record.translation_enabled === true;
+        // The same identity contract as the predicate: a canonical, agreeing
+        // and FRESH identity, not a replay of the post-seek one.
+        var fresh_ok = !!ended_record &&
+                       ended_record.asr_control_agree === true &&
+                       identityChanged(postseek_identity, ended_record.asr) &&
+                       (ended_record.translation_identity_null === true ||
+                        identityEqual(ended_record.tid, ended_record.asr));
+        out.eof_error = (!ended_record || !ended_record.analysis_eof ||
+                         !sessions_live || !fresh_ok)
+                        ? 'eof_identity_mismatch'
+                        : (!out.eof_overlays_cleared ? 'eof_overlays_stale'
+                           : 'eof_identity_mismatch');
+        fail(out.eof_error);
+        return;
+      }
+      out.eof_error = 'eof_not_reached';
+      fail('eof_not_reached');
+      return;
+    });
+  }
+  function verifyEofIdentity() {
+    // The EOF identity is captured here: the recovery must produce a FRESH
+    // one, so it is compared against THIS snapshot, never against an earlier
+    // phase.
+    var record = phase_snapshots.eof;
+    // The reference is the ROOT ASR identity (== the trusted control one):
+    // the translation identity can legitimately be NULL at the silent end.
+    eof_identity = {media: record.asr.media, epoch: record.asr.epoch,
+                    revision: record.asr.revision,
+                    generation: record.asr.generation};
+    out.eof_identity_ok = true;
+    finish();
+    startRecoveryPhase();
+  }
+  // A bounded paused recovery: the EXISTING slider goes back to 12 s while the
+  // element stays paused, both old overlays must clear, and then BOTH a fresh
+  // original and a fresh translated caption must appear with a fresh
+  // four-field identity matching ASR/control/translation AND differing from
+  // the EOF one. The ASR session is NEVER restarted here.
+  function startRecoveryPhase() {
+    phase_seq += 1;               // retire the previous poll
+    out.recovery_seek_clicked = true;
+    if (!seekTo(12)) {
+      out.recovery_error = 'recovery_seek_failed';
+      fail('recovery_seek_failed');
+      return;
+    }
+    finish();
+    waitFor(function () {
+      readSnapshot('recovery');
+      // BOTH old overlays must clear BEFORE the fresh captions, and the clear
+      // is LATCHED from the DOM itself - never from a snapshot that may still
+      // be in flight, so a late response can never hide the clear.
+      if (textOf(caption).length === 0 && textOf(translated).length === 0) {
+        out.recovery_cleared = true;
+      }
+      out.recovery_paused = (video.paused === true);
+      var record = phase_snapshots.recovery;
+      if (!record || !record.complete) { return false; }
+      if (record.pending_translation) { return false; }
+      // The recovery never restarts ASR: both sections stay configured, and
+      // the same identity contract as the EOF applies.
+      if (!record.asr_enabled || !record.translation_enabled) { return false; }
+      if (!out.recovery_cleared) { return false; }
+      var agree = false;
+      if (canonicalIdentity(record.tid) && canonicalIdentity(record.asr) &&
+          canonicalIdentity(record.control) &&
+          identityEqual(record.tid, record.asr) &&
+          identityEqual(record.asr, record.control)) {
+        agree = true;
+      }
+      var fresh = (agree && eof_identity !== null &&
+                   identityChanged(eof_identity, record.tid));
+      out.recovery_captions = (textOf(caption).length > 0 &&
+                               textOf(translated).length > 0);
+      out.recovery_identity_ok = fresh;
+      // The paused element must sit AT the recovered position: the EXISTING
+      // slider is the only authority for it.
+      var at12 = video.currentTime >= (12 - 1.0) &&
+                 video.currentTime <= (12 + 1.0);
+      return out.recovery_captions && fresh && out.recovery_paused && at12;
+    }, 8000, verifyRecovery, function () {
+      if (!out.recovery_cleared || !out.recovery_captions) {
+        out.recovery_error = 'recovery_no_captions';
+        fail('recovery_no_captions');
+        return;
+      }
+      if (!out.recovery_paused) {
+        out.recovery_error = 'recovery_not_paused';
+        fail('recovery_not_paused');
+        return;
+      }
+      out.recovery_error = 'recovery_identity_mismatch';
+      fail('recovery_identity_mismatch');
+      return;
+    });
+  }
+  function verifyRecovery() {
+    finish();
+    finishStopPhase();            // the existing, final ASR stop
+  }
+
   function finishStopPhase() {
     phase_seq += 1;               // retire the previous poll
     // An INDEPENDENT ASR stop on the EXISTING button. The correct contract is
@@ -1159,6 +1420,12 @@ INFERENCE_PROBE = r"""
                                     : 'identity_mismatch';
       } else if (out.seek_error) { out.error = out.seek_error; }
       else if (!out.seek_translated) { out.error = 'seek_no_result'; }
+      else if (out.eof_error) { out.error = out.eof_error; }
+      else if (!out.eof_reached) { out.error = 'eof_not_reached'; }
+      else if (out.recovery_error) { out.error = out.recovery_error; }
+      else if (!out.recovery_identity_ok) {
+        out.error = 'recovery_identity_mismatch';
+      }
       else if (!out.overlays_cleared) { out.error = 'asr_stop_timeout'; }
     }
     finish();
@@ -1815,6 +2082,8 @@ def _required(report: Dict[str, Any], inference: bool = False) -> bool:
                 and report["seek_translated"]
                 and report["seek_identity_ok"]
                 and report["seek_error"] is None
+                and report["eof_error"] is None
+                and report["recovery_error"] is None
                 # the appearance preview + cancel, on the shipped controls
                 and report["appearance_open_clicked"]
                 and report["appearance_changed"]
@@ -1825,6 +2094,15 @@ def _required(report: Dict[str, Any], inference: bool = False) -> bool:
                 # the translation-only stop and the single restart
                 and report["translation_stop_clicked"]
                 and report["translation_stopped"]
+                and report["eof_seek_clicked"] and report["eof_reached"]
+                and report["eof_overlays_cleared"]
+                and report["eof_identity_ok"]
+                and report["eof_controller_eof"]
+                and report["recovery_seek_clicked"]
+                and report["recovery_cleared"]
+                and report["recovery_captions"]
+                and report["recovery_identity_ok"]
+                and report["recovery_paused"]
                 and report["translation_stop_analysis_enabled"]
                 and report["translation_stop_translation_disabled"]
                 and report["translation_restart_clicked"]
@@ -1860,11 +2138,22 @@ def _apply_inference(target: Dict[str, Any], raw) -> None:
                 "translation_stop_clicked", "translation_stopped",
                 "translation_stop_analysis_enabled",
                 "translation_stop_translation_disabled",
-                "translation_restart_clicked", "translation_restarted"):
+                "translation_restart_clicked", "translation_restarted",
+                "eof_seek_clicked", "eof_reached", "eof_overlays_cleared",
+                "eof_identity_ok", "eof_controller_eof",
+                "recovery_seek_clicked", "recovery_cleared",
+                "recovery_captions", "recovery_identity_ok",
+                "recovery_paused", "eof_html_ended",
+                "eof_after_end_snapshot", "eof_asr_control_match",
+                "eof_translation_identity_null",
+                "eof_tid_agrees_with_asr",
+                "eof_tid_matches_24_prior",
+                "eof_sections_enabled"):
         target[key] = probe.get(key) is True
     target["identity_fields"] = _bounded_int(probe.get("identity_fields"), 0, 4)
     for key in ("inference_error", "seek_error", "appearance_error",
-                "translation_restart_error"):
+                "translation_restart_error", "eof_error",
+                "recovery_error"):
         # The FIXED probe writes its short code under `error`; the seek step
         # writes its own under `seek_error`.
         code = probe.get(key)
@@ -1908,6 +2197,18 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
         "translation_stop_translation_disabled": False,
         "translation_restart_clicked": False,
         "translation_restarted": False, "translation_restart_error": None,
+        "eof_seek_clicked": False, "eof_reached": False,
+        "eof_overlays_cleared": False, "eof_identity_ok": False,
+        "eof_controller_eof": False, "eof_error": None,
+        "recovery_seek_clicked": False, "recovery_cleared": False,
+        "recovery_captions": False, "recovery_identity_ok": False,
+        "recovery_paused": False, "recovery_error": None,
+        "eof_html_ended": False, "eof_after_end_snapshot": False,
+        "eof_asr_control_match": False,
+        "eof_translation_identity_null": False,
+        "eof_tid_agrees_with_asr": False,
+        "eof_tid_matches_24_prior": False,
+        "eof_sections_enabled": False,
         "inference_error": None,
         "navigation_denied": False, "network_denied": False,
         "metrics_error": None, "closed_owned_host": False,
