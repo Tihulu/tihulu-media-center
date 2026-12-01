@@ -144,6 +144,17 @@ class HTTPTests(unittest.TestCase):
         self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
         self.assertNotIn("Access-Control-Allow-Origin", headers)
 
+    def test_audio_runtime_module_served_with_existing_security_headers(self):
+        status, headers, body = self.request("GET", "/media-audio.js")
+        self.assertEqual(status, 200)
+        self.assertIn(b"export function createMediaAudioControls", body)
+        self.assertIn(headers["Content-Type"].split(";")[0],
+                      ("text/javascript", "application/javascript"))
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
+        self.assertNotIn("Access-Control-Allow-Origin", headers)
+        self.assertEqual(self.request("GET", "/media-audio.test.js")[0], 404)
+
     def test_traversal_and_non_assets_denied(self):
         for path in ("/../host/server.py", "/%2e%2e/host/server.py",
                      "/%252e%252e%252fhost/server.py",

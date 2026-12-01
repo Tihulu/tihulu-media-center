@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Deterministic source-only bundle for Portable Next (VERIFY gate only).
 
-Builds a reproducible tar.gz with EXACTLY the 32 reviewed files in ALLOWLIST —
+Builds a reproducible tar.gz with EXACTLY the 33 reviewed files in ALLOWLIST —
 one of them, portable/acceptance/acceptance.py, is the runtime helper imported
-by portable/shell/qt_spike.py, so the count is 32 TOTAL (not 32 + 1) — plus one
-additional member SOURCE-MANIFEST.json (33 members per archive). No recursive
+by portable/shell/qt_spike.py, so the count is 33 TOTAL (not 33 + 1) — plus one
+additional member SOURCE-MANIFEST.json (34 members per archive). No recursive
 collection, no extension denylist, no Git tracking claim.
 
 Determinism: POSIX paths, uid/gid 0, mtime 0, gzip mtime 0, empty filename,
-content-derived modes (shebang => 755, else 644), 32 sources sorted by POSIX
+content-derived modes (shebang => 755, else 644), 33 sources sorted by POSIX
 path then the manifest last, so repeat builds are byte-identical. The manifest
 is {"scope": "source-only", "files": [{"path","sha256","size","mode"}, ...]}
 sorted by relative path, hashed from the very same already-bounded bytes — no
@@ -60,7 +60,7 @@ ALLOWLIST: Tuple[str, ...] = (
     "portable/translation/supervisor.py", "portable/translation/worker.py",
     "portable/ui/analysis-adapter.js", "portable/ui/analysis-client.js",
     "portable/ui/app.js", "portable/ui/bridge-client.js",
-    "portable/ui/index.html", "portable/ui/state.js",
+    "portable/ui/index.html", "portable/ui/media-audio.js", "portable/ui/state.js",
     "portable/ui/styles.css", "portable/ui/system-font.css",
 )
 

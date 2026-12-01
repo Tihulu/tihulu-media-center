@@ -45,12 +45,15 @@
    "candidate": {
     "entrypoint": [
      "portable/ui/app.js",
+     "portable/ui/media-audio.js",
      "portable/core/src/hold.rs"
     ],
     "evidence": [
-     "docs/portable-next/evidence/qt-shell-gesture-20261130.json"
+     "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
+     "portable/ui/media-audio.test.js",
+     "docs/portable-next/evidence/native-media-audio-20261201.json"
     ],
-    "reason": "transport contracts + Qt-window play/pause CP40",
+    "reason": "transport contracts + Qt play/pause CP40; element-local volume/mute Linux Qt isolation CP62, full transport/data parity incomplete",
     "status": "PARTIAL"
    },
    "data_fixture_verified": false,

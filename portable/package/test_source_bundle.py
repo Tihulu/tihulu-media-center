@@ -3,7 +3,7 @@
 """Tests for source_bundle.py (deterministic VERIFY gate).
 
 Core behaviour is exercised against a real temporary source fixture filesystem
-containing EXACTLY the 32 allowlisted files. Race/close/write-fault cases run
+containing EXACTLY the 33 allowlisted files. Race/close/write-fault cases run
 in-process against the SHIPPED module and inject faults only at the os.open /
 os.read / gzip boundaries (never by replacing bundle logic). CLI cases run the
 shipped script as a subprocess. Deterministic, no ResourceWarnings.
@@ -60,6 +60,7 @@ ALLOWLIST = (
     "portable/ui/app.js",
     "portable/ui/bridge-client.js",
     "portable/ui/index.html",
+    "portable/ui/media-audio.js",
     "portable/ui/state.js",
     "portable/ui/styles.css",
     "portable/ui/system-font.css",
@@ -77,7 +78,7 @@ def _bundle_script() -> Path:
 
 
 def create_full_fixture_repo(base_dir: Path) -> Path:
-    """Create a fixture repo with ALL 32 allowlisted files."""
+    """Create a fixture repo with ALL 33 allowlisted files."""
     fixture = base_dir / "fixture_repo"
     fixture.mkdir(parents=True)
 
@@ -118,6 +119,7 @@ def create_full_fixture_repo(base_dir: Path) -> Path:
         "portable/ui/analysis-client.js": "// client\n",
         "portable/ui/app.js": "// app\n",
         "portable/ui/bridge-client.js": "// bridge-client\n",
+        "portable/ui/media-audio.js": "// media audio controls\n",
         "portable/ui/index.html": "<html></html>",
         "portable/ui/state.js": "// state\n",
         "portable/ui/styles.css": "body {}",
@@ -186,8 +188,8 @@ class SourceBundleTests(unittest.TestCase):
             f.close()
         return data
 
-    def test_dry_run_lists_all_32_files(self) -> None:
-        """Dry-run lists exactly the 32 allowlisted files with correct hashes."""
+    def test_dry_run_lists_all_33_files(self) -> None:
+        """Dry-run lists exactly the 33 allowlisted files with correct hashes."""
         output = self.temp_dir / "output.json"
 
         code, stdout, stderr = self._run_cli([
@@ -201,15 +203,15 @@ class SourceBundleTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertTrue(result["dry_run"])
         self.assertEqual(result["scope"], "source-only")
-        self.assertEqual(result["total_files"], 32)
+        self.assertEqual(result["total_files"], 33)
         files = result["files"]
 
-        # All 32 allowlisted files present (32 INCLUDES the acceptance.py helper)
+        # All 33 allowlisted files present (including the acceptance.py helper)
         for rel in ALLOWLIST:
             self.assertIn(rel, files, f"Missing expected file: {rel}")
 
         # No extra files
-        self.assertEqual(len(files), 32)
+        self.assertEqual(len(files), 33)
 
         # Verify hash format (64 hex chars)
         for rel, h in files.items():
@@ -250,7 +252,7 @@ class SourceBundleTests(unittest.TestCase):
 
         with tarfile.open(output, "r:gz") as tar:
             members = tar.getmembers()
-            # 32 sources + exactly one manifest member
+            # 33 sources + exactly one manifest member
             self.assertEqual(len(members), len(ALLOWLIST) + 1)
             sources = [m for m in members if m.name != MANIFEST_MEMBER]
             self.assertEqual(len(sources), len(ALLOWLIST))
@@ -481,6 +483,16 @@ class SourceBundleTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["error"], "missing_file")
 
+    def test_missing_audio_runtime_dependency_rejected(self) -> None:
+        """The new UI dependency is mandatory, not an optional archive extra."""
+        (self.fixture / "portable/ui/media-audio.js").unlink()
+        output = self.temp_dir / "bundle.tar.gz"
+        code, stdout, stderr = self._run_cli([
+            "--repo-root", str(self.fixture), "--output", str(output)])
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(stdout)["error"], "missing_file")
+        self.assertFalse(output.exists())
+
     def test_symlink_rejected(self) -> None:
         """Any symlink (parent or target) is rejected."""
         # Make one of the allowlisted files a symlink to another file in the repo
@@ -621,8 +633,8 @@ class SourceBundleTests(unittest.TestCase):
         result = json.loads(stdout)
         self.assertTrue(result["ok"])
         self.assertTrue(result["dry_run"])
-        self.assertEqual(result["total_files"], 32)
-        # All 32 files should be present
+        self.assertEqual(result["total_files"], 33)
+        # All 33 files should be present
         for rel in ALLOWLIST:
             self.assertIn(rel, result["files"])
 
@@ -634,7 +646,7 @@ class SourceBundleTests(unittest.TestCase):
         ], cwd=self.temp_dir)
         self.assertEqual(code, 0, self._cli_msg(code, stdout, stderr))
         result = json.loads(stdout)
-        self.assertEqual(result["total_files"], 32)
+        self.assertEqual(result["total_files"], 33)
         self.assertEqual(result["scope"], "source-only")
 
 
@@ -1308,7 +1320,7 @@ class UnitTests(unittest.TestCase):
         self.assertEqual(self._file_mode_from_content(b"const x = 1;\n"), 0o644)
 
     def test_allowlist_count(self) -> None:
-        self.assertEqual(len(self.ALLOWLIST), 32)
+        self.assertEqual(len(self.ALLOWLIST), 33)
 
     def test_allowlist_matches_production(self) -> None:
         self.assertEqual(ALLOWLIST, self.ALLOWLIST)

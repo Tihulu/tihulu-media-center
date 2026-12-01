@@ -226,7 +226,12 @@ class RuntimeGateTests(unittest.TestCase):
             "eof_html_ended", "eof_after_end_snapshot",
             "eof_asr_control_match", "eof_translation_identity_null",
             "eof_tid_agrees_with_asr", "eof_tid_matches_24_prior",
-            "eof_sections_enabled", "inference_error",
+            "eof_sections_enabled",
+            "audio_slider_changed", "audio_mute_toggled",
+            "audio_level_retained", "audio_restored",
+            "audio_identity_pause_ok", "audio_mute_clicked",
+            "audio_restore_mute_clicked", "audio_restore_level_clicked",
+            "audio_error", "inference_error",
             "navigation_denied", "network_denied", "metrics_error",
             "closed_owned_host"})
 
@@ -955,7 +960,14 @@ function makeInferenceWorld(options) {
   const media = {
     paused: options.paused === true, duration: 36, currentTime: 0,
     ended: false, endedEvents: 0,
-    readyState: 1, muted: true, src: 'blob:opaque', currentSrc: 'blob:opaque',
+    readyState: 1, volume: 1.0,
+    // The element's OWN muted boolean. An unmuted baseline is the COMMON
+    // native case (the SMOKE probe never mutes) and must pass exactly like a
+    // muted one; a non-boolean value is the only type-guard rejection.
+    muted: options.mutedNotBoolean === true ? 'yes'
+         : (typeof options.audioMutedBaseline === 'boolean'
+            ? options.audioMutedBaseline : true), src: 'blob:opaque',
+    currentSrc: 'blob:opaque',
     playCalls: 0, pauseCalls: 0, seekCalls: 0,
     addEventListener(type, slot) {
       log.push('listen:' + type);
@@ -1040,6 +1052,70 @@ function makeInferenceWorld(options) {
       pendingColor = colorInput.value;
       applyAppearance();
       return true;
+    },
+  };
+  // The SHIPPED audio controls, modelled EXACTLY like the real
+  // portable/ui/media-audio.js contract (the coordinator's implementation):
+  // `#volume-slider` is a range input (min 0, max 100, step 1) whose `input`
+  // handler clamps the decimal percent to 0..100 and sets media.volume to
+  // value/100; `#mute-btn` toggles the element's ACTUAL muted state while
+  // PRESERVING the level, and mirrors `aria-pressed` to the actual muted.
+  // Both read existing values on init and never change anything by doing so.
+  const volumeSlider = {
+    hidden: options.audioControlsMissing === true,
+    disabled: options.audioControlsDisabled === true,
+    min: '0', max: '100', step: '1', value: '100',
+    attributes: {}, inputEvents: 0,
+    setAttribute(key, value) { volumeSlider.attributes[key] = String(value); },
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent(event) {
+      if (event && event.type !== 'input') { return true; }
+      volumeSlider.inputEvents += 1;
+      log.push('audio-volume');
+      // The shipped handler: strict decimal parse, clamp, then reconcile.
+      const raw = String(volumeSlider.value).trim();
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) { return true; }
+      const percent = Number(raw);
+      if (Number.isFinite(percent)) {
+        // `audioVolumeUnfinished` models a control that renders but never
+        // reconciles the element: the probe must time out, never pass.
+        if (options.audioVolumeUnfinished !== true) {
+          media.volume = Math.max(0, Math.min(1, percent / 100));
+        }
+      }
+      return true;
+    },
+  };
+  const muteBtn = {
+    hidden: options.audioControlsMissing === true,
+    disabled: options.audioControlsDisabled === true,
+    attributes: {}, clickCalls: 0, textContent: '',
+    setAttribute(key, value) { muteBtn.attributes[key] = String(value); },
+    getAttribute(key) {
+      return key === 'aria-pressed'
+        ? String(muteBtn.attributes['aria-pressed'] === undefined
+                 ? media.muted : muteBtn.attributes['aria-pressed'] === 'true')
+        : null; },
+    addEventListener() {},
+    removeEventListener() {},
+    click() {
+      if (muteBtn.hidden || muteBtn.disabled) { return; }
+      // `audioRestoreMuteFails` models a control that toggles ONCE and then
+      // stops responding: the probe must time out on the restore, never pass.
+      if (options.audioRestoreMuteFails === true && muteBtn.clickCalls >= 1) {
+        return;
+      }
+      muteBtn.clickCalls += 1;
+      log.push('audio-mute');
+      // The element's ACTUAL muted state toggles; the LEVEL is preserved.
+      media.muted = !media.muted;
+      muteBtn.setAttribute('aria-pressed', String(media.muted));
+      // `audioMuteChangesLevel` models the shipped-contract violation: the
+      // button also moving the level.
+      if (options.audioMuteChangesLevel === true && media.muted === false) {
+        media.volume = 0;
+      }
     },
   };
   // The EXISTING seek control (`#seek-slider`): a range input whose `change`
@@ -1313,6 +1389,8 @@ function makeInferenceWorld(options) {
       if (id === 'video-player') return media;
       if (id === 'play-pause-btn') return transport;
       if (id === 'caption-options-btn') return optionsBtn;
+      if (id === 'volume-slider') return volumeSlider;
+      if (id === 'mute-btn') return muteBtn;
       if (id === 'caption-size') return sizeInput;
       if (id === 'caption-color') return colorInput;
       if (id === 'seek-slider') return seekSlider;
@@ -1413,6 +1491,7 @@ function makeInferenceWorld(options) {
     });
   };
   return {media, transport, seekSlider, optionsBtn, sizeInput, colorInput,
+         volumeSlider, muteBtn,
           asrBtn, translationBtn, caption, translated, log};
 }
 
@@ -1428,10 +1507,16 @@ async function runInference(options) {
   const immediate = inferenceSnap();
   await advance(options.advanceMs || 30000);
   for (let i = 0; i < 6; i++) { await flushMicro(); }
+  // The ASR click count AS OF the first audio-control event: the phase must
+  // never add one (a phase-scoped measurement, not a global latch).
+  const firstAudio = world.log.indexOf('audio-volume');
+  const asrBeforeAudio = firstAudio < 0 ? null : world.log
+    .slice(0, firstAudio).filter((entry) => entry === 'asr-click').length;
   return {
     final: inferenceSnap(),
     immediate,
     log: world.log,
+    asr_clicks_at_audio_start: asrBeforeAudio,
     asr_clicks: world.asrBtn.clickCalls,
     asr_early: world.asrBtn.earlyClicks,
     asr_usable_after_stop: (!world.asrBtn.hidden && !world.asrBtn.disabled),
@@ -1449,6 +1534,12 @@ async function runInference(options) {
     seek_positions: world.seekSlider.committed.slice(),
     current_time: world.media.currentTime,
     paused_at_end: world.media.paused,
+    // --- the AUDIO-ISOLATION phase's own observability (metadata only) ----
+    audio_final: {muted: world.media.muted, volume: world.media.volume,
+                  slider: world.volumeSlider.value},
+    audio_events: {input: world.volumeSlider.inputEvents,
+                   mute_clicks: world.muteBtn.clickCalls},
+    asr_clicks_final: world.asrBtn.clickCalls,
     fetch_calls: globalThis.fetchCalls.slice(),
   };
 }"""
@@ -2200,6 +2291,12 @@ class NativeInferencePhaseTests(unittest.TestCase):
                     "appearance_restored": True,
                     "appearance_identity_ok": True,
                     "appearance_error": None,
+                    "audio_slider_changed": True,
+                    "audio_mute_toggled": True,
+                    "audio_level_retained": True,
+                    "audio_restored": True,
+                    "audio_identity_pause_ok": True,
+                    "audio_error": None,
                     "translation_stop_clicked": True,
                     "translation_stopped": True,
                     "translation_stop_analysis_enabled": True,
@@ -2643,6 +2740,80 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                           "captionMs": 400, "translatedMs": 600,
                           "translatedClearMs": 50, "advanceMs": 42000,
                           "controlPrimitive": {}},
+"audio_full_phase": {"eofMode": "ends", "asrHidden": False,
+                     "translationHidden": False, "translationRerenders": True,
+                     "captionMs": 400, "translatedMs": 600,
+                     "translatedClearMs": 50, "advanceMs": 30000,
+                     "pendingSnapshots": 1},
+"audio_controls_missing": {"eofMode": "ends", "asrHidden": False,
+                           "translationHidden": False,
+                           "translationRerenders": True,
+                           "captionMs": 400, "translatedMs": 600,
+                           "translatedClearMs": 50, "advanceMs": 30000,
+                           "pendingSnapshots": 1,
+                           "audioControlsMissing": True},
+"audio_controls_disabled": {"eofMode": "ends", "asrHidden": False,
+                            "translationHidden": False,
+                            "translationRerenders": True,
+                            "captionMs": 400, "translatedMs": 600,
+                            "translatedClearMs": 50, "advanceMs": 30000,
+                            "pendingSnapshots": 1,
+                            "audioControlsDisabled": True},
+"audio_unmuted_baseline": {"eofMode": "ends", "asrHidden": False,
+                           "translationHidden": False,
+                           "translationRerenders": True,
+                           "captionMs": 400, "translatedMs": 600,
+                           "translatedClearMs": 50, "advanceMs": 30000,
+                           "pendingSnapshots": 1,
+                           "audioMutedBaseline": False},
+"audio_muted_baseline": {"eofMode": "ends", "asrHidden": False,
+                         "translationHidden": False,
+                         "translationRerenders": True,
+                         "captionMs": 400, "translatedMs": 600,
+                         "translatedClearMs": 50, "advanceMs": 30000,
+                         "pendingSnapshots": 1,
+                         "audioMutedBaseline": True},
+"audio_muted_not_boolean": {"eofMode": "ends", "asrHidden": False,
+                            "translationHidden": False,
+                            "translationRerenders": True,
+                            "captionMs": 400, "translatedMs": 600,
+                            "translatedClearMs": 50, "advanceMs": 30000,
+                            "pendingSnapshots": 1,
+                            "mutedNotBoolean": True},
+"audio_volume_unfinished": {"eofMode": "ends", "asrHidden": False,
+                            "translationHidden": False,
+                            "translationRerenders": True,
+                            "captionMs": 400, "translatedMs": 600,
+                            "translatedClearMs": 50, "advanceMs": 30000,
+                            "pendingSnapshots": 1,
+                            "audioVolumeUnfinished": True},
+"audio_mute_changes_level": {"eofMode": "ends", "asrHidden": False,
+                             "translationHidden": False,
+                             "translationRerenders": True,
+                             "captionMs": 400, "translatedMs": 600,
+                             "translatedClearMs": 50, "advanceMs": 30000,
+                             "pendingSnapshots": 1,
+                             "audioMuteChangesLevel": True},
+"audio_restore_mute_fails": {"eofMode": "ends", "asrHidden": False,
+                             "translationHidden": False,
+                             "translationRerenders": True,
+                             "captionMs": 400, "translatedMs": 600,
+                             "translatedClearMs": 50, "advanceMs": 30000,
+                             "pendingSnapshots": 1,
+                             "audioRestoreMuteFails": True},
+"audio_pending_first": {"eofMode": "ends", "asrHidden": False,
+                        "translationHidden": False,
+                        "translationRerenders": True,
+                        "captionMs": 400, "translatedMs": 600,
+                        "translatedClearMs": 50, "advanceMs": 30000,
+                        "pendingSnapshots": 3},
+"audio_identity_drift": {"eofMode": "ends", "asrHidden": False,
+                         "translationHidden": False,
+                         "translationRerenders": True,
+                         "captionMs": 400, "translatedMs": 600,
+                         "translatedClearMs": 50, "advanceMs": 30000,
+                         "pendingSnapshots": 1,
+                         "driftAtPhase": "audio_mute", "driftAfterReads": 14},
     }
 
     @classmethod
@@ -2682,7 +2853,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         for key, value in probe.items():
             if key in ("error", "seek_error", "appearance_error",
                        "translation_restart_error", "eof_error",
-                       "recovery_error"):
+                       "recovery_error", "audio_error"):
                 self.assertTrue(value is None
                                 or value in qt_spike.INFERENCE_ERRORS, key)
             else:
@@ -4642,6 +4813,219 @@ def _run_window_with_stubs(bridge, core=None, qt_test="default",
                                         metrics=metrics)
     finally:
         shutil.rmtree(root, ignore_errors=True)
+
+
+class AudioIsolationPhaseTests(unittest.TestCase):
+    """The bounded AUDIO-ISOLATION phase of the optional native smoke.
+
+    COMPOSITION, not inheritance: the reusable harness (`_run_probe`,
+    `_assert_no_text`, the node availability gate) is borrowed explicitly so
+    the 69 native-inference scenarios are NOT executed a second time here.
+
+    Unit-probe scope only: these run the SHIPPED `INFERENCE_PROBE` in the fake
+    DOM with the fixed UI IDs (`#volume-slider`, `#mute-btn`), proving the
+    PROBE's contract — baseline muted, a real `input` event moving the actual
+    element volume, a real mute toggle, restoration, identity/pause guards and
+    every rejection. NOT native/UI acceptance: the UI module owning those
+    controls has not landed, so no native run is claimed here.
+    """
+
+    # The shipped harness, borrowed WITHOUT re-running its 69 scenarios.
+    _run_probe = NativeInferenceJavaScriptTests._run_probe
+    _assert_no_text = NativeInferenceJavaScriptTests._assert_no_text
+    SCENARIOS = NativeInferenceJavaScriptTests.SCENARIOS
+
+    @classmethod
+    def setUpClass(cls):
+        # The node availability gate, owned by THIS class (a borrowed
+        # classmethod would bind its attributes to the parent class).
+        cls.node = shutil.which("node")
+        if cls.node is None:
+            raise unittest.SkipTest("node is unavailable: JS execution skipped")
+
+    def test_full_phase_uses_only_real_control_events(self):
+        result = self._run_probe("audio_full_phase")
+        probe = result["final"]
+        self.assertTrue(probe["audio_slider_changed"])
+        self.assertTrue(probe["audio_mute_toggled"])
+        self.assertTrue(probe["audio_level_retained"])
+        self.assertTrue(probe["audio_restored"])
+        self.assertTrue(probe["audio_identity_pause_ok"])
+        self.assertIsNone(probe.get("audio_error"))
+        # The original muted baseline and the element level are restored.
+        self.assertTrue(result["audio_final"]["muted"])
+        self.assertAlmostEqual(result["audio_final"]["volume"], 1.0, places=6)
+        # The controls were driven by REAL events, never by assignment.
+        self.assertGreaterEqual(result["audio_events"]["input"], 2)
+        self.assertGreaterEqual(result["audio_events"]["mute_clicks"], 2)
+        self.assertIn("audio-volume", result["log"])
+        self.assertIn("audio-mute", result["log"])
+
+    def test_phase_never_clicks_asr_or_acks(self):
+        """Audio isolation must not restart ASR and must never ACK Rust."""
+        result = self._run_probe("audio_full_phase")
+        log = result["log"]
+        start = log.index("audio-volume")
+        self.assertGreaterEqual(start, 0, "the audio phase must really run")
+        # The phase's own window: from its first control event to the next
+        # seek-change (the EOF seek that follows it). The ASR restart that the
+        # SHIPPED EOF recovery performs belongs to that later phase, not here.
+        window = log[start:log.index("seek-change", start)]
+        self.assertNotIn("asr-click", window,
+                         "the audio phase must never click the ASR button")
+        self.assertNotIn("translation-click", window)
+        for call in result["fetch_calls"]:
+            self.assertEqual(call["path"], "/api/analysis")
+
+    def test_fresh_snapshot_is_awaited_before_accept(self):
+        """Three PENDING translation snapshots first: the phase must wait for a
+        COMPLETED fresh one rather than accept the early null identity."""
+        result = self._run_probe("audio_pending_first")
+        probe = result["final"]
+        self.assertIsNone(probe.get("audio_error"))
+        self.assertTrue(probe["audio_slider_changed"])
+        self.assertTrue(probe["audio_mute_toggled"])
+        self.assertTrue(probe["audio_restored"])
+        self.assertTrue(probe["audio_identity_pause_ok"])
+
+    def test_identity_drift_is_rejected(self):
+        result = self._run_probe("audio_identity_drift")
+        probe = result["final"]
+        self.assertEqual(probe["audio_error"], "audio_identity_mismatch")
+        self.assertFalse(probe["audio_restored"])
+
+    def test_mute_changing_the_level_is_rejected(self):
+        result = self._run_probe("audio_mute_changes_level")
+        probe = result["final"]
+        self.assertEqual(probe["audio_error"], "audio_mute_unfinished")
+
+    def test_restore_failure_is_rejected(self):
+        result = self._run_probe("audio_restore_mute_fails")
+        probe = result["final"]
+        self.assertEqual(probe["audio_error"], "audio_restore_mute_failed")
+
+    def test_missing_or_disabled_controls_are_rejected(self):
+        for scenario in ("audio_controls_missing", "audio_controls_disabled"):
+            with self.subTest(scenario=scenario):
+                result = self._run_probe(scenario)
+                probe = result["final"]
+                self.assertEqual(probe["audio_error"], "audio_no_ui")
+                self.assertFalse(probe["audio_slider_changed"])
+
+    def test_an_unmuted_baseline_passes_exactly_like_a_muted_one(self):
+        """The native case: the element's OWN boolean decides the direction."""
+        for scenario, expected in (("audio_unmuted_baseline", False),
+                                   ("audio_muted_baseline", True)):
+            with self.subTest(scenario=scenario):
+                result = self._run_probe(scenario)
+                probe = result["final"]
+                self.assertIsNone(probe.get("audio_error"))
+                self.assertTrue(probe["audio_slider_changed"])
+                self.assertTrue(probe["audio_mute_toggled"])
+                self.assertTrue(probe["audio_level_retained"])
+                self.assertTrue(probe["audio_restored"])
+                self.assertTrue(probe["audio_identity_pause_ok"])
+                # The element ends on its ORIGINAL boolean and original level.
+                self.assertEqual(result["audio_final"]["muted"], expected)
+                self.assertAlmostEqual(result["audio_final"]["volume"], 1.0,
+                                       places=6)
+                # Both mute directions were really used (toggle either way).
+                self.assertEqual(result["audio_events"]["mute_clicks"], 2)
+
+    def test_a_non_boolean_muted_is_a_type_guard_rejection(self):
+        result = self._run_probe("audio_muted_not_boolean")
+        probe = result["final"]
+        self.assertEqual(probe["audio_error"], "audio_muted_not_boolean")
+        self.assertFalse(probe["audio_slider_changed"])
+
+    def test_unfinished_volume_ui_is_rejected(self):
+        """A control that renders but never moves the element must time out."""
+        result = self._run_probe("audio_volume_unfinished")
+        probe = result["final"]
+        self.assertEqual(probe["audio_error"], "audio_volume_unfinished")
+        self.assertFalse(probe["audio_mute_toggled"])
+
+    # -- the FULL production report wiring, not just the JS return object ----
+
+    def _baseline_complete_report(self) -> dict:
+        report = {key: False for key in qt_spike.REPORT_KEYS}
+        report.update({
+            "loaded": True, "play": True, "seek": True, "paused": True,
+            "closed_owned_host": True, "navigation_denied": True,
+            "network_denied": True, "asr_ready": True, "translated_ready": True,
+            "identity_ok": True, "overlays_cleared": True,
+            "asr_stopped": True, "stop_analysis_disabled": True,
+            "stop_translation_disabled": True, "seek_clicked": True,
+            "seek_cleared": True, "seek_translated": True,
+            "seek_identity_ok": True, "seek_error": None,
+            "eof_error": None, "recovery_error": None,
+            "appearance_open_clicked": True, "appearance_changed": True,
+            "appearance_cancel_clicked": True, "appearance_restored": True,
+            "appearance_identity_ok": True, "appearance_error": None,
+            "translation_stop_clicked": True, "translation_stopped": True,
+            "eof_seek_clicked": True, "eof_reached": True,
+            "eof_overlays_cleared": True, "eof_identity_ok": True,
+            "eof_controller_eof": True, "recovery_seek_clicked": True,
+            "recovery_cleared": True, "recovery_captions": True,
+            "recovery_identity_ok": True, "recovery_paused": True,
+            "translation_stop_analysis_enabled": True,
+            "translation_stop_translation_disabled": True,
+            "translation_restart_clicked": True, "translation_restarted": True})
+        # The code-carrying keys default to False in the report dict; the
+        # success predicate compares them against None.
+        for key in ("seek_error", "eof_error", "recovery_error",
+                    "appearance_error", "translation_restart_error",
+                    "inference_error", "metrics_error", "probe_error",
+                    "gesture_error", "audio_error"):
+            report[key] = None
+        return report
+
+    def test_apply_inference_merges_the_audio_contract(self):
+        """The shipped merge (`_apply_inference`) really carries the flags."""
+        report = {key: False for key in qt_spike.REPORT_KEYS}
+        qt_spike._apply_inference(report, json.dumps(
+            {"audio_slider_changed": True, "audio_mute_toggled": True,
+             "audio_level_retained": True, "audio_restored": True,
+             "audio_identity_pause_ok": True, "audio_error": None}))
+        for key in ("audio_slider_changed", "audio_mute_toggled",
+                    "audio_level_retained", "audio_restored",
+                    "audio_identity_pause_ok"):
+            self.assertTrue(report[key], key)
+        self.assertIsNone(report["audio_error"])
+        # An allowlisted code merges; raw text never does.
+        report = {key: False for key in qt_spike.REPORT_KEYS}
+        qt_spike._apply_inference(report, json.dumps(
+            {"audio_error": "audio_restore_mute_failed"}))
+        self.assertEqual(report["audio_error"], "audio_restore_mute_failed")
+        report = {key: False for key in qt_spike.REPORT_KEYS}
+        qt_spike._apply_inference(report, json.dumps(
+            {"audio_error": "raw text /home/owner/private"}))
+        self.assertIsNone(report["audio_error"])
+
+    def test_the_audio_contract_gates_the_full_production_report(self):
+        """Every audio flag individually gates `_required` for inference, and
+        the baseline (no `--smoke-inference`) gate is untouched."""
+        report = self._baseline_complete_report()
+        self.assertFalse(qt_spike._required(report, inference=True))
+        # The baseline mode never demands the audio contract.
+        self.assertTrue(qt_spike._required(report, inference=False))
+        for key in ("audio_slider_changed", "audio_mute_toggled",
+                    "audio_level_retained", "audio_restored",
+                    "audio_identity_pause_ok"):
+            complete = dict(report, **{key: True})
+            self.assertFalse(qt_spike._required(complete, inference=True), key)
+        complete = dict(report, audio_slider_changed=True,
+                        audio_mute_toggled=True, audio_level_retained=True,
+                        audio_restored=True, audio_identity_pause_ok=True)
+        self.assertTrue(qt_spike._required(complete, inference=True))
+        # ...but a short audio error code keeps it a HOLD.
+        failed = dict(complete, audio_error="audio_restore_level_failed")
+        self.assertFalse(qt_spike._required(failed, inference=True))
+        # The default window report already declares the keys.
+        source = inspect.getsource(qt_spike._run_window)
+        for key in ("audio_slider_changed", "audio_error",
+                    "audio_identity_pause_ok"):
+            self.assertIn(f'"{key}"', source)
 
 
 if __name__ == "__main__":

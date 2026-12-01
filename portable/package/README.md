@@ -9,15 +9,15 @@ executed by this tool.
 The archive and its embedded manifest are the evidence for the PACKAGING-GATES.md
 VERIFY gate 1 (Manifest + no-home).
 
-## What Is Included — 32 files total (the helper is one of the 32, not +1)
+## What Is Included — 33 files total (the helper is one of the 33, not +1)
 
-Fixed allowlist, relative to the repo root, containing **exactly 32 files**:
+Fixed allowlist, relative to the repo root, containing **exactly 33 files**:
 
 - `LICENSE` — root license notice
 - `portable/acceptance/acceptance.py` — the ONE runtime helper: `portable/shell/qt_spike.py`
   dynamically imports it (`_load_acceptance()`), so it ships despite the
-  `acceptance/` exclusion. It is counted **inside** the 32 — the total is 32,
-  not 32 + 1.
+  `acceptance/` exclusion. It is counted **inside** the 33 — the total is 33,
+  not 33 + 1.
 - `portable/analysis/worker.py`
 - `portable/bridge/Cargo.lock`, `Cargo.toml`, `src/lib.rs`, `src/main.rs`
 - `portable/core/Cargo.lock`, `Cargo.toml`, `src/{cue,hold,lib,time}.rs`
@@ -26,9 +26,9 @@ Fixed allowlist, relative to the repo root, containing **exactly 32 files**:
 - `portable/shell/qt_spike.py`
 - `portable/translation/{__init__.py,backend.py,supervisor.py,worker.py}`
 - `portable/ui/{analysis-adapter.js,analysis-client.js,app.js,bridge-client.js,
-  index.html,state.js,styles.css,system-font.css}`
+   index.html,media-audio.js,state.js,styles.css,system-font.css}`
 
-A built archive therefore holds **33 members**: the 32 sources above plus
+A built archive therefore holds **34 members**: the 33 sources above plus
 `SOURCE-MANIFEST.json`. There is no discovery, no glob, no rglob and no Git
 tracking claim; membership is only ever the fixed allowlist.
 
@@ -49,7 +49,7 @@ tracking claim; membership is only ever the fixed allowlist.
   `uname`/`gname`, GNU tar format, UTF-8
 - gzip `mtime=0` with an empty filename ⇒ identical bytes on repeat builds
 - Content-derived member modes: `0o755` when the bytes start with `#!`, else `0o644`
-- Member order: the 32 sources sorted by POSIX path, then the manifest last
+- Member order: the 33 sources sorted by POSIX path, then the manifest last
 - Repeat builds to different output names are byte-identical across processes
 
 ## Manifest — inside the archive and on stdout
@@ -104,7 +104,7 @@ name):
   "ok": true,
   "scope": "source-only",
   "files": {"portable/host/server.py": "a1b2c3…", "…": "…"},
-  "total_files": 32,
+  "total_files": 33,
   "total_bytes": 593151,
   "archive": "bundle.tar.gz",
   "manifest": "SOURCE-MANIFEST.json",
@@ -207,7 +207,7 @@ symlinked output parents remain rejected in every case.
    bounded buffer, so a compression bomb fails as `archive_too_large` instead
    of exhausting memory.
 3. **Lazy member iteration** — tar entries are iterated one at a time (never
-   `getmembers()`) and at most exactly `len(ALLOWLIST) + 1` (33) entries.
+   `getmembers()`) and at most exactly `len(ALLOWLIST) + 1` (34) entries.
 4. **Check before extraction** — for each entry the *expected* name in exact
    order, regular-file type (directory/symlink/hardlink/FIFO/device refused),
    absence of pax/special records, normalized `uid`/`gid`/`mtime`/`uname`/
@@ -232,7 +232,7 @@ not re-audit the sources themselves.
 # 1. Verify the built archive (bounded, see above)
 python -m portable.package.source_bundle --verify bundle.tar.gz
 
-# 2. Independent listing (32 sources + SOURCE-MANIFEST.json, nothing else)
+# 2. Independent listing (33 sources + SOURCE-MANIFEST.json, nothing else)
 tar -tzf bundle.tar.gz | sort
 
 # 3. Determinism: two runs, different names, identical bytes
@@ -259,7 +259,7 @@ kept and no ResourceWarning; a final-component symlink race simulated through
 `unittest.mock` on `os.open`/`os.read` (with and without `O_NOFOLLOW`) proving
 no outside byte is read; exact per-file bound (2 MiB accepted, +1 rejected);
 total bound in dry-run and real runs; CLI hygiene (no traceback, no absolute
-paths); the verified default root; allowlist integrity (32 entries, no absolute
+paths); the verified default root; allowlist integrity (33 entries, no absolute
 or `..` paths); CRLF sources hashed and archived as exact raw CRLF (no EOL
 normalization, proven against the LF-normalized hash); read/write `open()`
 flags pinned to `O_RDONLY|O_NOFOLLOW|O_BINARY` and

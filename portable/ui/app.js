@@ -37,6 +37,7 @@ import {
 
 import { BridgeClient } from './bridge-client.js';
 import { AnalysisClient } from './analysis-client.js';
+import { createMediaAudioControls } from './media-audio.js';
 import {
   activeCueText,
   translatedCueText,
@@ -74,6 +75,8 @@ const elements = {
   currentTimeEl: document.getElementById('current-time'),
   durationEl: document.getElementById('duration'),
   seekSlider: document.getElementById('seek-slider'),
+  volumeSlider: document.getElementById('volume-slider'),
+  muteBtn: document.getElementById('mute-btn'),
 
   // Captions
   captionEnabled: document.getElementById('caption-enabled'),
@@ -141,9 +144,12 @@ let currentFullIdentity = null;
 // Translation command lock: prevents duplicate in-flight commands,
  // separate from inference state (user can Stop during slow infer)
 let translationCommandInFlight = false;
+let audioControls = null;
 
 function init() {
   createFileInput();
+  audioControls = createMediaAudioControls(
+    elements.videoPlayer, elements.volumeSlider, elements.muteBtn);
   initBridge();
   initAnalysis();
   holdController = new AnalysisHoldController({
@@ -425,6 +431,7 @@ function handleModeChange(mode) {
 async function handleFileSelect(e) {
   const file = e.target.files[0];
   if (!file) return;
+  enableTransportControls(false);
 
   // A browser blob is never the analysis source: selecting one invalidates
   // a running analysis instead of claiming the backend can read that file.
@@ -502,6 +509,7 @@ async function stopAnalysisForSourceChange() {
 
 async function handleConfiguredMediaSelect() {
   if (!bridge) return;
+  enableTransportControls(false);
   // A reopen invalidates running analysis before the new session starts.
   await stopAnalysisForSourceChange();
   try {
@@ -699,6 +707,7 @@ function commitSeek() {
 }
 
 function enableTransportControls(enabled) {
+  if (audioControls) audioControls.setEnabled(enabled);
   elements.rewindBtn.disabled = !enabled;
   elements.playPauseBtn.disabled = !enabled;
   elements.forwardBtn.disabled = !enabled;
@@ -853,6 +862,7 @@ function detectReducedMotion() {
 }
 
 function cleanup() {
+  if (audioControls) audioControls.destroy();
   const state = getState();
   if (state.media.blobUrl) {
     URL.revokeObjectURL(state.media.blobUrl);
@@ -908,6 +918,7 @@ function render(state) {
   const hasMedia = state.media.blobUrl !== null;
   const hasError = state.playback === PlaybackState.ERROR;
 
+  if (!hasMedia || hasError) enableTransportControls(false);
   elements.emptyState.hidden = hasMedia || hasError;
   elements.errorState.hidden = !hasError;
   elements.videoPlayer.hidden = !hasMedia || hasError;
