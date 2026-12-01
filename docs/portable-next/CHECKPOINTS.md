@@ -1301,3 +1301,29 @@
 - Windows 0xC0000005 remains unexplained. Eliminating a spurious suite-wide
   dump is justified independently but does not prove that crash fixed.
   Fresh three-platform CI must establish the next checkpoint.
+
+## CP58 — paired-review checkpoint three-platform CI PASS (2026-12-01)
+
+- Independently verified application run metadata:
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46570285691,
+  head `bfedaf0c88d15b3d3d1861776f6f3fd47ff2c06c`, conclusion success.
+  Windows x64, Linux x64 and Apple Silicon jobs all passed.
+- All PR checks completed successfully, including preservation AppDir/headless
+  and native-disposable-build jobs. Those remain older-application builds,
+  not Portable Next installers.
+- The Windows crash did not recur in this replacement run; its original
+  cause remains unproven. Per-test diagnostic scoping retains the same
+  45-second bound and its workflow-wired regressions passed.
+- Separately executed Linux gates remain: 173 native-shell unit tests;
+  actual ASR/translation seek, Appearance, isolated Stop/restart and EOF
+  recovery acceptance; 73 measurement tests plus the corrected eight-process
+  baseline in CP56. None is silently represented as native-window CI.
+- Nemotron 550B and Step 5 Preview paired implementation/independent reviews
+  were coordinator-verified. No active implementation agents or CI watcher
+  remain at this checkpoint.
+- No performance speedup over v0.2.4 is claimed. Remaining gates include
+  complete Rust/media-clock synchronization, audible A/V synchronization,
+  Windows/macOS native runtime and actual Portable Next dependency/package/
+  installer verification. No merge, installation or release; v0.2.4 unchanged.
+- This records the tested code head; a later documentation-only commit is
+  not itself asserted to have completed this CI run.
