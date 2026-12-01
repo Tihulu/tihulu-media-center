@@ -498,11 +498,15 @@
     "reason": "documentation_only_not_implementation",
     "status": "DOC_ONLY"
    },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no GPU selection source",
-    "status": "MISSING"
+    "candidate": {
+     "entrypoint": [
+      "portable/analysis/worker.py"
+     ],
+     "evidence": [
+      "portable/analysis/test_worker.py"
+     ],
+    "reason": "explicit CUDA Faster-Whisper worker path exists; no GPU inference, VRAM-release or native GPU acceptance",
+    "status": "UNVERIFIED"
    },
    "data_fixture_verified": false,
    "id": "asr.backend.gpu",
