@@ -191,6 +191,34 @@ separately (`seek_clicked`, `seek_cleared`, `seek_translated`,
 a real failure. A permitted synthetic Qt gesture (one click, owned widget) is
 still available for the programmatic `play()` block, exactly as before.
 
+Then, still BEFORE the ASR stop, the SHIPPED appearance preview is exercised
+through `#caption-options-btn` (which opens the panel so both overlays show the
+PENDING appearance) and `#caption-size` (a valid OTHER value computed from the
+control's own min/max/step and dispatched as a real `input` event). Both
+`#caption-overlay` and `#translated-overlay` COMPUTED font sizes
+(`window.getComputedStyle`, in px) must change - an inline style that the host
+CSS could override is not proof. Closing the panel CANCELS, and both computed
+font sizes must return to the exact captured baseline. No Apply is ever taken,
+so the identity and the manual pause are unchanged; that is verified on a FRESH
+completed snapshot of the appearance phase - which is TWO DISTINCT phases, with
+their own records and their own snapshot tokens (`appearance_preview` and
+`appearance_cancel`), so a stale preview snapshot can never pass the cancel.
+The translated identity, the root ASR identity and the trusted control identity
+must ALL still equal the post-seek identity (a pending null translation
+identity retries; a drift in any one field is
+`appearance_identity_mismatch`).
+
+Then a TRANSLATION-ONLY stop through the existing `#translation-btn`: ASR stays
+enabled, the original `#caption-overlay` stays non-empty, the translation
+section is disabled and its DOM empty, and the manual pause preserved. On the
+SHIPPED wire contract the disabled translation identity is NULL
+(`stop_translation()` resets it), so only the ROOT ASR identity and the trusted
+control identity are required to still equal the post-seek one; a non-null
+disabled identity is a contract violation and is rejected. Then a single translation
+RESTART through the same button, awaiting a fresh original AND translated DOM
+with the same strict four-field identity - and only then the existing ASR stop,
+which must also leave the translation control no longer offered.
+
 The report carries booleans (`asr_clicked`, `asr_ready`, `caption_original`,
 `paused_for_translation`, `translation_clicked`, `translated_cleared`,
 `translated_ready`, `identity_ok`, `asr_stop_clicked`, `asr_stopped`,
@@ -204,6 +232,29 @@ bounded `identity_fields` count (0..4) and short static codes
 caption, a cue, an identity value, a model identifier, a path or a response
 body. A non-empty caption is NOT proof of accuracy: this fixture only proves
 the native path ran, and only the actual runtime can accept it.
+
+## OPTIONAL timing hook (`--metrics-fd`)
+
+For an external measurement agent, `--metrics-fd N` accepts ONE inherited
+POSIX **pipe** descriptor (strict `int >= 3`, validated as a FIFO via
+`fstat`/`S_ISFIFO` and set non-blocking). Absent means nothing is emitted at
+all. Each event is written at most once, as one newline-terminated compact
+JSON line of at most 256 bytes:
+
+```json
+{"event":"qt_ready","elapsed_ms":0.069}
+```
+
+`event` is one of `qt_ready` (after the `QApplication` is constructed),
+`window_loaded` (first successful allowed-origin load), `media_ready` (first
+baseline probe with real media metadata) and `closed` (AFTER the owned host
+has really stopped). `elapsed_ms` is a finite `>= 0` float from ONE
+`time.monotonic()` origin captured at process entry. No wall-clock timestamp,
+path, identity, caption or log text is ever emitted, the descriptor is never
+read or closed by this process, and every write is bounded and non-blocking:
+a full or broken pipe can only DROP a metric (reported as the short code
+`metrics_dropped`), never hang the run. A refused descriptor is a generic
+short code before any Qt import and before any host spawn.
 
 ## Verified API surface (PySide6 6.9.2, public docs/metadata only)
 
@@ -289,7 +340,7 @@ python3 -B -m unittest discover -s portable/shell -p "test_*.py" -v
 ```
 
 Unit tests mock Qt and the subprocess lifecycle only; no window, host, model,
-home, display or network is touched. 112 unit tests pass (`0` failures, `0`
+home, display or network is touched. 152 unit tests pass (`0` failures, `0`
 ResourceWarnings). Beyond the argv/env/profile/origin/command/report-contract
 tests, 12 composition tests execute the SHIPPED `_run_window` against stub Qt
 signals/timers with a scripted bounded event loop (real origin load, single
@@ -314,7 +365,7 @@ be emitted), 5 tests execute the SHIPPED `_run_window` phase machine with the
 native phase (its position between the media probe and the denial probes, its
 absence without the explicit flag, a short native error still reaching the
 denials, the mode-aware gate, and that no caption, identity value or path
-passes), and 28 tests really EXECUTE the shipped `INFERENCE_PROBE` in a fake
+passes), and 50 tests really EXECUTE the shipped `INFERENCE_PROBE` in a fake
 DOM - one node process per scenario. They cover the reported regressions
 directly: a pending identity that later MATCHES is accepted (the one-shot
 latch bug), a drift in EACH of the four fields is rejected, a missing control
