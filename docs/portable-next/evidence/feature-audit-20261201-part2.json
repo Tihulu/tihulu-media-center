@@ -1,0 +1,272 @@
+{
+  "scope": "15 assigned ASR/translation/profile features from frozen baseline 7821769eb7aed576dd426ec18ffce3696d93a00d vs accepted c12128a2a534e2ef8c3fda4cadcc5e431d9ad583 vs portable-next feat/portable-next@b122637. source_paths array uses prefix: source/... = legacy baseline (installed-package), portable/... = candidate (portable-next). source presence != installed feature acceptance.",
+  "inspected_head": "b122637",
+  "features": [
+    {
+      "id": "asr.live.whisper",
+      "candidate_status": "PARTIAL",
+      "source_paths": [
+        "source/installed-package/kaffeine_next/continuous_captions.py",
+        "portable/analysis/worker.py",
+        "portable/host/analysis.py"
+      ],
+      "test_paths": [
+        "portable/analysis/test_worker.py",
+        "portable/analysis/test_worker_native.py",
+        "portable/host/test_analysis.py",
+        "portable/acceptance/test_acceptance.py"
+      ],
+      "runtime_evidence": [
+        "docs/portable-next/evidence/real-asr-continuous-20261130.json"
+      ],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "bounded live native ASR accepted CP21-CP24 only; full live TV source/channel handoff parity absent",
+        "no DVB capture queue integration; portable uses file media only",
+        "no real tuner ASR acceptance; CP53/62 != live TV source; 'live native ASR accepted' means windowed file ASR not live TV"
+      ]
+    },
+    {
+      "id": "asr.fullfile",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/media_ai.py"
+      ],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no whole-file transcription source in portable-next",
+        "portable analysis worker only processes bounded windows via JSONL protocol",
+        "no media-ai.py equivalent for offline file caption generation"
+      ]
+    },
+    {
+      "id": "asr.queue.integrity",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/kaffeine_next/ts_capture_integrity.py"
+      ],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no TS integrity/continuity source in portable-next",
+        "no CaptionPacketGuard or TransportContinuityMeter equivalent",
+        "portable uses local file media via ffmpeg, not DVB TS capture"
+      ]
+    },
+    {
+      "id": "asr.word.cues",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/kaffeine_next/word_cues.py"
+      ],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no word-level cue/alignment source in portable-next",
+        "no word_groups or enqueue_word_cues equivalent",
+        "portable worker returns segment-level cues only; no speaker_at or translation_window logic"
+      ]
+    },
+    {
+      "id": "asr.speakers.sound",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/free_speakers.py"
+      ],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no diarization or sound-event source in portable-next",
+        "no FreeSpeakerMarket, VoiceClusters, or Resemblyzer integration",
+        "portable has no speaker separation or sound label components"
+      ]
+    },
+    {
+      "id": "asr.singing",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/speech_focus.py"
+      ],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no singing/VAD-variant source in portable-next",
+        "no ffmpeg_audio_filter or whisper_vad_settings equivalent",
+        "no music_transcription or speech_priority flags in portable worker protocol"
+      ]
+    },
+    {
+      "id": "asr.backend.gpu",
+      "candidate_status": "UNVERIFIED",
+      "source_paths": [
+        "source/installed-package/tv_center/cuda_faster_whisper.py",
+        "portable/analysis/worker.py"
+      ],
+      "test_paths": [
+        "portable/analysis/test_worker.py"
+      ],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "portable worker supports --device cuda with FasterWhisperBackend (model reused in worker loop) but no GPU runtime acceptance",
+        "no FasterWhisperCUDA persistent worker, model verification, or CUDA selftest in portable-next",
+        "no GPU inference acceptance; native whisper-cpp rejects CUDA explicitly; Qt inference spike CPU only"
+      ]
+    },
+    {
+      "id": "asr.backend.cpu",
+      "candidate_status": "PARTIAL",
+      "source_paths": [
+        "source/installed-package/tv_center/whisper_engine.py",
+        "portable/analysis/worker.py"
+      ],
+      "test_paths": [
+        "portable/analysis/test_worker.py",
+        "portable/analysis/test_worker_native.py"
+      ],
+      "runtime_evidence": [
+        "docs/portable-next/evidence/real-asr-seek-20261130.json",
+        "docs/portable-next/evidence/real-asr-post-eof-20261130.json"
+      ],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "native whisper.cpp CPU path accepted on generated fixtures only (CP46/CP53/CP62); CP40 was NO INFERENCE",
+        "no whisper.cpp build/install management; requires explicit --whisper-cli path",
+        "no model download/verification; CPU inference parity on real DVB audio unproven"
+      ]
+    },
+    {
+      "id": "asr.backend.npu",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/pi_hailo.py"
+      ],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no NPU readiness source in portable-next",
+        "no Hailo-10H firmware checks, model_files_ready, or hardware_architecture",
+        "portable has no Pi 5 or NPU-specific code paths"
+      ]
+    },
+    {
+      "id": "asr.remote.gpu",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/remote_gpu.py"
+      ],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no remote-GPU source in portable-next",
+        "no validate_endpoint, save_token, read_token, or transcribe over HTTPS",
+        "no private token file handling (chmod 600) or redirect-prohibited client"
+      ]
+    },
+    {
+      "id": "asr.channel.handoff",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/kaffeine_next/tv_tune_state.py"
+      ],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no TV generation/channel handoff source in portable-next",
+        "no read_native_tune or DVB tune epoch tracking",
+        "portable operates on local file media only; no live channel switch handling"
+      ]
+    },
+    {
+      "id": "asr.captions.stop",
+      "candidate_status": "PARTIAL",
+      "source_paths": [
+        "source/installed-package/kaffeine_next/caption_control.py",
+        "portable/host/analysis.py"
+      ],
+      "test_paths": [
+        "portable/host/test_analysis.py"
+      ],
+      "runtime_evidence": [
+        "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
+      ],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "Stop cancels and reaps worker; accepted in CP46/CP53/CP62 gates",
+        "portable uses bridge stop_analysis intent + owned worker cancel; no CaptionServiceControl socket protocol",
+        "no VRAM verification anywhere (CPU fixtures only); worker reap + Rust state proven but GPU memory release UNVERIFIED"
+      ]
+    },
+    {
+      "id": "translation.engines",
+      "candidate_status": "PARTIAL",
+      "source_paths": [
+        "source/installed-package/tv_center/translation_service.py",
+        "portable/translation/backend.py",
+        "portable/translation/worker.py"
+      ],
+      "test_paths": [
+        "portable/translation/test_backend.py",
+        "portable/translation/test_worker.py"
+      ],
+      "runtime_evidence": [
+        "docs/portable-next/evidence/real-translation-20261130.json"
+      ],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "offline Argos only; no NLLB, MADLAD, or DeepL failover",
+        "no TranslationFailover, NLLBService, or MadladService equivalent",
+        "single engine (Argos) with forced CPU/int8; no backend selection or failover logic"
+      ]
+    },
+    {
+      "id": "translation.market",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/translation_market.py"
+      ],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no model-market install/remove source in portable-next",
+        "no TranslationModelMarket, snapshot_download, or selftest equivalent",
+        "no installed-pair catalog, license confirmation, or model removal handling"
+      ]
+    },
+    {
+      "id": "ai.profiles",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/ai_profiles.py"
+      ],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no AI-profile source in portable-next",
+        "no PROFILES dict, component_estimate, hardware_issue, or selection_patch",
+        "portable has no profile-based component installation or hardware validation"
+      ]
+    }
+  ],
+  "discoveries": [
+    "portable-next implements a bounded ASR worker protocol (JSONL stdin/stdout) with two explicit backends (faster-whisper, whisper-cpp) but covers only 3 of 15 assigned features at PARTIAL level, 1 UNVERIFIED",
+    "all 11 MISSING features have zero candidate source in portable-next; baseline implementations are in installed-package only",
+    "runtime evidence exists only for asr.live.whisper, asr.backend.cpu, asr.captions.stop, translation.engines (4 of 15)",
+    "portable-next has no DVB/TV tuner integration, no speaker diarization, no translation market, no AI profiles, no remote GPU, no NPU support",
+    "feature-preservation.json baseline shows 59 locked features; candidate_statuses: PARTIAL=10, MISSING=46, UNVERIFIED=3, PRESERVED=0",
+    "three-platform CI (e5e0f00 green CP66) tests only portable contracts; no legacy ASR/CUDA/remote feature parity verification",
+    "frozen 7821769 variants are source-only; accepted c12128a2 source blobs compare git read-only; no installed binary match proven",
+    "source_paths array uses prefix convention: source/... = legacy baseline, portable/... = candidate; source presence != installed feature acceptance"
+  ]
+}

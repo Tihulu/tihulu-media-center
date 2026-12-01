@@ -1,0 +1,417 @@
+{
+ "scope": "Paired Step5Preview/Nemotron550B all-feature audit, part 1 of 4. Verified feat/portable-next worktree at b122637. READ-ONLY source and existing-evidence audit of the 15 coordinator-assigned feature IDs only; no runtime execution, no git write, no subagent, no network, no model, no install, no HOME/private asset. Source existence is not treated as runtime parity; existing evidence is cited, never re-derived or re-run. Test-path scope: every test_paths entry is a contract, unit or negative-guard test of shipped code, not a runtime acceptance artifact; runtime acceptance is only what the runtime_evidence reports record. No locked feature ID set or count is added or changed by this file.",
+ "inspected_head": "b122637",
+ "features": [
+  {
+   "id": "media.open.local",
+   "candidate_status": "PARTIAL",
+   "source_paths": [
+    "portable/ui/app.js",
+    "portable/ui/index.html",
+    "portable/host/server.py"
+   ],
+   "test_paths": [
+    "portable/ui/bridge-video.test.js",
+    "portable/ui/dom-contract.test.js",
+    "portable/host/test_media.py",
+    "portable/host/test_media_portability.py",
+    "portable/shell/test_qt_spike.py"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
+    "docs/portable-next/evidence/qt-inference-seek-20261130.json",
+    "docs/portable-next/evidence/qt-eof-recovery-20261201.json",
+    "docs/portable-next/evidence/native-media-audio-20261201.json",
+    "docs/portable-next/evidence/source-archive-20261130.json"
+   ],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "All runtime opens use generated WAV fixtures; no real per-OS media file was exercised",
+    "No dedicated real-browser large-file or corrupt-file acceptance artifact was found; the source does carry a MediaError handler and bounded media serving/tests, so this is a missing acceptance record, not absent handling logic",
+    "Browser picker accepts one file at a time (accept video/*,audio/*); no multi-file or directory browsing",
+    "Host serves one opaque token per selected file and rejects URL/device/directory sources; no file-browser parity is claimed"
+   ]
+  },
+  {
+   "id": "playback.transport",
+   "candidate_status": "PARTIAL",
+   "source_paths": [
+    "portable/ui/app.js",
+    "portable/ui/media-audio.js",
+    "portable/core/src/hold.rs",
+    "portable/bridge/src/lib.rs"
+   ],
+   "test_paths": [
+    "portable/ui/bridge-video.test.js",
+    "portable/ui/media-audio.test.js",
+    "portable/core/src/hold.rs",
+    "portable/shell/test_qt_spike.py"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
+    "docs/portable-next/evidence/qt-inference-seek-20261130.json",
+    "docs/portable-next/evidence/native-media-audio-20261201.json",
+    "docs/portable-next/evidence/qt-eof-recovery-20261201.json"
+   ],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "Transport bar exposes rewind/play-pause/forward only; portable/ui/index.html has no user-facing Stop control",
+    "Qt runs use a synthetic click gesture, not human or physical-device input",
+    "Manual pause survives seek/stop on fixtures; audible A/V clock parity is explicitly not claimed",
+    "Baseline persisted transport/session state and its fixture mapping are UNVERIFIED; the candidate's lack of disk storage is not proof that no baseline state exists"
+   ]
+  },
+  {
+   "id": "playback.seek",
+   "candidate_status": "PARTIAL",
+   "source_paths": [
+    "portable/ui/app.js",
+    "portable/bridge/src/lib.rs",
+    "portable/core/src/time.rs"
+   ],
+   "test_paths": [
+    "portable/ui/bridge-seek.test.js",
+    "portable/ui/bridge-late-response.test.js",
+    "portable/ui/dom-contract.test.js",
+    "portable/host/test_analysis.py",
+    "portable/shell/test_qt_spike.py"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
+    "docs/portable-next/evidence/qt-inference-seek-20261130.json",
+    "docs/portable-next/evidence/qt-inference-partial-20261130.json",
+    "docs/portable-next/evidence/qt-eof-recovery-20261201.json"
+   ],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "Seek acceptance is generated-fixture Linux Qt only; no Windows or macOS native seek run exists",
+    "Terminal media/Rust clock synchronization from the backend_media_open diagnostic is explicitly not claimed",
+    "qt-inference-partial-20261130.json records a failed probe whose post-stop phase clicked transport instead of moving the position",
+    "EOF recovery required a production invalidation repair; retained failing attempts are in qt-eof-attempts-20261201.json"
+   ]
+  },
+  {
+   "id": "playback.playlist",
+   "candidate_status": "MISSING",
+   "source_paths": [],
+   "test_paths": [],
+   "runtime_evidence": [],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "No queue, next or previous playlist symbol exists in portable/ui, portable/host or portable/bridge",
+    "Only a single-file picker and a single host-configured descriptor are supported media sources",
+    "No saved-playlist or per-item state persistence exists to migrate"
+   ]
+  },
+  {
+   "id": "playback.internet",
+   "candidate_status": "MISSING",
+   "source_paths": [],
+   "test_paths": [],
+   "runtime_evidence": [],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "No IPTV, Web TV or Internet-radio source exists in the candidate",
+    "portable/host/server.py rejects URL, device and directory media sources with media_source_rejected",
+    "Qt and browser reports record navigation and network access denied; no catalog request surface exists"
+   ]
+  },
+  {
+   "id": "playback.surface",
+   "candidate_status": "MISSING",
+   "source_paths": [],
+   "test_paths": [],
+   "runtime_evidence": [],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "No embedded VLC surface, separate window, PiP or fullscreen symbol exists in the candidate",
+    "portable/shell/qt_spike.py is a time-limited feasibility probe, not a surface or window-mode feature",
+    "No window-geometry or surface preference persistence exists to migrate"
+   ]
+  },
+  {
+   "id": "media.audio.track",
+   "candidate_status": "MISSING",
+   "source_paths": [],
+   "test_paths": [],
+   "runtime_evidence": [],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "No audio elementary-stream or language track selection exists; portable/ui/media-audio.js implements element volume/mute only",
+    "The bridge command set is fixed (open/play/pause/resume/position/seek/start_analysis/stop_analysis/apply/appearance/stop/state/ack) with no track command",
+    "No per-channel audio preference persistence exists to migrate"
+   ]
+  },
+  {
+   "id": "media.codecs",
+   "candidate_status": "UNVERIFIED",
+   "source_paths": [
+    "portable/ui/index.html"
+   ],
+   "test_paths": [],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
+    "docs/portable-next/evidence/real-asr-continuous-20261130.json"
+   ],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "No codec matrix exists in tracked source; the UI footer states native codecs are not implemented in this prototype",
+    "All exercised media is generated WAV; no MKV/HEVC or per-OS representative decode evidence exists",
+    "Browser native-format support is environment-dependent and was never measured as a codec matrix"
+   ]
+  },
+  {
+   "id": "captions.source.modes",
+   "candidate_status": "PARTIAL",
+   "source_paths": [
+    "portable/host/analysis.py",
+    "portable/analysis/worker.py",
+    "portable/ui/app.js"
+   ],
+   "test_paths": [
+    "portable/host/test_analysis.py",
+    "portable/host/test_rust_integration.py",
+    "portable/analysis/test_worker.py",
+    "portable/analysis/test_worker_native.py",
+    "portable/analysis/test_worker_edges.py",
+    "portable/analysis/test_native_schema.py",
+    "portable/ui/analysis-wiring.test.js"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/real-asr-continuous-20261130.json",
+    "docs/portable-next/evidence/real-asr-seek-20261130.json",
+    "docs/portable-next/evidence/real-asr-post-eof-20261130.json",
+    "docs/portable-next/evidence/qt-inference-seek-20261130.json",
+    "docs/portable-next/evidence/qt-eof-recovery-20261201.json"
+   ],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "Only ASR sources exist: faster-whisper and whisper-cpp, explicitly selected, with no automatic fallback",
+    "No teletext source, manual page entry, or teletext-to-whisper fallback mode exists in the candidate",
+    "Captioning requires an explicitly configured worker and model; no per-channel caption mode persistence exists to migrate"
+   ]
+  },
+  {
+   "id": "captions.appearance",
+   "candidate_status": "PARTIAL",
+   "source_paths": [
+    "portable/ui/app.js",
+    "portable/ui/index.html",
+    "portable/bridge/src/lib.rs"
+   ],
+   "test_paths": [
+    "portable/ui/dom-contract.test.js",
+    "portable/shell/test_qt_spike.py",
+    "portable/bridge/src/lib.rs"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
+   ],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "Only the narrow font-size change is native-Qt accepted (both computed font sizes changed and were restored on cancel); colour, backing and position have source and unit contracts but no native runtime acceptance artifact",
+    "No Windows or macOS native appearance runtime exists",
+    "No user-selectable Light/Dark caption panel; only an OS prefers-color-scheme stylesheet variant exists",
+    "Applied appearance lives in in-session state with a separate appearance intent; there is no disk persistence, so a saved-appearance settings migration remains unverified",
+    "High-contrast and small-width rendering acceptance is absent"
+   ]
+  },
+  {
+   "id": "captions.reading.comfort",
+   "candidate_status": "MISSING",
+   "source_paths": [],
+   "test_paths": [],
+   "runtime_evidence": [],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "No comfort reading mode, stable hold or speech-priority symbol exists in the candidate",
+    "Candidate holds exist only as Rust analysis-hold state, not as a reading-comfort feature",
+    "No comfort default preference persistence exists to migrate"
+   ]
+  },
+  {
+   "id": "captions.language.targets",
+   "candidate_status": "PARTIAL",
+   "source_paths": [
+    "portable/translation/worker.py",
+    "portable/translation/backend.py",
+    "portable/host/translation_controller.py",
+    "portable/host/server.py"
+   ],
+   "test_paths": [
+    "portable/translation/test_worker.py",
+    "portable/translation/test_supervisor.py",
+    "portable/translation/test_backend.py",
+    "portable/host/test_translation.py",
+    "portable/ui/translation-schema.test.js",
+    "portable/ui/translation-wiring.test.js"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/real-translation-20261130.json",
+    "docs/portable-next/evidence/translation-integration-initial-20261130.json",
+    "docs/portable-next/evidence/translation-integration-repairs-20261130.json",
+    "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
+   ],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "Exactly one configured source/target pair is accepted; the worker requires --source and --target and rejects any other pair",
+    "Up to three simultaneous translation targets are absent",
+    "The translation source/target pair is a single explicit CLI-configured pair; ASR auto-detection is a separate capability (portable/host/analysis.py sends source=auto and portable/analysis/worker.py passes a None transcribe language) and must not be conflated with it",
+    "No user-editable source-language UI exists for either the ASR source or the translation pair",
+    "No per-session or per-channel language preference persistence exists to migrate"
+   ]
+  },
+  {
+   "id": "captions.latency",
+   "candidate_status": "UNVERIFIED",
+   "source_paths": [],
+   "test_paths": [],
+   "runtime_evidence": [],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "No user-facing caption offset or A/V buffer recommendation control exists in the candidate",
+    "portable/core/src/cue.rs bounds internal display retime to +/-20 s; this is not a caption offset workflow",
+    "Requested-versus-applied latency is never surfaced to the user"
+   ]
+  },
+  {
+   "id": "subtitles.track.select",
+   "candidate_status": "MISSING",
+   "source_paths": [
+    "portable/ui/index.html",
+    "portable/ui/app.js"
+   ],
+   "test_paths": [],
+   "runtime_evidence": [],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "The #caption-track select exists but is populated by nothing; no external SRT/VTT import is implemented",
+    "No PAT/PMT or broadcaster subtitle page picker exists in the candidate",
+    "Selected PID/page persistence is absent"
+   ]
+  },
+  {
+   "id": "subtitles.srt.export",
+   "candidate_status": "MISSING",
+   "source_paths": [],
+   "test_paths": [],
+   "runtime_evidence": [],
+   "data_preservation": "UNVERIFIED",
+   "blockers": [
+    "No SRT sidecar writer or MKV remux source exists in the candidate",
+    "No recording pipeline exists to attach generated subtitles to",
+    "No output-naming or overwrite-protection behaviour exists to migrate"
+   ]
+  }
+ ],
+ "discoveries": [
+  {
+   "id": "media.audio.volume.mute",
+   "status": "SUBWORKFLOW_MAPPING_REVIEW",
+   "covered_by": [
+    "playback.transport"
+   ],
+   "observation": "Element-local volume slider and mute/unmute are a sub-workflow of playback.transport, whose registry entrypoint already lists portable/ui/media-audio.js and native-media-audio-20261201.json. No separate ID is needed and none is proposed; this is not lost inventory.",
+   "source_paths": [
+    "portable/ui/media-audio.js",
+    "portable/ui/index.html"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/native-media-audio-20261201.json"
+   ]
+  },
+  {
+   "id": "ui.keyboard.media.shortcuts",
+   "status": "SUBWORKFLOW_MAPPING_REVIEW",
+   "covered_by": [
+    "playback.transport",
+    "captions.appearance"
+   ],
+   "observation": "Media-panel keyboard shortcuts (transport, caption toggles) sit under playback.transport and captions.appearance; they are covered by source and contract tests only and remain unverified at runtime and on native hardware. Grouped sub-checklist entry, not a new baseline feature.",
+   "source_paths": [
+    "portable/ui/app.js"
+   ],
+   "runtime_evidence": []
+  },
+  {
+   "id": "ui.caption.options.preview",
+   "status": "SUBWORKFLOW_MAPPING_REVIEW",
+   "covered_by": [
+    "captions.appearance"
+   ],
+   "observation": "The Caption Options panel belongs to captions.appearance. Its demo badge is a capability label; the applied font-size change is accepted natively while colour, backing and position lack runtime acceptance. Grouped sub-checklist entry, not a new baseline feature.",
+   "source_paths": [
+    "portable/ui/index.html",
+    "portable/ui/app.js"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
+   ]
+  },
+  {
+   "id": "analysis.translation.stop.restart",
+   "status": "SUBWORKFLOW_MAPPING_REVIEW",
+   "covered_by": [
+    "translation.engines",
+    "asr.captions.stop"
+   ],
+   "observation": "Translation-only Stop and restart with ASR preserved maps onto the existing translation.engines and asr.captions.stop rows. Grouped sub-checklist entry, not a new baseline feature.",
+   "source_paths": [
+    "portable/ui/app.js",
+    "portable/host/translation_controller.py"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
+   ]
+  },
+  {
+   "id": "media.open.configured.opaque",
+   "status": "SUBWORKFLOW_MAPPING_REVIEW",
+   "covered_by": [
+    "media.open.local"
+   ],
+   "observation": "Open Configured Media by opaque ID maps onto media.open.local, which already tracks the candidate's opaque-handle serving separately in the baseline document. Grouped sub-checklist entry, not a new baseline feature.",
+   "source_paths": [
+    "portable/ui/index.html",
+    "portable/host/server.py"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/qt-inference-seek-20261130.json"
+   ]
+  },
+  {
+   "id": "playback.eof.recovery",
+   "status": "SUBWORKFLOW_MAPPING_REVIEW",
+   "covered_by": [
+    "playback.seek",
+    "asr.live.whisper"
+   ],
+   "observation": "End-of-media overlay clearing and post-back-seek recovery map onto playback.seek and the ASR live groups. Grouped sub-checklist entry, not a new baseline feature.",
+   "source_paths": [
+    "portable/host/analysis.py",
+    "portable/ui/app.js"
+   ],
+   "runtime_evidence": [
+    "docs/portable-next/evidence/qt-eof-recovery-20261201.json",
+    "docs/portable-next/evidence/real-asr-post-eof-20261130.json"
+   ]
+  },
+  {
+   "id": "candidate.persistence.layer.absent",
+   "status": "STRUCTURAL_DATA_PRESERVATION_GAP",
+   "covered_by": [
+    "captions.appearance",
+    "captions.reading.comfort",
+    "captions.language.targets",
+    "settings.channels"
+   ],
+   "observation": "No settings persistence layer exists in portable/ui, portable/host or portable/shell (no localStorage, indexDB, QSettings or settings file), so baseline preference rows have no verified migration target. Reported only; nothing was changed.",
+   "source_paths": [
+    "portable/ui/app.js",
+    "portable/host/server.py",
+    "portable/shell/qt_spike.py"
+   ],
+   "runtime_evidence": []
+  }
+ ]
+}

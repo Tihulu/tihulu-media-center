@@ -1506,3 +1506,34 @@
   installer verification. No merge, installation or release.
 - This records the tested code head, not CI acceptance of a later
   documentation-only checkpoint commit.
+
+## CP67 — all 59 listed features independently audited; replacement HOLD
+
+- Owner requested autonomous paired Step 5 Preview/Nemotron 550B audit of all
+  features while minimizing coordinator tokens. Two pairs inspected disjoint
+  scopes: 15 media/caption, 15 ASR/translation/profile, 15 AI/radio/TV discovery
+  and 14 recording/remote/install groups.
+- All four reports were coordinator-validated: exact 59-ID coverage, zero
+  duplicates, zero unresolved listed file references, matching schemas and
+  no remaining status disagreement with the registry. Source audits are not
+  runtime checks of missing features or proof of exhaustive legacy coverage.
+- Review corrected misplaced runtime claims, an omitted bounded-measurement
+  citation, ASR-auto versus translation-pair wording, and subworkflows wrongly
+  described as absent from grouped IDs. No baseline IDs were changed.
+- A substantive classification correction: explicit Faster-Whisper CUDA
+  support exists in worker source. asr.backend.gpu is now UNVERIFIED rather
+  than MISSING; no GPU execution, new dependency or model access occurred.
+- Current candidate ledger: 10 PARTIAL, 45 MISSING, four UNVERIFIED, zero
+  PRESERVED. All data-fixture declarations remain unverified. Actual readiness
+  command exits 3/HOLD with 120 blockers; the accepted application is untouched.
+- Independent local lint gate: 21 stages PASS in 60.68 seconds. Separate
+  185 shell and 73 measurement contract tests passed earlier in this audit,
+  without ResourceWarnings. No new native/hardware acceptance is inferred.
+- One Nemotron HTTP 429 received one bounded same-model retry; all reports
+  eventually arrived and were validated, never filled in by assumption.
+- Report: `FEATURE-CHECK-REPORT.md`; per-feature artifacts:
+  `evidence/feature-audit-20261201-part{1,2,3,4}.json`; aggregate:
+  `evidence/feature-audit-summary-20261201.json`.
+- No runtime implementation, installation, owner data, receiver service,
+  model or recording was changed. Fresh CI remains separate from this local
+  evidence; no replacement, merge or release is authorized.
