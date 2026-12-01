@@ -10,6 +10,8 @@ native spike timing: a fixture is a protocol peer, never a Qt proof.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -98,6 +100,17 @@ elif args.case == "child_session_then_valid":
     time.sleep(0.3)
     child.kill()
     child.wait()
+elif args.case == "owned_session_root_exits":
+    # A new-session descendant that OUTLIVES the root: after the normal exit
+    # the harness must clean the pinned survivor instead of leaking it.
+    child = subprocess.Popen([sys.executable, "-c",
+                              "import time;"
+                              "b=bytearray(8*1024*1024);"
+                              "b[0]=1;time.sleep(60)"],
+                             start_new_session=True)
+    marker("orphan.pid")
+    time.sleep(0.3)                       # the sampler must observe it alive
+    valid_four()
 elif args.case == "grandchild":
     # A plain same-session child holding real memory: two verified processes.
     child = subprocess.Popen([sys.executable, "-c",
@@ -324,7 +337,11 @@ class ParserTests(unittest.TestCase):
 class _SyntheticProc:
     """A synthetic /proc tree; private metadata files are DIRECTORIES, so any
     attempted read of cmdline/environ/maps raises and a pass proves nothing
-    was ever read from them."""
+    was ever read from them.
+
+    The KERNEL layout is reproduced: a LIVE process ALWAYS has
+    `task/<tid>/children` (possibly empty) for every thread, so an empty file
+    is a normal "no children" and only an UNREADABLE file is a failure."""
 
     def __init__(self):
         self.root = Path(tempfile.mkdtemp(prefix="measure-shell-proc-"))
@@ -340,6 +357,7 @@ class _SyntheticProc:
         (base / "cmdline").mkdir()
         (base / "environ").mkdir()
         (base / "maps").mkdir()
+        (base / "task" / str(pid) / "children").write_text("")  # empty is ok
 
     def write_stat(self, pid, ppid, pgrp, starttime):
         """The REAL /proc/<pid>/stat layout: starttime is field index 19."""
@@ -348,10 +366,31 @@ class _SyntheticProc:
         fields += [str(starttime), "4096", "10"]   # starttime, vsize, rss
         (self.root / str(pid) / "stat").write_text(" ".join(fields))
 
-    def children(self, pid, kids):
-        base = self.root / str(pid) / "task" / str(pid)
+    def children(self, pid, kids, tid=None):
+        base = self.root / str(pid) / "task" / str(tid if tid is not None
+                                                   else pid)
         base.mkdir(parents=True, exist_ok=True)
         (base / "children").write_text(" ".join(str(kid) for kid in kids))
+
+    def thread(self, pid, tid):
+        """Register a NON-main thread of a live process (empty children)."""
+        base = self.root / str(pid) / "task" / str(tid)
+        base.mkdir(parents=True, exist_ok=True)
+        (base / "children").write_text("")
+
+    def break_children(self, pid):
+        """Make every thread's children file UNREADABLE (a live process)."""
+        for tid in (self.root / str(pid) / "task").iterdir():
+            target = tid / "children"
+            if target.is_dir():
+                shutil.rmtree(target)
+            elif target.exists() or target.is_symlink():
+                target.unlink()
+            target.mkdir()                          # a directory is unreadable
+
+    def break_task_dir(self, pid):
+        """Remove the whole task directory of a LIVE process."""
+        shutil.rmtree(self.root / str(pid) / "task", ignore_errors=True)
 
     def reap(self, pid):
         shutil.rmtree(self.root / str(pid), ignore_errors=True)
@@ -419,7 +458,7 @@ class SamplerTests(unittest.TestCase):
         _, live, truncated = ms.metric_samples(100,
                                                proc_root=str(self.proc.root))
         self.assertEqual(live, ms.PROC_CAP_MAX)
-        self.assertTrue(truncated)
+        self.assertEqual(truncated, "owned_tree_truncated")
 
     def test_missing_process_is_not_an_error(self):
         self.assertEqual(ms.metric_samples(999999, proc_root=str(self.proc.root)),
@@ -483,6 +522,56 @@ class SamplerTests(unittest.TestCase):
                                side_effect=lambda g, s: groups.append(g)):
             tree.terminate(_FakeProcess())
         self.assertEqual(groups, [], "a reused root must never be signalled")
+
+    def test_non_main_thread_children_are_walked(self):
+        """A child forked by a NON-main thread is still a PROCESS child."""
+        self.proc.process(100, 42, 100, 5000, 100)
+        self.proc.thread(100, 77)                   # a real second thread
+        self.proc.children(100, [101], tid=77)      # forked BY thread 77
+        self.proc.process(101, 100, 100, 5100, 300)
+        pids, pinned, status = ms._owned_tree_pids(100, str(self.proc.root), {})
+        self.assertEqual(pids, [100, 101])
+        self.assertFalse(status)
+        self.assertEqual(
+            ms.metric_samples(100, proc_root=str(self.proc.root))[1], 2)
+
+    def test_unreadable_children_of_live_process_fails_closed(self):
+        """A live verified tree we cannot read is NEVER a root-only number."""
+        self.proc.process(100, 42, 100, 5000, 100)
+        self.proc.break_children(100)
+        pids, _pinned, status = ms._owned_tree_pids(
+            100, str(self.proc.root), {})
+        self.assertEqual(pids, [100])               # the root itself verifies
+        self.assertEqual(status, "children_unavailable")
+        _, _, reported = ms.metric_samples(
+            100, proc_root=str(self.proc.root))
+        self.assertEqual(reported, "children_unavailable")
+
+    def test_missing_task_dir_of_live_process_fails_closed(self):
+        self.proc.process(100, 42, 100, 5000, 100)
+        self.proc.break_task_dir(100)
+        pids, _pinned, status = ms._owned_tree_pids(
+            100, str(self.proc.root), {})
+        self.assertEqual(status, "task_tree_unavailable")
+
+    def test_thread_cap_reports_truncation(self):
+        self.proc.process(100, 42, 100, 5000, 1)
+        for tid in range(200, 200 + ms.TASK_CAP_MAX + 1):
+            self.proc.thread(100, tid)
+        _pids, _pinned, status = ms._owned_tree_pids(
+            100, str(self.proc.root), {})
+        self.assertEqual(status, "task_tree_truncated")
+
+    def test_exited_child_is_never_a_status(self):
+        """A SHORT-LIVED child that exits mid-walk is normal, not a HOLD."""
+        self.proc.process(100, 42, 100, 5000, 100)
+        self.proc.process(101, 100, 100, 5100, 300)
+        self.proc.children(100, [101])
+        self.proc.reap(101)                        # exited before the sample
+        pids, _pinned, status = ms._owned_tree_pids(
+            100, str(self.proc.root), {})
+        self.assertEqual(pids, [100])
+        self.assertFalse(status)
 
 
 class PssTests(unittest.TestCase):
@@ -660,6 +749,12 @@ class HarnessTests(unittest.TestCase):
         self.assertFalse(report["watchdog_fired"])
         self.assertFalse(report["tree_truncated"])
         self.assertEqual(report["child_returncode"], 0)
+        # Exact report schema for the NORMAL path: a boolean flag and a
+        # code-or-"complete" status, never a mixed bool|str value.
+        self.assertIsInstance(report["tree_truncated"], bool)
+        self.assertEqual(report["tree_status"], "complete")
+        self.assertIsInstance(report["sampling_complete"], bool)
+        self.assertIs(report["sampling_complete"], True)
         self.assertGreater(report["rss"]["peak_rss_kib"], 0)
         # Every receipt is an upper bound that CONTAINS the child's own elapsed.
         for name, value in report["child_main_to_event_ms"].items():
@@ -708,6 +803,75 @@ class HarnessTests(unittest.TestCase):
                          "the owned child must be killed and reaped")
         self.assertFalse(self.alive(child),
                          "an owned new-session descendant must die too")
+
+    def test_normal_exit_cleans_a_cross_session_orphan(self):
+        """A new-session descendant that OUTLIVES its root is not leaked."""
+        report = self.measure("owned_session_root_exits", timeout_s=8.0)
+        self.assertTrue(report["ok"], report)
+        self.assertTrue(report["sampling_complete"], report)
+        self.assertIsInstance(report["tree_truncated"], bool)
+        self.assertEqual(report["tree_status"], "complete")
+        orphan = self.marker("orphan.pid")
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline and self.alive(orphan):
+            time.sleep(0.05)
+        self.assertFalse(self.alive(orphan),
+                         "an owned new-session survivor must be cleaned")
+
+    def test_early_timeout_cleans_owned_tree_without_spurious_hold(self):
+        """A short watchdog window: real cleanup, and no invented status."""
+        report = self.measure("silent_owned_session", timeout_s=1.0)
+        self.assertTrue(report["watchdog_fired"], report)
+        self.assertEqual(report["error"], "incomplete_milestones")
+        self.assertTrue(report["sampling_complete"], report)
+        child = self.marker("session_child.pid")
+        parent = self.marker("silent.pid")
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline and (self.alive(parent)
+                                               or self.alive(child)):
+            time.sleep(0.05)
+        self.assertFalse(self.alive(parent))
+        self.assertFalse(self.alive(child))
+
+    def test_unreadable_children_fails_closed(self):
+        """A live tree we cannot read is a HOLD with its own code."""
+        with mock.patch.object(ms, "_thread_children",
+                               return_value=("unavailable", [])):
+            report = self.measure("valid")
+        self.assertFalse(report["ok"], report)
+        self.assertEqual(report["error"], "children_unavailable")
+        self.assertFalse(report["sampling_complete"])
+        self.assertTrue(report["milestones_complete"])   # the stream was fine
+        self.assertIsInstance(report["tree_truncated"], bool)
+        self.assertIs(report["tree_truncated"], True)
+        self.assertEqual(report["tree_status"], "children_unavailable")
+
+    def test_exited_tree_during_read_is_never_a_hold(self):
+        """A tree that exits mid-walk is normal: no spurious HOLD."""
+        with mock.patch.object(ms, "_thread_children",
+                               return_value=("exited", [])):
+            report = self.measure("valid")
+        self.assertTrue(report["ok"], report)
+        self.assertTrue(report["sampling_complete"])
+
+    def test_thread_cap_truncation_holds(self):
+        with mock.patch.object(ms, "_thread_children",
+                               return_value=("task_truncated", [])):
+            report = self.measure("valid")
+        self.assertEqual(report["error"], "task_tree_truncated")
+        self.assertFalse(report["sampling_complete"])
+        self.assertIsInstance(report["tree_truncated"], bool)
+        self.assertIs(report["tree_truncated"], True)
+        self.assertEqual(report["tree_status"], "task_tree_truncated")
+
+    def test_timeout_type_is_validated(self):
+        for bad in (True, "6", None, float("nan")):
+            with self.subTest(timeout_s=bad):
+                with self.assertRaises(ms.MeasureError) as ctx:
+                    ms.run_measurement(
+                        lambda fd: [sys.executable, "-c", "pass"],
+                        timeout_s=bad)
+                self.assertEqual(ctx.exception.code, "bad_timeout")
 
     def test_unrelated_session_is_never_sampled_or_signalled(self):
         report = self.measure("unrelated_session", timeout_s=6.0)
@@ -899,6 +1063,35 @@ class CliTests(unittest.TestCase):
                                            "--output", "o", "--pss"]).pss)
         self.assertEqual(ms.PSS_HZ_MAX, 5.0)
         self.assertLess(ms.PSS_HZ_MAX, ms.SAMPLE_HZ_MAX)
+
+    def test_artifact_is_exact_and_stdout_carries_no_private_path(self):
+        """The exclusive artifact holds the report verbatim, and stdout
+        carries only that JSON - no home, temp or /proc path."""
+        canned = {"ok": True, "hook": "metrics-fd", "watchdog_fired": False,
+                  "milestones_complete": True, "sampling_complete": True,
+                  "child_returncode": 0}
+        buffer = io.StringIO()
+        with mock.patch.object(ms, "run_measurement", return_value=canned):
+            with contextlib.redirect_stdout(buffer):
+                code = self.run_cli()
+        self.assertEqual(code, 0)
+        self.assertEqual(self.output.read_text(),
+                         json.dumps(canned, separators=(",", ":")) + "\n")
+        text = buffer.getvalue()
+        self.assertEqual(text, json.dumps(canned,
+                                          separators=(",", ":")) + "\n")
+        self.assertNotIn("/home/", text)
+        self.assertNotIn(str(self.tmp), text)
+        self.assertNotIn("/proc/", text)
+
+    def test_hold_report_writes_the_artifact_and_returns_five(self):
+        canned = {"ok": False, "error": "incomplete_milestones",
+                  "milestones_complete": False, "sampling_complete": True}
+        with mock.patch.object(ms, "run_measurement", return_value=canned):
+            code = self.run_cli()
+        self.assertEqual(code, 5)
+        self.assertEqual(json.loads(self.output.read_text())["error"],
+                         "incomplete_milestones")
 
 
 if __name__ == "__main__":

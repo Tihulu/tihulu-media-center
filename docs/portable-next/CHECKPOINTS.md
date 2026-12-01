@@ -1236,3 +1236,68 @@
 - CP49 remains the recorded observation from its specific runs; it is not
   proof of complete coverage on every kernel/thread-spawn pattern. No new
   optimized-memory or speedup claim is based on those limitations.
+
+## CP55 — Windows diagnostic-time crash; overall CI HOLD
+
+- At `964c0b2`, application run
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46568088811
+  passed Linux and Apple Silicon. Windows host-real-rust-tests exited
+  3221225477 (0xC0000005) after 45.135 seconds, without a unittest assertion
+  failure in the retained tail.
+- The process emitted the suite-wide 45-second faulthandler diagnostic during
+  an owned-worker reap; that test then printed ok and the next test began
+  before process termination. This is not sufficient evidence of a host
+  deadlock or a confirmed Python runtime bug.
+- The diagnostic timer is currently armed once for the whole discovered suite,
+  even though it is intended to identify hung tests. Per-test diagnostic
+  scoping at the same 45-second bound is under review; no skipped tests or
+  blind timeout increase is authorized.
+- Preservation jobs passed; native EOF/recovery remains the separately
+  verified CP53 Linux gate. Overall three-platform application CI is HOLD
+  until the Windows result is repaired and rerun.
+
+## CP56 — independent measurement repairs and corrected baseline PASS
+
+- Step 5 Preview implemented bounded discovery across each owned process's
+  thread children lists. Nemotron 550B independently reviewed the repair.
+  Live unreadable metadata and process/thread caps now HOLD instead of
+  silently counting only a partial tree. Report coverage fields have stable
+  boolean/code types.
+- Cleanup pins the root immediately, takes a final bounded sample and
+  revalidates owned group leaders. Drain time uses actual monotonic elapsed.
+  Descendants never observed before root/parent death remain an explicit
+  limitation; no global scan, subreaper or owner-process signalling is added.
+- Independent measurement gate: 73 tests PASS, no ResourceWarnings.
+  Three actual generated-WAV/no-inference runs completed with all milestones,
+  sampling_complete true, tree_status complete, no cap hit and no watchdog.
+- Corrected discovery sees eight owned processes, not the original seven.
+  CP49's lower seven-process memory totals are historical undercounts and
+  superseded as the current complete-tree baseline.
+- Child-main-to-media-ready: 454.458–468.971 ms; parent receipt:
+  472.973–489.361 ms. Peak summed RSS: 840692–842876 KiB. Independent
+  complete-sample PSS peaks: 509275–511085 KiB (55/56/56 complete samples,
+  one unavailable read per run, no malformed reads).
+- Evidence: `evidence/native-shell-audited-performance-20261201.json`.
+  Independent full local lint gate: 18 stages PASS in 58.67 seconds.
+  Neither timing variation nor corrected memory coverage is a speedup claim.
+- Windows diagnostic repair still requires its independent review and fresh
+  CI; this measurement gate is Linux-only and separate from native inference.
+
+## CP57 — reviewed per-test diagnostic repair; Windows rerun required
+
+- Nemotron 550B moved the unchanged 45-second faulthandler diagnostic from
+  whole-suite lifetime to each unittest start/stop pair. Subtests do not
+  re-arm; stop/failure/interruption cleanup cancels the timer.
+- Independent coordinator verification: 13 `portable/test_check.py` tests
+  PASS under the workflow's exact unittest discovery command. Six new cases
+  cover timer order, failure/interruption, aggregate fake time, subtests,
+  invalid roots and ResourceWarning detection.
+- Step 5 Preview independently exercised stdlib setup/teardown/cleanup errors,
+  SystemExit, KeyboardInterrupt, skips, expected failures and discovery
+  errors: no lost result or observed timer leak. New tests are workflow-wired.
+- The diagnostic still fires for an individual test reaching 45 seconds; no
+  test skip or diagnostic-bound increase was introduced. Discovery/class
+  setup before a test has no per-test timer, an explicit narrow limitation.
+- Windows 0xC0000005 remains unexplained. Eliminating a spurious suite-wide
+  dump is justified independently but does not prove that crash fixed.
+  Fresh three-platform CI must establish the next checkpoint.
