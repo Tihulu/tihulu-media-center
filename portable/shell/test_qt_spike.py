@@ -217,7 +217,16 @@ class RuntimeGateTests(unittest.TestCase):
             "translation_stop_analysis_enabled",
             "translation_stop_translation_disabled",
             "translation_restart_clicked", "translation_restarted",
-            "translation_restart_error", "inference_error",
+            "translation_restart_error",
+            "eof_seek_clicked", "eof_reached", "eof_overlays_cleared",
+            "eof_identity_ok", "eof_controller_eof", "eof_error",
+            "recovery_seek_clicked", "recovery_cleared",
+            "recovery_captions", "recovery_identity_ok",
+            "recovery_paused", "recovery_error",
+            "eof_html_ended", "eof_after_end_snapshot",
+            "eof_asr_control_match", "eof_translation_identity_null",
+            "eof_tid_agrees_with_asr", "eof_tid_matches_24_prior",
+            "eof_sections_enabled", "inference_error",
             "navigation_denied", "network_denied", "metrics_error",
             "closed_owned_host"})
 
@@ -925,6 +934,8 @@ function makeInferenceWorld(options) {
   // A committed seek advances the epoch: the post-seek identity is FRESH, so
   // a probe that accepts the same identity again is correctly rejected.
   let identityEpoch = 0;
+  let silentWindow = false;              // the silent EOF session is live
+  let retainedTid = null;                // the last session's identity
   function currentIdentity() {
     if (identityEpoch === 0) { return IDENTITY; }
     return {media: IDENTITY.media, epoch: String(7 + identityEpoch),
@@ -943,6 +954,7 @@ function makeInferenceWorld(options) {
   let snapshots = 0;
   const media = {
     paused: options.paused === true, duration: 36, currentTime: 0,
+    ended: false, endedEvents: 0,
     readyState: 1, muted: true, src: 'blob:opaque', currentSrc: 'blob:opaque',
     playCalls: 0, pauseCalls: 0, seekCalls: 0,
     addEventListener(type, slot) {
@@ -1036,7 +1048,7 @@ function makeInferenceWorld(options) {
   const seekSlider = {
     hidden: false, disabled: options.seekDisabled === true,
     value: '0', min: '0', max: '100', step: '0.1',
-    changeCalls: 0, earlyClicks: 0,
+    changeCalls: 0, earlyClicks: 0, committed: [],
     dispatchEvent(event) {
       if (event && event.type !== 'change') { return true; }
       seekSlider.changeCalls += 1;
@@ -1046,6 +1058,7 @@ function makeInferenceWorld(options) {
       const percentage = parseFloat(seekSlider.value);
       if (isFinite(percentage) && duration > 0) {
         media.currentTime = (percentage / 100) * duration;
+        seekSlider.committed.push(media.currentTime);
       }
       // A committed seek re-renders the translated cue for the new position,
       // and the host publishes a FRESH identity for it. `no-fresh` models a
@@ -1061,15 +1074,68 @@ function makeInferenceWorld(options) {
         }, 200);
         return true;
       }
+      if (options.eofMode === 'ends' && media.duration > 0 &&
+          media.currentTime >= media.duration - 2.5) {
+        schedule(() => {
+          // The real end retires every pending cue render: the overlays clear
+          // and STAY clear, exactly like the shipped session reaching EOF.
+          cancelRenders();
+          // EVERY seek is a new Rust session: the identity advances, unless
+          // the scenario models a host that violates its own contract.
+          if (options.eofPublishedStaleTid === true) {
+            // The host keeps the LAST session's translation identity (the
+            // shipped defect): ASR/control advance, this one does not.
+            retainedTid = currentIdentity();
+          }
+          if (options.eofSilence === true) {
+            // The silent session publishes no translation job at all: its
+            // identity stays NULL until the recovery seek, exactly like the
+            // shipped `submit_cues` ignoring an empty cue batch.
+            silentWindow = true;
+            identityEpoch += 1;
+          } else if (options.eofKeepsIdentity !== true) {
+            identityEpoch += 1;
+          }
+          media.currentTime = media.duration;
+          media.paused = true;
+          media.ended = true;
+          media.endedEvents += 1;
+          if (options.eofKeepsOldDom !== true) {
+            caption.textContent = '';
+            caption.hidden = true;
+            translated.textContent = '';
+            translated.hidden = true;
+          }
+          if (options.eofKillsSessions === true) {
+            asrBtn._reported = false;
+            asrBtn._attrs['aria-pressed'] = 'false';
+            translationBtn._reported = false;
+          }
+          if (options.fakeControllerEof === true) {
+            media.ended = false;         // no REAL end, only the flag
+          }
+        }, 200, false);
+      }
+
       if (options.seekMode !== 'none') {
-        // The app re-renders BOTH overlays for the new position: the old DOM
-        // clears, then the original caption and the translated cue return.
+        if (silentWindow) { silentWindow = false; }   // 12 s has speech
+        // A recovery that never re-renders: the old EOF DOM stays empty.
+        if (options.recoveryNoRender === true && media.ended === true &&
+            media.currentTime < media.duration - 2) { return true; }
+        // A stale DOM bug: the old overlays survive the near-EOF seek
+        // unchanged, so the EOF never clears them.
+        if (options.eofKeepsOldDom === true &&
+            media.currentTime >= media.duration - 2.5) { return true; }
+        // The old DOM clears at once, for BOTH overlays, exactly when the
+        // seek commits; the fresh cues then arrive asynchronously.
         // `captionKeepsOld` models the app bug where the original caption is
         // never re-rendered (it survives the seek unchanged).
         if (options.captionKeepsOld !== true) {
           caption.textContent = '';
           caption.hidden = true;
         }
+        translated.textContent = '';
+        translated.hidden = true;
         scheduleRender(() => {
           translated.textContent = '';
           if (options.captionKeepsOld !== true) {
@@ -1083,11 +1149,16 @@ function makeInferenceWorld(options) {
               caption.textContent = 'spoken words of the fixture';
               caption.hidden = false;
             }
-            identityEpoch += 1;      // a fresh identity, never the old one
+          identityEpoch += (options.recoverySameIdentity === true &&
+                              media.ended === true &&
+                            media.currentTime < media.duration - 2) ? 0 : 1;
           }, options.translatedClearMs === undefined
               ? 50 : options.translatedClearMs);
         }, 200);
       }
+      // A near-EOF seek (>= duration - 2.5) ends the element for real, and
+      // the host then publishes the analysis EOF flag; the identity does NOT
+      // change, exactly like the shipped controller at EOF.
       return true;
     },
   };
@@ -1127,7 +1198,7 @@ function makeInferenceWorld(options) {
   const asrBtn = {
     hidden: options.asrHidden !== false, disabled: false,
     clickCalls: 0, earlyClicks: 0, _running: false,
-    _attrs: {'aria-pressed': 'false'},
+    _attrs: {'aria-pressed': 'false'}, _reported: true,
     getAttribute(name) { return this._attrs && this._attrs[name]; },
     click() {
       if (asrBtn.hidden || asrBtn.disabled) { asrBtn.earlyClicks += 1; }
@@ -1268,17 +1339,25 @@ function makeInferenceWorld(options) {
     // The REAL host publishes the trusted control identity and the root ASR
     // identity; the translation identity stays null while the first job is
     // still loading, then becomes a fresh copy of the same four fields.
-    const pending = (options.pendingAfterReads !== undefined &&
-                      snapshots >= options.pendingAfterReads) ||
-                    snapshots <= pendingCount;
+    // EVERY field is read when the payload is serialised, so one response is
+    // always one coherent state - never a mix of two generations.
+    const tidState = () => {
+      const pending = (options.pendingAfterReads !== undefined &&
+                        snapshots >= options.pendingAfterReads) ||
+                      snapshots <= pendingCount;
     // The stopped translation reports NO identity (the shipped reset), unless
-    // the scenario models a host that violates its own contract.
-    const stoppedIdentityNull = (translationBtn._running === false) &&
-                                options.stopKeepsIdentity !== true;
-    const tid = stoppedIdentityNull ? null
+    // the scenario models a host that violates its own contract. A SILENT
+    // session (no non-empty cue batch fanned out for it) also keeps it NULL,
+    // exactly like the shipped `submit_cues` ignoring an empty batch.
+    const stoppedIdentityNull = (translationBtn._running === false &&
+                                 options.stopKeepsIdentity !== true) ||
+                                silentWindow;
+    if (retainedTid) { return retainedTid; }
+    return stoppedIdentityNull ? null
       : (pending ? null
-      : (options.translatedIdentity === 'drift' ? translatedIdentity
-                                             : currentIdentity()));
+        : (options.translatedIdentity === 'drift' ? translatedIdentity
+                                                  : currentIdentity()));
+    };
     // `driftAtPhase` models a host that publishes a DRIFTED identity from a
     // given phase onwards; `driftField` picks the one field, so each phase's
     // own completed snapshot is what gets checked.
@@ -1289,20 +1368,48 @@ function makeInferenceWorld(options) {
       drifted = currentIdentity();
       drifted[fields[index < 0 ? 1 : index]] = '999';
     }
-    return Promise.resolve({
+    const eofAtRequest = media.ended === true;
+    const response = {
       status: options.analysisStatus || 200,
       json() {
+        // SERIALISED state: one coherent generation, read right here.
+        const tid = tidState();
         return Promise.resolve({
           ok: true,
           available: true,
-          enabled: asrBtn._running,
+          eof: ((options.eofStalePayload === true ? eofAtRequest
+                                                   : media.ended === true) &&
+               options.suppressControllerEof !== true) ||
+               options.fakeControllerEof === true,
+          status: options.analysisStatusText ||
+                 (media.ended === true ? 'ready' : 'analyzing'),
+          enabled: asrBtn._running && asrBtn._reported !== false,
           identity: drifted || currentIdentity(),
-          control: options.controlMissing ? undefined
-            : (options.controlPrimitive !== undefined
-               ? options.controlPrimitive : (drifted || currentIdentity())),
-          translation: {identity: tid, enabled: translationBtn._running},
+          control: (() => {
+            if (options.controlMissing) { return undefined; }
+            if (options.controlPrimitive !== undefined) {
+              return options.controlPrimitive;
+            }
+            if (options.eofControlDrift === true &&
+                media.ended === true &&
+                media.currentTime >= media.duration - 2) {
+              const d = currentIdentity();
+              d.epoch = '888';
+              return d;
+            }
+            if (options.eofControlEmpty === true &&
+                media.ended === true &&
+                media.currentTime >= media.duration - 2) { return {}; }
+            return drifted || currentIdentity();
+          })(),
+          translation: {identity: tid,
+                        enabled: translationBtn._running &&
+                                 translationBtn._reported !== false},
         });
       },
+    };
+    return new Promise((resolve) => {
+      setTimeout(() => resolve(response), options.snapshotDelayMs || 0);
     });
   };
   return {media, transport, seekSlider, optionsBtn, sizeInput, colorInput,
@@ -1339,6 +1446,7 @@ async function runInference(options) {
     appearance_size_events: world.sizeInput.inputEvents,
     seek_changes: world.seekSlider.changeCalls,
     seek_value: world.seekSlider.value,
+    seek_positions: world.seekSlider.committed.slice(),
     current_time: world.media.currentTime,
     paused_at_end: world.media.paused,
     fetch_calls: globalThis.fetchCalls.slice(),
@@ -2098,7 +2206,20 @@ class NativeInferencePhaseTests(unittest.TestCase):
                     "translation_stop_translation_disabled": True,
                     "translation_restart_clicked": True,
                     "translation_restarted": True,
-                    "translation_restart_error": None}
+                    "translation_restart_error": None,
+                    "eof_seek_clicked": True, "eof_reached": True,
+                    "eof_overlays_cleared": True,
+                    "eof_identity_ok": True,
+                    "eof_controller_eof": True, "eof_error": None,
+                    "eof_html_ended": True, "eof_after_end_snapshot": True,
+                    "eof_asr_control_match": True,
+                    "eof_translation_identity_null": True,
+                    "eof_sections_enabled": True,
+                    "recovery_seek_clicked": True,
+                    "recovery_cleared": True,
+                    "recovery_captions": True,
+                    "recovery_identity_ok": True,
+                    "recovery_paused": True, "recovery_error": None}
         incomplete = dict(complete, translated_ready=False)
         # Each seek requirement is individually required.
         for key in ("stop_analysis_disabled", "stop_translation_disabled",
@@ -2109,7 +2230,12 @@ class NativeInferencePhaseTests(unittest.TestCase):
                     "translation_stop_clicked", "translation_stopped",
                     "translation_stop_analysis_enabled",
                     "translation_stop_translation_disabled",
-                    "translation_restart_clicked", "translation_restarted"):
+                    "translation_restart_clicked", "translation_restarted",
+                    "eof_seek_clicked", "eof_reached",
+                    "eof_overlays_cleared", "eof_identity_ok",
+                    "eof_controller_eof", "recovery_seek_clicked",
+                    "recovery_cleared", "recovery_captions",
+                    "recovery_identity_ok", "recovery_paused"):
             self.assertFalse(qt_spike._required(dict(complete, **{key: False}),
                                                 inference=True), key)
             self.assertTrue(qt_spike._required(dict(complete, **{key: False})),
@@ -2181,49 +2307,50 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
 
     # Each scenario is a FIXED options object, never a caller expression.
     SCENARIOS = {
-        "full_native_run": {"asrHidden": False, "translationHidden": False,
+"full_native_run": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                             "translationRerenders": True,
                             "captionMs": 400, "translatedMs": 600,
-                            "translatedClearMs": 50, "advanceMs": 20000},
-        "pending_then_ready": {"asrHidden": False, "translationHidden": False,
+                            "translatedClearMs": 50, "advanceMs": 20000,
+                            "eofMode": "ends"},
+"pending_then_ready": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                             "translationRerenders": True,
                                "captionMs": 400, "translatedMs": 600,
                                "translatedClearMs": 50, "advanceMs": 20000,
                                "pendingSnapshots": 3},
-        "no_asr_button": {"asrHidden": True, "translationHidden": False,
+"no_asr_button": {"eofMode": "ends", "asrHidden": True, "translationHidden": False,
                           "captionMs": 400, "advanceMs": 42000},
-        "caption_timeout": {"asrHidden": False, "translationHidden": False,
+"caption_timeout": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                             "advanceMs": 42000},
-        "translation_not_configured": {"asrHidden": False,
+"translation_not_configured": {"eofMode": "ends", "asrHidden": False,
                                        "translationHidden": True,
                                        "captionMs": 400, "advanceMs": 42000},
-        "identity_media_drift": {"asrHidden": False,
+"identity_media_drift": {"eofMode": "ends", "asrHidden": False,
                                  "translationHidden": False, "captionMs": 400,
                                  "translatedMs": 600, "translatedClearMs": 50,
                                  "advanceMs": 42000,
                                  "translatedIdentity": "drift",
                                  "identityDrift": {"media": "1"}},
-        "identity_generation_drift": {"asrHidden": False,
+"identity_generation_drift": {"eofMode": "ends", "asrHidden": False,
                                       "translationHidden": False,
                                       "captionMs": 400, "translatedMs": 600,
                                       "translatedClearMs": 50,
                                       "advanceMs": 42000,
                                       "translatedIdentity": "drift",
                                       "identityDrift": {"generation": "77"}},
-        "identity_epoch_drift": {"asrHidden": False,
+"identity_epoch_drift": {"eofMode": "ends", "asrHidden": False,
                                  "translationHidden": False, "captionMs": 400,
                                  "translatedMs": 600, "translatedClearMs": 50,
                                  "advanceMs": 42000,
                                  "translatedIdentity": "drift",
                                  "identityDrift": {"epoch": "99"}},
-        "identity_revision_drift": {"asrHidden": False,
+"identity_revision_drift": {"eofMode": "ends", "asrHidden": False,
                                     "translationHidden": False,
                                     "captionMs": 400, "translatedMs": 600,
                                     "translatedClearMs": 50,
                                     "advanceMs": 42000,
                                     "translatedIdentity": "drift",
                                     "identityDrift": {"revision": "99"}},
-        "translation_still_enabled": {"asrHidden": False,
+"translation_still_enabled": {"eofMode": "ends", "asrHidden": False,
                                       "translationHidden": False,
                                       "captionMs": 400, "translatedMs": 600,
                                       "translatedClearMs": 50,
@@ -2231,38 +2358,38 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                       "pendingSnapshots": 1,
                                       "translationRerenders": True,
                                       "keepTranslationAfterStop": True},
-        "control_missing": {"asrHidden": False, "translationHidden": False,
+"control_missing": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                             "captionMs": 400, "translatedMs": 600,
                             "translatedClearMs": 50, "advanceMs": 42000,
                             "controlMissing": True},
-        "translated_timeout": {"asrHidden": False, "translationHidden": False,
+"translated_timeout": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                                "captionMs": 400, "advanceMs": 42000},
-        "pause_first": {"asrHidden": False, "translationHidden": False,
+"pause_first": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                             "translationRerenders": True,
                         "captionMs": 400, "translatedMs": 600,
                         "translatedClearMs": 50, "advanceMs": 20000,
                         "paused": True},
-        "seek_phase": {"asrHidden": False, "translationHidden": False,
+"seek_phase": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                        "captionMs": 400, "translatedMs": 600,
                        "translatedClearMs": 50, "advanceMs": 30000,
                        "pendingSnapshots": 1, "seekMode": "none"},
-        "seek_renders": {"asrHidden": False, "translationHidden": False,
+"seek_renders": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                             "translationRerenders": True,
                          "captionMs": 400, "translatedMs": 600,
                          "translatedClearMs": 50, "advanceMs": 30000,
                          "pendingSnapshots": 1, "seekMode": "renders"},
-        "seek_no_ui": {"asrHidden": False, "translationHidden": False,
+"seek_no_ui": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                        "captionMs": 400, "translatedMs": 600,
                        "translatedClearMs": 50, "advanceMs": 30000,
                        "pendingSnapshots": 1, "seekDisabled": True},
-        "seek_no_fresh_identity": {"asrHidden": False,
+"seek_no_fresh_identity": {"eofMode": "ends", "asrHidden": False,
                                    "translationHidden": False,
                                    "captionMs": 400, "translatedMs": 600,
                                    "translatedClearMs": 50,
                                    "advanceMs": 30000,
                                    "pendingSnapshots": 1,
                                    "seekMode": "no-fresh"},
-        "seek_original_persists": {"asrHidden": False,
+"seek_original_persists": {"eofMode": "ends", "asrHidden": False,
                                    "translationHidden": False,
                                    "captionMs": 400, "translatedMs": 600,
                                    "translatedClearMs": 50,
@@ -2270,20 +2397,122 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                    "pendingSnapshots": 1,
                                    "seekMode": "renders",
                                    "captionKeepsOld": True},
-        "translation_stop_keeps_identity": {
+"translation_stop_keeps_identity": {"eofMode": "ends",
             "asrHidden": False, "translationHidden": False,
             "captionMs": 400, "translatedMs": 600,
             "translatedClearMs": 50, "advanceMs": 30000,
             "pendingSnapshots": 1, "translationRerenders": True,
             "stopKeepsIdentity": True},
-        "appearance_cancel_drift": {
+"appearance_cancel_drift": {"eofMode": "ends",
             "asrHidden": False, "translationHidden": False,
             "captionMs": 400, "translatedMs": 600,
             "translatedClearMs": 50, "advanceMs": 30000,
             "pendingSnapshots": 1, "translationRerenders": True,
             "driftAtPhase": "appearance_cancel",
             "driftAfterReads": 7},
-        "appearance_inline_only": {"asrHidden": False,
+"eof_delayed_snapshot": {"eofMode": "ends", "asrHidden": False,
+                             "translationHidden": False,
+                             "translationRerenders": True,
+                             "captionMs": 400, "translatedMs": 600,
+                             "translatedClearMs": 50, "advanceMs": 42000,
+                             "snapshotDelayMs": 500},
+        "eof_never_ends": {"eofMode": "idle", "asrHidden": False,
+                           "translationHidden": False,
+                           "translationRerenders": True,
+                           "captionMs": 400, "translatedMs": 600,
+                           "translatedClearMs": 50, "advanceMs": 42000},
+        "eof_no_controller_eof": {"eofMode": "ends", "asrHidden": False,
+                                  "translationHidden": False,
+                                  "translationRerenders": True,
+                                  "captionMs": 400, "translatedMs": 600,
+                                  "translatedClearMs": 50,
+                                  "advanceMs": 42000,
+                                  "suppressControllerEof": True},
+        "eof_fake_controller_eof": {"eofMode": "ends", "asrHidden": False,
+                                    "translationHidden": False,
+                                    "translationRerenders": True,
+                                    "captionMs": 400, "translatedMs": 600,
+                                    "translatedClearMs": 50,
+                                    "advanceMs": 42000,
+                                    "fakeControllerEof": True},
+        "eof_stale_payload": {"eofMode": "ends", "asrHidden": False,
+                              "translationHidden": False,
+                              "translationRerenders": True,
+                              "captionMs": 400, "translatedMs": 600,
+                              "translatedClearMs": 50, "advanceMs": 42000,
+                              "eofStalePayload": True},
+        "eof_control_drift": {"eofMode": "ends", "asrHidden": False,
+                              "translationHidden": False,
+                              "translationRerenders": True,
+                              "captionMs": 400, "translatedMs": 600,
+                              "translatedClearMs": 50, "advanceMs": 42000,
+                              "eofControlDrift": True},
+        "silent_eof_no_translation_identity": {"eofMode": "ends",
+                                            "asrHidden": False,
+                                            "translationHidden": False,
+                                            "translationRerenders": True,
+                                            "captionMs": 400,
+                                            "translatedMs": 600,
+                                            "translatedClearMs": 50,
+                                            "advanceMs": 42000,
+                                            "eofSilence": True},
+        "stale_eof_translation_identity": {"eofMode": "ends",
+                                           "asrHidden": False,
+                                           "translationHidden": False,
+                                           "translationRerenders": True,
+                                           "captionMs": 400,
+                                           "translatedMs": 600,
+                                           "translatedClearMs": 50,
+                                           "advanceMs": 42000,
+                                           "eofSilence": True,
+                                           "eofPublishedStaleTid": True},
+        "silent_eof_control_drift": {"eofMode": "ends", "asrHidden": False,
+                                 "translationHidden": False,
+                                 "translationRerenders": True,
+                                 "captionMs": 400, "translatedMs": 600,
+                                 "translatedClearMs": 50, "advanceMs": 42000,
+                                 "eofSilence": True,
+                                 "eofControlDrift": True},
+        "empty_eof_control_identity": {"eofMode": "ends", "asrHidden": False,
+                                      "translationHidden": False,
+                                      "translationRerenders": True,
+                                      "captionMs": 400, "translatedMs": 600,
+                                      "translatedClearMs": 50,
+                                      "advanceMs": 42000,
+                                      "eofSilence": True,
+                                      "eofControlEmpty": True},
+        "eof_replayed_identity": {"eofMode": "ends", "asrHidden": False,
+                                 "translationHidden": False,
+                                 "translationRerenders": True,
+                                 "captionMs": 400, "translatedMs": 600,
+                                 "translatedClearMs": 50, "advanceMs": 42000,
+                                 "eofKeepsIdentity": True},
+        "eof_stale_overlays": {"eofMode": "ends", "asrHidden": False,
+                               "translationHidden": False,
+                               "translationRerenders": True,
+                               "captionMs": 400, "translatedMs": 600,
+                               "translatedClearMs": 50, "advanceMs": 42000,
+                               "eofKeepsOldDom": True},
+        "eof_sessions_killed": {"eofMode": "ends", "asrHidden": False,
+                                "translationHidden": False,
+                                "translationRerenders": True,
+                                "captionMs": 400, "translatedMs": 600,
+                                "translatedClearMs": 50, "advanceMs": 42000,
+                                "eofKillsSessions": True},
+        "recovery_no_render": {"eofMode": "ends", "asrHidden": False,
+                               "translationHidden": False,
+                               "translationRerenders": True,
+                               "captionMs": 400, "translatedMs": 600,
+                               "translatedClearMs": 50, "advanceMs": 42000,
+                               "recoveryNoRender": True},
+        "recovery_stale_identity": {"eofMode": "ends", "asrHidden": False,
+                                    "translationHidden": False,
+                                    "translationRerenders": True,
+                                    "captionMs": 400, "translatedMs": 600,
+                                    "translatedClearMs": 50,
+                                    "advanceMs": 42000,
+                                    "recoverySameIdentity": True},
+        "appearance_inline_only": {"eofMode": "ends", "asrHidden": False,
                                    "translationHidden": False,
                                    "captionMs": 400, "translatedMs": 600,
                                    "translatedClearMs": 50,
@@ -2291,7 +2520,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                    "pendingSnapshots": 1,
                                    "translationRerenders": True,
                                    "inlineOnly": True},
-        "appearance_identity_drift": {"asrHidden": False,
+"appearance_identity_drift": {"eofMode": "ends", "asrHidden": False,
                                       "translationHidden": False,
                                       "captionMs": 400, "translatedMs": 600,
                                       "translatedClearMs": 50,
@@ -2300,7 +2529,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                       "translationRerenders": True,
                                       "driftAtPhase": "appearance",
                                    "driftAfterReads": 5},
-        "translation_stop_identity_drift_media": {
+"translation_stop_identity_drift_media": {"eofMode": "ends",
             "asrHidden": False, "translationHidden": False,
             "captionMs": 400, "translatedMs": 600,
             "translatedClearMs": 50, "advanceMs": 30000,
@@ -2308,7 +2537,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
             "driftAtPhase": "translation_stop",
             "driftAfterReads": 9,
             "driftField": "media"},
-        "translation_stop_identity_drift_epoch": {
+"translation_stop_identity_drift_epoch": {"eofMode": "ends",
             "asrHidden": False, "translationHidden": False,
             "captionMs": 400, "translatedMs": 600,
             "translatedClearMs": 50, "advanceMs": 30000,
@@ -2316,7 +2545,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
             "driftAtPhase": "translation_stop",
             "driftAfterReads": 9,
             "driftField": "epoch"},
-        "translation_stop_identity_drift_revision": {
+"translation_stop_identity_drift_revision": {"eofMode": "ends",
             "asrHidden": False, "translationHidden": False,
             "captionMs": 400, "translatedMs": 600,
             "translatedClearMs": 50, "advanceMs": 30000,
@@ -2324,7 +2553,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
             "driftAtPhase": "translation_stop",
             "driftAfterReads": 9,
             "driftField": "revision"},
-        "translation_stop_identity_drift_generation": {
+"translation_stop_identity_drift_generation": {"eofMode": "ends",
             "asrHidden": False, "translationHidden": False,
             "captionMs": 400, "translatedMs": 600,
             "translatedClearMs": 50, "advanceMs": 30000,
@@ -2332,7 +2561,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
             "driftAtPhase": "translation_stop",
             "driftAfterReads": 9,
             "driftField": "generation"},
-        "restart_identity_drift": {"asrHidden": False,
+"restart_identity_drift": {"eofMode": "ends", "asrHidden": False,
                                    "translationHidden": False,
                                    "captionMs": 400, "translatedMs": 600,
                                    "translatedClearMs": 50,
@@ -2342,7 +2571,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                    "driftAtPhase": "restart",
                                    "driftAfterReads": 11,
                                    "driftField": "epoch"},
-        "restart_never_publishes": {"asrHidden": False,
+"restart_never_publishes": {"eofMode": "ends", "asrHidden": False,
                                     "translationHidden": False,
                                     "captionMs": 400, "translatedMs": 600,
                                     "translatedClearMs": 50,
@@ -2350,35 +2579,35 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                     "pendingSnapshots": 1,
                                     "translationRerenders": True,
                                     "pendingAfterReads": 11},
-        "appearance_one_overlay": {"asrHidden": False,
+"appearance_one_overlay": {"eofMode": "ends", "asrHidden": False,
                                    "translationHidden": False,
                                    "captionMs": 400, "translatedMs": 600,
                                    "translatedClearMs": 50,
                                    "advanceMs": 30000,
                                    "pendingSnapshots": 1,
                                    "captionOnlyChange": True},
-        "appearance_no_restore": {"asrHidden": False,
+"appearance_no_restore": {"eofMode": "ends", "asrHidden": False,
                                   "translationHidden": False,
                                   "captionMs": 400, "translatedMs": 600,
                                   "translatedClearMs": 50,
                                   "advanceMs": 30000,
                                   "pendingSnapshots": 1,
                                   "cancelKeepsChanged": True},
-        "appearance_no_ui": {"asrHidden": False,
+"appearance_no_ui": {"eofMode": "ends", "asrHidden": False,
                              "translationHidden": False,
                              "captionMs": 400, "translatedMs": 600,
                              "translatedClearMs": 50,
                              "advanceMs": 30000,
                              "pendingSnapshots": 1,
                              "appearanceDisabled": True},
-        "translation_stop_no_ui": {"asrHidden": False,
+"translation_stop_no_ui": {"eofMode": "ends", "asrHidden": False,
                                    "translationHidden": "stop",
                                    "captionMs": 400, "translatedMs": 600,
                                    "translatedClearMs": 50,
                                    "advanceMs": 30000,
                                    "pendingSnapshots": 1,
                                    "translationRerenders": True},
-        "translation_stop_kills_asr": {"asrHidden": False,
+"translation_stop_kills_asr": {"eofMode": "ends", "asrHidden": False,
                                       "translationHidden": False,
                                       "captionMs": 400, "translatedMs": 600,
                                       "translatedClearMs": 50,
@@ -2386,7 +2615,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                       "pendingSnapshots": 1,
                                       "translationRerenders": True,
                                       "stopKillsAsr": True},
-        "translation_restart_no_ui": {"asrHidden": False,
+"translation_restart_no_ui": {"eofMode": "ends", "asrHidden": False,
                                       "translationHidden": False,
                                       "captionMs": 400, "translatedMs": 600,
                                       "translatedClearMs": 50,
@@ -2394,23 +2623,23 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                       "pendingSnapshots": 1,
                                       "translationRerenders": True,
                                       "restartDisabled": True},
-        "translation_restart_no_render": {"asrHidden": False,
+"translation_restart_no_render": {"eofMode": "ends", "asrHidden": False,
                                           "translationHidden": False,
                                           "captionMs": 400,
                                           "translatedMs": 600,
                                           "translatedClearMs": 50,
                                           "advanceMs": 30000,
                                           "pendingSnapshots": 1},
-        "control_primitive": {"asrHidden": False,
+"control_primitive": {"eofMode": "ends", "asrHidden": False,
                               "translationHidden": False, "captionMs": 400,
                               "translatedMs": 600, "translatedClearMs": 50,
                               "advanceMs": 42000,
                               "controlPrimitive": "18446744073709551615"},
-        "control_true": {"asrHidden": False, "translationHidden": False,
+"control_true": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                          "captionMs": 400, "translatedMs": 600,
                          "translatedClearMs": 50, "advanceMs": 42000,
                          "controlPrimitive": True},
-        "control_empty": {"asrHidden": False, "translationHidden": False,
+"control_empty": {"eofMode": "ends", "asrHidden": False, "translationHidden": False,
                           "captionMs": 400, "translatedMs": 600,
                           "translatedClearMs": 50, "advanceMs": 42000,
                           "controlPrimitive": {}},
@@ -2452,7 +2681,8 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         probe = result["final"]
         for key, value in probe.items():
             if key in ("error", "seek_error", "appearance_error",
-                   "translation_restart_error"):
+                       "translation_restart_error", "eof_error",
+                       "recovery_error"):
                 self.assertTrue(value is None
                                 or value in qt_spike.INFERENCE_ERRORS, key)
             else:
@@ -2717,6 +2947,336 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
             self.assertIn(key, probe)
             self.assertIsInstance(probe[key], bool, key)
 
+    def test_a_full_native_run_completes_the_eof_recovery(self):
+        # The whole window: real seek, appearance preview+cancel, the
+        # translation stop and restart, the near-EOF seek with the REAL HTML
+        # end, the paused recovery to 12 s and the final ASR stop.
+        result = self._run_probe("full_native_run")
+        self._assert_no_text(result)
+        probe = result["final"]
+        for key in ("eof_seek_clicked", "eof_reached",
+                    "eof_overlays_cleared", "eof_identity_ok",
+                    "eof_controller_eof", "recovery_seek_clicked",
+                    "recovery_cleared", "recovery_captions",
+                    "recovery_identity_ok", "recovery_paused"):
+            self.assertTrue(probe[key], key)
+        self.assertIsNone(probe["eof_error"], "eof_error")
+        self.assertIsNone(probe["recovery_error"], "recovery_error")
+        self.assertIsNone(probe["error"])
+        # The EXISTING slider is the only seek path, and the three committed
+        # positions are the shipped ones: 24 s, max(duration-2, 0) and 12 s.
+        positions = result["seek_positions"]
+        self.assertEqual(len(positions), 3)
+        self.assertAlmostEqual(positions[0], 24.0, places=6)
+        self.assertAlmostEqual(positions[1], 34.0, places=6)
+        self.assertAlmostEqual(positions[2], 12.0, places=6)
+        # The element is paused at the end, exactly where the recovery left it.
+        self.assertTrue(result["paused_at_end"])
+        # The recovery is NOT an ASR restart: exactly the start and the stop.
+        self.assertEqual(result["asr_clicks"], 2)
+        self.assertEqual(result["log"].count("asr-click"), 2)
+
+    def test_a_delayed_snapshot_still_passes_the_eof(self):
+        # Real HTTP latency: the EOF needs a response taken while the element
+        # had really ended, and a slow one still counts.
+        result = self._run_probe("eof_delayed_snapshot")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertTrue(probe["eof_reached"])
+        self.assertTrue(probe["eof_controller_eof"])
+        self.assertTrue(probe["eof_overlays_cleared"])
+        self.assertTrue(probe["eof_identity_ok"])
+        self.assertTrue(probe["recovery_seek_clicked"])
+        self.assertTrue(probe["recovery_cleared"])
+        self.assertTrue(probe["recovery_captions"])
+        self.assertTrue(probe["recovery_identity_ok"])
+        self.assertTrue(probe["recovery_paused"])
+        self.assertIsNone(probe["eof_error"])
+        self.assertIsNone(probe["recovery_error"])
+        self.assertIsNone(probe["error"])
+
+    def test_an_eof_the_element_never_reaches_is_rejected(self):
+        # The flag without the real end is never enough.
+        result = self._run_probe("eof_never_ends")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertFalse(probe["eof_reached"])
+        self.assertFalse(probe["recovery_seek_clicked"])
+        self.assertEqual(probe["eof_error"], "eof_not_reached")
+        self.assertEqual(probe["error"], "eof_not_reached")
+
+    def test_a_controller_eof_the_element_never_confirms_is_rejected(self):
+        # The mirror image: a real HTML end the host never confirms.
+        result = self._run_probe("eof_no_controller_eof")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertFalse(probe["eof_reached"])
+        self.assertFalse(probe["eof_controller_eof"])
+        self.assertEqual(probe["eof_error"], "eof_identity_mismatch")
+        self.assertEqual(probe["error"], "eof_identity_mismatch")
+
+    def test_a_payload_captured_before_the_end_is_stale(self):
+        # A response whose payload was captured BEFORE the end (a cache or a
+        # proxy in front of the host) can never validate the EOF: the probe
+        # waits for a read taken while the element had really ended.
+        result = self._run_probe("eof_stale_payload")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertTrue(probe["eof_reached"])
+        self.assertTrue(probe["eof_controller_eof"])
+        self.assertTrue(probe["eof_identity_ok"])
+        self.assertTrue(probe["recovery_seek_clicked"])
+        self.assertTrue(probe["recovery_identity_ok"])
+        self.assertIsNone(probe["eof_error"])
+        self.assertIsNone(probe["recovery_error"])
+        self.assertIsNone(probe["error"])
+
+    def test_a_controller_eof_without_a_real_end_is_rejected(self):
+        # A host that publishes EOF while the element keeps its own state:
+        # the HTML media end is the authority, never the flag alone.
+        result = self._run_probe("eof_fake_controller_eof")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertFalse(probe["eof_reached"])
+        self.assertFalse(probe["recovery_seek_clicked"])
+        self.assertEqual(probe["eof_error"], "eof_not_reached")
+        self.assertEqual(probe["error"], "eof_not_reached")
+
+    def test_a_stale_overlay_at_the_eof_is_rejected(self):
+        result = self._run_probe("eof_stale_overlays")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertTrue(probe["eof_reached"])
+        self.assertFalse(probe["eof_overlays_cleared"])
+        self.assertEqual(probe["eof_error"], "eof_overlays_stale")
+        self.assertEqual(probe["error"], "eof_overlays_stale")
+
+    def test_an_eof_that_replays_the_post_seek_identity_is_rejected(self):
+        # EVERY seek is a new Rust session, so the EOF identity must be a
+        # FRESH generation: replaying the captured 24 s one is a different
+        # session's fact and is rejected.
+        result = self._run_probe("eof_replayed_identity")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertFalse(probe["eof_reached"])
+        self.assertFalse(probe["eof_identity_ok"])
+        self.assertFalse(probe["recovery_seek_clicked"])
+        self.assertEqual(probe["eof_error"], "eof_identity_mismatch")
+        self.assertEqual(probe["error"], "eof_identity_mismatch")
+
+    def test_a_silent_eof_without_a_translation_identity_is_accepted(self):
+        # The SHIPPED fanout submits only NON-EMPTY cue batches and a new
+        # session resets the translation identity, so the silent 34-36 s
+        # window legitimately keeps it NULL: no job, not a stale one.
+        result = self._run_probe("silent_eof_no_translation_identity")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertTrue(probe["eof_reached"])
+        self.assertTrue(probe["eof_controller_eof"])
+        self.assertTrue(probe["eof_overlays_cleared"])
+        self.assertTrue(probe["eof_identity_ok"])
+        # The facts name the real state: HTML ended, a snapshot taken after
+        # it, ASR/control agreeing, the translation identity ABSENT, both
+        # sections enabled.
+        self.assertTrue(probe["eof_html_ended"])
+        self.assertTrue(probe["eof_after_end_snapshot"])
+        self.assertTrue(probe["eof_asr_control_match"])
+        self.assertTrue(probe["eof_translation_identity_null"])
+        self.assertTrue(probe["eof_sections_enabled"])
+        self.assertIsNone(probe["eof_error"])
+        # 12 s has speech again, so the recovery still requires ALL THREE.
+        self.assertTrue(probe["recovery_seek_clicked"])
+        self.assertTrue(probe["recovery_captions"])
+        self.assertTrue(probe["recovery_identity_ok"])
+        self.assertIsNone(probe["recovery_error"])
+        self.assertIsNone(probe["error"])
+
+    def test_a_stale_translation_identity_at_the_eof_is_rejected(self):
+        # A PUBLISHED identity must match the CURRENT ASR/control one: the
+        # stale 24 s identity under the new session is rejected.
+        result = self._run_probe("stale_eof_translation_identity")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertFalse(probe["eof_reached"])
+        self.assertFalse(probe["eof_identity_ok"])
+        self.assertFalse(probe["eof_translation_identity_null"])
+        self.assertEqual(probe["eof_error"], "eof_identity_mismatch")
+        self.assertEqual(probe["error"], "eof_identity_mismatch")
+
+    def test_a_retained_translation_identity_names_the_stale_session(self):
+        # The host that keeps the LAST session's translation identity after
+        # the near-EOF seek is rejected, and the two diagnostics say exactly
+        # WHY: the identity is published, does NOT agree with the current
+        # ASR/control pair, and is STILL the 24 s one. No identity value is
+        # ever reported, only these booleans.
+        result = self._run_probe("stale_eof_translation_identity")
+        probe = result["final"]
+        self.assertFalse(probe["eof_translation_identity_null"])
+        self.assertFalse(probe["eof_tid_agrees_with_asr"])
+        self.assertTrue(probe["eof_tid_matches_24_prior"])
+        # A silent window publishes nothing: the correct "no result" state.
+        result = self._run_probe("silent_eof_no_translation_identity")
+        probe = result["final"]
+        self.assertTrue(probe["eof_translation_identity_null"])
+        self.assertFalse(probe["eof_tid_agrees_with_asr"])
+        self.assertFalse(probe["eof_tid_matches_24_prior"])
+        self.assertIsNone(probe["error"])
+
+    def test_an_empty_controller_identity_at_the_eof_is_rejected(self):
+        # An empty or primitive control identity is never a pass.
+        result = self._run_probe("empty_eof_control_identity")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertTrue(probe["eof_html_ended"])
+        self.assertFalse(probe["eof_asr_control_match"])
+        self.assertFalse(probe["eof_reached"])
+        self.assertEqual(probe["eof_error"], "eof_identity_mismatch")
+        self.assertEqual(probe["error"], "eof_identity_mismatch")
+
+    def test_a_silent_window_with_a_lying_controller_is_rejected(self):
+        # With NO published translation identity the ASR/control pair is the
+        # only identity proof left, so a controller that drifts at the silent
+        # end is still rejected.
+        result = self._run_probe("silent_eof_control_drift")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertFalse(probe["eof_reached"])
+        self.assertTrue(probe["eof_translation_identity_null"])
+        self.assertFalse(probe["eof_asr_control_match"])
+        self.assertEqual(probe["eof_error"], "eof_identity_mismatch")
+        self.assertEqual(probe["error"], "eof_identity_mismatch")
+
+    def test_the_eof_facts_survive_a_failed_phase(self):
+        # The diagnostic facts are collected independently of every gate, so
+        # a failed phase still names the unmet clause.
+        result = self._run_probe("eof_stale_overlays")
+        probe = result["final"]
+        for key in ("eof_html_ended", "eof_after_end_snapshot",
+                    "eof_asr_control_match", "eof_translation_identity_null",
+                    "eof_sections_enabled"):
+            self.assertIn(key, probe)
+            self.assertIsInstance(probe[key], bool, key)
+        self.assertTrue(probe["eof_html_ended"])
+        self.assertTrue(probe["eof_after_end_snapshot"])
+        self.assertTrue(probe["eof_asr_control_match"])
+        self.assertTrue(probe["eof_sections_enabled"])
+        self.assertEqual(probe["eof_error"], "eof_overlays_stale")
+        # A phase that never ended reports its own unmet clause honestly.
+        result = self._run_probe("eof_never_ends")
+        probe = result["final"]
+        self.assertFalse(probe["eof_html_ended"])
+        self.assertEqual(probe["eof_error"], "eof_not_reached")
+
+    def test_the_recovery_also_requires_both_sections(self):
+        # The recovery never restarts ASR: both sections must stay configured,
+        # exactly like at the EOF, not only the identities and the DOM.
+        source = qt_spike.INFERENCE_PROBE
+        recovery = source[source.index("function startRecoveryPhase()"):]
+        recovery = recovery[:recovery.index("function verifyRecovery()")]
+        self.assertIn("!record.asr_enabled || !record.translation_enabled",
+                      recovery)
+        self.assertIn("identityChanged(eof_identity, record.tid)", recovery)
+
+    def test_a_controller_identity_that_lies_at_the_eof_is_rejected(self):
+        # The trusted control identity must agree with the root ASR one on all
+        # four fields: a controller that publishes a different epoch at the
+        # end is rejected, and the report names that clause.
+        result = self._run_probe("eof_control_drift")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertFalse(probe["eof_reached"])
+        self.assertFalse(probe["eof_identity_ok"])
+        self.assertFalse(probe["recovery_seek_clicked"])
+        self.assertTrue(probe["eof_html_ended"])
+        self.assertTrue(probe["eof_after_end_snapshot"])
+        self.assertTrue(probe["eof_controller_eof"])
+        self.assertTrue(probe["eof_sections_enabled"])
+        self.assertFalse(probe["eof_asr_control_match"])
+        self.assertEqual(probe["eof_error"], "eof_identity_mismatch")
+        self.assertEqual(probe["error"], "eof_identity_mismatch")
+
+    def test_sessions_torn_down_at_the_eof_are_rejected(self):
+        # ASR and translation stay configured at EOF: the media ended, the
+        # session did not.
+        result = self._run_probe("eof_sessions_killed")
+        probe = result["final"]
+        self.assertTrue(probe["eof_seek_clicked"])
+        self.assertFalse(probe["eof_reached"])
+        self.assertFalse(probe["recovery_seek_clicked"])
+        self.assertEqual(probe["eof_error"], "eof_identity_mismatch")
+        self.assertEqual(probe["error"], "eof_identity_mismatch")
+
+    def test_a_recovery_without_fresh_captions_is_rejected(self):
+        result = self._run_probe("recovery_no_render")
+        probe = result["final"]
+        self.assertTrue(probe["eof_reached"])
+        self.assertTrue(probe["recovery_seek_clicked"])
+        self.assertTrue(probe["recovery_cleared"])
+        self.assertFalse(probe["recovery_captions"])
+        self.assertFalse(probe["recovery_identity_ok"])
+        self.assertEqual(probe["recovery_error"], "recovery_no_captions")
+        self.assertEqual(probe["error"], "recovery_no_captions")
+        self.assertFalse(probe["asr_stopped"])
+
+    def test_a_recovery_with_the_eof_identity_is_rejected(self):
+        # Fresh words under a STALE generation is a contract violation.
+        result = self._run_probe("recovery_stale_identity")
+        probe = result["final"]
+        self.assertTrue(probe["eof_reached"])
+        self.assertTrue(probe["recovery_seek_clicked"])
+        self.assertTrue(probe["recovery_cleared"])
+        self.assertTrue(probe["recovery_captions"])
+        self.assertFalse(probe["recovery_identity_ok"])
+        self.assertTrue(probe["recovery_paused"])
+        self.assertEqual(probe["recovery_error"],
+                         "recovery_identity_mismatch")
+        self.assertEqual(probe["error"], "recovery_identity_mismatch")
+
+    def test_the_recovery_never_restarts_the_asr_session(self):
+        # The recovery is a seek, never an ASR restart: the shipped session
+        # continues, and the only ASR clicks in the whole window are the
+        # start and the final stop.
+        source = qt_spike.INFERENCE_PROBE
+        start = source.index("function startRecoveryPhase()")
+        block = source[start:source.index("function finishStopPhase()", start)]
+        self.assertNotIn("asrBtn.click()", block)
+        self.assertNotIn("startASR()", block)
+        result = self._run_probe("full_native_run")
+        log = result["log"]
+        self.assertEqual(result["asr_clicks"], 2)
+        self.assertEqual(log.count("asr-click"), 2)
+        # The last committed seek (the recovery) happens BEFORE the final ASR
+        # stop, and nothing ever clicks the ASR control in between.
+        last_seek = len(log) - 1 - log[::-1].index("seek-change")
+        last_asr = len(log) - 1 - log[::-1].index("asr-click")
+        self.assertLess(last_seek, last_asr)
+
+    def test_the_eof_and_recovery_facts_are_reported_separately(self):
+        # The HTML media end and the controller EOF flag are DIFFERENT proofs:
+        # they are reported separately and neither implies the other.
+        source = qt_spike.INFERENCE_PROBE
+        self.assertIn("video.ended === true", source)
+        self.assertIn("record.analysis_eof !== true", source)
+        self.assertIn("out.eof_controller_eof = true", source)
+        # The EOF position is max(duration - 2, 0) through the EXISTING slider,
+        # and the recovery goes back to 12 s on the SAME control.
+        eof_phase = source[source.index("function startEofPhase()"):]
+        eof_phase = eof_phase[:eof_phase.index("function verifyEofIdentity()")]
+        self.assertIn("Math.max(duration - 2, 0)", eof_phase)
+        recovery = source[source.index("function startRecoveryPhase()"):]
+        recovery = recovery[:recovery.index("function verifyRecovery()")]
+        self.assertIn("seekTo(12)", recovery)
+        self.assertNotIn("startASR", recovery)
+        # The paused recovery is a REQUIREMENT, not an observation: both the
+        # pause and the recovered position gate the phase.
+        self.assertIn("out.recovery_paused &&", recovery)
+        self.assertIn("video.currentTime <= (12 + 1.0)", recovery)
+        # The recovered identity must be FRESH against the EOF one.
+        self.assertIn("identityChanged(eof_identity, record.tid)", recovery)
+        # The EOF phase needs the REAL end, the pause and the position.
+        self.assertIn("video.ended === true && video.paused === true", eof_phase)
+        self.assertIn("video.currentTime >= video.duration - 1.0", eof_phase)
+
     def test_the_seek_uses_the_apps_own_seek_control(self):
         result = self._run_probe("seek_renders")
         probe = result["final"]
@@ -2725,10 +3285,13 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         self.assertGreaterEqual(result["seek_changes"], 1)
         self.assertIn("seek-change", result["log"])
         # The fixed 24 s position is expressed as the slider's own percentage.
-        self.assertAlmostEqual(float(result["seek_value"]),
-                               (24 / 36) * 100, places=6)
+        positions = result["seek_positions"]
+        self.assertEqual(len(positions), 3)      # 24 s, near-EOF, then 12 s
+        self.assertAlmostEqual(positions[0], 24.0, places=6)
+        self.assertAlmostEqual(positions[1], 34.0, places=6)
+        self.assertAlmostEqual(positions[2], 12.0, places=6)
         # ... and the element really moved to it, still manually paused.
-        self.assertAlmostEqual(result["current_time"], 24.0, places=6)
+        self.assertAlmostEqual(result["current_time"], 12.0, places=6)
         self.assertTrue(result["paused_at_end"])
         # The seek happens BEFORE the stop: both pipelines are still live.
         log = result["log"]

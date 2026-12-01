@@ -841,6 +841,144 @@ class TranslationHostTests(unittest.TestCase):
             self.assertTrue(fresh["translation"]["cues"],
                             "an explicit Start publishes the current batch")
 
+    def test_eof_release_invalidates_stale_translation(self):
+        """Terminal EOF (a verified own release) must not keep a stale snapshot.
+
+        Regression: `_finish_at_eof` adopted the fresh generation reported by
+        our own verified `stop_analysis`, but never invalidated the
+        translator, so the host kept publishing the PREVIOUS session's
+        translation identity and cues for a session that no longer exists.
+        Translation stays ENABLED (no manual Stop, no pause override) and the
+        stale work is cleared.
+        """
+        scenario = {"asr": "windows"}
+
+        def asr_command(*_args, **_kwargs):
+            return [sys.executable, "-u", SESSION_FIXTURE, "--scenario",
+                    scenario["asr"], "--marker", self.marker, "--media",
+                    str(self.media), "--model", str(self.model),
+                    "--device", "cpu"]
+
+        translation_command = [sys.executable, "-u", TRANSLATION_FIXTURE,
+                               "--scenario", "echo", "--marker", self.tmarker,
+                               "--requests", "0", "--package-dir",
+                               str(self.package_dir), "--source", "en",
+                               "--target", "de"]
+        with patch("analysis.build_worker_command",
+                   side_effect=asr_command), \
+                patch("translation.supervisor.build_worker_command",
+                      return_value=translation_command):
+            self.arm_host()
+            self.act("start")
+            self.wait_status("ready")
+            self.act("translation_start")
+            first = self.wait_status("ready", key="translation")
+            self.assertTrue(first["translation"]["cues"])
+            self.assertIsNotNone(first["translation"]["identity"])
+            worker = self.translation_worker()
+            first_gen = int(first["identity"]["generation"])
+            # A seek respawns the owned worker: the fresh one answers with a
+            # NON-covering interval (`shifted`), so the analysis hold stays
+            # ARMED and the session is at EOF.
+            scenario["asr"] = "shifted"
+            self.command("seek", "6000")
+            deadline = time.monotonic() + 10.0
+            payload = None
+            while time.monotonic() < deadline:
+                payload = self.status()["translation"]
+                if payload["identity"] is not None and payload["cues"]:
+                    break
+                time.sleep(0.05)
+            self.assertIsNotNone(payload["identity"],
+                                 "the new session must really translate")
+            self.assertTrue(payload["cues"])
+            # Move the clock past the non-covering coverage WITHOUT a new
+            # generation: EOF completion performs our own verified
+            # `stop_analysis`, which advances the generation and is adopted.
+            self.command("position", "32000")
+            deadline = time.monotonic() + 10.0
+            payload = None
+            while time.monotonic() < deadline:
+                payload = self.status()
+                if (payload["identity"] is not None
+                        and int(payload["identity"]["generation"])
+                        >= first_gen + 2):
+                    break
+                time.sleep(0.05)
+            translation = payload["translation"]
+            translation = payload["translation"]
+            self.assertIs(translation["enabled"], True,
+                          "EOF is not a Stop: translation stays enabled")
+            self.assertIsNone(translation["identity"],
+                              "a verified own release invalidates the identity")
+            self.assertEqual(translation["cues"], [])
+            self.assertIsNotNone(payload["identity"],
+                                 "ASR adopts its own verified release")
+            self.assertNotEqual(payload["identity"], first["identity"])
+            self.assertIsNotNone(worker.poll(),
+                                 "the stale owned worker must be cancelled")
+
+    def test_silent_seek_at_the_idle_boundary_clears_translation(self):
+        """A cue-less new session must not leave the old snapshot behind.
+
+        Regression: `_cycle`'s identity drift dropped the ASR work but never
+        invalidated the translator (unlike `_reconcile_new_session`), so a
+        silent new session — the pump idle at a session boundary with no new
+        ASR cue to re-fan out — kept the previous session's translated
+        identity and cues in the host snapshot forever.
+        """
+        scenario = {"asr": "windows"}
+
+        def asr_command(*_args, **_kwargs):
+            return [sys.executable, "-u", SESSION_FIXTURE, "--scenario",
+                    scenario["asr"], "--marker", self.marker, "--media",
+                    str(self.media), "--model", str(self.model),
+                    "--device", "cpu"]
+
+        translation_command = [sys.executable, "-u", TRANSLATION_FIXTURE,
+                               "--scenario", "echo", "--marker", self.tmarker,
+                               "--requests", "0", "--package-dir",
+                               str(self.package_dir), "--source", "en",
+                               "--target", "de"]
+        with patch("analysis.build_worker_command", side_effect=asr_command), \
+                patch("translation.supervisor.build_worker_command",
+                      return_value=translation_command):
+            self.arm_host()
+            self.act("start")
+            self.wait_status("ready")
+            self.act("translation_start")
+            first = self.wait_status("ready", key="translation")
+            self.assertTrue(first["translation"]["cues"])
+            worker = self.translation_worker()
+            # Wait until the pump is provably IDLE: no new request for 0.6 s,
+            # which is the session boundary this regression pins down.
+            deadline = time.monotonic() + 8.0
+            seen = len(read_marker(self.marker))
+            while time.monotonic() < deadline:
+                time.sleep(0.3)
+                now = len(read_marker(self.marker))
+                if now == seen:
+                    break
+                seen = now
+            # A SILENT new session: this worker never answers again, so no new
+            # ASR cue can ever re-fan the translator.
+            scenario["asr"] = "stalled"
+            self.command("seek", "15000")
+            deadline = time.monotonic() + 8.0
+            payload = None
+            while time.monotonic() < deadline:
+                payload = self.status()["translation"]
+                if payload["identity"] is None and not payload["cues"]:
+                    break
+                time.sleep(0.05)
+            self.assertIs(payload["enabled"], True,
+                          "a discontinuity is not a Stop: translation stays on")
+            self.assertIsNone(payload["identity"],
+                              "a superseded session must not survive a seek")
+            self.assertEqual(payload["cues"], [])
+            self.assertIsNotNone(worker.poll(),
+                                 "the stale owned worker must be cancelled")
+
     def test_prefetch_translates_only_new_cues_once(self):
         # A regular prefetch window: each cue is translated exactly once and
         # the current caption is retained until its interval ends.

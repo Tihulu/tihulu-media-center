@@ -1154,3 +1154,85 @@
 - Native EOF recovery, complete Rust/media-clock synchronization, audible A/V
   synchronization and Windows/macOS native acceptance remain open. No
   accepted-release speedup, installer, merge, installation or release claim.
+
+## CP51 — native instrumentation checkpoint CI PASS (2026-12-01)
+
+- Independently verified run metadata for
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46550030236:
+  head `7f882074dff629e66ef13ce1e17fc1e9cefb38ea`, conclusion success;
+  Windows x64, Linux x64 and Apple Silicon application jobs all passed.
+- All PR checks completed successfully, including preservation AppDir/headless
+  and native-disposable-build jobs. Those remain older-application builds.
+- CP49 performance measurements and CP50 native-window inference acceptance
+  are separately executed Linux gates, not native windows or model inference
+  in CI. The 60 measurement tests and 152 shell tests are not silently counted
+  as application CI stages.
+- Native EOF/recovery is the next bounded fixture gate. Complete clock
+  synchronization, audible A/V sync, Windows/macOS native runtime and actual
+  Portable Next installation/packaging remain open.
+
+## CP52 — native EOF probe failures retained (2026-12-01)
+
+- Added a near-end seek, actual HTML ended/controller EOF observation and
+  planned back-seek recovery to the opt-in native probe. Native application
+  host/worker behavior remains unchanged.
+- Independent 165- and 167-test shell gates passed, but both actual native
+  runs exited 5 with eof_identity_mismatch. Neither reached recovery.
+  Their 44.907/44.765-second durations include the fixed smoke timer.
+- First probe incorrectly expected the 24-second identity to survive a new
+  near-end seek. The revised predicate then required translation identity even
+  for the silent terminal window; this is under contract review because no
+  new ASR cues may mean no translation job or identity exists.
+- Published translated results must still match all four fields. Any permitted
+  absent terminal translation identity must be restricted to cleared overlays,
+  genuine controller/HTML EOF and a fresh matching ASR/control identity.
+- Evidence: `evidence/qt-eof-attempts-20261201.json`. Owned-host cleanup
+  passed both failures. Native EOF/recovery acceptance remains HOLD.
+- Third independent shell gate: 172 tests PASS, but actual native run still
+  exited 5 after 44.571 seconds. New diagnostics confirmed real HTML ended,
+  a snapshot issued after end, controller EOF, matching ASR/control and both
+  sections enabled. Translation identity was non-null and did not satisfy
+  the current identity gate; recovery was correctly withheld.
+- Source review found missing translation invalidation in the pump-boundary
+  identity-change path and no invalidation when EOF adopts its own released
+  generation. Production regressions and minimal host repair are now assigned;
+  no acceptance predicate is relaxed to hide a stale published identity.
+
+## CP53 — producer invalidation repaired; native EOF recovery PASS
+
+- Two production defects were pinned with real-Rust fixture regressions:
+  the pump-boundary identity-change path dropped ASR work without invalidating
+  translation, and verified owned EOF release adopted the new generation
+  while retaining the old translated snapshot.
+- Minimal `portable/host/analysis.py` repair invalidates translation on those
+  transitions, outside the analysis lock. Translation remains enabled; no
+  translation-owned Rust ACK or manual-pause override was introduced.
+- Independent full local lint gate: 18 stages PASS in 58.76 seconds, including
+  the new host regressions. Independent shell gate: 173 tests PASS, no
+  ResourceWarnings.
+- Actual native Qt fixture now passes the complete prior seek/Appearance/
+  translation-only Stop/restart sequence, near-end seek, genuine HTML end and
+  controller EOF, followed by a paused seek back to 12 seconds.
+- At EOF, fresh ASR/control identities match and the silent translation
+  identity is null; neither old translated identity nor overlays survive.
+  Recovery displays both captions with a new four-field identity matching
+  ASR/translation/control, without restarting ASR. Final Stop disables both
+  pipelines, clears overlays and preserves pause; owned-host cleanup passes.
+- Evidence: `evidence/qt-eof-recovery-20261201.json`. The 44.687-second
+  duration includes the fixed smoke timer. Earlier failed probes remain in
+  CP52 and its evidence. This supersedes EOF/recovery HOLD only for this
+  bounded Linux generated fixture.
+- Complete Rust/media-clock synchronization, audible A/V synchronization and
+  Windows/macOS native runtime remain separate open gates.
+
+## CP54 — independent measurement audit findings (repair in progress)
+
+- Step 5 Preview independently identified incomplete process-tree coverage
+  when children metadata is unreadable or descendants are spawned by a
+  non-main thread. Treat unreadable coverage as unknown, not an empty tree.
+- Additional repairs are assigned for bounded per-thread discovery, explicit
+  incomplete-coverage HOLD, real elapsed drain timing and final owned-tree
+  sampling before watchdog cleanup.
+- CP49 remains the recorded observation from its specific runs; it is not
+  proof of complete coverage on every kernel/thread-spawn pattern. No new
+  optimized-memory or speedup claim is based on those limitations.
