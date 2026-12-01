@@ -1481,3 +1481,28 @@
 - Only test code changed; production host/UI/workers, eight-second wait bound
   and feature inventory statuses are unchanged. Windows acceptance still
   requires fresh CI; local repeated success is not a substitute.
+
+## CP66 — audio/preservation checkpoint three-platform CI PASS
+
+- Independently verified run metadata:
+  https://github.com/Tihulu/tihulu-media-center/actions/runs/46591199776,
+  head `e5e0f00ca6b82a17df17a8cd74c46c41cf4e186a`, conclusion success.
+  Windows x64, Linux x64 and Apple Silicon application jobs passed, including
+  150 host tests, audio UI contracts and the feature-preservation guard.
+- All preservation/source/native-disposable-build PR checks also passed.
+  These builds remain distinct from a Portable Next installer.
+- CP62 actual Linux native audio/ASR/translation/seek/Appearance/EOF recovery
+  acceptance is a separate gate; no native windows or real models ran in CI.
+- All 59 locked feature IDs remain required. Transport remains PARTIAL,
+  no row is PRESERVED, no data-fixture declaration was promoted, and replacement
+  readiness remains HOLD. Green CI never authorizes replacing the accepted app.
+- No active implementation agents or CI watcher remain at this checkpoint.
+  Working installation, settings, channels, models and recordings are untouched.
+  Antennas were reported connected, but no new tuner/SDR service, scan or
+  hardware acceptance was performed or inferred from that fact.
+- Remaining work includes the other recorded feature gaps, fixture-backed
+  data preservation, complete Rust/media-clock synchronization, audible A/V
+  synchronization, Windows/macOS native runtime and actual dependency/package/
+  installer verification. No merge, installation or release.
+- This records the tested code head, not CI acceptance of a later
+  documentation-only checkpoint commit.
