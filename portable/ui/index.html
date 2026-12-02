@@ -204,6 +204,41 @@
               <option value="center">Center</option>
             </select>
           </div>
+          <!-- Reading comfort (captions.reading.comfort, CP79): the existing
+               FONT SIZE control is extended with a bounded size SCALE, and
+               the comfort options (weight, maximum text width, line spacing)
+               follow the same row pattern, the same pending/preview/cancel
+               semantics and the same language catalog. Every option is bounded
+               in state.js; session-only, no persistence. -->
+          <div class="option-row">
+            <label for="caption-size-scale">Text size scale</label>
+            <select id="caption-size-scale" aria-label="Caption text size scale">
+              <option value="50">Small</option>
+              <option value="100">Default</option>
+              <option value="150">Large</option>
+              <option value="200">Extra large</option>
+            </select>
+          </div>
+          <div class="option-row">
+            <label for="caption-weight">Weight</label>
+            <select id="caption-weight" aria-label="Caption text weight">
+              <option value="normal">Regular</option>
+              <option value="bold">Bold</option>
+            </select>
+          </div>
+          <div class="option-row">
+            <label for="caption-max-width">Max width</label>
+            <input type="range" id="caption-max-width" min="40" max="100" value="100" step="5" aria-label="Caption maximum text width percentage">
+            <output id="caption-max-width-value" for="caption-max-width">100%</output>
+          </div>
+          <div class="option-row">
+            <label for="caption-line-spacing">Line spacing</label>
+            <select id="caption-line-spacing" aria-label="Caption line spacing">
+              <option value="normal">Standard</option>
+              <option value="relaxed">Relaxed</option>
+              <option value="loose">Loose</option>
+            </select>
+          </div>
           <div class="demo-caption-preview" aria-label="Caption style preview">
             <p class="preview-text">Sample caption text</p>
           </div>

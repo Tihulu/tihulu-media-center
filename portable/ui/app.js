@@ -30,6 +30,7 @@ import {
   updatePendingCaptionAppearance,
   applyCaptionAppearance as applyCaptionAppearanceState,
   resetCaptionAppearance,
+  captionComfortStyleValues,
   toggleCaptionOptions,
   setCaptionOptionsOpen,
   setReducedMotion,
@@ -114,6 +115,14 @@ const elements = {
   captionColor: document.getElementById('caption-color'),
   captionBacking: document.getElementById('caption-backing'),
   captionPosition: document.getElementById('caption-position'),
+  // Reading comfort (CP79): the size SCALE extends the existing font-size
+  // control; weight, maximum text width and line spacing are the comfort
+  // options. All four write the same bounded pending snapshot.
+  captionSizeScale: document.getElementById('caption-size-scale'),
+  captionWeight: document.getElementById('caption-weight'),
+  captionMaxWidth: document.getElementById('caption-max-width'),
+  captionMaxWidthValue: document.getElementById('caption-max-width-value'),
+  captionLineSpacing: document.getElementById('caption-line-spacing'),
   previewText: document.querySelector('.preview-text'),
 
   // ASR
@@ -182,6 +191,10 @@ const elements = {
   colorLabel: document.querySelector('label[for="caption-color"]'),
   backingLabel: document.querySelector('label[for="caption-backing"]'),
   positionLabel: document.querySelector('label[for="caption-position"]'),
+  sizeScaleLabel: document.querySelector('label[for="caption-size-scale"]'),
+  weightLabel: document.querySelector('label[for="caption-weight"]'),
+  maxWidthLabel: document.querySelector('label[for="caption-max-width"]'),
+  lineSpacingLabel: document.querySelector('label[for="caption-line-spacing"]'),
   tvTitle: document.querySelector('#tv-panel h2'),
   tvNotice: document.querySelector('#tv-panel .unavailable-notice p'),
   tvLimitation: document.querySelector('#tv-panel .limitation-notice'),
@@ -264,10 +277,18 @@ const STATIC_LABELS = [
   ['colorLabel', 'options.color'],
   ['backingLabel', 'options.backing'],
   ['positionLabel', 'options.position'],
+  ['sizeScaleLabel', 'options.sizeScale'],
+  ['weightLabel', 'options.weight'],
+  ['maxWidthLabel', 'options.maxWidth'],
+  ['lineSpacingLabel', 'options.lineSpacing'],
   ['captionSize', 'options.size.aria', 'aria-label'],
   ['captionColor', 'options.color.aria', 'aria-label'],
   ['captionBacking', 'options.backing.aria', 'aria-label'],
   ['captionPosition', 'options.position.aria', 'aria-label'],
+  ['captionSizeScale', 'options.sizeScale.aria', 'aria-label'],
+  ['captionWeight', 'options.weight.aria', 'aria-label'],
+  ['captionMaxWidth', 'options.maxWidth.aria', 'aria-label'],
+  ['captionLineSpacing', 'options.lineSpacing.aria', 'aria-label'],
   ['optionsPreviewBox', 'options.preview.aria', 'aria-label'],
   ['previewText', 'options.preview'],
   ['playbackStatus', 'status.aria', 'aria-label'],
@@ -294,6 +315,15 @@ const STATIC_OPTION_LABELS = [
   ['captionPosition', 'bottom', 'options.position.bottom'],
   ['captionPosition', 'top', 'options.position.top'],
   ['captionPosition', 'center', 'options.position.center'],
+  ['captionSizeScale', '50', 'options.sizeScale.small'],
+  ['captionSizeScale', '100', 'options.sizeScale.default'],
+  ['captionSizeScale', '150', 'options.sizeScale.large'],
+  ['captionSizeScale', '200', 'options.sizeScale.xlarge'],
+  ['captionWeight', 'normal', 'options.weight.normal'],
+  ['captionWeight', 'bold', 'options.weight.bold'],
+  ['captionLineSpacing', 'normal', 'options.lineSpacing.normal'],
+  ['captionLineSpacing', 'relaxed', 'options.lineSpacing.relaxed'],
+  ['captionLineSpacing', 'loose', 'options.lineSpacing.loose'],
   ['languageSelect', 'en', 'language.option.en'],
   ['languageSelect', 'tr', 'language.option.tr'],
   ['languageSelect', 'de', 'language.option.de']
@@ -842,6 +872,28 @@ function bindEvents() {
   });
   elements.captionPosition.addEventListener('change', (e) => {
     updatePendingCaptionAppearance({ position: e.target.value });
+    updateCaptionPreview();
+  });
+  // Reading comfort (CP79): the size SCALE writes the SAME bounded size key
+  // as the slider (a named step of the shipped font-size scale), and each
+  // comfort option writes its own bounded key. Every handler recomputes the
+  // pending preview; none plays, fetches or persists anything.
+  elements.captionSizeScale.addEventListener('change', (e) => {
+    updatePendingCaptionAppearance({ size: Number(e.target.value) });
+    updateCaptionPreview();
+  });
+  elements.captionWeight.addEventListener('change', (e) => {
+    updatePendingCaptionAppearance({ weight: e.target.value });
+    updateCaptionPreview();
+  });
+  elements.captionMaxWidth.addEventListener('input', (e) => {
+    const value = Number(e.target.value);
+    elements.captionMaxWidthValue.textContent = `${value}%`;
+    updatePendingCaptionAppearance({ maxWidth: value });
+    updateCaptionPreview();
+  });
+  elements.captionLineSpacing.addEventListener('change', (e) => {
+    updatePendingCaptionAppearance({ lineSpacing: e.target.value });
     updateCaptionPreview();
   });
 
@@ -1569,6 +1621,14 @@ function setMediaBuffering(buffering) {
 function applyAppearanceToElement(element, appearance) {
   element.style.fontSize = `${appearance.size}%`;
   element.style.color = appearance.color;
+  // Reading comfort (CP79): the same bounded preview compute for every
+  // caption surface. The DEFAULT comfort options resolve to the EMPTY
+  // string (no inline CSS at all), so the shipped rendering is unchanged
+  // until the owner explicitly opts into a comfort option.
+  const comfort = captionComfortStyleValues(appearance);
+  element.style.fontWeight = comfort.fontWeight;
+  element.style.maxWidth = comfort.maxWidth;
+  element.style.lineHeight = comfort.lineHeight;
 
   switch (appearance.backing) {
     case 'shadow':
@@ -2164,6 +2224,14 @@ function render(state) {
   elements.captionColor.value = state.pendingCaptionAppearance.color;
   elements.captionBacking.value = state.pendingCaptionAppearance.backing;
   elements.captionPosition.value = state.pendingCaptionAppearance.position;
+  // Reading comfort (CP79): the same pending-driven sync. A size between the
+  // named scale steps leaves the scale select unselected — the honest
+  // "custom size" state, never a fabricated step.
+  elements.captionSizeScale.value = String(state.pendingCaptionAppearance.size);
+  elements.captionWeight.value = state.pendingCaptionAppearance.weight;
+  elements.captionMaxWidth.value = state.pendingCaptionAppearance.maxWidth;
+  elements.captionMaxWidthValue.textContent = `${state.pendingCaptionAppearance.maxWidth}%`;
+  elements.captionLineSpacing.value = state.pendingCaptionAppearance.lineSpacing;
   updateCaptionPreview();
 
   // Status bar

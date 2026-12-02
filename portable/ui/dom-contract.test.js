@@ -92,6 +92,17 @@ describe('DOM Contract Tests', () => {
       assert.match(html, /<option value="bottom">Bottom<\/option>/);
       assert.match(html, /<option value="top">Top<\/option>/);
       assert.match(html, /<option value="center">Center<\/option>/);
+      // Reading comfort (CP79): the same panel pattern, inside the same
+      // appearance fieldset — the size SCALE extends the shipped size slider.
+      assert.match(html, /<select id="caption-size-scale"/);
+      assert.match(html, /<option value="50">Small<\/option>/);
+      assert.match(html, /<option value="200">Extra large<\/option>/);
+      assert.match(html, /<select id="caption-weight"/);
+      assert.match(html, /<option value="bold">Bold<\/option>/);
+      assert.match(html, /<input type="range" id="caption-max-width" min="40" max="100" value="100" step="5"/);
+      assert.match(html, /<output id="caption-max-width-value" for="caption-max-width">100%<\/output>/);
+      assert.match(html, /<select id="caption-line-spacing"/);
+      assert.match(html, /<option value="relaxed">Relaxed<\/option>/);
       assert.match(html, /<p class="preview-text">Sample caption text<\/p>/);
     });
 
@@ -543,6 +554,7 @@ describe('DOM Contract Tests', () => {
         'external-subtitle-overlay',
         'export-srt-btn', 'export-srt-status',
         'caption-size', 'caption-size-value', 'caption-color', 'caption-backing', 'caption-position',
+        'caption-size-scale', 'caption-weight', 'caption-max-width', 'caption-max-width-value', 'caption-line-spacing',
         'playback-status', 'analysis-status', 'buffering-status', 'backend-status'
       ];
       for (const id of ids) {

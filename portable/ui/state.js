@@ -40,6 +40,60 @@ export const CaptionPosition = {
   CENTER: 'center'
 };
 
+/** The frozen shipped option lists of the appearance panel (the frozen
+ * backing/position values the sanitizer below validates against). */
+export const CAPTION_BACKINGS = Object.freeze([CaptionBacking.NONE, CaptionBacking.SHADOW, CaptionBacking.BOX]);
+export const CAPTION_POSITIONS = Object.freeze([CaptionPosition.BOTTOM, CaptionPosition.TOP, CaptionPosition.CENTER]);
+
+/** Reading comfort (captions.reading.comfort, CP79): the comfort options of
+ * the caption appearance panel. They are BOUNDED HERE, in the pure state
+ * module — the legacy native path keeps comfort as a saved QSettings
+ * preference, while the browser port has no storage surface, so the option
+ * set is frozen: an unknown value is never accepted and a numeric option
+ * never leaves its range. Session-only: appearance lives in this in-memory
+ * state alone, exactly like the shipped size/colour/backing/position keys. */
+
+/** Text weight: regular or bold. Nothing else is offered. */
+export const CaptionWeight = {
+  NORMAL: 'normal',
+  BOLD: 'bold'
+};
+export const CAPTION_WEIGHTS = Object.freeze([CaptionWeight.NORMAL, CaptionWeight.BOLD]);
+
+/** Line spacing: three bounded options mapping to CSS line-height values. */
+export const CaptionLineSpacing = {
+  NORMAL: 'normal',
+  RELAXED: 'relaxed',
+  LOOSE: 'loose'
+};
+export const CAPTION_LINE_SPACINGS = Object.freeze([
+  CaptionLineSpacing.NORMAL,
+  CaptionLineSpacing.RELAXED,
+  CaptionLineSpacing.LOOSE
+]);
+/** 'normal' resolves to the EMPTY string: it removes the inline property, so
+ * the shipped rendering (inherited line height) is unchanged until the owner
+ * explicitly opts into a wider spacing. */
+export const CAPTION_LINE_SPACING_VALUES = Object.freeze({
+  [CaptionLineSpacing.NORMAL]: '',
+  [CaptionLineSpacing.RELAXED]: '1.5',
+  [CaptionLineSpacing.LOOSE]: '2'
+});
+
+/** The FONT SIZE control bounds (the shipped slider scale, extended here so
+ * the pure state module owns the same bounds the HTML ships). */
+export const CAPTION_MIN_SIZE = 50;
+export const CAPTION_MAX_SIZE = 200;
+
+/** The bounded size SCALE options: named steps on the shipped font-size
+ * scale. Every step is a legal position of the shipped slider. */
+export const CAPTION_SIZE_SCALE_STEPS = Object.freeze([50, 100, 150, 200]);
+
+/** Maximum text width bounds: percent of the caption surface. 100 is the
+ * unconstrained shipped value. */
+export const CAPTION_MIN_MAX_WIDTH = 40;
+export const CAPTION_MAX_MAX_WIDTH = 100;
+
 // The BOUNDED UI language catalog (ai.languages): exactly three shipped
 // languages. The full string map lives at the bottom of this module
 // (LANGUAGE_STRINGS); every visible label of the shipped UI exists in ALL
@@ -59,7 +113,13 @@ const defaultCaptionAppearance = {
   size: 100,
   color: '#ffffff',
   backing: CaptionBacking.NONE,
-  position: CaptionPosition.BOTTOM
+  position: CaptionPosition.BOTTOM,
+  // Reading comfort (CP79): the defaults keep the shipped rendering
+  // byte-identical — regular weight, unconstrained width and the inherited
+  // line height all resolve to no inline CSS at all.
+  weight: CaptionWeight.NORMAL,
+  maxWidth: CAPTION_MAX_MAX_WIDTH,
+  lineSpacing: CaptionLineSpacing.NORMAL
 };
 
 const defaultState = {
@@ -851,15 +911,70 @@ export function buildSrtExport(cues) {
   return { ok: true, format: 'srt', cues: blocks.length, text: blocks.join('\n\n') + '\n' };
 }
 
+/** Bound ONE appearance change before it reaches the pending snapshot: an
+ * enum option outside its frozen list is DROPPED (the previous value stays),
+ * a numeric option is clamped into its published range and a non-finite
+ * number is dropped. An unknown key is dropped as well — the pending
+ * snapshot can never grow a fabricated comfort option. */
+function sanitizeCaptionAppearance(appearance) {
+  if (!appearance || typeof appearance !== 'object') return {};
+  const changes = {};
+  if (typeof appearance.size === 'number' && Number.isFinite(appearance.size)) {
+    changes.size = Math.min(CAPTION_MAX_SIZE, Math.max(CAPTION_MIN_SIZE, Math.round(appearance.size)));
+  }
+  if (typeof appearance.color === 'string' && appearance.color) {
+    changes.color = appearance.color;
+  }
+  if (CAPTION_BACKINGS.includes(appearance.backing)) {
+    changes.backing = appearance.backing;
+  }
+  if (CAPTION_POSITIONS.includes(appearance.position)) {
+    changes.position = appearance.position;
+  }
+  if (CAPTION_WEIGHTS.includes(appearance.weight)) {
+    changes.weight = appearance.weight;
+  }
+  if (typeof appearance.maxWidth === 'number' && Number.isFinite(appearance.maxWidth)) {
+    changes.maxWidth = Math.min(
+      CAPTION_MAX_MAX_WIDTH,
+      Math.max(CAPTION_MIN_MAX_WIDTH, Math.round(appearance.maxWidth))
+    );
+  }
+  if (CAPTION_LINE_SPACINGS.includes(appearance.lineSpacing)) {
+    changes.lineSpacing = appearance.lineSpacing;
+  }
+  return changes;
+}
+
 export function updatePendingCaptionAppearance(appearance) {
   state = {
     ...state,
     pendingCaptionAppearance: {
       ...state.pendingCaptionAppearance,
-      ...appearance
+      ...sanitizeCaptionAppearance(appearance)
     }
   };
   notify();
+}
+
+/** The bounded CSS values the reading-comfort options resolve to (the pure
+ * half of the preview compute): the DEFAULT options resolve to the EMPTY
+ * string, which removes the inline property, so the shipped rendering is
+ * byte-identical until the owner opts in. No DOM, no fetch, no persistence. */
+export function captionComfortStyleValues(appearance) {
+  const source = appearance && typeof appearance === 'object' ? appearance : {};
+  const weight = CAPTION_WEIGHTS.includes(source.weight) ? source.weight : CaptionWeight.NORMAL;
+  const spacing = CAPTION_LINE_SPACINGS.includes(source.lineSpacing)
+    ? source.lineSpacing
+    : CaptionLineSpacing.NORMAL;
+  const maxWidth = typeof source.maxWidth === 'number' && Number.isFinite(source.maxWidth)
+    ? Math.min(CAPTION_MAX_MAX_WIDTH, Math.max(CAPTION_MIN_MAX_WIDTH, Math.round(source.maxWidth)))
+    : CAPTION_MAX_MAX_WIDTH;
+  return {
+    fontWeight: weight === CaptionWeight.BOLD ? '700' : '',
+    maxWidth: maxWidth >= CAPTION_MAX_MAX_WIDTH ? '' : `${maxWidth}%`,
+    lineHeight: CAPTION_LINE_SPACING_VALUES[spacing]
+  };
 }
 
 export function applyCaptionAppearance() {
@@ -1181,6 +1296,23 @@ const LANGUAGE_STRINGS = {
     'options.backing.aria': 'Caption background style',
     'options.position.aria': 'Caption vertical position',
     'options.preview.aria': 'Caption style preview',
+    'options.sizeScale': 'Text size scale',
+    'options.sizeScale.aria': 'Caption text size scale',
+    'options.sizeScale.small': 'Small',
+    'options.sizeScale.default': 'Default',
+    'options.sizeScale.large': 'Large',
+    'options.sizeScale.xlarge': 'Extra large',
+    'options.weight': 'Weight',
+    'options.weight.aria': 'Caption text weight',
+    'options.weight.normal': 'Regular',
+    'options.weight.bold': 'Bold',
+    'options.maxWidth': 'Max width',
+    'options.maxWidth.aria': 'Caption maximum text width percentage',
+    'options.lineSpacing': 'Line spacing',
+    'options.lineSpacing.aria': 'Caption line spacing',
+    'options.lineSpacing.normal': 'Standard',
+    'options.lineSpacing.relaxed': 'Relaxed',
+    'options.lineSpacing.loose': 'Loose',
     'tv.title': 'TV Mode',
     'tv.notice': 'TV backend (DVB/SDR) is not implemented in this prototype.',
     'radio.title': 'Radio Mode',
@@ -1335,6 +1467,23 @@ const LANGUAGE_STRINGS = {
     'options.backing.aria': 'Altyazı arka plan stili',
     'options.position.aria': 'Altyazı dikey konumu',
     'options.preview.aria': 'Altyazı stili ön izlemesi',
+    'options.sizeScale': 'Metin boyut ölçeği',
+    'options.sizeScale.aria': 'Altyazı metin boyut ölçeği',
+    'options.sizeScale.small': 'Küçük',
+    'options.sizeScale.default': 'Varsayılan',
+    'options.sizeScale.large': 'Büyük',
+    'options.sizeScale.xlarge': 'Çok büyük',
+    'options.weight': 'Kalınlık',
+    'options.weight.aria': 'Altyazı metin kalınlığı',
+    'options.weight.normal': 'Düz',
+    'options.weight.bold': 'Kalın',
+    'options.maxWidth': 'Maksimum genişlik',
+    'options.maxWidth.aria': 'Altyazı metin maksimum genişlik yüzdesi',
+    'options.lineSpacing': 'Satır aralığı',
+    'options.lineSpacing.aria': 'Altyazı satır aralığı',
+    'options.lineSpacing.normal': 'Normal',
+    'options.lineSpacing.relaxed': 'Rahat',
+    'options.lineSpacing.loose': 'Gevşek',
     'tv.title': 'TV Kipi',
     'tv.notice': 'TV arka ucu (DVB/SDR) bu prototipte uygulanmadı.',
     'radio.title': 'Radyo Kipi',
@@ -1489,6 +1638,23 @@ const LANGUAGE_STRINGS = {
     'options.backing.aria': 'Stil des Untertitelhintergrunds',
     'options.position.aria': 'Vertikale Position der Untertitel',
     'options.preview.aria': 'Vorschau des Untertitelstils',
+    'options.sizeScale': 'Textgrößenstufe',
+    'options.sizeScale.aria': 'Textgrößenstufe der Untertitel',
+    'options.sizeScale.small': 'Klein',
+    'options.sizeScale.default': 'Standard',
+    'options.sizeScale.large': 'Groß',
+    'options.sizeScale.xlarge': 'Extra groß',
+    'options.weight': 'Schriftschnitt',
+    'options.weight.aria': 'Schriftschnitt des Untertiteltextes',
+    'options.weight.normal': 'Normal',
+    'options.weight.bold': 'Fett',
+    'options.maxWidth': 'Maximalbreite',
+    'options.maxWidth.aria': 'Prozentsatz der maximalen Untertiteltextbreite',
+    'options.lineSpacing': 'Zeilenabstand',
+    'options.lineSpacing.aria': 'Zeilenabstand der Untertitel',
+    'options.lineSpacing.normal': 'Normal',
+    'options.lineSpacing.relaxed': 'Entspannt',
+    'options.lineSpacing.loose': 'Weit',
     'tv.title': 'TV-Modus',
     'tv.notice': 'TV-Backend (DVB/SDR) ist in diesem Prototyp nicht implementiert.',
     'radio.title': 'Radiomodus',
