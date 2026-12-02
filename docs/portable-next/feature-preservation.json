@@ -264,10 +264,17 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no comfort-mode source",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/ui/index.html",
+     "portable/ui/app.js",
+     "portable/ui/state.js"
+    ],
+    "evidence": [
+     "portable/ui/reading-comfort.test.js",
+     "docs/portable-next/evidence/reading-comfort-20261202.json"
+    ],
+    "reason": "CP79: comfort controls in the EXISTING appearance panel: FONT SIZE extended with size-scale steps plus weight, max-width and line-spacing options; bounded pending/applied state; shipped preview/cancel",
+    "status": "PARTIAL"
    },
    "data_fixture_verified": false,
    "id": "captions.reading.comfort",

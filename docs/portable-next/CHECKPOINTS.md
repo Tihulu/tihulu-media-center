@@ -2029,3 +2029,56 @@
   yüzeyi YOK), otomatik algılama yok, Qt/native kabulü bekleniyor.
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD
   devam ediyor.
+
+## CP79 — okuma konforu denetimleri (captions.reading.comfort) MISSING → PARTIAL, 2026-12-02
+
+- KAPSAM: yalnızca `portable/ui/{index.html,app.js,state.js,dom-contract.test.js,
+  reading-comfort.test.js}` + bu checkpoint + kanıt JSON'su + kayıt defterinin TEK
+  `captions.reading.comfort` satırı. styles.css, media-audio.js, bridge/host/Rust/Qt,
+  diğer kayıt satırları DEĞİŞMEDİ; git commit/push YOK.
+- DONMUŞ REFERANS: `caption_timing.py:52` `CaptionConfig` `readable_pacing`
+  ("comfort reading mode", DOC_ONLY temel satır), `captions_overlay.py:1665`
+  "Comfort reading · stable phrases" onay kutusu ve `native_radio_tab.h:664-690`
+  "Reading:" ön ayar + "Text:" boyut döndürme kutusu. Tarayıcı portunda altyazı
+  ZAMANLAMA motoru ve kayıtlı tercih yok; bu yüzden port, mirasın TİPOGRAFİK
+  yarısını (boyut ölçeği, kalınlık, azami genişlik, satır aralığı) uygular —
+  ritim/tutma (flash-free hold, konuşma önceliği) arka uç tutma mekanizmasında
+  kalır ve bu satırda İDDİA EDİLMEZ.
+- UYGULAMA: (1) MEVCUT görünüm panelinin İÇİNDE, aynı satır kalıbıyla: FONT
+  BOYUTU kaydırıcısı (bayt bayt aynı) `#caption-size-scale` ile genişletildi —
+  adlı ölçek basamakları (50/100/150/200) AYNI sınırlı `size` anahtarını yazar,
+  basamaklar arası bir boyut seçiciyi dürüst biçimde seçilmemiş bırakır.
+  (2) Yeni konfor seçenekleri `#caption-weight` (normal|bold),
+  `#caption-max-width` (40–100 aralık + değer çıktısı) ve `#caption-line-spacing`
+  (normal|relaxed|loose). (3) `state.js`: dondurulmuş seçenek listeleri ve
+  sınırlar; `weight/maxWidth/lineSpacing` bekleyen ve uygulanan anlık görünümde
+  varsayılanlar hiç satır içi CSS üretmez (gönderilmiş render değişmez);
+  `updatePendingCaptionAppearance` HER anahtarı sınırlar (liste dışı enum
+  düşürülür, sayı kırpılır, NaN/bilinmeyen anahtar düşürülür);
+  `captionComfortStyleValues` ön izleme hesabının saf yarısı. (4) Panel açıkken
+  katmanlar BEKLEYEN, kapalıyken UYGULANAN anlık görünümü gösterir; paneli
+  kapatmak İPTAL'dir (bekleyen uygulanandan sıfırlanır, ön izleme yeniden
+  hesaplanır) — gönderilmiş CP50 anlamı. (5) app.js her konfor etiketini en/tr/de
+  kataloğundan okur (STATIC_LABELS/STATIC_OPTION_LABELS).
+- SINIR TESTLERİNİN YAKALADIĞI HATALAR: yok — sınırlandırma, iptal ve kimlik
+  bağımsızlığı sözleşmeleri ilk yazıdan doğrulandı; uçtan uca duman da aynı
+  sonucu verdi (14 kontrol, 0 play(), 0 ağ).
+- TEST SAYIMLARI (browser-less, yalnızca node:test + node:assert): taban
+  `node --test *.test.js` = 538/538; final = 581 test / 113 suite / 581 geçti /
+  0 başarısız / 0 iptal / 0 atlama / 0 todo (43 yeni test, 8 suite, süre ~0.4 sn).
+  `node --check` state.js, app.js, reading-comfort.test.js, dom-contract.test.js,
+  language-catalog.test.js için AYRI AYRI çalıştırıldı: hepsi OK. ResourceWarning
+  yok; tek uyarılar CP78'de kayıtlı önceden var olan fullfile MockTimers
+  ExperimentalWarning'leridir.
+- UÇTAN UCA Duman (repo dışı scratch, /tmp/opencode/reading-comfort-smoke.mjs):
+  GÖNDERİLEN app.js sahte DOM üzerinde sürüldü: panel açılışı → kalın yazı (700)
+  → %60 azami genişlik (+ değer etiketi) → gevşek satır aralığı (1.5) → 150
+  boyut ölçeği (%150) ön izleme hesabı → panel kapatma İPTALİ her anahtarı geri
+  alıp gönderilmiş render'ı geri yükledi → bilinmeyen 'heavy' değeri düşürüldü.
+  SONUÇ: SMOKE OK.
+- KAYIT: `captions.reading.comfort` satırı MISSING → PARTIAL (kanıt:
+  `evidence/reading-comfort-20261202.json`). Koruma guard'ı `--check` ile
+  ok:true; aday PARTIAL 15→16, MISSING 40→39; data fixture doğrulanmadı,
+  blocker sayısı ve HOLD korunuyor. Kalan boşluklar: yalnızca tipografik yarı
+  (ritim/tutma YOK), kalıcılık YOK (oturum-İçi), Qt/native kabulü bekleniyor.
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
