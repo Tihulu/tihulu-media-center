@@ -147,6 +147,24 @@
         <p class="limitation-notice" id="internet-source-notice">Session-only: an added source is never stored, and no station catalog is downloaded; loading never starts playback.</p>
       </div>
 
+      <!-- The offline-AI companion READINESS panel (ai.provision): an honest
+           view of what the EXISTING host endpoints publish about provisioning
+           — the whisper-cpp runtime (binary + model) present vs absent, and
+           Argos translation ready vs unconfigured — with the fixed short codes
+           as the reason. It never downloads a model, never starts playback on
+           its own, and never publishes a path, model name or log: the caption
+           start below stays disabled until the host reports present, and the
+           only request this panel ever makes is the explicit Re-check. -->
+      <div class="playlist-panel" id="ai-readiness-panel" role="region" aria-label="Caption controls">
+        <ul class="playlist-items" id="readiness-rows" aria-label="Caption controls">
+          <li id="readiness-whisper-row"></li>
+          <li id="readiness-argos-row"></li>
+        </ul>
+        <button id="readiness-recheck-btn" class="secondary-btn" disabled></button>
+        <span id="readiness-status" class="asr-status" hidden></span>
+        <p class="limitation-notice" id="readiness-notice">Optional configured-media ASR and offline translation require explicitly configured workers — TV, Radio and native codecs: not implemented in this prototype</p>
+      </div>
+
       <div class="caption-controls" role="group" aria-label="Caption controls">
         <fieldset class="caption-fieldset">
           <legend>Captions</legend>

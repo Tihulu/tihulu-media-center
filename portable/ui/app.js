@@ -57,7 +57,7 @@ import {
 } from './state.js';
 
 import { BridgeClient } from './bridge-client.js';
-import { AnalysisClient } from './analysis-client.js';
+import { AnalysisClient, ReadinessPanel } from './analysis-client.js';
 import { createMediaAudioControls } from './media-audio.js';
 import {
   activeCueText,
@@ -111,6 +111,14 @@ const elements = {
   captionFileStatus: document.getElementById('caption-file-status'),
   captionOptionsBtn: document.getElementById('caption-options-btn'),
   captionOptionsPanel: document.getElementById('caption-options-panel'),
+
+  // Offline-AI companion readiness (ai.provision): rows + the explicit
+  // re-check, all driven by the shipped ReadinessPanel over the SAME client.
+  readinessPanel: document.getElementById('ai-readiness-panel'),
+  readinessWhisperRow: document.getElementById('readiness-whisper-row'),
+  readinessArgosRow: document.getElementById('readiness-argos-row'),
+  readinessRecheckBtn: document.getElementById('readiness-recheck-btn'),
+  readinessStatus: document.getElementById('readiness-status'),
 
   // Caption Appearance
   captionSize: document.getElementById('caption-size'),
@@ -468,6 +476,12 @@ let lastKnownPlaybackState = PlaybackState.EMPTY;
 // Analysis client (optional)
 let analysis = null;
 
+// Offline-AI companion readiness (ai.provision): rides the SAME analysis
+// client, adds no endpoint and no cadence of its own - only its explicit
+// re-check issues GETs, and it never starts analysis by itself.
+let readinessPanel = null;
+let readinessState = null;
+
 // Internal state
 let seekDragging = false;
 // The caption-track <select> is rebuilt only when the track IDENTITY (the
@@ -600,8 +614,106 @@ function initAnalysis() {
     // its own route. It only observes: no pass is ever started here.
     analysis.subscribeFullFile(onFullFileStatusChange);
     analysis.fullfileDiscover().catch(() => {});
+    // The readiness panel binds to the SAME client: the two existing
+    // endpoint GETs of its explicit re-check are the only requests it makes.
+    readinessPanel = new ReadinessPanel(analysis);
+    readinessPanel.subscribe(onReadinessChange);
   } catch (e) {
     analysis = null;
+    readinessPanel = null;
+  }
+}
+
+/** The readiness panel published a new bounded state: mirror it and re-render
+ *  ONLY the readiness rows (the analysis cadence stays the app's own). */
+function onReadinessChange(state) {
+  readinessState = state;
+  renderReadiness();
+}
+
+/** Readiness row text: the frozen states plus the honest short code, never a
+ *  path, model name or log (the host publishes none). */
+function readinessWhisperLabel(whisper) {
+  if (!whisper) return 'not checked yet';
+  if (whisper.state === 'present') return 'present';
+  if (whisper.state === 'absent') {
+    return `absent (${whisper.reason || 'unknown'}) — install the offline AI companion first`;
+  }
+  return `unknown (${whisper.reason || 'unknown'})`;
+}
+
+function readinessArgosLabel(argos) {
+  if (!argos) return 'not checked yet';
+  if (argos.state === 'ready') return 'ready';
+  if (argos.state === 'unconfigured') {
+    return `unconfigured (${argos.reason || 'unknown'})`;
+  }
+  return `${argos.state} (${argos.reason || 'unknown'})`;
+}
+
+/** The honest disabled reason for the caption start gate. */
+function readinessReasonText(reason) {
+  switch (reason) {
+    case 'analysis_unavailable':
+      return 'The offline AI companion is not provisioned yet — install it first.';
+    case 'media_not_configured':
+      return 'Configured media is required before captions analysis can start.';
+    case 'request_timeout':
+      return 'The readiness check timed out — use Re-check to try again.';
+    case 'network_error':
+      return 'The readiness check could not reach the local host — use Re-check to try again.';
+    case 'not_checked':
+      return 'Not checked yet — use Re-check.';
+    default:
+      return 'The host did not report the companion state — use Re-check.';
+  }
+}
+
+function renderReadiness() {
+  if (!elements.readinessPanel || !readinessState) return;
+  // The panel's strings are set at RUNTIME: the language catalog (state.js)
+  // is outside this feature's scope, so the rows keep English text and the
+  // catalog-backed notice above stays the shipped one.
+  if (elements.readinessRecheckBtn) {
+    elements.readinessRecheckBtn.textContent = 'Re-check';
+    elements.readinessRecheckBtn.setAttribute(
+      'aria-label', 'Re-check offline AI companion readiness');
+  }
+  elements.readinessWhisperRow.textContent =
+    `whisper-cpp runtime: ${readinessWhisperLabel(readinessState.whisper)}`;
+  elements.readinessArgosRow.textContent =
+    `Argos translation: ${readinessArgosLabel(readinessState.argos)}`;
+  const recheck = readinessState.recheck || {};
+  const checking = recheck.inFlight === true;
+  if (elements.readinessRecheckBtn) {
+    elements.readinessRecheckBtn.disabled = checking;
+  }
+  if (elements.readinessStatus) {
+    if (checking) {
+      elements.readinessStatus.hidden = false;
+      elements.readinessStatus.textContent = 'Re-checking the local host...';
+    } else if (recheck.failedReason) {
+      // The last check did not observe the host: say so instead of pretending
+      // the older observation is fresh.
+      elements.readinessStatus.hidden = false;
+      elements.readinessStatus.textContent =
+        `Re-check could not observe the host (${recheck.failedReason}); showing the last check.`;
+    } else if (recheck.checkedAt) {
+      elements.readinessStatus.hidden = false;
+      elements.readinessStatus.textContent = 'Last check: an explicit re-check of the local host.';
+    } else {
+      elements.readinessStatus.hidden = true;
+      elements.readinessStatus.textContent = '';
+    }
+  }
+}
+
+/** The ONLY request the readiness surface ever issues: an explicit re-check
+ *  of the two existing endpoints through the shipped client. It never throws,
+ *  never starts analysis and never plays anything. */
+async function recheckReadiness() {
+  if (readinessPanel) {
+    await readinessPanel.recheck();
   }
 }
 
@@ -891,6 +1003,11 @@ function bindEvents() {
   // Translation
   if (elements.translationBtn) {
     elements.translationBtn.addEventListener('click', toggleTranslation);
+  }
+
+  // Offline-AI companion readiness (ai.provision): the explicit re-check.
+  if (elements.readinessRecheckBtn) {
+    elements.readinessRecheckBtn.addEventListener('click', recheckReadiness);
   }
 
   // UI language (ai.languages): one explicit selection, session-only.
@@ -2090,13 +2207,26 @@ function render(state) {
     const asrState = state.asr;
     const bridgeStatus = bridge ? bridge.getStatus() : { configuredAvailable: false };
     const showAsrBtn = bridgeStatus.configuredAvailable && asrState.available;
+    // The readiness gate: the caption start stays DISABLED until the host
+    // reports the ASR runtime present, with the honest short code as its
+    // reason (the panel row carries the same reason).
+    const readinessBlocksStart = !!readinessState
+      && readinessState.asr
+      && readinessState.asr.startAllowed === false;
     elements.asrBtn.hidden = !showAsrBtn;
     if (showAsrBtn) {
       elements.asrBtn.textContent = asrState.enabled
         ? translate('asr.stop', currentLanguage())
         : translate('asr.start', currentLanguage());
       elements.asrBtn.setAttribute('aria-pressed', asrState.enabled);
-      elements.asrBtn.disabled = asrState.status === 'analyzing' || asrState.status === 'error';
+      elements.asrBtn.disabled = asrState.status === 'analyzing'
+        || asrState.status === 'error'
+        || readinessBlocksStart;
+      if (readinessBlocksStart) {
+        elements.asrBtn.title = readinessReasonText(readinessState.asr.startDisabledReason);
+      } else {
+        elements.asrBtn.removeAttribute('title');
+      }
     }
   }
 

@@ -1,0 +1,169 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "ai.provision",
+  "date": "2026-12-02",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "3583d1e9b764f358bd8ec41e59ce64cdb9897524",
+  "head_at_finish": "25c6b75a044ae08ad94cdd5051625c9c32322c67",
+  "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no non-loopback traffic, no subagents",
+  "frozen_legacy_reference": {
+    "repo_snapshot": "7821769eb7aed576dd426ec18ffce3696d93a00d (stable-first-local-2026-11-12, frozen baseline)",
+    "patch_upstream.py:608": "QMessageBox::warning 'Install the TIHULU offline AI companion first.' — the companion (whisper runtime + Argos) is provisioned OUTSIDE the application; the app's job is to report honestly whether it exists",
+    "native_media_panel.h:428": "the file-mode offline captions window opens only after the private capture socket is alive — the same gate this panel makes visible: an ASR start that cannot run is DISABLED, not attempted",
+    "PACKAGING-GATES.md:30": "optional native deps (owner-configured, never auto-installed): ffmpeg; whisper.cpp CLI + GGML model OR faster-whisper + model dir; Argos package dir (ctranslate2 + tokenizer + model/)",
+    "browser_port_boundary": "the browser port never downloads a model and never inspects paths (the host contract: 'Never expose native paths/model names/logs'), so the panel reports the combined whisper-cpp runtime present vs absent with the host short code as the reason; binary-vs-model granularity is NOT fabricated"
+  },
+  "endpoints": {
+    "new_server_route": false,
+    "used": [
+      "GET /api/analysis (AnalysisClient.discover — the windowed snapshot)",
+      "GET /api/analysis/fullfile (AnalysisClient.fullfileDiscover — the separate whole-file discovery pattern already shipped in analysis-client.js)"
+    ],
+    "request_path": "the explicit Re-check action ONLY: one bounded GET of each endpoint, one recheck outstanding at a time; the panel itself never polls, never downloads, never autoplays"
+  },
+  "tests": {
+    "runner": "node --test (browser-less contract/state tests only, node:test + node:assert)",
+    "baseline_measured_at_session_start": {
+      "command": "node --test *.test.js",
+      "tests": 629,
+      "suites": 120,
+      "pass": 628,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0,
+      "note": "the single failure was the OTHER session's in-flight internet-source.test.js (playback.internet WIP finalizing), not in this feature's scope; their commits 5049efe and 25c6b75 resolved it (their message: 'Verified: 633/633 UI tests')"
+    },
+    "baseline_on_finished_head": {
+      "command": "node --test *.test.js",
+      "tests": 633,
+      "suites": 120,
+      "pass": 633,
+      "fail": 0,
+      "note": "arithmetic from the final minus this feature's additions; independently stated by the coordinator's commit message"
+    },
+    "new_module": {
+      "command": "node --test readiness-panel.test.js",
+      "tests": 33,
+      "suites": 3,
+      "pass": 33,
+      "fail": 0,
+      "note": "pure assessReadiness decision layer, the stateful panel driven by the SHIPPED AnalysisClient against stub hosts that honor AbortSignal, and the shipped app.js/index.html wiring guards"
+    },
+    "final": {
+      "command": "node --test *.test.js",
+      "tests": 666,
+      "suites": 123,
+      "pass": 666,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 400,
+      "added_by_this_feature": "33 tests / 3 suites (666/123 final vs 633/120 baseline)"
+    },
+    "per_module_syntax": "node --check run INDEPENDENTLY for analysis-client.js, app.js and readiness-panel.test.js: all OK",
+    "warnings": "no ResourceWarnings; the only warnings are the pre-existing fullfile MockTimers ExperimentalWarnings recorded in the CP78 evidence, normal process exit",
+    "guard_command": "python3 -B portable/preservation/guard.py --check",
+    "guard_result": "ok:true, exit 0, registry unchanged: candidate PARTIAL 17 / MISSING 38 / UNVERIFIED 4, feature_count 59"
+  },
+  "implementation": {
+    "analysis-client.js": "the readiness decision layer: READINESS_STATE/READINESS_REASON fixed sets, readinessReasonFromErrorMessage (timeout -> request_timeout, wrapped host codes accepted ONLY as their own token, else the fixed sanitizer -> network_error/unknown_error), isObservedWindowedState (the client's never-used initial snapshot carries no completed request and no error, so it is NOT an observation: the panel stays not_checked instead of fabricating unavailable), assessWhisper/assessArgos/assessReadiness (frozen root keys whisper/argos/asr/recheck) and the stateful ReadinessPanel bound to ONE existing AnalysisClient: passive tracking of its windowed/full-file publications plus the two GETs of an explicit recheck(), one recheck outstanding, a failed recheck keeps the last snapshot and records its reason without refreshing checkedAt, destroy() unsubscribes",
+    "index.html": "the readiness panel inside the caption controls (two rows + the explicit Re-check button + the honest status line + the shipped limitation notice; no new CSS class, styles.css UNCHANGED). Panel strings are runtime-set by app.js because the language catalog (state.js) is outside this session's scope; the region/list aria-labels reuse the shipped catalog value 'Caption controls'",
+    "app.js": "the ReadinessPanel rides the SAME AnalysisClient created in initAnalysis() (no second client, no endpoint); recheckReadiness() is the only request path and awaits the panel's own never-throwing recheck(); renderReadiness() updates ONLY the readiness rows (no full re-render on the analysis cadence); the asr-btn start gate now also disables with the honest readiness reason (title) while its shipped visibility rule is untouched; no fetch(), play(), download or translate() call was added",
+    "asr_start_gate": "startAllowed is true ONLY when the host reports the ASR runtime present; a runtime error keeps start available for the explicit retry (a failure is not a provisioning verdict), while absent/companion-unavailable, unconfigured media, an unobserved host and a failed recheck all disable it with their fixed short codes"
+  },
+  "bounds_invalid_value_safe": {
+    "examples": [
+      "analysis_unavailable -> whisper absent, reason analysis_unavailable",
+      "media_not_configured -> whisper UNKNOWN with reason media_not_configured (missing media is never claimed to be a missing companion)",
+      "unavailable without a code -> unknown_error, never absent",
+      "a timeout/network message -> request_timeout/network_error, never absent",
+      "a pathed or raw error string is never published: it collapses to unknown_error",
+      "translation null, configured:false or an omitted key -> unconfigured/translation_not_configured",
+      "translation status error -> argos error with a sanitized reason ('queue_full' collapses to unknown_error)",
+      "the client's initial pre-observation snapshot -> not_checked",
+      "a second recheck while one is in flight -> zero additional fetches",
+      "a non-object argument -> not_checked defaults, never throws"
+    ]
+  },
+  "new_tests_added": 33,
+  "new_tests": [
+    "the panel state carries exactly the frozen root keys",
+    "a missing windowed snapshot reports unknown instead of guessing",
+    "a present host enables ASR start with no disabled reason",
+    "analysis_unavailable reports the companion absent with its short code",
+    "media_not_configured stays unknown — missing media is not a missing companion",
+    "an unavailable host without a code never becomes absent",
+    "a transport/timeout failure message maps to the fixed safe codes",
+    "a runtime error on a present host keeps start available for the explicit retry",
+    "configured translation reports Argos ready",
+    "configured:false translation reports unconfigured with its short code",
+    "a null translation (and a host omitting the key) reports unconfigured",
+    "a translation error reports error with a fixed safe reason, never raw text",
+    "a missing windowed snapshot can be corroborated ONLY by a positive whole-file answer",
+    "the windowed snapshot wins over a whole-file corroboration",
+    "recheck facts pass through untouched",
+    "a non-object argument never throws and falls back to not_checked",
+    "constructing and subscribing issues no request at all",
+    "the constructor rejects an AnalysisClient-less object",
+    "an explicit recheck GETs the two existing endpoints with the client header",
+    "the panel creates no cadence: time passing after a recheck adds no fetch",
+    "a configured host reports Argos ready through the shipped client",
+    "one recheck is ever outstanding: a second click issues no fetch",
+    "the host can flip to absent while a recheck is still in flight",
+    "media_not_configured through the client disables start without claiming absent",
+    "a network failure publishes a safe code and a later recheck recovers",
+    "a timeout keeps the last snapshot, aborts the fetch and records the reason",
+    "a destroyed panel stops tracking the client and issues no request",
+    "a passive full-file publication updates the panel without any polling",
+    "validated host payloads drive the panel; MAX_CUES re-export untouched",
+    "index.html ships the readiness panel elements exactly once",
+    "app.js binds the re-check button once and constructs the panel once",
+    "the readiness wiring adds no play(), fetch() or download call and no catalog dependency",
+    "the caption start gate honors the readiness reason without new fetches"
+  ],
+  "changed_paths": [
+    "portable/ui/analysis-client.js",
+    "portable/ui/app.js",
+    "portable/ui/index.html",
+    "portable/ui/readiness-panel.test.js",
+    "docs/portable-next/CHECKPOINTS.md",
+    "docs/portable-next/evidence/ai-provision-readiness-20261202.json"
+  ],
+  "unchanged_paths": [
+    "portable/ui/state.js",
+    "portable/ui/styles.css",
+    "portable/ui/media-audio.js",
+    "portable/ui/bridge-client.js",
+    "portable/ui/analysis-adapter.js",
+    "portable/ui/internet-source.test.js",
+    "portable/bridge/**",
+    "portable/host/**",
+    "portable/preservation/**",
+    "installer/**, packaging/**, source/**, tools/**"
+  ],
+  "registry": {
+    "status_changed": false,
+    "feature": "ai.provision",
+    "from": "MISSING",
+    "to": "MISSING",
+    "data_fixture_verified": false,
+    "blocker_count_unchanged": true,
+    "release_hold": true,
+    "guard_command": "python3 -B portable/preservation/guard.py --check",
+    "guard_result": "ok:true with candidate PARTIAL 17 / MISSING 38 / UNVERIFIED 4 (unchanged)",
+    "reason": "no starter-provisioning source exists to preserve: the panel REPORTS provisioning state through the existing endpoints and provisions nothing"
+  },
+  "limitations": [
+    "browser-less node:test only; no Qt window, no native acceptance and no fake-DOM smoke of the panel render (the wiring is asserted by shipped-source contract, the same way the sibling internet-source suite asserts its wiring)",
+    "the host never distinguishes the whisper-cpp BINARY from its MODEL, so the panel reports the combined runtime state and refuses to guess which component is missing",
+    "panel strings are English literals set at runtime: the language catalog lives in state.js, which is outside this session's scope, so the i18n wiring of the readiness rows is a follow-up (the shipped limitation notice and the aria region label reuse catalog values)",
+    "the re-check issues the same two GETs the app already issues at open; it observes only — it never arms a pass, starts ASR, downloads a model or plays media",
+    "registry row ai.provision stays MISSING (not PARTIAL): this is a readiness REPORTING surface, not provisioning; final independent review and CI remain separate gates; installation, merge and release stay HOLD"
+  ],
+  "coordinator_observations": [
+    "The playback.internet session committed during this run (5049efe, 25c6b75); this session's scope respected their files and the only pre-existing baseline failure (1 subtest in internet-source.test.js, observed at session start) was resolved by their commit.",
+    "An untracked directory portable/preservation/data_fixtures/ was observed in the worktree (timestamps before this session's guard invocation); it is a product of the preservation TEST suite, not of guard.py --check (guard.py contains no data_fixtures reference and is read-only), and it was left untouched."
+  ]
+}

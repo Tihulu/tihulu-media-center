@@ -1173,10 +1173,307 @@ class AnalysisClient {
   }
 }
 
+// -- AI provisioning READINESS panel (ai.provision) -------------------------
+//
+// The offline AI companion is provisioned OUTSIDE this UI (a whisper-cpp binary
+// with its model, or the faster-whisper model dir, plus the Argos package dir;
+// the legacy wording is "Install the TIHULU offline AI companion first."). The
+// host NEVER publishes native paths, model names or logs, so this panel can
+// only report what the EXISTING endpoints publish: the ASR runtime present vs
+// absent, and Argos translation ready vs unconfigured — always through the
+// fixed short codes below. It never guesses WHICH companion component is
+// missing, and it never claims a readiness the host did not report.
+//
+// Existing host endpoints ONLY (no new server route):
+//   GET /api/analysis           AnalysisClient.discover()
+//   GET /api/analysis/fullfile  AnalysisClient.fullfileDiscover()
+// Both are issued ONLY by the explicit recheck action: the panel itself never
+// polls, never downloads a model, never autoplays and issues no other request.
+
+const READINESS_STATE = {
+  PRESENT: 'present',       // the host reports the ASR runtime reachable
+  ABSENT: 'absent',         // the host reports the companion NOT provisioned
+  READY: 'ready',           // Argos pairs are configured
+  UNCONFIGURED: 'unconfigured',
+  ERROR: 'error',
+  UNKNOWN: 'unknown'        // the host did not speak — never read as absent
+};
+
+/**
+ * Fixed honest reason codes. The host short codes are the SAME allowlist codes
+ * the endpoints already publish; the rest describe why a check cannot speak
+ * for the host. Raw messages, paths, model names and logs never reach here.
+ */
+const READINESS_REASON = {
+  NOT_CHECKED: 'not_checked',
+  COMPANION_ABSENT: 'analysis_unavailable',
+  MEDIA_NOT_CONFIGURED: 'media_not_configured',
+  TRANSLATION_UNCONFIGURED: 'translation_not_configured',
+  REQUEST_TIMEOUT: 'request_timeout',
+  NETWORK_ERROR: 'network_error',
+  UNKNOWN_ERROR: 'unknown_error'
+};
+
+/** Reasons that say "this check did not observe the host", never "absent". */
+const READINESS_TRANSPORT_REASONS = new Set([
+  READINESS_REASON.REQUEST_TIMEOUT,
+  READINESS_REASON.NETWORK_ERROR,
+  READINESS_REASON.UNKNOWN_ERROR
+]);
+
+const READINESS_ROOT_KEYS = ['whisper', 'argos', 'asr', 'recheck'];
+
+function readinessReasonFromErrorMessage(raw) {
+  const text = String(raw || '');
+  if (text.toLowerCase().includes('timeout')) {
+    return READINESS_REASON.REQUEST_TIMEOUT;
+  }
+  if (FULLFILE_ERROR_CODES.has(text)) {
+    return text;
+  }
+  // The shipped client wraps a host code as "<action> failed: <code>": the
+  // documented code is accepted ONLY as its own token inside the message.
+  for (const code of FULLFILE_ERROR_CODES) {
+    if (text.includes(code)) {
+      return code;
+    }
+  }
+  const sanitized = sanitizeFullFileError(text);
+  return sanitized === READINESS_REASON.NETWORK_ERROR ? sanitized : READINESS_REASON.UNKNOWN_ERROR;
+}
+
+/**
+ * Is this windowed state an actual OBSERVATION of the host? The client's
+ * never-used initial snapshot (unavailable, no error, no completed request)
+ * looks identical to a host answer without a code, but claiming anything from
+ * it would be fabrication: the panel stays at not_checked until the client
+ * reports either a completed request or an observed failure.
+ */
+function isObservedWindowedState(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (state.requestToken !== null && state.requestToken !== undefined) return true;
+  return typeof state.error === 'string' && state.error.length > 0;
+}
+
+/**
+ * whisper row: the ASR runtime (whisper-cpp binary + model, or the
+ * faster-whisper model dir) as the host reports it. A transport failure or an
+ * unmapped failure reports UNKNOWN: the panel did not observe the host, so it
+ * must not claim the companion is absent.
+ */
+function assessWhisper(analysis) {
+  if (!analysis) {
+    return { state: READINESS_STATE.UNKNOWN, reason: READINESS_REASON.NOT_CHECKED };
+  }
+  const unavailable = analysis.available !== true || analysis.status === ANALYSIS_STATUS.UNAVAILABLE;
+  if (!unavailable) {
+    return { state: READINESS_STATE.PRESENT, reason: null };
+  }
+  const code = typeof analysis.error === 'string' && analysis.error
+    ? readinessReasonFromErrorMessage(analysis.error)
+    : READINESS_REASON.UNKNOWN_ERROR;
+  if (code === READINESS_REASON.COMPANION_ABSENT) {
+    return { state: READINESS_STATE.ABSENT, reason: code };
+  }
+  // media_not_configured says the MEDIA is missing, not the companion; a
+  // transport/unknown failure says the check did not observe the host. Both
+  // stay UNKNOWN with the honest short code as the reason.
+  return { state: READINESS_STATE.UNKNOWN, reason: code };
+}
+
+/** argos row: the translation half of the companion. */
+function assessArgos(analysis) {
+  if (!analysis) {
+    return { state: READINESS_STATE.UNKNOWN, reason: READINESS_REASON.NOT_CHECKED };
+  }
+  const translation = analysis.translation;
+  // The host contract: "translation is null if unconfigured", and the key is
+  // optional on earlier hosts — both mean no Argos pair is configured here.
+  if (!translation || typeof translation !== 'object' || translation.configured !== true) {
+    return { state: READINESS_STATE.UNCONFIGURED, reason: READINESS_REASON.TRANSLATION_UNCONFIGURED };
+  }
+  if (translation.status === 'error') {
+    const code = typeof translation.error === 'string' && translation.error
+      ? readinessReasonFromErrorMessage(translation.error)
+      : READINESS_REASON.UNKNOWN_ERROR;
+    return { state: READINESS_STATE.ERROR, reason: code };
+  }
+  return { state: READINESS_STATE.READY, reason: null };
+}
+
+/**
+ * Pure readiness assessment from one bounded pair of host snapshots (the
+ * windowed GET /api/analysis state and the SEPARATE whole-file discovery
+ * state), with no fetch, no clock and no DOM of its own. The windowed
+ * snapshot is authoritative when it exists; the whole-file snapshot may only
+ * corroborate the ASR route while the windowed GET has not answered yet.
+ *
+ * Returns the frozen-key panel state:
+ *   whisper: { state, reason }  — whisper-cpp binary/model present vs absent
+ *   argos:   { state, reason }  — Argos translation ready vs unconfigured
+ *   asr:     { startAllowed, startDisabledReason }  — the honest Start gate
+ *   recheck: { inFlight, checkedAt, failedReason }  — explicit recheck facts
+ */
+export function assessReadiness(input) {
+  const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const {
+    analysis = null,
+    fullfile = null,
+    recheckInFlight = false,
+    checkedAt = null,
+    lastRecheckError = null
+  } = source;
+  let whisper = assessWhisper(analysis);
+  if (!analysis && fullfile && fullfile.available === true) {
+    // The separate whole-file discovery pattern of the shipped client did
+    // answer: the same host serves the ASR route even though the windowed
+    // GET never did.
+    whisper = { state: READINESS_STATE.PRESENT, reason: null };
+  }
+  const argos = assessArgos(analysis);
+  return {
+    whisper,
+    argos,
+    asr: {
+      // Start stays disabled until the host reports the runtime present, and
+      // the disabled reason is always the honest short code of WHY. A runtime
+      // error is not a provisioning verdict: an explicit Start may retry it.
+      startAllowed: whisper.state === READINESS_STATE.PRESENT,
+      startDisabledReason: whisper.state === READINESS_STATE.PRESENT ? null : whisper.reason
+    },
+    recheck: {
+      inFlight: recheckInFlight === true,
+      checkedAt: checkedAt === undefined ? null : checkedAt,
+      failedReason: lastRecheckError || null
+    }
+  };
+}
+
+/**
+ * The AI provisioning readiness panel bound to ONE existing AnalysisClient.
+ * It adds NO polling of its own: it passively tracks the client's already
+ * bounded windowed/full-file publications, and the ONLY requests it ever
+ * issues are the two existing endpoint GETs of an explicit `recheck()`.
+ */
+export class ReadinessPanel {
+  constructor(analysis) {
+    if (!analysis || typeof analysis.subscribe !== 'function'
+        || typeof analysis.discover !== 'function') {
+      throw new Error('ReadinessPanel requires an AnalysisClient-like object');
+    }
+    this._analysis = analysis;
+    this._analysisSnapshot = null;
+    this._fullfileSnapshot = null;
+    this._recheckInFlight = false;
+    this._checkedAt = null;
+    this._lastRecheckError = null;
+    this._listeners = new Set();
+    this._destroyed = false;
+    this._unsubscribeAnalysis = analysis.subscribe((state) => {
+      if (isObservedWindowedState(state)) {
+        this._analysisSnapshot = state;
+        this._notify();
+      }
+    });
+    if (typeof analysis.subscribeFullFile === 'function') {
+      this._unsubscribeFullFile = analysis.subscribeFullFile((state) => {
+        this._fullfileSnapshot = state;
+        this._notify();
+      });
+    } else {
+      this._unsubscribeFullFile = null;
+    }
+  }
+
+  /** Current panel state: a frozen-key object, safe to render directly. */
+  getState() {
+    return assessReadiness({
+      analysis: this._analysisSnapshot,
+      fullfile: this._fullfileSnapshot,
+      recheckInFlight: this._recheckInFlight,
+      checkedAt: this._checkedAt,
+      lastRecheckError: this._lastRecheckError
+    });
+  }
+
+  subscribe(listener) {
+    this._listeners.add(listener);
+    try {
+      listener(this.getState());
+    } catch (e) {
+      console.error('Readiness listener error:', e);
+    }
+    return () => this._listeners.delete(listener);
+  }
+
+  /**
+   * Explicit recheck: ONE bounded GET of each existing endpoint (the windowed
+   * snapshot first, then the separate whole-file discovery), honoring the
+   * client's own request contract. Only one recheck is ever outstanding: a
+   * second call while the first is in flight changes nothing and issues no
+   * fetch. Never throws — the panel records WHY a check could not speak.
+   */
+  async recheck() {
+    if (this._destroyed || this._recheckInFlight) {
+      return this.getState();
+    }
+    this._recheckInFlight = true;
+    this._notify();
+    let failed = null;
+    try {
+      await this._analysis.discover();
+      if (typeof this._analysis.fullfileDiscover === 'function') {
+        await this._analysis.fullfileDiscover();
+      }
+    } catch (err) {
+      // The client also publishes its own failure state through its
+      // subscribers; the panel keeps the last published snapshot here and
+      // records WHY the explicit recheck could not speak for the host.
+      failed = readinessReasonFromErrorMessage(err && err.message ? err.message : String(err));
+    } finally {
+      this._recheckInFlight = false;
+      // A failed recheck NEVER refreshes the checked-at stamp: the previous
+      // observation is what the panel is still showing.
+      this._checkedAt = failed ? this._checkedAt : Date.now();
+      this._lastRecheckError = failed;
+      this._notify();
+    }
+    return this.getState();
+  }
+
+  _notify() {
+    if (this._destroyed) return;
+    for (const listener of this._listeners) {
+      try {
+        listener(this.getState());
+      } catch (e) {
+        console.error('Readiness listener error:', e);
+      }
+    }
+  }
+
+  destroy() {
+    if (this._unsubscribeAnalysis) {
+      this._unsubscribeAnalysis();
+      this._unsubscribeAnalysis = null;
+    }
+    if (this._unsubscribeFullFile) {
+      this._unsubscribeFullFile();
+      this._unsubscribeFullFile = null;
+    }
+    this._destroyed = true;
+    this._listeners.clear();
+  }
+}
+
 export {
   AnalysisClient,
   ANALYSIS_STATUS,
   FULLFILE_STATUS,
+  READINESS_STATE,
+  READINESS_REASON,
+  READINESS_ROOT_KEYS,
+  READINESS_TRANSPORT_REASONS,
   validateAnalysisResponse,
   validateFullFileResponse,
   sameIdentity,
