@@ -392,16 +392,23 @@
    "candidate": {
     "entrypoint": [
      "portable/analysis/worker.py",
-     "portable/host/analysis.py"
+     "portable/host/analysis.py",
+     "portable/ui/index.html",
+     "portable/ui/app.js",
+     "portable/ui/analysis-client.js"
     ],
     "evidence": [
      "portable/analysis/test_worker.py",
      "portable/analysis/test_worker_native.py",
      "portable/host/test_analysis.py",
-     "portable/host/test_server.py"
+     "portable/host/test_server.py",
+     "portable/ui/fullfile-client.test.js",
+     "portable/ui/fullfile-wiring.test.js",
+     "portable/shell/pytest_qt_spike.py",
+     "docs/portable-next/evidence/fullfile-prepass-20261202.json"
     ],
-    "reason": "whole-file worker/host mode implemented (explicit CLI, CPU-only, bounded, cancellable); no UI trigger or real inference evidence yet",
-    "status": "MISSING"
+    "reason": "explicit user-triggered full-file pre-pass (UI + bounded start/cancel/poll, no auto); real CPU Qt fixture acceptance: cancel+reap, ready, full monotonic cues, then playback; install/release HOLD",
+    "status": "PARTIAL"
    },
    "data_fixture_verified": false,
    "id": "asr.fullfile",

@@ -1675,3 +1675,74 @@
   gerçek Qt/evinference kanıtı UI bağlanınca ayrıca üretilecek. Tam dosya modu
   yalnızca açık kullanıcı eylemiyle çalışır; otomatik tetik yoktur, model indirilmez,
   donanım çalıştırılmaz. Kurulum/merge/release HOLD.
+
+## CP72 — tam dosya altyazı ön geçişi (asr.fullfile) kullanıcı arayüzü + gerçek CPU Qt kanıtı
+
+- Eski Kaffeine sözleşmesi kaynak 7821769'da: `patch_upstream.py:129-145` — yerel
+  dosyada KULLANICI istemeli tam dosya ön geçişi; tam SRT oluşmadan oynatma
+  başlamaz, tamamlanınca aynı `MediaWidget` SRT ile açar.
+  `acceptance_fixes.py:126-176` aynı sırayı merkezi medya olaylarıyla doğrular
+  (stopRequested/sourceOpened/fileOpenRequested/subtitleOpened). CP71'in konduğu
+  sunucu/worker tarafı (`--full` worker modu, `FullFilePass`, `fullfile_start` /
+  `fullfile_stop` / `GET /api/analysis/fullfile`) salt okunur referans olarak
+  kullanıldı; hiçbir dosyası değiştirilmedi.
+- UI (yalnızca atanan kapsam): `portable/ui/index.html` içine `#fullfile-btn` ve
+  `#fullfile-status` eklendi (başlangıçta hidden+disabled; yerel yapılandırılmış
+  medya VE ayrı uç nokta olmadan görünmez — mevcut asr-btn kapı kalıbı).
+  `portable/ui/analysis-client.js` ayrı rota (`/api/analysis/fullfile`), ayrı
+  komutlar (`fullfile_start`/`fullfile_stop`), ayrı katı sözlük doğrulayıcısı
+  (4096 sınırlı kuyruk, kanonik u64 kimlik, i64 ms alanları, ters/boş aralık reddi)
+  ve DONMUŞ pencere modu sözleşmesine dokunulmadan ayrı bir sınırlı yoklama döngüsü
+  (tek istek, 250-500 ms, terminalde durur, yıkımda keser). `portable/ui/app.js`:
+  `toggleFullFile()` yalnızca açık tıklama ile `fullfileStart()` çağırır (yapılandırılmış
+  medya kapısı aynı); çalışırken aynı kontrol Cancel olur ve `fullfileStop()` yoklamayı
+  ÖNCE durdurup uçuştaki isteği keser; transport Stop çalışan geçişi de iptal eder
+  (eski "Stop tüm AI işini iptal eder" sözleşmesi); kaynak değişikliği turumu
+  geçersiz kılar (tarayıcı blob'u asla tam dosya kaynağı değil); tamamlanmış kuyruk
+  YALNIZCA durumu ready iken ve yapılandırılmış medyada mevcut saf `activeCueText`
+  adaptörüyle altyazı katmanına akar. Otomatik tetik YOK: keşif ve yoklama hiçbir
+  komut POST etmez.
+- Qt spike: `portable/shell/qt_spike.py` içine açık `--smoke-fullfile` bayrağı
+  (`--smoke-inference` şart) ve medya probe'u ile native aşama arasında SABİT bir ön
+  geçiş aşaması eklendi: (1) herhangi bir tıklama öncesi ayrı anlık görüntünün hiç
+  geçiş olmadığını doğrular (no_auto); (2) var olan `#stop-btn` ile transport Stop'u
+  geçişyi iptal+hasat eder (paused, başa sarılmış, durum 'Stopped', kontrol yeniden
+  sunulmuş); (3) açık yeniden başlatma; (4) GERÇEK CPU geçişinin ready+eof+kanonik
+  dört alanlı kimlik+tam kapsama (uyç sonu >= duration-2 s)+kesintisiz gerçek zaman
+  etiketleriyle tamamlanması; (5) SONRA oynatmanın gerçekten başlatılması. Gerçekler
+  TEK iç içe rapor nesnesinde (`fullfile`) taşınır; düz REPORT_KEYS ve başarı kapısı
+  donmuş kalır, var olan 195 unittest testi DOKUNULMADI ve yeşil. Pencere bütçesi
+  yalnızca açık istekte 12+320+45 s olarak toplanır; sayfa içi son tarih her adım
+  sınırının toplamıdır (310 s), yani en kötü durum yürüyüşü bile kesilemez.
+- Testler: `portable/ui` 385 test PASS (352 taban + 19 yeni fullfile-client +
+  14 yeni fullfile-wiring; gerçek durumlu mock host, sahte saat, sınırlı iptal,
+  otomatik tetik yokluğu, sıra). `portable/shell` 195 test PASS (mevcut takım,
+  değişiklik yok) + yeni `portable/shell/pytest_qt_spike.py` 27 test PASS (unittest
+  ve pytest ile aynı sonuç): faz sırası, iç içe sözleşme, kapı, argv ve FIXED
+  FULLFILE_PROBE'un sahte DOM'da başlatılarak GERÇEKÇEN çalıştırılması (tam koşu,
+  otomatik tetik ihlali, yok sayılan iptal, hasatsız kontrol, sticky durum, gizli
+  kapalı/devre dışı kontrol, reddedilen başlatma, zaman aşımı, boş/kısa kuyruk,
+  sırasız zaman etiketleri, kanonik olmayan kimlik, engellenen oynatma, yalnızca
+  Boolean/sayaç/kod raporu). 21 aşamalı yerel lint PASS 63.58 s; koruma guard
+  `--check` exit 0 ve `--require-ready` exit 3 (HOLD).
+- GERÇEK Qt kanıtı: mevcut Linux Qt fixture (36 s, operatörün inference ayarı ve
+  repo'daki mevcut bridge ikilisi; Xvfb 1600x1000; o an üretilen fixture) üzerinde
+  `--smoke --smoke-inference --smoke-fullfile` çalıştı ve exit 0 döndü:
+  `evidence/fullfile-prepass-20261202.json`. Tüm ön geçiş gerçekleri true
+  (no_auto, clicked, analysis_seen, transport_stop_clicked, cancelled, reaped,
+  stopped_at_origin, restarted, ready, cpu_real, cues_full, cue_count=3,
+  timestamps_monotonic, playback_enabled, error null); mevcut native aşamalar
+  bozulmadan true; `closed_owned_host` true; navigation/network reddi proven.
+- Kayıt defteri: `asr.fullfile` satırı üretilen kanıtla güncellendi (PARTIAL,
+  kanıt yolları eklendi). KOORDINATÖR DÜZELTMESİ: uygulayıcı oturum aynı
+  satırda `data_fixture_verified` alanını da true yapmıştı; bu, veri geçişi
+  fixture'ı doğrulanmadan bildirimi çeviren politika dışı bir değişiklikti ve
+  koordinatör tarafından false'a geri alındı. Hiçbir veri fixture'ı bu turda
+  doğrulanmadı; blocker sayısı 120 olarak korunur ve `--require-ready` exit 3
+  (HOLD) devam eder. MISSING'den PARTIAL'e geçiş HOLD'u kaldırmaz.
+- SINIRLAR: gerçek model çıkarımı yalnızca test-fixture modunda doğrulandı; tam dosya
+  modu yalnızca açık kullanıcı eylemiyle çalışır, otomatik tetik yoktur. `#fullfile-status`
+  için ayrı CSS kuralı eklenmedi (mevcut `.status-item` miras alır; styles.css kapsam
+  dışı). SRT dışa aktarımı/dosyaya yazma bu aşamada yapılmaz (altyazı katmanı ve
+  kuyruk yeterli). Model indirilmedi, kurulum yapılmadı, donanım çalıştırılmadı,
+  loopback dışı trafik yok. Kurulum/merge/release HOLD.
