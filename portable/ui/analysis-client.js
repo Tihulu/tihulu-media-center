@@ -112,6 +112,49 @@ const MAX_FULLFILE_CUES = 4096;
 
 const DECIMAL = /^[0-9]+$/;
 
+// Fixed safe error code allowlist: ONLY these exact codes may appear in UI.
+// Includes host short codes, fixed internal codes, and finite validator codes.
+const FULLFILE_ERROR_CODES = new Set([
+  'analysis_unavailable',
+  'media_not_configured',
+  'request_timeout',
+  'network_error',
+  'unknown_error',
+  'invalid_fullfile_response',
+  'invalid_analysis_response',
+  'invalid_translation_response',
+  'invalid_cue',
+  'invalid_identity',
+  'invalid_coverage',
+  'invalid_control',
+  'invalid_translation_cue',
+  'invalid_translation_cues',
+  'invalid_cue_text'
+]);
+
+// Map raw error messages to canonical safe codes.
+// Raw messages (paths, stack traces, private details) are NEVER published.
+// ONLY explicit allowlist codes pass through; network -> network_error; else unknown_error.
+function sanitizeFullFileError(raw) {
+  const msg = String(raw || 'unknown_error');
+  const lower = msg.toLowerCase();
+  // Network/transport failures -> 'network_error'
+  if (lower.includes('fetch') || lower.includes('network') || lower.includes('connection') ||
+      lower.includes('econn') || lower.includes('etimedout') || lower.includes('eai_again') ||
+      lower.includes('failed to fetch') || lower.includes('typeerror')) {
+    return 'network_error';
+  }
+  // Explicit allowlist only
+  if (FULLFILE_ERROR_CODES.has(msg)) {
+    return msg;
+  }
+  return 'unknown_error';
+}
+
+function isHostShortCode(code) {
+  return code === 'analysis_unavailable' || code === 'media_not_configured';
+}
+
 function isDecimalString(value) {
   if (typeof value !== 'string' || !DECIMAL.test(value)) return false;
   return BigInt(value).toString() === value;
@@ -402,6 +445,9 @@ class AnalysisClient {
     this._fullfileInflightController = null;
     this._fullfileRequestSeq = 0;
     this._fullfileInflightToken = null;
+    // Separate stop intent token: tracks the last explicit stop intent.
+    // Fire-and-forget stop errors only surface if this intent is still current.
+    this._fullfileStopIntent = null;
     this._fullfileListeners = new Set();
   }
 
@@ -646,37 +692,71 @@ class AnalysisClient {
     if (this._destroyed) {
       throw new Error('Analysis client destroyed');
     }
+    this._retireStopIntent();
     this._fullfileRequestSeq += 1;
     const token = this._fullfileRequestSeq;
+    this._fullfileInflightToken = token;
     try {
       const response = await this._fetchWithTimeout(API_FULLFILE_PATH, {
         method: 'GET',
         headers: { [ANALYSIS_HEADER]: ANALYSIS_HEADER_VALUE }
       });
       const data = await response.json();
-      validateFullFileResponse(data);
+      // Check HTTP/ok first: error responses (409) have minimal schema {ok:false,error:"code"}
       if (!response.ok || data.ok !== true) {
-        throw new Error(errorCodeOf(data) || `HTTP ${response.status}`);
+        const code = errorCodeOf(data) || `HTTP ${response.status}`;
+        throw new Error(code);
+      }
+      // Success path: validate full schema
+      validateFullFileResponse(data);
+      // Stale guard: only apply if this request is still the current one
+      if (this._destroyed || this._fullfileInflightToken !== token) {
+        return this.getFullFileState();
       }
       this._applyFullFileResponse(data);
       this._fullfileInflightToken = null;
       this._notifyFullFile();
       return this.getFullFileState();
     } catch (err) {
+      // Guard: only mutate if this request is still current and not destroyed
+      if (this._destroyed || this._fullfileInflightToken !== token) {
+        throw err;
+      }
       if (err && err.name === 'AbortError') {
+        // Timeout: set error state and notify BEFORE throwing
+        this._fullfileError = 'request_timeout';
+        this._fullfileStatus = FULLFILE_STATUS.ERROR;
+        this._fullfileInflightToken = null;
+        this._notifyFullFile();
         throw new Error('Full-file request timeout');
       }
+      // Sanitize to fixed safe error codes (never raw exception/path)
+      const code = sanitizeFullFileError(err.message);
+      this._fullfileError = code;
+      this._fullfileStatus = isHostShortCode(code)
+        ? FULLFILE_STATUS.UNAVAILABLE
+        : FULLFILE_STATUS.ERROR;
       this._fullfileAvailable = false;
       this._fullfileEnabled = false;
-      this._fullfileStatus = FULLFILE_STATUS.UNAVAILABLE;
-      this._fullfileError = err.message;
+      this._fullfileInflightToken = null;
       this._notifyFullFile();
-      throw new Error(`Full-file discover failed: ${err.message}`);
+      throw new Error(`Full-file discover failed: ${code}`);
+    } finally {
+      // Only clear our own token
+      if (this._fullfileInflightToken === token) {
+        this._fullfileInflightToken = null;
+      }
     }
   }
 
-  /** POST /api/analysis with {"command":"fullfile_start"|"fullfile_stop"}. */
-  async fullfileCommand(cmd) {
+  /** POST /api/analysis with {"command":"fullfile_start"|"fullfile_stop"}.
+   *  If applyResponse is false (for fire-and-forget stop), the host response
+   *  is acknowledged but NOT applied - local clear is the source of truth.
+   *  Fire-and-forget errors only surface if the provided stopIntent is still current.
+   *  @param {string} cmd - 'fullfile_start' or 'fullfile_stop'
+   *  @param {boolean} applyResponse - if false, don't apply success response
+   *  @param {number|null} stopIntent - the stop intent token to check for errors */
+  async fullfileCommand(cmd, applyResponse = true, stopIntent = null) {
     if (cmd !== 'fullfile_start' && cmd !== 'fullfile_stop') {
       throw new Error('Invalid full-file command');
     }
@@ -696,23 +776,60 @@ class AnalysisClient {
         body: JSON.stringify({ command: cmd })
       });
       const data = await response.json();
-      validateFullFileResponse(data);
+      // Check HTTP/ok first: error responses (409) have minimal schema {ok:false,error:"code"}
       if (!response.ok || data.ok !== true) {
-        throw new Error(errorCodeOf(data) || `HTTP ${response.status}`);
+        const code = errorCodeOf(data) || `HTTP ${response.status}`;
+        throw new Error(code);
       }
-      this._applyFullFileResponse(data);
+      // Success path: validate full schema
+      validateFullFileResponse(data);
+      // Stale guard: only apply if this request is still the current one
+      if (this._destroyed || this._fullfileInflightToken !== token) {
+        return this.getFullFileState();
+      }
+      if (applyResponse) {
+        this._applyFullFileResponse(data);
+      }
       this._fullfileInflightToken = null;
       this._notifyFullFile();
       return this.getFullFileState();
     } catch (err) {
+      // Guard: only mutate if this request is still current and not destroyed
+      if (this._destroyed || this._fullfileInflightToken !== token) {
+        throw err;
+      }
       if (err && err.name === 'AbortError') {
+        // Timeout: set error state and notify BEFORE throwing
+        if (applyResponse) {
+          this._fullfileError = 'request_timeout';
+          this._fullfileStatus = FULLFILE_STATUS.ERROR;
+          this._notifyFullFile();
+        } else if (stopIntent !== null && this._fullfileStopIntent === stopIntent) {
+          // Local cleanup does not prove that the host cancelled its worker.
+          this._fullfileError = 'request_timeout';
+          this._fullfileStatus = FULLFILE_STATUS.ERROR;
+          this._notifyFullFile();
+        }
+        this._fullfileInflightToken = null;
         throw new Error('Full-file request timeout');
       }
-      this._fullfileError = err.message;
+      // Sanitize to fixed safe error codes (never raw exception/path)
+      const code = sanitizeFullFileError(err.message);
+      // Apply error state if applyResponse=true, OR if fire-and-forget with current intent
+      if (applyResponse || (stopIntent !== null && this._fullfileStopIntent === stopIntent)) {
+        this._fullfileError = code;
+        // Fire-and-forget stop failures (including host 409 rejection) MUST set ERROR
+        // so UI renders error; IDLE+error is not visible.
+        // Host short codes are treated as ERROR in fire-and-forget stop context.
+        this._fullfileStatus = applyResponse && isHostShortCode(code)
+          ? FULLFILE_STATUS.UNAVAILABLE
+          : FULLFILE_STATUS.ERROR;
+        this._notifyFullFile();
+      }
       this._fullfileInflightToken = null;
-      this._notifyFullFile();
-      throw new Error(`Full-file command failed: ${err.message}`);
+      throw new Error(`Full-file command failed: ${code}`);
     } finally {
+      // Only clear our own token
       if (this._fullfileInflightToken === token) {
         this._fullfileInflightToken = null;
       }
@@ -722,6 +839,7 @@ class AnalysisClient {
   /** Explicit Start of the whole-file pre-pass; polling starts only after
    *  the host really accepted it (enabled). Never called implicitly. */
   async fullfileStart() {
+    this._retireStopIntent();
     await this.fullfileCommand('fullfile_start');
     if (this._fullfileEnabled) {
       this._fullfileStartPolling();
@@ -729,10 +847,29 @@ class AnalysisClient {
   }
 
   /** Bounded Cancel: polling stops FIRST (and aborts its in-flight fetch),
-   *  so a slow stop POST can never resurrect the loop. */
+   *  so a slow stop POST can never resurrect the loop.
+   *  Fire-and-forget the POST: immediate local clear, async host reap.
+   *  Host response is NOT applied (applyResponse=false) - local clear is source of truth.
+   *  BUT: if stop POST fails and no newer intent has arrived, surface safe fixed ERROR
+   *  (not UNAVAILABLE) so UI renders it; IDLE+error is not visible.
+   *  Returns a promise that resolves IMMEDIATELY after local clear (fire-and-forget).
+   *  POST failure is caught and handled in background; never thrown to caller. */
   async fullfileStop() {
     this._fullfileStopPolling();
-    await this.fullfileCommand('fullfile_stop');
+    // Local clear first (increments sequence to invalidate pending GETs)
+    this.fullfileLocalClear();
+    // Record this stop intent - fire-and-forget errors only surface if still current.
+    const stopIntent = this._fullfileRequestSeq + 1;
+    this._fullfileStopIntent = stopIntent;
+    // Fire-and-forget: start POST but don't await; handle failure in background
+    this.fullfileCommand('fullfile_stop', false, stopIntent).catch(() => {});
+    // Return immediately after local clear - fire-and-forget
+    return Promise.resolve();
+  }
+
+  /** Retire stop intent: called by new start/discover/invalidate so old stop failures don't overwrite. */
+  _retireStopIntent() {
+    this._fullfileStopIntent = null;
   }
 
   /** Bounded polling of the separate full-file route: one outstanding fetch,
@@ -780,6 +917,10 @@ class AnalysisClient {
         headers: { [ANALYSIS_HEADER]: ANALYSIS_HEADER_VALUE }
       }, FETCH_TIMEOUT_MS, this._fullfileInflightController.signal);
       const data = await response.json();
+      // Stale guard: only apply if this request is still the current one
+      if (this._destroyed || this._fullfileInflightToken !== token) {
+        return;
+      }
       validateFullFileResponse(data);
       if (!response.ok || data.ok !== true) {
         throw new Error(errorCodeOf(data) || `HTTP ${response.status}`);
@@ -801,7 +942,12 @@ class AnalysisClient {
       if (err && err.name === 'AbortError') {
         // Aborted by teardown or the Cancel: never reschedule from here.
       } else {
-        this._fullfileError = err.message;
+        // Stale guard: only apply error if this request is still current
+        if (this._destroyed || this._fullfileInflightToken !== token) {
+          return;
+        }
+        // Sanitize to fixed safe error codes (never raw exception/path)
+        this._fullfileError = sanitizeFullFileError(err.message);
         this._fullfileStatus = FULLFILE_STATUS.ERROR;
         this._notifyFullFile();
         this._fullfileStopPolling();
@@ -818,12 +964,40 @@ class AnalysisClient {
     }
   }
 
-  /** Invalidate the whole-file session on a source change: polling stops, the
-   *  in-flight fetch aborts and the state returns to the documented idle
-   *  default. A browser blob is never a full-file source. */
+  /** Invalidate the whole-file session on a SOURCE CHANGE: polling stops,
+   *  the in-flight fetch aborts and the state returns to the documented idle
+   *  default. The host's availability is CLEARED because a browser blob is
+   *  never a full-file source; the control hides until configured media returns. */
   fullfileInvalidate() {
     this._fullfileStopPolling();
+    this._retireStopIntent();
+    // Invalidate all pending requests by advancing the sequence
+    this._fullfileRequestSeq += 1;
+    this._fullfileInflightToken = null;
+    // Source change: new source (browser blob) is never a full-file source.
+    // Clear available so control hides; it will reappear on next configured media.
     this._fullfileAvailable = false;
+    this._fullfileEnabled = false;
+    this._fullfileStatus = FULLFILE_STATUS.IDLE;
+    this._fullfileError = null;
+    this._fullfileIdentity = null;
+    this._fullfileCoverage = null;
+    this._fullfileCues = [];
+    this._fullfileEof = false;
+    this._fullfileCancelled = false;
+    this._notifyFullFile();
+  }
+
+  /** Local clear for transport Stop: clears cues/state but PRESERVES available.
+   *  The host endpoint still exists; control shows "Full-file SRT" ready to start.
+   *  Does NOT await host POST; immediate local clear for responsive UI.
+   *  Advances sequence to invalidate any pending GETs. */
+  fullfileLocalClear() {
+    this._fullfileStopPolling();
+    // Invalidate pending GETs by advancing sequence
+    this._fullfileRequestSeq += 1;
+    this._fullfileInflightToken = null;
+    // Preserve _fullfileAvailable: host endpoint still exists.
     this._fullfileEnabled = false;
     this._fullfileStatus = FULLFILE_STATUS.IDLE;
     this._fullfileError = null;

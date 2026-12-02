@@ -1,0 +1,31 @@
+{
+  "scope": "Full-file UI lifecycle follow-up to CP72; contract tests, not new native inference acceptance",
+  "base_commit": "f8f902f8a2cdec79ce9d3a985b0ad2fdedf7181e",
+  "independent_review": {
+    "model": "Step 5 Preview",
+    "verdict": "ACCEPT",
+    "client_tests": 36,
+    "wiring_tests": 14,
+    "process_exit": 0,
+    "coordinator_source_check": "Both discovery and source invalidation retire the Stop intent; the contrary minor review note was not supported by the current source."
+  },
+  "coordinator_verification": {
+    "targeted_client_and_wiring": {"tests": 50, "passed": 50, "failed": 0, "skipped": 0, "cancelled": 0, "process_exit": 0},
+    "full_ui": {"tests": 402, "passed": 402, "failed": 0, "skipped": 0, "cancelled": 0, "process_exit": 0},
+    "lint_gate": {"stages": 21, "passed": true, "seconds": 63.11}
+  },
+  "review_corrections": [
+    "Arbitrary invalid_ prefixes are not safe error codes; replaced by a finite allowlist.",
+    "Current-intent Stop failures, including host rejection and timeout, must be visible after immediate local cleanup.",
+    "Waiting for the immediate Stop return is not a POST completion barrier; the timeout regression uses a deferred POST and verifies both phases.",
+    "Two earlier owned test runners remained alive and were terminated by the coordinator after exact PID, command and working-directory checks; not counted as natural completion."
+  ],
+  "limitations": [
+    "No new Qt, audible-media, real-model or physical-device acceptance in this checkpoint.",
+    "Standalone full-file rendering retains the prior configured-media gate; this is not a new four-field bridge-identity acceptance claim.",
+    "Timeout tests inject AbortError; they do not measure an actual five-second network timeout.",
+    "Local cue clearing does not prove host worker reaping; a failed Stop remains an error.",
+    "No data migration fixture, installation, merge or release authorization."
+  ],
+  "replacement_readiness": "HOLD"
+}

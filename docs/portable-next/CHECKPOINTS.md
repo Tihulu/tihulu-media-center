@@ -1746,3 +1746,33 @@
   dışı). SRT dışa aktarımı/dosyaya yazma bu aşamada yapılmaz (altyazı katmanı ve
   kuyruk yeterli). Model indirilmedi, kurulum yapılmadı, donanım çalıştırılmadı,
   loopback dışı trafik yok. Kurulum/merge/release HOLD.
+
+## CP73 — full-file UI lifecycle corrections; local contract gates pass
+
+- Follow-up to CP72: transport Stop clears completed full-file cues immediately
+  without hiding the configured-media capability or waiting for the host POST.
+  Current-intent host, network and timeout failures remain visible; clearing
+  local state is not evidence that the worker was reaped.
+- Error responses are checked before the success schema; published errors use
+  finite safe codes. Request ownership rejects obsolete success/error results,
+  and source invalidation clears local full-file state.
+- Review rejected arbitrary `invalid_` error pass-through, invisible errors in
+  IDLE state, premature asynchronous assertions, and a later attempt to hide
+  Stop timeouts to make tests pass. Coordinator restored visible timeout errors
+  and a deferred-POST test proving immediate cleanup followed by error display.
+- Coordinator verification: 50 targeted client/wiring tests and all 402 UI tests
+  passed with zero failures, cancellations or skips and normal process exit.
+  The 21-stage lint gate passed in 63.11 seconds.
+- Two earlier owned Node test runners were still alive after more than twenty
+  minutes. Coordinator sent SIGTERM only after confirming exact PID, command
+  and working directory. They were not reported as naturally completed tests.
+- No new Qt/native inference or hardware acceptance is claimed. The prior
+  configured-media render gate remains; no four-field bridge-identity extension
+  is claimed. No registry status or data-fixture declaration changed.
+- Evidence: `evidence/fullfile-lifecycle-20261202.json`. Final independent review
+  and CI remain separate gates; replacement, installation, merge and release HOLD.
+- Final Step 5 review accepted the frozen lifecycle patch and independently
+  reproduced 36 client plus 14 wiring tests, exit zero. Its minor note about
+  stop-intent retirement was checked against source: both fullfileDiscover
+  and fullfileInvalidate already call `_retireStopIntent()`. No additional
+  change or unproven runtime claim was inferred from that note.
