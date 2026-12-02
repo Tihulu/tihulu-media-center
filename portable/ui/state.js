@@ -187,6 +187,16 @@ const defaultState = {
   playlist: {
     items: [],   // [{ id, name, type }]
     current: -1  // index into items; -1 = no selected item
+  },
+  // The Internet (IPTV / Web TV / Internet-radio) sources the owner added in
+  // THIS session (playback.internet): a bounded, in-memory list of sanitized
+  // http(s) URLs. SESSION-ONLY — no file, no storage API, no HOME path; a new
+  // session (resetState) starts empty. It is NOT source state: loading or
+  // unloading media never drops it, and adding an entry never touches the
+  // media, the playback state or the transport (NO autoplay).
+  internet: {
+    seq: 0,        // session entry counter (stable entry ids)
+    sources: []    // [{ id, scheme, host, path, url }], newest last
   }
 };
 
@@ -354,6 +364,345 @@ export function setExternalMediaSource(url) {
  */
 export function setExternalMediaSourcePaused(url) {
   setExternalMediaSourceInternal(url, { autoplay: false });
+}
+
+// ---------------------------------------------------------------------------
+// Internet sources (playback.internet — IPTV / Web TV / Internet-radio)
+//
+// The frozen baseline opens these through "Television → Web TV / Internet
+// channels..." (TROUBLESHOOTING_2026-11-08.md:19): an EXPLICIT menu action, a
+// user-requested catalog download (iptv-org M3U) and playback through the
+// application's own libVLC engine. The browser port keeps the explicit user
+// action and the application's own engine — the EXISTING <video> element
+// pipeline, the same one the configured (host-served) media uses — and the
+// typed/pasted URL part, while the catalog download stays out: fetching a
+// third-party list is a network request this prototype never performs (no
+// fetch, no catalog request surface), so an Internet source is ALWAYS an
+// owner-typed URL, never something resolved from a remote list.
+//
+// The sanitizer is PURE: no DOM, no network, no element. It accepts an
+// http(s) PUBLIC host only, refuses credentials in the URL, refuses
+// private/loopback/local-network hosts, and bounds every length. Every
+// denial is an honest code (never a silent failure), and nothing is recorded
+// on a denial.
+// ---------------------------------------------------------------------------
+
+/** The session-only list bound: at most this many entries; adding beyond it
+ * drops the OLDEST entry (bounded memory, never silent growth). */
+export const MAX_INTERNET_SOURCES = 8;
+
+/** Length bounds (RFC 1034 host maximum plus a generous stream path). */
+export const MAX_INTERNET_URL_CHARS = 2048;
+export const MAX_INTERNET_HOST_CHARS = 253;
+export const MAX_INTERNET_PATH_CHARS = 1024;
+
+/** The accepted schemes: an IPTV/Web TV/Internet-radio stream URL only —
+ * javascript:, data:, file:, blob: and every other scheme are refused. */
+export const INTERNET_URL_SCHEMES = Object.freeze(['http', 'https']);
+
+/** Honest denial codes of sanitizeInternetUrl / addInternetSource. The UI
+ * maps every one of them to a stated message; none is silent. */
+export const InternetUrlError = Object.freeze({
+  NOT_A_STRING: 'not_a_string',
+  EMPTY: 'empty',
+  INVALID_URL: 'invalid_url',
+  URL_TOO_LONG: 'url_too_long',
+  BAD_SCHEME: 'bad_scheme',
+  CREDENTIALS: 'credentials',
+  NO_HOST: 'no_host',
+  BAD_HOST: 'bad_host',
+  HOST_TOO_LONG: 'host_too_long',
+  PRIVATE_HOST: 'private_host',
+  BAD_PORT: 'bad_port',
+  PATH_TOO_LONG: 'path_too_long'
+});
+
+/** Denial code -> catalog key. Every code the sanitizer can return has a
+ * STATED message here, so a refusal can never be silent in the UI. The
+ * rows are read through the shipped label tables, so a code added without a
+ * message fails the catalog coverage test instead of failing silently. */
+export const INTERNET_ERROR_LABEL_KEYS = Object.freeze({
+  [InternetUrlError.NOT_A_STRING]: 'internet.error.not_a_string',
+  [InternetUrlError.EMPTY]: 'internet.error.empty',
+  [InternetUrlError.INVALID_URL]: 'internet.error.invalid_url',
+  [InternetUrlError.URL_TOO_LONG]: 'internet.error.url_too_long',
+  [InternetUrlError.BAD_SCHEME]: 'internet.error.bad_scheme',
+  [InternetUrlError.CREDENTIALS]: 'internet.error.credentials',
+  [InternetUrlError.NO_HOST]: 'internet.error.no_host',
+  [InternetUrlError.BAD_HOST]: 'internet.error.bad_host',
+  [InternetUrlError.HOST_TOO_LONG]: 'internet.error.host_too_long',
+  [InternetUrlError.PRIVATE_HOST]: 'internet.error.private_host',
+  [InternetUrlError.BAD_PORT]: 'internet.error.bad_port',
+  [InternetUrlError.PATH_TOO_LONG]: 'internet.error.path_too_long'
+});
+
+/** Private, loopback, link-local, CGNAT, benchmarking and reserved IPv4
+ * ranges. `null` means "not an IPv4 literal at all" (a DNS name); `false`
+ * means a public IPv4 address. */
+function privateIPv4Verdict(host) {
+  const parts = host.split('.');
+  if (parts.length !== 4) return null;
+  const octets = [];
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const value = Number(part);
+    if (value > 255) return null;
+    octets.push(value);
+  }
+  const [a, b, c] = octets;
+  if (a === 0) return true;                                  // "this network"
+  if (a === 10) return true;                                 // RFC1918
+  if (a === 100 && b >= 64 && b <= 127) return true;         // CGNAT 100.64/10
+  if (a === 127) return true;                                // loopback
+  if (a === 169 && b === 254) return true;                   // link-local
+  if (a === 172 && b >= 16 && b <= 31) return true;          // RFC1918
+  if (a === 192 && b === 168) return true;                   // RFC1918
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;  // IETF + TEST-NET-1
+  if (a === 198 && (b === 18 || b === 19)) return true;      // benchmarking
+  if (a === 198 && b === 51 && c === 100) return true;       // TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return true;        // TEST-NET-3
+  if (a >= 224) return true;                                 // multicast/reserved
+  return false;
+}
+
+/** Private IPv6 ranges (bounded well-known prefixes; the bracketed literal is
+ * already parsed by URL). Unspecified, loopback, link-local, unique-local,
+ * multicast and IPv4-mapped private addresses are refused. The prefix checks
+ * work on the FIRST 16 bits of the address, so a partially written group
+ * ("fd12:") is classified exactly like its full form. */
+function privateIPv6Verdict(inner) {
+  const lower = inner.toLowerCase();
+  if (lower === '::' || lower === '::1') return true;
+  if (lower.startsWith('fe80:')) return true;               // link-local
+  const first = /^([0-9a-f]{1,4})/.exec(lower);
+  if (first) {
+    const bits = parseInt(first[1], 16);
+    if ((bits & 0xfe00) === 0xfc00) return true;            // fc00::/7 unique-local
+    if ((bits & 0xff00) === 0xff00) return true;            // ff00::/8 multicast
+  }
+  if (lower.startsWith('::ffff:')) {
+    const mapped = lower.slice(7);
+    if (mapped.includes('.')) {
+      return privateIPv4Verdict(mapped) === true;           // ::ffff:127.0.0.1
+    }
+    // The compressed hex form ("::ffff:a00:1") decodes as TWO 16-bit groups,
+    // so the four IPv4 octets come from the 32-bit value, never from the
+    // character positions inside the hex text.
+    const quads = mapped.split(':');
+    if (quads.length === 2 && quads.every(q => /^[0-9a-f]{1,4}$/.test(q))) {
+      const high = parseInt(quads[0], 16);
+      const low = parseInt(quads[1], 16);
+      const octets = [high >> 8, high & 0xff, low >> 8, low & 0xff];
+      return privateIPv4Verdict(octets.join('.')) === true;
+    }
+  }
+  return false;
+}
+
+/** A public DNS host: at least two labels, bounded label characters, no
+ * all-numeric TLD, and no single-label/local name. One trailing FQDN root
+ * dot is accepted. Returns an error code or `null` for a public name. */
+function publicHostVerdict(host) {
+  const lower = host.endsWith('.') ? host.slice(0, -1) : host;
+  if (!lower || lower.length > MAX_INTERNET_HOST_CHARS) {
+    return InternetUrlError.HOST_TOO_LONG;
+  }
+  if (lower === 'localhost' || lower.endsWith('.localhost')
+    || lower.endsWith('.local') || lower.endsWith('.localdomain')
+    || lower.endsWith('.home') || lower.endsWith('.lan')
+    || lower.endsWith('.internal') || lower.endsWith('.intranet')) {
+    return InternetUrlError.PRIVATE_HOST;
+  }
+  const labels = lower.split('.');
+  if (labels.length < 2) return InternetUrlError.BAD_HOST;    // a public host carries a TLD
+  for (const label of labels) {
+    if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) {
+      return InternetUrlError.BAD_HOST;
+    }
+  }
+  if (/^\d+$/.test(labels[labels.length - 1])) {
+    return InternetUrlError.BAD_HOST;                        // an all-numeric TLD is not public
+  }
+  return null;
+}
+
+/**
+ * Sanitize an owner-typed Internet source URL. PURE: no DOM, no network, no
+ * element, no storage. Returns `{ ok: true, url, scheme, host, hostname,
+ * path }` with the URL normalized (scheme/host lowercased, fragment dropped)
+ * or `{ ok: false, error }` with an honest denial code. NOTHING is recorded
+ * here — addInternetSource is the list entry point.
+ */
+export function sanitizeInternetUrl(rawInput) {
+  if (typeof rawInput !== 'string') {
+    return { ok: false, error: InternetUrlError.NOT_A_STRING };
+  }
+  if (rawInput.length > MAX_INTERNET_URL_CHARS) {
+    return { ok: false, error: InternetUrlError.URL_TOO_LONG };
+  }
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    return { ok: false, error: InternetUrlError.EMPTY };
+  }
+  // Control characters are stripped by browsers while parsing; refusing them
+  // keeps the recorded entry byte-identical to what the owner typed.
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) {
+    return { ok: false, error: InternetUrlError.INVALID_URL };
+  }
+  // SCHEME, read from the typed text BEFORE the parser runs: a non-http(s)
+  // scheme (javascript:, data:, file:, blob:, ws:, ...) is refused first, and
+  // an input with NO scheme at all stays here to fail in the parser below.
+  const rawScheme = /^([a-z][a-z0-9+.-]*):/i.exec(trimmed);
+  if (rawScheme && !INTERNET_URL_SCHEMES.includes(rawScheme[1].toLowerCase())) {
+    return { ok: false, error: InternetUrlError.BAD_SCHEME };
+  }
+  // PORT, read from the typed authority as well: the WHATWG parser SILENTLY
+  // DROPS an out-of-range or non-numeric port (it does not throw), so a port
+  // the element would never dial must be refused from the typed text instead
+  // of being normalized away.
+  const rawAuthority = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(trimmed);
+  if (rawAuthority) {
+    let hostPart = rawAuthority[1];
+    const at = hostPart.lastIndexOf('@');
+    if (at !== -1) hostPart = hostPart.slice(at + 1);      // userinfo refused below
+    const bracket = hostPart.lastIndexOf(']');
+    const colon = hostPart.lastIndexOf(':');
+    if (colon > bracket) {
+      const port = hostPart.slice(colon + 1);
+      if (port !== '' && !(/^\d{1,5}$/.test(port)
+            && Number(port) >= 1 && Number(port) <= 65535)) {
+        return { ok: false, error: InternetUrlError.BAD_PORT };
+      }
+    }
+  }
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch (err) {
+    return { ok: false, error: InternetUrlError.INVALID_URL };
+  }
+  const scheme = parsed.protocol.slice(0, -1).toLowerCase();   // drop the ':'
+  if (!INTERNET_URL_SCHEMES.includes(scheme)) {
+    return { ok: false, error: InternetUrlError.BAD_SCHEME };
+  }
+  // NO credentials in the URL: a URL that would open a browser prompt (or
+  // carry a token in userinfo) is refused outright, never "cleaned".
+  if (parsed.username || parsed.password) {
+    return { ok: false, error: InternetUrlError.CREDENTIALS };
+  }
+  const hostname = parsed.hostname;
+  if (!hostname) {
+    return { ok: false, error: InternetUrlError.NO_HOST };
+  }
+  // Host classification: an IPv4 literal, an IPv6 literal or a public name.
+  // Private, loopback and local-network hosts are refused — an Internet
+  // source is a PUBLIC address, never a probe of the owner's own network.
+  if (hostname.startsWith('[')) {
+    const inner = hostname.slice(1, -1);
+    if (!inner.includes(':')) {
+      return { ok: false, error: InternetUrlError.BAD_HOST };
+    }
+    if (privateIPv6Verdict(inner)) {
+      return { ok: false, error: InternetUrlError.PRIVATE_HOST };
+    }
+  } else if (/^[0-9.]+$/.test(hostname)) {
+    const verdict = privateIPv4Verdict(hostname);
+    if (verdict === null) {
+      return { ok: false, error: InternetUrlError.BAD_HOST };
+    }
+    if (verdict) {
+      return { ok: false, error: InternetUrlError.PRIVATE_HOST };
+    }
+  } else {
+    const verdict = publicHostVerdict(hostname);
+    if (verdict) {
+      return { ok: false, error: verdict };
+    }
+  }
+  if (parsed.port) {
+    if (!/^\d{1,5}$/.test(parsed.port)
+      || Number(parsed.port) < 1 || Number(parsed.port) > 65535) {
+      return { ok: false, error: InternetUrlError.BAD_PORT };
+    }
+  }
+  const pathAndQuery = `${parsed.pathname}${parsed.search}`;
+  if (pathAndQuery.length > MAX_INTERNET_PATH_CHARS) {
+    return { ok: false, error: InternetUrlError.PATH_TOO_LONG };
+  }
+  // Normalization: one trailing FQDN root dot is dropped, the fragment never
+  // reaches the server so it is dropped too, and scheme/host are lowercased
+  // by the URL parser — the recorded URL is what the element will load.
+  const bareHost = hostname.endsWith('.') && !hostname.startsWith('[')
+    ? hostname.slice(0, -1)
+    : hostname;
+  const port = parsed.port ? `:${parsed.port}` : '';
+  return {
+    ok: true,
+    url: `${scheme}://${bareHost}${port}${pathAndQuery}`,
+    scheme,
+    host: `${bareHost}${port}`,
+    hostname: bareHost,
+    path: parsed.pathname
+  };
+}
+
+/**
+ * Record a sanitized Internet source in the SESSION-ONLY bounded list and
+ * return the entry. Pure state: the media, the playback state and the
+ * transport are untouched here — the caller (app.js) performs the load through
+ * the existing pipeline. A re-added URL REPLACES its entry instead of growing
+ * a duplicate. A denial returns `{ ok: false, error }` and records NOTHING.
+ */
+export function addInternetSource(rawInput) {
+  const checked = sanitizeInternetUrl(rawInput);
+  if (!checked.ok) return checked;
+  const kept = state.internet.sources.filter(source => source.url !== checked.url);
+  const entry = {
+    id: `internet:${state.internet.seq + 1}`,
+    scheme: checked.scheme,
+    host: checked.host,
+    path: checked.path,
+    url: checked.url
+  };
+  const sources = [...kept, entry].slice(-MAX_INTERNET_SOURCES);   // oldest dropped
+  state = {
+    ...state,
+    internet: { ...state.internet, seq: state.internet.seq + 1, sources }
+  };
+  notify();
+  return { ok: true, url: checked.url, entry, count: sources.length };
+}
+
+/**
+ * Drop one session source (exact bounds: an unknown id removes nothing). The
+ * LOADED MEDIA IS NOT UNLOADED — unloading stays a separate explicit user
+ * action, exactly like the playlist queue.
+ */
+export function removeInternetSource(id) {
+  if (typeof id !== 'string' || !state.internet.sources.some((source) => source.id === id)) {
+    return false;
+  }
+  const sources = state.internet.sources.filter((source) => source.id !== id);
+  state = {
+    ...state,
+    internet: { ...state.internet, sources }
+  };
+  notify();
+  return true;
+}
+
+/** Drop every session source. The loaded media is NOT unloaded by this (the
+ * list is not the transport), exactly like clearPlaylist. */
+export function clearInternetSources() {
+  if (state.internet.sources.length === 0) {
+    return false;
+  }
+  state = {
+    ...state,
+    internet: { ...state.internet, sources: [] }
+  };
+  notify();
+  return true;
 }
 
 export function unloadMedia() {
@@ -1160,6 +1509,30 @@ const LANGUAGE_STRINGS = {
     'action.openFile.aria': 'Open media file',
     'action.openConfigured': 'Open Configured Media',
     'action.openConfigured.aria': 'Open configured media',
+    'internet.panel.aria': 'Internet source controls',
+    'internet.label': 'Internet source (IPTV / Web TV / Internet radio)',
+    'internet.url.aria': 'Internet media URL (http or https)',
+    'internet.url.placeholder': 'Paste an http or https stream URL',
+    'internet.add': 'Add Internet Source',
+    'internet.add.aria': 'Load the typed Internet source (http/https) through the media player',
+    'internet.status.loaded': 'Internet source loaded paused: {host} — session source {n} of {max} (press Play)',
+    'internet.error.not_a_string': 'The Internet source must be typed as text',
+    'internet.error.empty': 'Type an http or https URL first',
+    'internet.error.invalid_url': 'That is not a valid URL',
+    'internet.error.url_too_long': 'That URL is too long (max 2048 characters)',
+    'internet.error.bad_scheme': 'Only http and https URLs are allowed (no javascript:, data: or file:)',
+    'internet.error.credentials': 'A URL with a username or password is refused',
+    'internet.error.no_host': 'That URL has no host',
+    'internet.error.bad_host': 'That URL host is not a usable public name',
+    'internet.error.host_too_long': 'That host is too long (max 253 characters)',
+    'internet.error.private_host': 'Private, loopback and local-network hosts are refused',
+    'internet.error.bad_port': 'That URL port is outside 1-65535',
+    'internet.error.path_too_long': 'That URL path is too long (max 1024 characters)',
+    'internet.error.refused': 'That Internet source was refused',
+    'internet.list.aria': 'Session Internet sources',
+    'internet.list.empty': 'No Internet source in this session yet',
+    'internet.remove.aria': 'Remove this Internet source from the session list',
+    'internet.notice': 'Session-only: an added source is never stored, and no station catalog is downloaded; loading never starts playback.',
     'language.label': 'Language',
     'language.option.en': 'English',
     'language.option.tr': 'Türkçe',
@@ -1331,6 +1704,30 @@ const LANGUAGE_STRINGS = {
     'action.openFile.aria': 'Medya dosyası aç',
     'action.openConfigured': 'Yapılandırılmış Medyayı Aç',
     'action.openConfigured.aria': 'Yapılandırılmış medyayı aç',
+    'internet.panel.aria': 'İnternet kaynağı denetimleri',
+    'internet.label': 'İnternet kaynağı (IPTV / Web TV / İnternet radyosu)',
+    'internet.url.aria': 'İnternet medya URL\'si (http veya https)',
+    'internet.url.placeholder': 'Bir http veya https akış URL\'si yapıştırın',
+    'internet.add': 'İnternet Kaynağı Ekle',
+    'internet.add.aria': 'Yazılan internet kaynağını (http/https) medya oynatıcıya yükle',
+    'internet.status.loaded': 'İnternet kaynağı duraklatılmış yüklendi: {host} — oturum kaynağı {n}/{max} (Oynat\'a basın)',
+    'internet.error.not_a_string': 'İnternet kaynağı metin olarak yazılmalıdır',
+    'internet.error.empty': 'Önce bir http veya https URL\'si yazın',
+    'internet.error.invalid_url': 'Bu geçerli bir URL değil',
+    'internet.error.url_too_long': 'Bu URL çok uzun (en fazla 2048 karakter)',
+    'internet.error.bad_scheme': 'Yalnızca http ve https URL\'lerine izin verilir (javascript:, data: veya file: değil)',
+    'internet.error.credentials': 'Kullanıcı adı veya parola içeren URL reddedilir',
+    'internet.error.no_host': 'Bu URL\'nin sunucusu yok',
+    'internet.error.bad_host': 'Bu URL sunucusu kullanılabilir bir genel ad değil',
+    'internet.error.host_too_long': 'Bu sunucu adı çok uzun (en fazla 253 karakter)',
+    'internet.error.private_host': 'Özel, geri dönüş ve yerel ağ sunucuları reddedilir',
+    'internet.error.bad_port': 'Bu URL bağlantı noktası 1-65535 aralığının dışında',
+    'internet.error.path_too_long': 'Bu URL yolu çok uzun (en fazla 1024 karakter)',
+    'internet.error.refused': 'Bu internet kaynağı reddedildi',
+    'internet.list.aria': 'Oturum internet kaynakları',
+    'internet.list.empty': 'Bu oturumda henüz internet kaynağı yok',
+    'internet.remove.aria': 'Bu internet kaynağını oturum listesinden kaldır',
+    'internet.notice': 'Yalnızca oturum: eklenen kaynak asla saklanmaz ve hiçbir istasyon kataloğu indirilmez; yükleme oynatmayı asla başlatmaz.',
     'language.label': 'Dil',
     'language.option.en': 'English',
     'language.option.tr': 'Türkçe',
@@ -1502,6 +1899,30 @@ const LANGUAGE_STRINGS = {
     'action.openFile.aria': 'Mediendatei öffnen',
     'action.openConfigured': 'Konfigurierte Medien öffnen',
     'action.openConfigured.aria': 'Konfigurierte Medien öffnen',
+    'internet.panel.aria': 'Internetquelle-Bedienelemente',
+    'internet.label': 'Internetquelle (IPTV / Web-TV / Internetradio)',
+    'internet.url.aria': 'Internet-Medien-URL (http oder https)',
+    'internet.url.placeholder': 'Eine http- oder https-Stream-URL einfügen',
+    'internet.add': 'Internetquelle hinzufügen',
+    'internet.add.aria': 'Die eingegebene Internetquelle (http/https) in den Medienplayer laden',
+    'internet.status.loaded': 'Internetquelle pausiert geladen: {host} — Sitzungsquelle {n} von {max} (Wiedergabe drücken)',
+    'internet.error.not_a_string': 'Die Internetquelle muss als Text eingegeben werden',
+    'internet.error.empty': 'Zuerst eine http- oder https-URL eingeben',
+    'internet.error.invalid_url': 'Das ist keine gültige URL',
+    'internet.error.url_too_long': 'Diese URL ist zu lang (maximal 2048 Zeichen)',
+    'internet.error.bad_scheme': 'Nur http- und https-URLs sind erlaubt (kein javascript:, data: oder file:)',
+    'internet.error.credentials': 'Eine URL mit Benutzername oder Passwort wird abgelehnt',
+    'internet.error.no_host': 'Diese URL hat keinen Host',
+    'internet.error.bad_host': 'Der Host dieser URL ist kein verwendbarer öffentlicher Name',
+    'internet.error.host_too_long': 'Dieser Host ist zu lang (maximal 253 Zeichen)',
+    'internet.error.private_host': 'Private, Loopback- und lokale Netzwerk-Hosts werden abgelehnt',
+    'internet.error.bad_port': 'Der Port dieser URL liegt außerhalb von 1-65535',
+    'internet.error.path_too_long': 'Der Pfad dieser URL ist zu lang (maximal 1024 Zeichen)',
+    'internet.error.refused': 'Diese Internetquelle wurde abgelehnt',
+    'internet.list.aria': 'Sitzungs-Internetquellen',
+    'internet.list.empty': 'In dieser Sitzung noch keine Internetquelle',
+    'internet.remove.aria': 'Diese Internetquelle aus der Sitzungsliste entfernen',
+    'internet.notice': 'Nur Sitzung: eine hinzugefügte Quelle wird nie gespeichert und kein Senderkatalog wird heruntergeladen; Laden startet nie die Wiedergabe.',
     'language.label': 'Sprache',
     'language.option.en': 'English',
     'language.option.tr': 'Türkçe',
