@@ -1,0 +1,114 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "media.open.local",
+  "purpose": "CP81 data fixture: the legacy MediaPlayer QSettings surface vs a session-only candidate open-file path.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "qsettings",
+    "store": "QSettings(\"TIHULU\", \"MediaPlayer\")",
+    "keys": [
+      "transcribeBeforeOpen",
+      "fileCacheMs"
+    ],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+        "line": 36,
+        "match": "TihuluMediaPanel",
+        "note": "registry baseline anchor (class S) for this row"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+        "line": 55,
+        "match": "QSettings openSettings",
+        "note": "the MediaPlayer settings group is opened when the local-file panel is built"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+        "line": 58,
+        "match": "setChecked(openSettings.value(",
+        "note": "transcribeBeforeOpen is READ back from the persisted store"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+        "line": 67,
+        "match": "prefs.setValue(QLatin1String(\"transcribeBeforeOpen\")",
+        "note": "grep-exact persisted write"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+        "line": 413,
+        "match": "mediaSettings.setValue(QLatin1String(\"fileCacheMs\")",
+        "note": "grep-exact persisted write"
+      }
+    ],
+    "negative_evidence": null
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/app.js",
+      "portable/host/server.py"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/app.js"
+        ]
+      },
+      {
+        "check": "no_file_writes",
+        "sources": [
+          "portable/host/server.py"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": {
+      "format": "qsettings-ini",
+      "file": "synthetic-media-player.conf",
+      "groups": {
+        "MediaPlayer": {
+          "transcribeBeforeOpen": true,
+          "fileCacheMs": 3000,
+          "syntheticMarker": "synthetic-open-local-marker"
+        }
+      }
+    },
+    "session_state": {
+      "media": {
+        "src": "synthetic-opaque-media-handle-1",
+        "opaqueHandle": "synthetic-opaque-media-handle-1"
+      },
+      "note": "the candidate keeps the chosen source in the in-memory session only"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate opens a local source through an opaque host handle and never reads or writes the QSettings MediaPlayer group, so the synthetic store survives a candidate session byte-identically.",
+    "procedure": [
+      "materialize the synthetic MediaPlayer INI store in a test-owned temp dir and hash it",
+      "cross-check the candidate sources: no browser storage API and no file write call exists (verified by the harness predicates, not by running a runtime)",
+      "re-hash the store after a no-op session replay: identical"
+    ]
+  },
+  "rollback": {
+    "claim": "Restoring the synthetic store from its backup reproduces the original bytes exactly; nothing the candidate does in-session can strand it.",
+    "procedure": [
+      "copy the synthetic store to a test-owned backup file",
+      "discard the in-memory session state (the candidate has no persisted state to discard)",
+      "restore the backup over the store and assert byte-identity with the original hash"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness (frozen anchors re-read with git cat-file, candidate source cross-check, synthetic coexistence/rollback replay) plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate does not IMPORT the legacy transcribeBeforeOpen/fileCacheMs settings; that migration gap is recorded in the PARTIAL candidate reason, not in this fixture",
+      "coexistence is proven at source level (no write path exists) plus a synthetic replay; no application was launched"
+    ]
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "captions.source.modes",
+  "purpose": "CP81 data fixture: the legacy file-caption defaults QSettings surface (spoken source mode) vs the session-only ASR-only candidate path.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "qsettings",
+    "store": "QSettings(\"TIHULU\", \"KaffeineTVFileCaptionDefaults\")",
+    "keys": [
+      "spokenSource"
+    ],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+        "line": 39,
+        "match": "class CaptionTap:",
+        "note": "registry baseline anchor (class D) for this row"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+        "line": 2141,
+        "match": "file_video_defaults = QSettings(\"TIHULU\", \"KaffeineTVFileCaptionDefaults\")",
+        "note": "the persisted file-caption defaults group"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+        "line": 2142,
+        "match": "file_video_defaults.setValue(\"spokenSource\"",
+        "note": "grep-exact persisted write of the spoken source mode"
+      }
+    ],
+    "negative_evidence": null
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/host/analysis.py"
+    ],
+    "claims": [
+      {
+        "check": "no_file_writes",
+        "sources": [
+          "portable/host/analysis.py"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": {
+      "format": "qsettings-ini",
+      "file": "synthetic-file-caption-defaults.conf",
+      "groups": {
+        "KaffeineTVFileCaptionDefaults": {
+          "spokenSource": "synthetic-auto",
+          "syntheticMarker": "synthetic-source-mode-marker"
+        }
+      }
+    },
+    "session_state": {
+      "analysis": {
+        "source": "synthetic-auto",
+        "mode": "synthetic-asr-only"
+      },
+      "note": "the candidate runs the ASR-only caption path with a request-scoped source; no mode is remembered"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate analysis host has no file-write path at all, so the synthetic defaults store survives a candidate session byte-identically.",
+    "procedure": [
+      "materialize the synthetic defaults INI store in a test-owned temp dir and hash it",
+      "cross-check the candidate source for any file write call (none exists)",
+      "re-hash the store after a no-op session replay: identical"
+    ]
+  },
+  "rollback": {
+    "claim": "Restoring the synthetic defaults store from its backup reproduces the original bytes exactly.",
+    "procedure": [
+      "copy the synthetic store to a test-owned backup file",
+      "discard the request-scoped session state",
+      "restore the backup over the store and assert byte-identity with the original hash"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the legacy teletext-only / fallback / manual / off modes are not implemented in the candidate (recorded in the PARTIAL candidate reason)",
+      "the candidate does not IMPORT spokenSource; this fixture proves coexistence, not a completed migration"
+    ]
+  }
+}

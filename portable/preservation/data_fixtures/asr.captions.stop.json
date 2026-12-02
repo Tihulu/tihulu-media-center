@@ -1,0 +1,80 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "asr.captions.stop",
+  "purpose": "CP81 data fixture: the Stop row carries no persisted state on either side, proven by an exhaustive write enumeration of its frozen anchor file.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "none",
+    "store": null,
+    "keys": [],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/caption_control.py",
+        "line": 16,
+        "match": "class CaptionServiceControl:",
+        "note": "registry baseline anchor (class D) for this row"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/caption_control.py",
+        "line": 50,
+        "match": "def start(self):",
+        "note": "the control channel is a private single-instance IPC surface, not a settings store"
+      }
+    ],
+    "negative_evidence": {
+      "path": "source/installed-package/kaffeine_next/caption_control.py",
+      "persistence_writes": [],
+      "note": "The COMPLETE enumeration of persistence writes in the anchor implementation file is EMPTY: the control channel stops a service and persists nothing. The baseline concern column for this row is 'none'."
+    }
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/host/analysis.py"
+    ],
+    "claims": [
+      {
+        "check": "no_file_writes",
+        "sources": [
+          "portable/host/analysis.py"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": null,
+    "session_state": {
+      "analysis": {
+        "state": "synthetic-stopped",
+        "workersReaped": true
+      },
+      "note": "Stop cancels and reaps in-session; nothing is persisted"
+    }
+  },
+  "coexistence": {
+    "claim": "Neither side persists stop state and the candidate analysis host has no file write call, so a candidate Stop session cannot touch any user file.",
+    "procedure": [
+      "re-derive the persistence-write enumeration of the frozen anchor file (empty)",
+      "cross-check the candidate source for file write calls (none)",
+      "assert no legacy store exists to clobber"
+    ]
+  },
+  "rollback": {
+    "claim": "Nothing needs restoring because nothing is persisted on either side; the rollback is a verified no-op.",
+    "procedure": [
+      "materialize an empty test-owned store dir",
+      "replay the in-memory stop state",
+      "assert the store dir is unchanged"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the second baseline anchor of this row is the legacy README (prose); the negative enumeration covers the implementation file",
+      "VRAM release and worker reaping are runtime properties verified elsewhere (CP46/CP53 evidence), not here"
+    ]
+  }
+}
