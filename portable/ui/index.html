@@ -36,6 +36,13 @@
         <video id="video-player" class="video-element" playsinline aria-label="Media playback"></video>
         <div id="caption-overlay" class="caption-overlay" aria-live="polite" aria-atomic="true" hidden></div>
         <div id="translated-overlay" class="translated-overlay" aria-live="polite" aria-atomic="true" hidden></div>
+        <!-- External subtitle-file track overlay — SEPARATE from the generated
+             ASR/whole-file and translation overlays above, which never read it:
+             an owner-loaded .srt/.vtt track renders its own bounded cues here
+             while it is the active track. Reuses the caption box styling; the
+             two independent overlays are offset at render time so both can
+             stay visible without overlapping. -->
+        <div id="external-subtitle-overlay" class="caption-overlay" aria-live="polite" aria-atomic="true" hidden></div>
         <div id="empty-state" class="empty-state" aria-live="polite">
           <p>No media loaded</p>
           <p class="empty-hint">Select <kbd>Open File</kbd> to choose a local media file</p>
@@ -100,6 +107,13 @@
           <select id="caption-track" disabled aria-label="Caption track">
             <option value="">No captions available</option>
           </select>
+          <!-- The external subtitle picker (the browser port of the frozen
+               legacy subtitleOpened/setExternalSubtitle route): an owner-picked
+               .srt/.vtt file is parsed locally into bounded cues and rendered
+               by the UI itself. Nothing is downloaded and no backend route is
+               used (a browser blob is never the analysis source). -->
+          <button id="caption-file-btn" class="secondary-btn" aria-label="Load subtitle file" disabled>Load Subtitles</button>
+          <span id="caption-file-status" class="asr-status" hidden></span>
         </fieldset>
         <button id="caption-options-btn" class="secondary-btn" aria-expanded="false" aria-controls="caption-options-panel" disabled>
           Caption Options

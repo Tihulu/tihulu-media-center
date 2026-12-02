@@ -186,6 +186,14 @@ function loadMediaInternal(file, options) {
       paused: !autoplay,
       ended: false,
       error: null
+    },
+    // A new source RETIRES the old source's track list and selection: a track
+    // (an owner-loaded subtitle file above all) can never stay selected
+    // across a source change — the stale-select guard. Appearance is a user
+    // preference and survives, exactly like unloadMedia keeps it.
+    captions: {
+      ...defaultState.captions,
+      appearance: { ...state.captions.appearance }
     }
   };
   notify();
@@ -226,6 +234,12 @@ function setExternalMediaSourceInternal(url, options) {
       paused: !autoplay,
       ended: false,
       error: null
+    },
+    // Same stale-select guard as loadMediaInternal: the previous source's
+    // tracks (a loaded subtitle file included) never follow a new source.
+    captions: {
+      ...defaultState.captions,
+      appearance: { ...state.captions.appearance }
     }
   };
   notify();
@@ -491,15 +505,149 @@ export function setCaptionTrack(trackId) {
 }
 
 export function setCaptionTracks(tracks) {
+  const list = Array.isArray(tracks) ? tracks.slice() : [];
+  // Frozen legacy parity (acceptance_fixes.py:231 + mediawidget subtitleBox):
+  // a published list KEEPS the current selection when it survives the
+  // publish, and otherwise the LAST track is selected — OUR appended track
+  // (the legacy generated SRT, here the owner-loaded subtitle file) wins,
+  // exactly like subtitleBox->setCurrentIndex(subtitleBox->count()-1) when
+  // count>1 and currentIndex()==0. An empty list selects nothing.
+  const current = state.captions.activeTrack;
+  const survives = current && list.some(t => t.id === current.id) ? current.id : null;
+  const selectedId = survives || (list.length > 0 ? list[list.length - 1].id : null);
   state = {
     ...state,
     captions: {
       ...state.captions,
-      tracks: tracks || [],
-      activeTrack: tracks && tracks.length > 0 ? tracks[0] : null
+      tracks: list,
+      activeTrack: list.find(t => t.id === selectedId) || null
     }
   };
   notify();
+}
+
+// ---------------------------------------------------------------------------
+// External subtitle tracks (browser File input — owner file only)
+//
+// The frozen legacy picker (acceptance_fixes.py:126-141 + patch_upstream.py):
+// MediaWidget::play(url, subtitleUrl) opens an external subtitle next to the
+// media, subtitleBox lists selectable tracks, and OUR appended SRT track is
+// selected while broadcaster tracks stay selectable. The browser port has no
+// backend route for a local file (a browser blob is NEVER the analysis
+// source), so the owner's own .srt/.vtt file is parsed HERE — boundedly — into
+// cues and rendered by the UI itself. Nothing is downloaded: the File comes
+// from the owner's own picker and is read with FileReader.
+// ---------------------------------------------------------------------------
+
+/** Read bound for an owner-picked subtitle file: a larger file is refused
+ * BEFORE any read. */
+export const MAX_SUBTITLE_FILE_BYTES = 4 * 1024 * 1024;
+/** Cue cap: the host's whole-file queue bound (analysis-client.js:108). A
+ * longer file parses only its first MAX_SUBTITLE_CUES cues. */
+export const MAX_SUBTITLE_CUES = 4096;
+/** Per-cue text bound: a longer cue text is truncated, never unbounded. */
+export const MAX_SUBTITLE_CUE_TEXT_CHARS = 4000;
+
+/** Parse ONE subtitle timestamp (SRT `,` or WebVTT `.` fraction, 1-3 digits
+ * read as a decimal fraction: `.5` is 500 ms). Returns media milliseconds, or
+ * null when the token is malformed. */
+function parseSubtitleTimestamp(raw) {
+  if (typeof raw !== 'string') return null;
+  const match = raw.trim().match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?[.,](\d{1,3})$/);
+  if (!match) return null;
+  const withHours = match[3] !== undefined;
+  const hours = withHours ? Number(match[1]) : 0;
+  const minutes = Number(withHours ? match[2] : match[1]);
+  const seconds = Number(withHours ? match[3] : match[2]);
+  const fraction = Number(match[4].padEnd(3, '0'));
+  if (![hours, minutes, seconds, fraction].every(Number.isFinite)) return null;
+  if (minutes > 59 || seconds > 59) return null;
+  const total = ((hours * 60 + minutes) * 60 + seconds) * 1000 + fraction;
+  return Number.isFinite(total) && total >= 0 ? total : null;
+}
+
+/** Parse an owner-picked subtitle file into BOUNDED cues. Pure: no DOM, no
+ * network, no FileReader. Returns { ok, format, cues } or { ok:false, error }
+ * — a malformed or empty file never produces a track. */
+export function parseSubtitleFile(file) {
+  if (!file || typeof file !== 'object') return { ok: false, error: 'no_file' };
+  const name = typeof file.name === 'string' ? file.name.toLowerCase() : '';
+  const format = name.endsWith('.vtt') ? 'vtt' : (name.endsWith('.srt') ? 'srt' : null);
+  if (!format) return { ok: false, error: 'unsupported_format' };
+  if (typeof file.size === 'number' && Number.isFinite(file.size)
+      && file.size > MAX_SUBTITLE_FILE_BYTES) {
+    return { ok: false, error: 'file_too_large' };
+  }
+  const text = typeof file.text === 'string' ? file.text : '';
+  const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  if (!normalized.trim()) return { ok: false, error: 'empty_file' };
+
+  const cues = [];
+  for (const block of normalized.split(/\n{2,}/)) {
+    const lines = block.split('\n');
+    if (lines.every(line => line.trim() === '')) continue;
+    const arrow = lines.findIndex(line => line.includes('-->'));
+    if (arrow === -1) {
+      // WebVTT header, comments, style and region blocks carry no cues; an
+      // SRT index-only fragment carries none either.
+      continue;
+    }
+    const timing = lines[arrow].split('-->');
+    if (timing.length < 2) continue;
+    const start = parseSubtitleTimestamp(timing[0].trim());
+    // WebVTT cue settings follow the end timestamp; the first token is time.
+    const end = parseSubtitleTimestamp(timing[1].trim().split(/\s+/)[0]);
+    if (start === null || end === null || end <= start) continue;  // bounded: dropped
+    const cueText = lines.slice(arrow + 1).join('\n')
+      .replace(/<[^>]*>/g, '').trim();
+    if (!cueText) continue;
+    cues.push({
+      cue_id: String(cues.length + 1),
+      start_ms: start,
+      end_ms: end,
+      text: cueText.length > MAX_SUBTITLE_CUE_TEXT_CHARS
+        ? cueText.slice(0, MAX_SUBTITLE_CUE_TEXT_CHARS)
+        : cueText
+    });
+    if (cues.length >= MAX_SUBTITLE_CUES) break;   // the parse bound
+  }
+  if (cues.length === 0) return { ok: false, error: 'no_cues' };
+  return { ok: true, format, cues };
+}
+
+// Generation counter for file-track ids: deterministic, never clock-based.
+let externalTrackSeq = 0;
+
+/** Register the ONE owner-loaded subtitle file track: it is appended after
+ * the element's own tracks (OURS is appended last, legacy subtitleBox parity)
+ * and selected at once — an explicit user action. Returns the stored entry. */
+export function setExternalCaptionTrack(track) {
+  if (!track || typeof track !== 'object' || track.source !== 'file'
+      || !Array.isArray(track.cues)) {
+    throw new Error('Expected an external subtitle track with bounded cues');
+  }
+  const elementTracks = state.captions.tracks.filter(t => t.source !== 'file');
+  const label = typeof track.label === 'string' && track.label.trim()
+    ? track.label.slice(0, 200)
+    : 'External subtitles';
+  const entry = {
+    id: `file:${++externalTrackSeq}`,
+    label,
+    kind: 'subtitles',
+    language: '',
+    source: 'file',
+    cues: track.cues
+  };
+  setCaptionTracks([...elementTracks, entry]);
+  setCaptionTrack(entry.id);
+  return { ...entry, cues: entry.cues.slice() };
+}
+
+/** Drop the owner-loaded file track, keeping the element's own tracks. */
+export function clearExternalCaptionTracks() {
+  const list = state.captions.tracks.filter(t => t.source !== 'file');
+  if (list.length === state.captions.tracks.length) return;
+  setCaptionTracks(list);
 }
 
 export function updatePendingCaptionAppearance(appearance) {
@@ -591,6 +739,7 @@ export function resetState() {
   if (state.media.blobUrl) {
     URL.revokeObjectURL(state.media.blobUrl);
   }
+  externalTrackSeq = 0;
   state = { ...defaultState };
   notify();
 }

@@ -327,10 +327,17 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no broadcaster subtitle picker",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/ui/app.js",
+     "portable/ui/state.js",
+     "portable/ui/index.html"
+    ],
+    "evidence": [
+     "docs/portable-next/evidence/subtitle-track-select-20261202.json",
+     "portable/ui/external-subtitle.test.js"
+    ],
+    "reason": "CP75: enabled caption-track select fed by the element textTracks API plus an owner-picked .srt/.vtt file parsed into bounded cues; no broadcaster PID/Teletext channel or Qt acceptance",
+    "status": "PARTIAL"
    },
    "data_fixture_verified": false,
    "id": "subtitles.track.select",

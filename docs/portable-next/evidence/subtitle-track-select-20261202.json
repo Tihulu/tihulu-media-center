@@ -1,0 +1,126 @@
+{
+ "schema": "portable-next-evidence/1",
+ "feature": "subtitles.track.select",
+ "date": "2026-12-02",
+ "worktree": "media-acceptance-fixes/worktrees/portable-next",
+ "branch": "feat/portable-next",
+ "head_at_start": "17d6a4f8ca3452063a1bfccdddb1851729252b83",
+ "head_at_finish": "17d6a4f8ca3452063a1bfccdddb1851729252b83",
+ "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no non-loopback traffic, no subagents",
+ "frozen_legacy_reference": {
+  "repo_snapshot": "7821769eb7aed576dd426ec18ffce3696d93a00d (stable-first-local-2026-11-12, frozen baseline)",
+  "acceptance_fixes.py:126-141": "MediaWidget::play(url, subtitleUrl) fileOpenRequested/subtitleOpened signals with backend->setExternalSubtitle fallback",
+  "mediawidget.cpp": "subtitleBox selectable tracks; a local recording/export starts with OUR generated SRT track (the last one), broadcaster tracks stay selectable (acceptance_fixes.py:231)",
+  "browser_port_boundary": "a browser blob is NEVER the analysis source, so the legacy subtitleOpened backend route has no browser equivalent; the owner-picked file is parsed locally into bounded cues and rendered by the UI itself"
+ },
+ "tests": {
+  "runner": "node --test (browser-less contract/state tests only, node:test + node:assert)",
+  "baseline": {
+   "command": "node --test *.test.js",
+   "tests": 438,
+   "suites": 87,
+   "pass": 438,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0
+  },
+  "final": {
+   "command": "node --test *.test.js",
+   "tests": 464,
+   "suites": 90,
+   "pass": 464,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0,
+   "duration_ms": 385
+  },
+  "new_module": {
+   "command": "node --test external-subtitle.test.js",
+   "tests": 26,
+   "suites": 3,
+   "pass": 26,
+   "fail": 0,
+   "note": "includes the source: 'file' wiring guard added after the end-to-end smoke caught the missing marker"
+  },
+  "per_module_syntax": "node --check run independently for state.js, app.js, media-audio.js, external-subtitle.test.js, dom-contract.test.js, state.test.js, playlist.test.js, analysis-adapter.js, analysis-client.js, bridge-client.js: all OK",
+  "warnings": "no ResourceWarnings, no new warnings, normal process exit",
+  "end_to_end_smoke": {
+   "harness": "scratch fake-DOM integration smoke outside the repo (/tmp/opencode/subtitle-wiring-smoke.mjs) driving the SHIPPED app.js: Open File load -> loadedmetadata -> element textTracks -> owner .srt File change -> FileReader -> parse -> registered+selected track -> cue text in the external overlay -> second source load retires the track",
+   "result": "SMOKE OK",
+   "bug_it_caught": "handleSubtitleFileSelect first called setExternalCaptionTrack without source:'file' and the shipped registry rejected it; fixed and locked by a wiring regression guard"
+  }
+ },
+ "implementation": {
+  "state.js": "pure bounded parseSubtitleFile (SRT/WebVTT: BOM, CRLF, MM:SS short form, cue settings, tag stripping, malformed-timestamp and reversed-interval cues dropped), MAX_SUBTITLE_FILE_BYTES=4MiB / MAX_SUBTITLE_CUES=4096 / MAX_SUBTITLE_CUE_TEXT_CHARS=4000; setCaptionTracks keeps a surviving selection else selects the LAST track (legacy subtitleBox parity); setExternalCaptionTrack appends the file track last and selects it; both source loaders (loadMediaInternal, setExternalMediaSourceInternal) retire tracks+activeTrack (stale-select source change)",
+  "app.js": "existing caption-track select now enabled for real tracks; collectElementTracks reads the video element textTracks API with addtrack/removetrack listeners; hidden subtitle File input (.srt/.vtt, owner file only, FileReader, no fetch/download); updateCaptionTrackOptions rebuilds on track identity (not a stale count); external overlay renders activeCueText gated by loaded source + caption switch + active FILE track; appearance applied to the new overlay; NO autoplay",
+  "index.html": "external subtitle overlay div (caption-overlay class), caption-file button and status span; the initial disabled select and its empty fallback option are unchanged"
+ },
+ "asr_translation_unchanged": "the generated ASR/whole-file and translation overlay render blocks are byte-identical; the external track is a separate overlay that never reads and is never read by the generated captions (asserted by the wiring guard)",
+ "no_autoplay": "no path adds a play() call site; videoPlayer.play() remains exactly one call site (the explicit transport toggle), and the subtitle handler is asserted play-free",
+ "new_tests_added": 26,
+ "new_tests": [
+  "parses SRT blocks into media-ms cues with sequential ids",
+  "tolerates BOM and CRLF line endings",
+  "parses WebVTT header, cue settings, tags and the MM:SS form",
+  "a malformed timestamp or reversed interval drops only that cue",
+  "an INVALID SRT (no parseable cue) yields no track",
+  "rejects a non-.srt/.vtt name before any parse",
+  "refuses an oversized owner file BEFORE reading it",
+  "bounds the cue count at MAX_SUBTITLE_CUES",
+  "bounds each cue text at MAX_SUBTITLE_CUE_TEXT_CHARS",
+  "a published list keeps a surviving selection, else selects the LAST track",
+  "the owner-loaded file track is appended last and selected at once",
+  "a second file replaces the first file track, element tracks survive",
+  "rejects a track that is not an owner file track",
+  "clearExternalCaptionTracks keeps the element tracks only",
+  "STALE SELECT: a new File source retires the loaded track and its cues",
+  "STALE SELECT: a configured (host-served) source retires it too",
+  "a source change keeps the caption appearance preference",
+  "index.html ships the caption-file button and the external overlay once",
+  "app.js binds exactly those elements",
+  "the subtitle picker is a browser File input, OWNER FILE ONLY",
+  "the picker click opens the input and the change reads the file",
+  "the read is bounded BEFORE it starts and a stale read is abandoned (and the registered entry carries source: 'file', the smoke-caught guard)",
+  "the track list comes from the video element textTracks API",
+  "the select rebuilds on track IDENTITY, never a stale count guard",
+  "the external overlay is a SEPARATE surface from ASR/translation",
+  "the subtitle path NEVER plays media (no autoplay)"
+ ],
+ "changed_paths": [
+  "portable/ui/state.js",
+  "portable/ui/app.js",
+  "portable/ui/index.html",
+  "portable/ui/dom-contract.test.js",
+  "portable/ui/external-subtitle.test.js"
+ ],
+ "unchanged_paths": [
+  "portable/ui/media-audio.js",
+  "portable/ui/styles.css",
+  "portable/ui/bridge-client.js",
+  "portable/ui/analysis-client.js",
+  "portable/ui/analysis-adapter.js",
+  "portable/bridge/**",
+  "portable/host/**",
+  "installer/**, packaging/**, source/**, tools/**"
+ ],
+ "registry": {
+  "status_changed": true,
+  "feature": "subtitles.track.select",
+  "from": "MISSING",
+  "to": "PARTIAL",
+  "data_fixture_verified": false,
+  "blocker_count_unchanged": true,
+  "release_hold": true,
+  "guard_command": "python3 portable/preservation/guard.py --check",
+  "guard_result": "ok:true with candidate PARTIAL 12->13, MISSING 43->42"
+ },
+ "limitations": [
+  "browser-less contract/state tests plus a scratch fake-DOM smoke; no Qt window, no native acceptance and no broadcaster PAT/PMT PID or Teletext page selection (that half of the legacy feature stays MISSING)",
+  "element textTracks for an owner-loaded blob file are usually empty in browsers: the select stays disabled on its fallback until a subtitle file is loaded",
+  "an external file track renders only while the caption master switch is on; no per-file enable/disable inside a multi-track file",
+  "the two independent overlays share the caption slot with a margin offset when both show text; no styles.css change was made (out of scope)",
+  "registry row is PARTIAL, not PRESERVED: no data fixture verified; final independent review and CI remain separate gates; installation, merge and release stay HOLD"
+ ]
+}

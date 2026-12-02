@@ -498,8 +498,14 @@ describe('DOM Contract Tests', () => {
       assert.match(appJs, /if \(!hasMedia \|\| hasError\) return;/);
     });
 
-    test('caption track stays unavailable but loaded media enables live Appearance', () => {
-      assert.match(appJs, /elements\.captionTrack\.disabled = true;/);
+    test('caption track select is enabled only when real tracks exist', () => {
+      // The track selector used to be ALWAYS disabled. It now lists the
+      // element's real textTracks and an owner-loaded subtitle file, stays
+      // disabled while no media/track exists (empty fallback), and the file
+      // picker follows the same loaded-media gate as the transport.
+      assert.match(appJs,
+        /elements\.captionTrack\.disabled = !hasMedia \|\| hasError \|\| state\.captions\.tracks\.length === 0;/);
+      assert.match(appJs, /elements\.captionFileBtn\.disabled = !enabled;/);
       // Generated ASR/translated captions need Appearance without an external
       // subtitle track. The former always-disabled assertion is obsolete.
       assert.match(appJs, /elements\.captionOptionsBtn\.disabled = !enabled;/);
@@ -525,7 +531,9 @@ describe('DOM Contract Tests', () => {
         'media-panel', 'tv-panel', 'radio-panel',
         'open-file-btn', 'video-player', 'empty-state', 'error-state', 'retry-btn',
         'rewind-btn', 'play-pause-btn', 'stop-btn', 'forward-btn', 'current-time', 'duration', 'seek-slider',
-        'caption-enabled', 'caption-track', 'caption-options-btn', 'caption-options-panel',
+        'caption-enabled', 'caption-track', 'caption-file-btn', 'caption-file-status',
+        'caption-options-btn', 'caption-options-panel',
+        'external-subtitle-overlay',
         'caption-size', 'caption-size-value', 'caption-color', 'caption-backing', 'caption-position',
         'playback-status', 'analysis-status', 'buffering-status', 'backend-status'
       ];
