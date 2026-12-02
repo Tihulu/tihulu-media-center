@@ -133,6 +133,18 @@
           Full-file SRT
         </button>
         <span id="fullfile-status" class="fullfile-status" hidden></span>
+        <!-- The SRT export (subtitles.srt.export): ONE explicit owner action
+             that turns the captions this UI already produced into an SRT
+             document held in MEMORY and handed to the browser's own download
+             (object URL + anchor download), so the OWNER picks the location.
+             It is visible only while the whole-file pre-pass is READY with a
+             non-empty generated cue queue, and disabled with an honest status
+             otherwise. Nothing is auto-saved, no directory is written and no
+             data leaves the machine. -->
+        <button id="export-srt-btn" class="secondary-btn" aria-label="Export captions as an SRT file" hidden disabled>
+          Export SRT
+        </button>
+        <span id="export-srt-status" class="asr-status" hidden></span>
         <button id="translation-btn" class="secondary-btn" aria-label="Start translation" hidden disabled>
           Start Translation
         </button>

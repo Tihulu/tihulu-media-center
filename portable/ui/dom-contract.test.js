@@ -534,6 +534,7 @@ describe('DOM Contract Tests', () => {
         'caption-enabled', 'caption-track', 'caption-file-btn', 'caption-file-status',
         'caption-options-btn', 'caption-options-panel',
         'external-subtitle-overlay',
+        'export-srt-btn', 'export-srt-status',
         'caption-size', 'caption-size-value', 'caption-color', 'caption-backing', 'caption-position',
         'playback-status', 'analysis-status', 'buffering-status', 'backend-status'
       ];

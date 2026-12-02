@@ -1869,3 +1869,39 @@
   korunuyor. Kalan boşluklar: yayıncı PAT/PMT PID ve Teletext sayfa seçimi (donmuş özelliğin
   yarısı hâlâ MISSING), Qt/native kabulü yok, çok parçalı dosyada parça bazlı açma/kapama yok.
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP76 — subtitles.srt.export: açık sahip eylemi, bellekte SRT, tarayıcı indirmesi, 2026-12-02
+
+- KAPSAM: yalnızca `portable/ui/{state.js,app.js,index.html,*.test.js}` + bu checkpoint + kanıt JSON'su.
+  Başka doküman, sunucu/köprü/Rust/Qt/kayıt defteri dosyası YOK; git commit/push YOK.
+- DONMUŞ REFERANS: `captions_overlay.py` "Save SRT as…" → sahibin seçtiği QFileDialog hedefi,
+  "SRT only" = .srt baytları; dışa aktarma, cue'lar VAR olduğunda açılır. Tarayıcı bir yerel
+  dosyanın yanına sidecar yazamaz; bu yüzden aynı belge şekli BELLEKTE üretilir ve tarayıcının
+  kendi indirmesine verilir (nesne URL'si + anchor download) — konumu SAHİP seçer.
+- UYGULAMA: (1) `#export-srt-btn` + `#export-srt-status`: açık tek eylem, başlangıçta hidden+disabled;
+  yalnızca yapılandırılmış medya VE tam dosya ön geçişi `ready` olduğunda görünür, cue kuyruğu
+  boşsa devre dışı (bayat durum notu geçiş bitince silinir). (2) `buildSrtExport()`: YALNIZCA
+  gönderilmiş tam dosya cue'larından (i64 metin ms kabul edilir), bellekte 1..N numaralandırma,
+  `HH:MM:SS,ms` zamanları; boş satırlar birleştirilir, gömülü `-->` kaçırılır — cue metni blok
+  yapısı asla taklit edemez; hatalı/ters/boş metin cue'ları düşürülür, hiçbir cue uydurulmaz.
+  (3) `handleExportSrt()`: Blob → createObjectURL → `download='tihulu-subtitles.srt'` → click →
+  finally'de revokeObjectURL; YOL YAZILMAZ, sidecar YOK, otokayıt YOK, fetch/autoplay YOK;
+  hazır değilse/boşsa asla dışa aktarmaz. Sınır: serileştirici kendi sınırını eklemez — kuyruk
+  istemcide (MAX_FULLFILE_CUES=4096) zaten sınırlıdır; 5000 cue'lu gerçek test yalnızca
+  serileştiricinin kendi sınır beklentisi olmadan çalıştığını gösterir, kuyruk sınırını
+  doğrulayan ayrı sözleşme testidir.
+- TEST SAYIMLARI (browser-less): taban `node --test *.test.js` = 464/464; final = 484 test /
+  94 suite / 484 geçti / 0 başarısız / 0 iptal / 0 atlama / 0 todo (20 yeni test, 4 suite,
+  süre ~0.38 sn). `node --check` state.js, app.js, srt-export.test.js, dom-contract.test.js için
+  AYRI AYRI çalıştırıldı: hepsi OK. ResourceWarning yok, süreç normal çıkışta.
+- YENİ SINIR TESTLERİNİN YAKALADIĞI HATALAR: milisaniye alanı 2 haneli sıfır dolgusuyla
+  yazılıyordu (',00') — tam metin ve round-trip testleri yakaladı, düzeltildi; app.js içinde
+  `buildSrtExport` import'u eksikti — wiring koruması yakaladı, düzeltildi.
+- EŞZAMANLI DÜZENLEME UYARISI: bu oturum sırasında paralel bir yazıcı AYNI iş akışındaki
+  `portable/ui/state.js` ve `portable/ui/index.html` dosyalarına alternatif bir iskele
+  (`srt-export-btn`/`srt-copy-btn`) yazdı; o yazıcı kendi işini geri aldı. Final ağaç TEK
+  uygulama (`export-srt-btn`) + testler içeriyor; çakışma silinerek değil, burada açıklanarak
+  çözüldü. Sahibi onaylamadan başka hiçbir tarafın işi silinmedi.
+- DOM-CONTRACT: yeni id'ler "HTML and JS use same element IDs" listesine eklendi.
+- UÇTAN UCA Duman: YOK (tarayıcı indirme kabulü, Qt/native kabulü bekleniyor).
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.

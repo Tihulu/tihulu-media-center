@@ -22,6 +22,7 @@ import {
   setCaptionTracks,
   setExternalCaptionTrack,
   parseSubtitleFile,
+  buildSrtExport,
   MAX_SUBTITLE_FILE_BYTES,
   updatePendingCaptionAppearance,
   applyCaptionAppearance as applyCaptionAppearanceState,
@@ -116,6 +117,9 @@ const elements = {
   // Whole-file captions pre-pass (explicit user action only)
   fullfileBtn: document.getElementById('fullfile-btn'),
   fullfileStatus: document.getElementById('fullfile-status'),
+  // Explicit SRT export (owner-chosen download, in-memory bytes only)
+  exportSrtBtn: document.getElementById('export-srt-btn'),
+  exportSrtStatus: document.getElementById('export-srt-status'),
 
   // Translation
   translationBtn: document.getElementById('translation-btn'),
@@ -516,6 +520,9 @@ function bindEvents() {
   if (elements.fullfileBtn) {
     elements.fullfileBtn.addEventListener('click', toggleFullFile);
   }
+  if (elements.exportSrtBtn) {
+    elements.exportSrtBtn.addEventListener('click', handleExportSrt);
+  }
 
   // Translation
   if (elements.translationBtn) {
@@ -861,6 +868,53 @@ function subtitleErrorMessage(code) {
     case 'no_cues': return 'No valid subtitle cues found';
     default: return 'Subtitle file could not be loaded';
   }
+}
+
+/**
+ * EXPLICIT SRT export — the browser port of the frozen legacy owner-chosen
+ * "Save SRT as…" (captions_overlay.py file_job_export "SRT only"). The SRT
+ * text is built IN MEMORY from the SHIPPED whole-file cue snapshot ONLY
+ * (buildSrtExport: no cue is invented, repaired or fetched, no bound is
+ * added here — the snapshot is already bounded by the client) and handed
+ * to the browser download: the anchor's download attribute only PROPOSES a
+ * name, the OWNER confirms or renames it in the browser dialog, and the
+ * blob URL is revoked at once. The app never writes a path, never saves a
+ * sidecar, never autosaves, and NEVER exports while the pre-pass is not
+ * ready or its queue is empty.
+ */
+function handleExportSrt() {
+  // BOUNDED GUARD: export only the SHIPPED, non-empty snapshot. Everything
+  // below is synchronous — no fetch, no await, no media access, no autoplay.
+  if (fullfileState.status !== 'ready' || fullfileCues.length === 0) {
+    setExportSrtStatus('No captions to export');
+    return;
+  }
+  const built = buildSrtExport(fullfileCues);
+  if (!built.ok) {
+    setExportSrtStatus('No captions to export');
+    return;
+  }
+  let url = null;
+  try {
+    const blob = new Blob([built.text], { type: 'text/plain;charset=utf-8' });
+    url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'tihulu-subtitles.srt';
+    anchor.click();
+  } catch (err) {
+    setExportSrtStatus('Export failed');
+    return;
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+  }
+  setExportSrtStatus(`Exported ${built.cues} captions as .srt`);
+}
+
+function setExportSrtStatus(message) {
+  if (!elements.exportSrtStatus) return;
+  elements.exportSrtStatus.textContent = message;
+  elements.exportSrtStatus.hidden = !message;
 }
 
 function handleTimeUpdate() {
@@ -1404,6 +1458,30 @@ function render(state) {
         (ff.status === 'error' ? ' error' : '');
     } else {
       elements.fullfileStatus.hidden = true;
+    }
+  }
+
+  // Explicit SRT export control — appears once the whole-file pre-pass
+  // reports READY (same configured-media gate as the pre-pass control) and
+  // is enabled ONLY while its shipped cue queue is non-empty. While the
+  // queue is empty the button stays disabled and says so: no export ever
+  // runs. The downloaded bytes are built in memory from that snapshot alone
+  // (handleExportSrt); the OWNER picks the destination in the browser.
+  if (elements.exportSrtBtn) {
+    const ff = fullfileState;
+    const bridgeStatus = bridge ? bridge.getStatus() : { configuredAvailable: false };
+    const passReady = bridgeStatus.configuredAvailable && ff.status === 'ready';
+    const exportable = passReady && fullfileCues.length > 0;
+    elements.exportSrtBtn.hidden = !passReady;
+    elements.exportSrtBtn.disabled = !exportable;
+    elements.exportSrtBtn.title = exportable
+      ? 'Download the whole-file captions as .srt'
+      : 'No captions to export';
+    // A stale export note survives no longer than the pass it came from.
+    if (elements.exportSrtStatus && !passReady
+        && elements.exportSrtStatus.textContent) {
+      elements.exportSrtStatus.textContent = '';
+      elements.exportSrtStatus.hidden = true;
     }
   }
 
