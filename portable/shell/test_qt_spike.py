@@ -231,7 +231,13 @@ class RuntimeGateTests(unittest.TestCase):
             "audio_level_retained", "audio_restored",
             "audio_identity_pause_ok", "audio_mute_clicked",
             "audio_restore_mute_clicked", "audio_restore_level_clicked",
-            "audio_error", "inference_error",
+            "audio_error",
+            # The user-facing TRANSPORT STOP contract (media TRANSPORT STOP).
+            "transport_stop_clicked", "transport_stopped",
+            "transport_stopped_at_origin", "transport_status_stopped",
+            "transport_overlays_cleared", "transport_asr_restart_ready",
+            "transport_analysis_idle", "transport_stop_error",
+            "inference_error",
             "navigation_denied", "network_denied", "metrics_error",
             "closed_owned_host"})
 
@@ -987,6 +993,59 @@ function makeInferenceWorld(options) {
       // The EXISTING transport resumes/pauses the actual element ONLY: it is
       // never a seek, and the probe must not use it as one.
       media.paused = !media.paused;
+      playbackStatus.textContent = media.paused ? 'Paused' : 'Playing';
+    },
+  };
+  // The SHIPPED playback status readout: the probe reads its TEXT, the way a
+  // user does, and never a state machine internals.
+  const playbackStatus = {
+    hidden: false, disabled: false, textContent: 'Stopped',
+  };
+  // The SHIPPED transport Stop control (`#stop-btn`), modelled EXACTLY like
+  // the real portable/ui/app.js stopPlayback(): the explicit user pause
+  // intent first, then the element is paused and rewound, the state reports
+  // STOPPED (status 'Stopped'), and the AI caption job - ASR AND translation -
+  // is cancelled as ONE transaction. The media stays loaded.
+  const stopBtn = {
+    hidden: options.stopHidden === true,
+    disabled: options.stopDisabled === true,
+    clickCalls: 0, earlyClicks: 0,
+    click() {
+      if (stopBtn.hidden || stopBtn.disabled) { stopBtn.earlyClicks += 1; }
+      stopBtn.clickCalls += 1;
+      log.push('stop-click');
+      cancelRenders();
+      if (options.stopLeavesPlaying !== true) {
+        media.paused = true;
+        playbackStatus.textContent = 'Stopped';
+      }
+      if (options.stopKeepsTime !== true) { media.currentTime = 0; }
+      if (options.stopStatusWrong === true) {
+        playbackStatus.textContent = 'Playing';
+      }
+      if (options.stopKeepsAsr === true && options.stopKeepsLabel !== true) {
+        // A host that keeps the analysis section ENABLED still re-offers the
+        // Start control: the label alone must not mask the live job.
+        asrBtn.textContent = 'Start Captions';
+      }
+      if (options.stopKeepsAsr !== true) {
+        // The Stop cancels the ASR session: the control is re-offered with the
+        // Start label, and the translation session ends with it.
+        asrBtn._running = false;
+        asrBtn._attrs['aria-pressed'] = 'false';
+        if (options.stopKeepsLabel !== true) {
+          asrBtn.textContent = 'Start Captions';
+        }
+        translationBtn._running = false;
+        translationBtn.hidden = true;
+        translationBtn._attrs['aria-pressed'] = 'false';
+      }
+      if (options.stopKeepsOverlays !== true) {
+        caption.hidden = true;
+        caption.textContent = '';
+        translated.hidden = true;
+        translated.textContent = '';
+      }
     },
   };
   // The SHIPPED appearance controls: `#caption-options-btn` opens the panel
@@ -1275,6 +1334,8 @@ function makeInferenceWorld(options) {
     hidden: options.asrHidden !== false, disabled: false,
     clickCalls: 0, earlyClicks: 0, _running: false,
     _attrs: {'aria-pressed': 'false'}, _reported: true,
+    // The SHIPPED control's own label: the probe reads it as TEXT.
+    textContent: 'Start Captions',
     getAttribute(name) { return this._attrs && this._attrs[name]; },
     click() {
       if (asrBtn.hidden || asrBtn.disabled) { asrBtn.earlyClicks += 1; }
@@ -1288,6 +1349,7 @@ function makeInferenceWorld(options) {
         asrBtn._running = false;
         asrBtn._attrs['aria-pressed'] = 'false';
         asrBtn.disabled = false;
+        asrBtn.textContent = 'Start Captions';
         // The ASR stop also ends the translation session: the host reports
         // the translation section disabled, exactly as the shipped host does.
         if (!options.keepTranslationAfterStop) {
@@ -1304,10 +1366,22 @@ function makeInferenceWorld(options) {
       asrBtn._running = true;
       asrBtn.disabled = false;
       asrBtn._attrs['aria-pressed'] = 'true';    // ASR started
+      asrBtn.textContent = 'Stop Captions';
+      // The SHIPPED derivation: the translation control is offered again when
+      // a configured translation section exists AND ASR runs (a transport Stop
+      // or an ASR stop had hidden it). `translationHidden: "stop"` models the
+      // control hiding itself WHILE a session runs.
+      translationBtn.hidden = options.translationHidden === true
+        ? true
+        : (options.translationHidden === "stop" ? translationBtn._running
+                                               : false);
       if (options.captionMs !== undefined) {
         schedule(() => {
           caption.hidden = false;
           caption.textContent = 'spoken words of the fixture';
+          // The element ADVANCES while the session runs, so a Stop that never
+          // rewinds cannot look like a rewind by sitting at the origin.
+          media.currentTime = 12;
         }, options.captionMs, false);
       }
     },
@@ -1396,6 +1470,8 @@ function makeInferenceWorld(options) {
       if (id === 'seek-slider') return seekSlider;
       if (id === 'asr-btn') return asrBtn;
       if (id === 'translation-btn') return translationBtn;
+      if (id === 'stop-btn') return stopBtn;
+      if (id === 'playback-status') return playbackStatus;
       if (id === 'caption-overlay') return caption;
       if (id === 'translated-overlay') return translated;
       return null;
@@ -1460,7 +1536,11 @@ function makeInferenceWorld(options) {
                options.suppressControllerEof !== true) ||
                options.fakeControllerEof === true,
           status: options.analysisStatusText ||
-                 (media.ended === true ? 'ready' : 'analyzing'),
+                 // The REAL host reports 'idle' when the analysis section is
+                 // disabled (the transport Stop and the ASR stop both do that).
+                 ((asrBtn._running && asrBtn._reported !== false)
+                    ? (media.ended === true ? 'ready' : 'analyzing')
+                    : 'idle'),
           enabled: asrBtn._running && asrBtn._reported !== false,
           identity: drifted || currentIdentity(),
           control: (() => {
@@ -1492,7 +1572,7 @@ function makeInferenceWorld(options) {
   };
   return {media, transport, seekSlider, optionsBtn, sizeInput, colorInput,
          volumeSlider, muteBtn,
-          asrBtn, translationBtn, caption, translated, log};
+          asrBtn, translationBtn, caption, translated, stopBtn, playbackStatus, log};
 }
 
 function inferenceSnap() {
@@ -1519,6 +1599,8 @@ async function runInference(options) {
     asr_clicks_at_audio_start: asrBeforeAudio,
     asr_clicks: world.asrBtn.clickCalls,
     asr_early: world.asrBtn.earlyClicks,
+    stop_clicks: world.stopBtn.clickCalls,
+    stop_early: world.stopBtn.earlyClicks,
     asr_usable_after_stop: (!world.asrBtn.hidden && !world.asrBtn.disabled),
     translation_clicks: world.translationBtn.clickCalls,
     translation_early: world.translationBtn.earlyClicks,
@@ -2297,6 +2379,14 @@ class NativeInferencePhaseTests(unittest.TestCase):
                     "audio_restored": True,
                     "audio_identity_pause_ok": True,
                     "audio_error": None,
+                    "transport_stop_clicked": True,
+                    "transport_stopped": True,
+                    "transport_stopped_at_origin": True,
+                    "transport_status_stopped": True,
+                    "transport_overlays_cleared": True,
+                    "transport_asr_restart_ready": True,
+                    "transport_analysis_idle": True,
+                    "transport_stop_error": None,
                     "translation_stop_clicked": True,
                     "translation_stopped": True,
                     "translation_stop_analysis_enabled": True,
@@ -2328,6 +2418,12 @@ class NativeInferencePhaseTests(unittest.TestCase):
                     "translation_stop_analysis_enabled",
                     "translation_stop_translation_disabled",
                     "translation_restart_clicked", "translation_restarted",
+                    "transport_stop_clicked", "transport_stopped",
+                    "transport_stopped_at_origin",
+                    "transport_status_stopped",
+                    "transport_overlays_cleared",
+                    "transport_asr_restart_ready",
+                    "transport_analysis_idle",
                     "eof_seek_clicked", "eof_reached",
                     "eof_overlays_cleared", "eof_identity_ok",
                     "eof_controller_eof", "recovery_seek_clicked",
@@ -2506,7 +2602,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
             "translatedClearMs": 50, "advanceMs": 30000,
             "pendingSnapshots": 1, "translationRerenders": True,
             "driftAtPhase": "appearance_cancel",
-            "driftAfterReads": 7},
+            "driftAfterReads": 8},
 "eof_delayed_snapshot": {"eofMode": "ends", "asrHidden": False,
                              "translationHidden": False,
                              "translationRerenders": True,
@@ -2625,14 +2721,14 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                       "pendingSnapshots": 1,
                                       "translationRerenders": True,
                                       "driftAtPhase": "appearance",
-                                   "driftAfterReads": 5},
+                                   "driftAfterReads": 6},
 "translation_stop_identity_drift_media": {"eofMode": "ends",
             "asrHidden": False, "translationHidden": False,
             "captionMs": 400, "translatedMs": 600,
             "translatedClearMs": 50, "advanceMs": 30000,
             "pendingSnapshots": 1, "translationRerenders": True,
             "driftAtPhase": "translation_stop",
-            "driftAfterReads": 9,
+            "driftAfterReads": 10,
             "driftField": "media"},
 "translation_stop_identity_drift_epoch": {"eofMode": "ends",
             "asrHidden": False, "translationHidden": False,
@@ -2640,7 +2736,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
             "translatedClearMs": 50, "advanceMs": 30000,
             "pendingSnapshots": 1, "translationRerenders": True,
             "driftAtPhase": "translation_stop",
-            "driftAfterReads": 9,
+            "driftAfterReads": 10,
             "driftField": "epoch"},
 "translation_stop_identity_drift_revision": {"eofMode": "ends",
             "asrHidden": False, "translationHidden": False,
@@ -2648,7 +2744,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
             "translatedClearMs": 50, "advanceMs": 30000,
             "pendingSnapshots": 1, "translationRerenders": True,
             "driftAtPhase": "translation_stop",
-            "driftAfterReads": 9,
+            "driftAfterReads": 10,
             "driftField": "revision"},
 "translation_stop_identity_drift_generation": {"eofMode": "ends",
             "asrHidden": False, "translationHidden": False,
@@ -2656,7 +2752,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
             "translatedClearMs": 50, "advanceMs": 30000,
             "pendingSnapshots": 1, "translationRerenders": True,
             "driftAtPhase": "translation_stop",
-            "driftAfterReads": 9,
+            "driftAfterReads": 10,
             "driftField": "generation"},
 "restart_identity_drift": {"eofMode": "ends", "asrHidden": False,
                                    "translationHidden": False,
@@ -2666,7 +2762,7 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                                    "pendingSnapshots": 1,
                                    "translationRerenders": True,
                                    "driftAtPhase": "restart",
-                                   "driftAfterReads": 11,
+                                   "driftAfterReads": 12,
                                    "driftField": "epoch"},
 "restart_never_publishes": {"eofMode": "ends", "asrHidden": False,
                                     "translationHidden": False,
@@ -2814,6 +2910,48 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
                          "translatedClearMs": 50, "advanceMs": 30000,
                          "pendingSnapshots": 1,
                          "driftAtPhase": "audio_mute", "driftAfterReads": 14},
+# The user-facing TRANSPORT STOP: the shipped #stop-btn must stop playback
+# AND cancel the AI caption job (ASR + translation) in ONE transaction. The
+# full scenario then RESTARTS the session exactly like a user and completes
+# the whole native run; every other scenario breaks exactly one fact.
+"transport_stop_full": {"eofMode": "ends", "asrHidden": False,
+                        "translationHidden": False,
+                        "translationRerenders": True,
+                        "captionMs": 400, "translatedMs": 600,
+                        "translatedClearMs": 50, "advanceMs": 30000,
+                        "pendingSnapshots": 1},
+"transport_stop_missing": {"eofMode": "ends", "asrHidden": False,
+                           "translationHidden": False,
+                           "captionMs": 400, "advanceMs": 15000,
+                           "stopHidden": True},
+"transport_stop_disabled": {"eofMode": "ends", "asrHidden": False,
+                            "translationHidden": False,
+                            "captionMs": 400, "advanceMs": 15000,
+                            "stopDisabled": True},
+"transport_stop_not_paused": {"eofMode": "ends", "asrHidden": False,
+                              "translationHidden": False,
+                              "captionMs": 400, "advanceMs": 15000,
+                              "stopLeavesPlaying": True},
+"transport_stop_not_at_origin": {"eofMode": "ends", "asrHidden": False,
+                                 "translationHidden": False,
+                                 "captionMs": 400, "advanceMs": 15000,
+                                 "stopKeepsTime": True},
+"transport_stop_status": {"eofMode": "ends", "asrHidden": False,
+                          "translationHidden": False,
+                          "captionMs": 400, "advanceMs": 15000,
+                          "stopStatusWrong": True},
+"transport_stop_overlays_stale": {"eofMode": "ends", "asrHidden": False,
+                                  "translationHidden": False,
+                                  "captionMs": 400, "advanceMs": 15000,
+                                  "stopKeepsOverlays": True},
+"transport_stop_asr_label": {"eofMode": "ends", "asrHidden": False,
+                             "translationHidden": False,
+                             "captionMs": 400, "advanceMs": 15000,
+                             "stopKeepsLabel": True},
+"transport_stop_analysis_busy": {"eofMode": "ends", "asrHidden": False,
+                                 "translationHidden": False,
+                                 "captionMs": 400, "advanceMs": 15000,
+                                 "stopKeepsAsr": True},
     }
 
     @classmethod
@@ -2853,7 +2991,8 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         for key, value in probe.items():
             if key in ("error", "seek_error", "appearance_error",
                        "translation_restart_error", "eof_error",
-                       "recovery_error", "audio_error"):
+                       "recovery_error", "audio_error",
+                       "transport_stop_error"):
                 self.assertTrue(value is None
                                 or value in qt_spike.INFERENCE_ERRORS, key)
             else:
@@ -2908,14 +3047,20 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         # The ORDER: appearance and the translation lifecycle both precede the
         # final ASR stop.
         log = result["log"]
+        self.assertLess(log.index("asr-click", log.index("asr-click") + 1),
+                        log.index("appearance-click"))
         self.assertLess(log.index("appearance-click"),
-                        log.index("asr-click", log.index("asr-click") + 1))
+                        len(log) - 1 - log[::-1].index("asr-click"))
+        self.assertLess(log.index("asr-click", log.index("asr-click") + 1),
+                        log.index("translation-click"))
         self.assertLess(log.index("translation-click"),
-                        log.index("asr-click", log.index("asr-click") + 1))
+                        len(log) - 1 - log[::-1].index("asr-click"))
         self.assertIsNone(probe["error"])
-        # ASR starts ONCE and stops ONCE: exactly two control activations, and
-        # the translation button is clicked three times (start, stop, restart).
-        self.assertEqual(result["asr_clicks"], 2)
+        # ASR starts TWICE (the initial session and the fresh one the user
+        # starts after the TRANSPORT STOP) and stops ONCE: exactly three
+        # control activations, and the translation button is clicked three
+        # times (start, stop, restart).
+        self.assertEqual(result["asr_clicks"], 3)
         self.assertEqual(result["asr_early"], 0)
         self.assertEqual(result["translation_clicks"], 3)
         self.assertTrue(result["fetch_calls"])
@@ -3143,9 +3288,11 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         self.assertAlmostEqual(positions[2], 12.0, places=6)
         # The element is paused at the end, exactly where the recovery left it.
         self.assertTrue(result["paused_at_end"])
-        # The recovery is NOT an ASR restart: exactly the start and the stop.
-        self.assertEqual(result["asr_clicks"], 2)
-        self.assertEqual(result["log"].count("asr-click"), 2)
+        # The recovery is NOT an ASR restart: the only ASR activations are the
+        # initial start, the fresh start after the TRANSPORT STOP and the
+        # final stop - and nothing clicks the ASR control after the recovery.
+        self.assertEqual(result["asr_clicks"], 3)
+        self.assertEqual(result["log"].count("asr-click"), 3)
 
     def test_a_delayed_snapshot_still_passes_the_eof(self):
         # Real HTTP latency: the EOF needs a response taken while the element
@@ -3414,8 +3561,8 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         self.assertNotIn("startASR()", block)
         result = self._run_probe("full_native_run")
         log = result["log"]
-        self.assertEqual(result["asr_clicks"], 2)
-        self.assertEqual(log.count("asr-click"), 2)
+        self.assertEqual(result["asr_clicks"], 3)
+        self.assertEqual(log.count("asr-click"), 3)
         # The last committed seek (the recovery) happens BEFORE the final ASR
         # stop, and nothing ever clicks the ASR control in between.
         last_seek = len(log) - 1 - log[::-1].index("seek-change")
@@ -3466,8 +3613,10 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         self.assertTrue(result["paused_at_end"])
         # The seek happens BEFORE the stop: both pipelines are still live.
         log = result["log"]
+        self.assertLess(log.index("asr-click", log.index("asr-click") + 1),
+                        log.index("seek-change"))
         self.assertLess(log.index("seek-change"),
-                        log.index("asr-click", log.index("asr-click") + 1))
+                        len(log) - 1 - log[::-1].index("asr-click"))
         self.assertTrue(probe["seek_clicked"])
         self.assertTrue(probe["seek_cleared"])
         self.assertTrue(probe["seek_translated"])
@@ -3620,14 +3769,19 @@ class NativeInferenceJavaScriptTests(unittest.TestCase):
         # that also needs ASR to be clicked again is a protocol violation.
         result = self._run_probe("translation_restart_no_ui")
         probe = result["final"]
+        log = result["log"]
         self.assertTrue(probe["translation_stopped"])
         self.assertFalse(probe["translation_restart_clicked"])
         self.assertEqual(probe["translation_restart_error"],
                          "translation_restart_failed")
-        # ASR is clicked exactly ONCE (the start): a restart that needs an ASR
+        # ASR is clicked exactly TWICE: the initial start and the fresh start the
+        # user makes after the TRANSPORT STOP. A restart that needs an ASR
         # click is a protocol violation, and the failure is published at once
         # rather than waiting for the module deadline.
-        self.assertEqual(result["asr_clicks"], 1)
+        self.assertEqual(result["asr_clicks"], 2)
+        last_translation = len(log) - 1 - log[::-1].index("translation-click")
+        self.assertEqual(log[last_translation:].count("asr-click"), 0,
+                         "the translation restart never clicks ASR")
         self.assertFalse(probe["asr_stop_clicked"])
         self.assertIsNotNone(probe["error"])
 
@@ -4970,13 +5124,20 @@ class AudioIsolationPhaseTests(unittest.TestCase):
             "recovery_identity_ok": True, "recovery_paused": True,
             "translation_stop_analysis_enabled": True,
             "translation_stop_translation_disabled": True,
-            "translation_restart_clicked": True, "translation_restarted": True})
+            "translation_restart_clicked": True, "translation_restarted": True,
+            # The user-facing TRANSPORT STOP: one completed transaction.
+            "transport_stop_clicked": True, "transport_stopped": True,
+            "transport_stopped_at_origin": True,
+            "transport_status_stopped": True,
+            "transport_overlays_cleared": True,
+            "transport_asr_restart_ready": True,
+            "transport_analysis_idle": True})
         # The code-carrying keys default to False in the report dict; the
         # success predicate compares them against None.
         for key in ("seek_error", "eof_error", "recovery_error",
                     "appearance_error", "translation_restart_error",
                     "inference_error", "metrics_error", "probe_error",
-                    "gesture_error", "audio_error"):
+                    "gesture_error", "audio_error", "transport_stop_error"):
             report[key] = None
         return report
 
@@ -5011,12 +5172,24 @@ class AudioIsolationPhaseTests(unittest.TestCase):
         self.assertTrue(qt_spike._required(report, inference=False))
         for key in ("audio_slider_changed", "audio_mute_toggled",
                     "audio_level_retained", "audio_restored",
-                    "audio_identity_pause_ok"):
+                    "audio_identity_pause_ok",
+                    "transport_stop_clicked", "transport_stopped",
+                    "transport_stopped_at_origin",
+                    "transport_status_stopped",
+                    "transport_overlays_cleared",
+                    "transport_asr_restart_ready",
+                    "transport_analysis_idle"):
             complete = dict(report, **{key: True})
             self.assertFalse(qt_spike._required(complete, inference=True), key)
         complete = dict(report, audio_slider_changed=True,
                         audio_mute_toggled=True, audio_level_retained=True,
-                        audio_restored=True, audio_identity_pause_ok=True)
+                        audio_restored=True, audio_identity_pause_ok=True,
+                        transport_stop_clicked=True, transport_stopped=True,
+                        transport_stopped_at_origin=True,
+                        transport_status_stopped=True,
+                        transport_overlays_cleared=True,
+                        transport_asr_restart_ready=True,
+                        transport_analysis_idle=True)
         self.assertTrue(qt_spike._required(complete, inference=True))
         # ...but a short audio error code keeps it a HOLD.
         failed = dict(complete, audio_error="audio_restore_level_failed")
@@ -5024,8 +5197,166 @@ class AudioIsolationPhaseTests(unittest.TestCase):
         # The default window report already declares the keys.
         source = inspect.getsource(qt_spike._run_window)
         for key in ("audio_slider_changed", "audio_error",
-                    "audio_identity_pause_ok"):
+                    "audio_identity_pause_ok",
+                    "transport_stop_clicked", "transport_stop_error",
+                    "transport_analysis_idle"):
             self.assertIn(f'"{key}"', source)
+
+
+class TransportStopPhaseTests(unittest.TestCase):
+    """The user-facing TRANSPORT STOP, really executed by the SHIPPED probe.
+
+    Legacy semantics (frozen baseline `MediaWidget::stop()`): Stop stops
+    playback AND cancels the AI caption job - ASR + translation - as ONE
+    transaction, while the media stays loaded. The probe clicks the EXISTING
+    `#stop-btn` and then verifies, through the app's own DOM and the
+    same-origin snapshot, that the element is paused and rewound to the origin,
+    the bounded status reads `Stopped`, both overlays are cleared, the ASR
+    Start control is re-offered ('Start Captions') and the analysis section is
+    idle. Each negative scenario breaks exactly one of those facts.
+
+    COMPOSITION, not inheritance: the reusable harness (`_run_probe`,
+    `_assert_no_text`, the node availability gate) is borrowed explicitly so
+    the native-inference scenarios are NOT executed a second time here.
+    """
+
+    # The shipped harness, borrowed WITHOUT re-running its scenarios.
+    _run_probe = NativeInferenceJavaScriptTests._run_probe
+    _assert_no_text = NativeInferenceJavaScriptTests._assert_no_text
+    SCENARIOS = NativeInferenceJavaScriptTests.SCENARIOS
+
+    @classmethod
+    def setUpClass(cls):
+        cls.node = shutil.which("node")
+        if cls.node is None:
+            raise unittest.SkipTest("node is unavailable: JS execution skipped")
+
+    def test_stop_stops_playback_and_cancels_the_caption_job(self):
+        result = self._run_probe("transport_stop_full")
+        probe = result["final"]
+        # Exactly ONE stop click, on the usable control: never an early click
+        # on a hidden or disabled one.
+        self.assertTrue(probe["transport_stop_clicked"])
+        self.assertEqual(result["stop_clicks"], 1)
+        self.assertEqual(result["stop_early"], 0)
+        # The stop happens while the element is PLAYING with captions live:
+        # the pause and the rewind are therefore real facts.
+        self.assertTrue(probe["caption_original"])
+        self.assertLess(result["log"].index("asr-click"),
+                        result["log"].index("stop-click"))
+        # The element is paused and REWOUND to the origin.
+        self.assertTrue(probe["transport_stopped"])
+        self.assertTrue(probe["transport_stopped_at_origin"])
+        # The bounded playback status reads Stopped.
+        self.assertTrue(probe["transport_status_stopped"])
+        # BOTH overlays are cleared and the ASR Start control is re-offered.
+        self.assertTrue(probe["transport_overlays_cleared"])
+        self.assertTrue(probe["transport_asr_restart_ready"])
+        # The snapshot is the authority: the analysis job is disabled + idle.
+        self.assertTrue(probe["transport_analysis_idle"])
+        self.assertIsNone(probe["transport_stop_error"])
+        # The run CONTINUES exactly like a user: playback resumed, a fresh ASR
+        # session started, and the whole native run completed afterwards.
+        self.assertEqual(result["asr_clicks"], 3)
+        self.assertLess(result["log"].index("stop-click"),
+                        result["log"].index("translation-click"))
+        self.assertTrue(probe["translated_ready"])
+        self.assertTrue(probe["identity_ok"])
+        self.assertTrue(probe["asr_stopped"])
+        self.assertTrue(probe["overlays_cleared"])
+        self._assert_no_text(result)
+
+    def test_missing_stop_button_is_a_clear_hold(self):
+        for scenario in ("transport_stop_missing", "transport_stop_disabled"):
+            result = self._run_probe(scenario)
+            probe = result["final"]
+            self.assertEqual(probe["transport_stop_error"], "stop_missing")
+            self.assertTrue(probe["transport_stop_clicked"] is False)
+            self.assertEqual(result["stop_clicks"], 0, scenario)
+            self._assert_no_text(result)
+
+    def test_a_stop_that_leaves_the_element_playing_fails(self):
+        result = self._run_probe("transport_stop_not_paused")
+        probe = result["final"]
+        self.assertEqual(probe["transport_stop_error"], "stop_not_paused")
+        self.assertTrue(probe["transport_stop_clicked"])
+        self.assertFalse(probe["transport_stopped"])
+        self._assert_no_text(result)
+
+    def test_a_stop_that_never_rewinds_fails(self):
+        result = self._run_probe("transport_stop_not_at_origin")
+        probe = result["final"]
+        self.assertEqual(probe["transport_stop_error"], "stop_not_at_origin")
+        self.assertTrue(probe["transport_stopped"])
+        self.assertFalse(probe["transport_stopped_at_origin"])
+        self._assert_no_text(result)
+
+    def test_a_stop_that_leaves_the_status_playing_fails(self):
+        result = self._run_probe("transport_stop_status")
+        probe = result["final"]
+        self.assertEqual(probe["transport_stop_error"], "stop_status")
+        self.assertTrue(probe["transport_stopped"])
+        self.assertFalse(probe["transport_status_stopped"])
+        self._assert_no_text(result)
+
+    def test_a_stop_that_leaves_the_overlays_up_fails(self):
+        result = self._run_probe("transport_stop_overlays_stale")
+        probe = result["final"]
+        self.assertEqual(probe["transport_stop_error"], "stop_overlays_stale")
+        self.assertTrue(probe["transport_stopped"])
+        self.assertFalse(probe["transport_overlays_cleared"])
+        self._assert_no_text(result)
+
+    def test_a_stop_that_keeps_the_caption_label_fails(self):
+        result = self._run_probe("transport_stop_asr_label")
+        probe = result["final"]
+        self.assertEqual(probe["transport_stop_error"], "stop_asr_label")
+        self.assertTrue(probe["transport_stopped"])
+        self.assertFalse(probe["transport_asr_restart_ready"])
+        self._assert_no_text(result)
+
+    def test_a_stop_that_leaves_the_analysis_running_fails(self):
+        result = self._run_probe("transport_stop_analysis_busy")
+        probe = result["final"]
+        self.assertEqual(probe["transport_stop_error"], "stop_analysis_busy")
+        self.assertTrue(probe["transport_stopped"])
+        self.assertTrue(probe["transport_stopped_at_origin"])
+        self.assertFalse(probe["transport_analysis_idle"])
+        self._assert_no_text(result)
+
+    def test_apply_inference_merges_the_transport_stop_contract(self):
+        report = {key: False for key in qt_spike.REPORT_KEYS}
+        qt_spike._apply_inference(report, json.dumps({
+            "transport_stop_clicked": True, "transport_stopped": True,
+            "transport_stopped_at_origin": True,
+            "transport_status_stopped": True,
+            "transport_overlays_cleared": True,
+            "transport_asr_restart_ready": True,
+            "transport_analysis_idle": True}))
+        for key in ("transport_stop_clicked", "transport_stopped",
+                    "transport_stopped_at_origin", "transport_status_stopped",
+                    "transport_overlays_cleared",
+                    "transport_asr_restart_ready",
+                    "transport_analysis_idle"):
+            self.assertTrue(report[key], key)
+        # An allowlisted code merges; raw text never does.
+        report = {key: False for key in qt_spike.REPORT_KEYS}
+        qt_spike._apply_inference(
+            report, json.dumps({"transport_stop_error": "stop_not_at_origin"}))
+        self.assertEqual(report["transport_stop_error"],
+                         "stop_not_at_origin")
+        report = {key: False for key in qt_spike.REPORT_KEYS}
+        qt_spike._apply_inference(
+            report, json.dumps(
+                {"transport_stop_error": "raw text /home/owner/private"}))
+        self.assertIsNone(report["transport_stop_error"])
+
+    def test_the_stop_error_codes_are_short_static_codes_only(self):
+        for code in ("stop_missing", "stop_not_paused", "stop_not_at_origin",
+                     "stop_status", "stop_overlays_stale", "stop_asr_label",
+                     "stop_analysis_busy"):
+            self.assertIn(code, qt_spike.INFERENCE_ERRORS)
+            self.assertRegex(code, r"^[a-z_]{1,24}$")
 
 
 if __name__ == "__main__":

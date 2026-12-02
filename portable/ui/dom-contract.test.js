@@ -59,6 +59,20 @@ describe('DOM Contract Tests', () => {
       assert.match(html, /<input type="range" id="seek-slider" class="seek-slider" min="0" max="100" value="0" step="0.1" aria-label="Seek position" disabled>/);
     });
 
+    test('has Stop transport button between play-pause and forward', () => {
+      // The user-facing Stop control (media TRANSPORT STOP): the exact shipped
+      // contract, asserted against the comment-stripped markup so a commented
+      // -out button can never satisfy it.
+      const stripped = html.replace(/<!--[\s\S]*?-->/g, '');
+      assert.match(stripped, /<button id="stop-btn" class="transport-btn" aria-label="Stop" disabled>/);
+      // PLACEMENT: after #play-pause-btn, before #forward-btn.
+      const at = stripped.indexOf('id="stop-btn"');
+      const playAt = stripped.indexOf('id="play-pause-btn"');
+      const forwardAt = stripped.indexOf('id="forward-btn"');
+      assert.ok(playAt < at, 'Stop must follow Play/Pause');
+      assert.ok(at < forwardAt, 'Stop must precede Forward');
+    });
+
     test('has caption controls with toggle and track selector', () => {
       assert.match(html, /<input type="checkbox" id="caption-enabled" disabled>/);
       assert.match(html, /<select id="caption-track" disabled aria-label="Caption track">/);
@@ -419,6 +433,41 @@ describe('DOM Contract Tests', () => {
       assert.match(appJs, /seekDragging = false;/);
     });
 
+    test('Stop button is bound to a real stopPlayback transaction', () => {
+      // The user-facing Stop control (media TRANSPORT STOP). The SHIPPED
+      // handler is asserted by contract, never a monkey-patched copy.
+      assert.match(appJs, /stopBtn: document\.getElementById\('stop-btn'\)/);
+      assert.match(appJs, /elements\.stopBtn\.addEventListener\('click', stopPlayback\)/);
+      assert.match(appJs, /async function stopPlayback\(\) \{/);
+      // ORDER 1: the explicit user pause intent is captured BEFORE the pause,
+      // so a user Stop survives a later analysis release.
+      assert.match(appJs,
+        /async function stopPlayback\(\) \{[\s\S]*?holdController\.userPauseIntent\(\);[\s\S]*?elements\.videoPlayer\.pause\(\);/);
+      // ORDER 2: the rewind to the origin, then the STOPPED state.
+      assert.match(appJs,
+        /elements\.videoPlayer\.pause\(\);\s*\n\s*elements\.videoPlayer\.currentTime = 0;\s*\n\s*setMediaStopped\(\);/);
+      // ORDER 3: the AI caption job is cancelled ONLY when it runs, through the
+      // existing analysis stop that clears the cues and reaps the session.
+      assert.match(appJs, /if \(analysis && analysis\.getState\(\)\.enabled\) \{/);
+      assert.match(appJs, /await analysis\.stop\(\);/);
+      // The media stays LOADED: no element teardown and no state unload.
+      assert.doesNotMatch(appJs, /async function stopPlayback\(\) \{[\s\S]*?unloadMedia\(\)/);
+      assert.doesNotMatch(appJs, /async function stopPlayback\(\) \{[\s\S]*?videoPlayer\.removeAttribute\('src'\)/);
+      // The element's ASYNCHRONOUS pause event confirms the Stop: it routes to
+      // the STOPPED state, never clobbering it with PAUSED, and the next real
+      // play ends the transaction.
+      assert.match(appJs, /let userStopping = false;/);
+      assert.match(appJs,
+        /function onVideoPause\(\) \{[\s\S]*?if \(userStopping\) \{[\s\S]*?setMediaStopped\(\);/);
+      assert.match(appJs, /function onVideoPlay\(\) \{\s*\n\s*userStopping = false;/);
+      // No new transport, no bridge intent and no server change.
+      assert.doesNotMatch(appJs, /postMessage|WebSocket|fetch\(/);
+      // The Stop control is enabled by the EXISTING transport gate: only when
+      // media is loaded.
+      assert.match(appJs, /elements\.stopBtn\.disabled = !enabled;/);
+      assert.match(appJs, /import \{\s*[\s\S]*?setMediaStopped/);
+    });
+
     test('togglePlayPause shows accessible error on play failure', () => {
       assert.match(appJs, /async function togglePlayPause\(\) \{/);
       assert.match(appJs, /await elements\.videoPlayer\.play\(\);/);
@@ -475,7 +524,7 @@ describe('DOM Contract Tests', () => {
       const ids = [
         'media-panel', 'tv-panel', 'radio-panel',
         'open-file-btn', 'video-player', 'empty-state', 'error-state', 'retry-btn',
-        'rewind-btn', 'play-pause-btn', 'forward-btn', 'current-time', 'duration', 'seek-slider',
+        'rewind-btn', 'play-pause-btn', 'stop-btn', 'forward-btn', 'current-time', 'duration', 'seek-slider',
         'caption-enabled', 'caption-track', 'caption-options-btn', 'caption-options-panel',
         'caption-size', 'caption-size-value', 'caption-color', 'caption-backing', 'caption-position',
         'playback-status', 'analysis-status', 'buffering-status', 'backend-status'

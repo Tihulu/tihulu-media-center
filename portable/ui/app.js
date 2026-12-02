@@ -13,6 +13,7 @@ import {
   unloadMedia,
   updateMediaTime,
   setMediaPaused,
+  setMediaStopped,
   setMediaEnded,
   setMediaError,
   setCaptionEnabled,
@@ -69,6 +70,7 @@ const elements = {
   // Transport
   rewindBtn: document.getElementById('rewind-btn'),
   playPauseBtn: document.getElementById('play-pause-btn'),
+  stopBtn: document.getElementById('stop-btn'),
   playIcon: document.getElementById('play-icon'),
   pauseIcon: document.getElementById('pause-icon'),
   forwardBtn: document.getElementById('forward-btn'),
@@ -122,6 +124,11 @@ let analysis = null;
 // Internal state
 let seekDragging = false;
 let lastTrackCount = 0;
+// A user Stop owns the FINAL playback state: the element's asynchronous
+// 'pause' event arrives after the Stop transaction, so it must route to the
+// STOPPED state instead of clobbering it with PAUSED. Cleared by the next
+// real play event.
+let userStopping = false;
 // Analysis hold protocol: the controller correlates analysis-initiated
 // pause/resume with the element's ASYNCHRONOUS media events and keeps the
 // Rust hold from being stolen by a user pause.
@@ -359,6 +366,7 @@ function bindEvents() {
   // Transport
   elements.rewindBtn.addEventListener('click', () => seekRelative(-10));
   elements.playPauseBtn.addEventListener('click', togglePlayPause);
+  elements.stopBtn.addEventListener('click', stopPlayback);
   elements.forwardBtn.addEventListener('click', () => seekRelative(10));
 
   // Seek slider — pointer events for mouse/touch/pen, keyboard via change
@@ -587,12 +595,19 @@ function videoSource() {
 }
 
 function onVideoPlay() {
+  userStopping = false;      // a real play ends any Stop transaction
   setMediaPaused(false);
   // AnalysisHoldController.attach() already owns the native event. This
   // handler updates presentation only; forwarding twice steals hold ownership.
 }
 
 function onVideoPause() {
+  if (userStopping) {
+    // The element's asynchronous pause confirms the user Stop: the STOPPED
+    // state the transaction set is final, never a PAUSED regression.
+    setMediaStopped();
+    return;
+  }
   setMediaPaused(true);
   // The controller's attached listener correlates this asynchronous event.
 }
@@ -657,6 +672,29 @@ function seekRelative(seconds) {
   elements.videoPlayer.currentTime = Math.max(0, Math.min(newTime, elements.videoPlayer.duration || 0));
 }
 
+// User Stop (legacy Kaffeine semantics): playback stops AND the AI caption job
+// (ASR + translation) is cancelled as one transaction. The media stays loaded:
+// the element is only paused and rewound, never unloaded. The explicit user
+// pause is recorded FIRST, so it survives any pending analysis release, and the
+// rewind discontinuity reaches the bridge and the analysis through the
+// EXISTING seeking/seeked events - no new intents, no new transports.
+async function stopPlayback() {
+  holdController.userPauseIntent();
+  userStopping = true;
+  elements.videoPlayer.pause();
+  elements.videoPlayer.currentTime = 0;
+  setMediaStopped();
+  // Cancel the caption job when it runs: the existing analysis stop clears the
+  // cues, reaps the session and clears the overlays.
+  if (analysis && analysis.getState().enabled) {
+    try {
+      await analysis.stop();
+    } catch (err) {
+      // The failure is surfaced through state; never block the stop.
+    }
+  }
+}
+
 // Seek slider handlers
 function onSeekPointerDown() {
   seekDragging = true;
@@ -710,6 +748,7 @@ function enableTransportControls(enabled) {
   if (audioControls) audioControls.setEnabled(enabled);
   elements.rewindBtn.disabled = !enabled;
   elements.playPauseBtn.disabled = !enabled;
+  elements.stopBtn.disabled = !enabled;
   elements.forwardBtn.disabled = !enabled;
   elements.seekSlider.disabled = !enabled;
   elements.captionEnabled.disabled = !enabled;
