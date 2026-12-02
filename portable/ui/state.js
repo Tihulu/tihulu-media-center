@@ -66,6 +66,14 @@ const defaultState = {
     activeTrack: null,
     appearance: { ...defaultCaptionAppearance }
   },
+  // The loaded source's audio tracks (media.audio.track), read from the video
+  // element's REAL audioTracks API — nothing is fabricated. A source that
+  // exposes no audioTracks (or a browser without the API) keeps this empty,
+  // which is the honest "no selector" state.
+  audio: {
+    tracks: [],
+    activeTrack: null
+  },
   pendingCaptionAppearance: { ...defaultCaptionAppearance },
   ui: {
     captionOptionsOpen: false,
@@ -194,7 +202,11 @@ function loadMediaInternal(file, options) {
     captions: {
       ...defaultState.captions,
       appearance: { ...state.captions.appearance }
-    }
+    },
+    // Same stale-select guard for the audio-track list: the PREVIOUS source's
+    // audio tracks and its selection never follow a new source; the new
+    // element publishes its own real list (usually empty for a blob file).
+    audio: { ...defaultState.audio }
   };
   notify();
 }
@@ -236,11 +248,13 @@ function setExternalMediaSourceInternal(url, options) {
       error: null
     },
     // Same stale-select guard as loadMediaInternal: the previous source's
-    // tracks (a loaded subtitle file included) never follow a new source.
+    // tracks (a loaded subtitle file included) never follow a new source,
+    // and neither do the previous source's audio tracks.
     captions: {
       ...defaultState.captions,
       appearance: { ...state.captions.appearance }
-    }
+    },
+    audio: { ...defaultState.audio }
   };
   notify();
 }
@@ -276,7 +290,8 @@ export function unloadMedia() {
     captions: {
       ...defaultState.captions,
       appearance: { ...state.captions.appearance }
-    }
+    },
+    audio: { ...defaultState.audio }
   };
   notify();
 }
@@ -521,6 +536,98 @@ export function setCaptionTracks(tracks) {
       ...state.captions,
       tracks: list,
       activeTrack: list.find(t => t.id === selectedId) || null
+    }
+  };
+  notify();
+}
+
+// ---------------------------------------------------------------------------
+// Audio tracks (media.audio.track) — the video element's REAL audioTracks API
+//
+// The frozen legacy audio picker (kaffeine_next/captions_overlay.py:1593-1608
+// "Whisper source audio channel" QComboBox + subtitle_tracks.py
+// BroadcastAudioTrack descriptors) selects ONE broadcaster audio elementary
+// stream for the running analysis; the browser port has no PAT/PMT route, so
+// the list here comes from the SHIPPED HTMLMediaElement audioTracks API and
+// the selection ENABLES that one track and disables the others through the
+// same shipped API. Nothing is fabricated, no source is ever analyzed here
+// and no setting is persisted (the legacy settings persistence is out of
+// scope): a source that exposes no audioTracks keeps the list empty.
+// ---------------------------------------------------------------------------
+
+/** Track-list bound: a browser audioTracks list is small; a longer one is
+ * truncated to its FIRST entries (never appended, never unbounded). */
+export const MAX_AUDIO_TRACKS = 32;
+/** Per-track label bound: a longer label is truncated, never unbounded. */
+export const MAX_AUDIO_TRACK_LABEL_CHARS = 200;
+
+/** Sanitize ONE published audio-track entry. Everything is metadata that
+ * belongs to the CURRENT element only; a malformed entry is DROPPED (never
+ * repaired into a fake track) and the label is bounded. An entry the element
+ * itself could not label gets the SAME stated fallback the collector uses
+ * (the element's own 1-based index), so a direct publish and a collected
+ * list never disagree. */
+function normalizeAudioTrack(track) {
+  if (!track || typeof track !== 'object') return null;
+  if (typeof track.id !== 'string' || !track.id) return null;
+  const label = typeof track.label === 'string' && track.label.trim()
+    ? track.label.slice(0, MAX_AUDIO_TRACK_LABEL_CHARS)
+    : (() => {
+      const index = /^element:(\d+)$/.exec(track.id);
+      return index ? `Audio ${Number(index[1]) + 1}` : `Audio ${track.id}`;
+    })();
+  const language = typeof track.language === 'string'
+    ? track.language.slice(0, 32)
+    : '';
+  return {
+    id: track.id,
+    label,
+    language,
+    source: 'element'
+  };
+}
+
+/**
+ * Publish the element's real audio-track list. The list is BOUNDED
+ * (MAX_AUDIO_TRACKS first entries, malformed entries dropped). A surviving
+ * selection is KEPT; otherwise the FIRST track is selected — the element's
+ * own default: exactly one audio track stays enabled per the audioTracks
+ * API, and that is the one the element already plays. An empty list (no
+ * audioTracks API, or a source with no selectable audio) selects nothing,
+ * which is the honest "no selector" state.
+ */
+export function setAudioTracks(tracks) {
+  const list = Array.isArray(tracks)
+    ? tracks.map(normalizeAudioTrack).filter(t => t !== null).slice(0, MAX_AUDIO_TRACKS)
+    : [];
+  const current = state.audio.activeTrack;
+  const survives = current && list.some(t => t.id === current.id) ? current.id : null;
+  const selectedId = survives || (list.length > 0 ? list[0].id : null);
+  state = {
+    ...state,
+    audio: {
+      tracks: list,
+      activeTrack: list.find(t => t.id === selectedId) || null
+    }
+  };
+  notify();
+}
+
+/**
+ * Select ONE audio track of the CURRENT source by its published id. An id
+ * that is not in the current list (a stale option from a previous source, a
+ * fabricated id) selects NOTHING rather than inventing a selection.
+ */
+export function setAudioTrack(trackId) {
+  const list = state.audio.tracks;
+  const selected = typeof trackId === 'string' && trackId
+    ? list.find(t => t.id === trackId) || null
+    : null;
+  state = {
+    ...state,
+    audio: {
+      ...state.audio,
+      activeTrack: selected
     }
   };
   notify();

@@ -21,6 +21,9 @@ import {
   setCaptionTrack,
   setCaptionTracks,
   setExternalCaptionTrack,
+  setAudioTracks,
+  setAudioTrack,
+  MAX_AUDIO_TRACKS,
   parseSubtitleFile,
   buildSrtExport,
   MAX_SUBTITLE_FILE_BYTES,
@@ -90,6 +93,9 @@ const elements = {
   seekSlider: document.getElementById('seek-slider'),
   volumeSlider: document.getElementById('volume-slider'),
   muteBtn: document.getElementById('mute-btn'),
+  // The audio-track selector (media.audio.track) — hidden until the element
+  // exposes the real audioTracks API with real tracks.
+  audioTrack: document.getElementById('audio-track'),
 
   // Captions
   captionEnabled: document.getElementById('caption-enabled'),
@@ -160,6 +166,11 @@ let seekDragging = false;
 // expose the same number of tracks, and a stale-count guard would keep the
 // previous source's options selectable after a source change.
 let lastTrackSignature = null;
+// The audio-track <select> follows the SAME identity rule: it is rebuilt only
+// when the CURRENT source's real audio-track ids change, never on a stale
+// count match — a new source can expose the same number of audio tracks and
+// a stale-count guard would keep the previous source's options selectable.
+let lastAudioTrackSignature = null;
 // The playlist <ol> is rebuilt only when its signature changes (ids+current).
 let lastPlaylistSignature = null;
 // A user Stop owns the FINAL playback state: the element's asynchronous
@@ -482,6 +493,16 @@ function bindEvents() {
     textTracks.addEventListener('addtrack', refreshCaptionTracks);
     textTracks.addEventListener('removetrack', refreshCaptionTracks);
   }
+  // The SAME contract for the element's real audioTracks: a browser that
+  // exposes the API can queue an audio track after the metadata arrives (or
+  // drop one). No API means NO listener and an empty published list — the
+  // selector stays hidden instead of claiming a choice the element cannot
+  // honor. The list always belongs to the CURRENT element only.
+  const audioTracks = elements.videoPlayer ? elements.videoPlayer.audioTracks : null;
+  if (audioTracks && typeof audioTracks.addEventListener === 'function') {
+    audioTracks.addEventListener('addtrack', refreshAudioTracks);
+    audioTracks.addEventListener('removetrack', refreshAudioTracks);
+  }
 
   // Transport
   elements.rewindBtn.addEventListener('click', () => seekRelative(-10));
@@ -501,6 +522,12 @@ function bindEvents() {
   // Captions
   elements.captionEnabled.addEventListener('change', (e) => setCaptionEnabled(e.target.checked));
   elements.captionTrack.addEventListener('change', (e) => setCaptionTrack(e.target.value));
+  // Audio track (media.audio.track): one explicit selection enables the
+  // picked track and disables the others through the shipped audioTracks
+  // API. Volume and mute (CP62) are a separate control and stay untouched.
+  if (elements.audioTrack) {
+    elements.audioTrack.addEventListener('change', handleAudioTrackChange);
+  }
   elements.captionFileBtn.addEventListener('click', () => elements.subtitleFileInput.click());
   elements.subtitleFileInput.addEventListener('change', handleSubtitleFileSelect);
   elements.captionOptionsBtn.addEventListener('click', () => {
@@ -768,6 +795,11 @@ function handleLoadedMetadata() {
   // itself already retired the PREVIOUS source's list in the state, so this
   // can never republish a stale selection.
   refreshCaptionTracks();
+  // The SAME contract for audio tracks: the loaded element publishes its own
+  // REAL audioTracks (usually the single muxed track of a browser blob, and
+  // none at all where the API is missing). The state load already retired
+  // the previous source's list, so nothing stale is republished here.
+  refreshAudioTracks();
 }
 
 /**
@@ -801,6 +833,105 @@ function collectElementTracks() {
 function refreshCaptionTracks() {
   const external = getState().captions.tracks.filter(t => t.source === 'file');
   setCaptionTracks([...collectElementTracks(), ...external]);
+}
+
+/**
+ * The loaded element's real audio tracks, read from the video element's
+ * audioTracks API — nothing is fabricated. A browser without the API, or a
+ * source that exposes no audio track, yields an empty list: the selector
+ * then stays hidden rather than offering a choice. The ids are the CURRENT
+ * element's own indices, matching the AudioTrackList order used when the
+ * selection is applied.
+ */
+function collectAudioTracks() {
+  const list = elements.videoPlayer ? elements.videoPlayer.audioTracks : null;
+  const tracks = [];
+  if (!list || typeof list.length !== 'number') return tracks;
+  for (let i = 0; i < list.length && i < MAX_AUDIO_TRACKS; i++) {
+    const track = list[i];
+    if (!track) continue;
+    tracks.push({
+      id: `element:${i}`,
+      label: (typeof track.label === 'string' && track.label) || `Audio ${i + 1}`,
+      language: typeof track.language === 'string' ? track.language : '',
+      source: 'element'
+    });
+  }
+  return tracks;
+}
+
+/**
+ * Republish the CURRENT source's real audio-track list. A source load has
+ * already retired the previous source's list in the state, so this can never
+ * republish a stale selection; an empty publish is the honest no-API /
+ * no-track state.
+ */
+function refreshAudioTracks() {
+  setAudioTracks(collectAudioTracks());
+}
+
+/**
+ * Apply the selection to the CURRENT element only, through the SHIPPED
+ * audioTracks API: the picked track is ENABLED and every other track of the
+ * same list is disabled (the API allows exactly one enabled track). A setter
+ * the platform refuses must not leave the UI claiming a change that did not
+ * happen — the element stays the source of truth and the failure is silent
+ * (no status is lied about). An unknown id (a stale option) changes nothing.
+ */
+function applyAudioTrackSelection(trackId) {
+  const list = elements.videoPlayer ? elements.videoPlayer.audioTracks : null;
+  if (!list || typeof list.length !== 'number') return;
+  if (!collectAudioTracks().some(t => t.id === trackId)) return;
+  for (let i = 0; i < list.length && i < MAX_AUDIO_TRACKS; i++) {
+    const track = list[i];
+    if (!track) continue;
+    try {
+      track.enabled = `element:${i}` === trackId;
+    } catch {
+      // Unsupported platform setter: the element keeps its own enabled track.
+    }
+  }
+}
+
+/** One explicit selection: the state records it for the CURRENT source and
+ * the element's real tracks follow through the shipped API. NO quality is
+ * changed, NOTHING plays, NO track data is fetched or analyzed here. */
+function handleAudioTrackChange(e) {
+  const trackId = e.target.value;
+  setAudioTrack(trackId);
+  applyAudioTrackSelection(trackId);
+}
+
+/** Rebuild the audio-track select only when the CURRENT source's track
+ * IDENTITY changes — the same identity guard the caption select uses, never
+ * a stale count. With no real track the fallback states the honest empty. */
+function updateAudioTrackOptions(tracks) {
+  const select = elements.audioTrack;
+  if (!select) return;
+  const signature = tracks.map(t => t.id).join('\u0000');
+  if (signature === lastAudioTrackSignature) return;
+  lastAudioTrackSignature = signature;
+
+  select.innerHTML = '';
+  if (tracks.length > 0) {
+    // The state owns the selection; the select only mirrors it, so a rebuilt
+    // list can never disagree with the selected active track.
+    const desired = getState().audio.activeTrack?.id || '';
+    tracks.forEach(t => {
+      const option = document.createElement('option');
+      option.value = t.id;
+      option.textContent = t.label || t.id;
+      select.appendChild(option);
+    });
+    if (desired && tracks.some(t => t.id === desired)) {
+      select.value = desired;
+    }
+  } else {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'No audio tracks';
+    select.appendChild(option);
+  }
 }
 
 /**
@@ -1678,6 +1809,22 @@ function render(state) {
   elements.captionTrack.value = state.captions.activeTrack?.id || '';
 
   updateCaptionTrackOptions(state.captions.tracks);
+
+  // Audio-track selector (media.audio.track). HONEST VISIBILITY: it appears
+  // only while the element exposes the REAL audioTracks API AND the loaded,
+  // error-free source published real tracks — no API or no tracks means the
+  // control never shows. A SINGLE-track source is stated and stays disabled
+  // (there is nothing to choose; the element keeps its own enabled track).
+  // With two or more tracks the selector is live and mirrors the state
+  // selection. Volume/mute (CP62) are a separate control and never conflict.
+  if (elements.audioTrack) {
+    const audioApi = Boolean(elements.videoPlayer && elements.videoPlayer.audioTracks);
+    const audioTracks = state.audio.tracks;
+    elements.audioTrack.hidden = !audioApi || audioTracks.length === 0;
+    elements.audioTrack.disabled = !hasMedia || hasError || audioTracks.length < 2;
+    elements.audioTrack.value = state.audio.activeTrack?.id || '';
+    updateAudioTrackOptions(audioTracks);
+  }
 
   // Caption options panel
   elements.captionOptionsPanel.hidden = !state.ui.captionOptionsOpen;

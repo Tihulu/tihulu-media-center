@@ -79,6 +79,16 @@
         <button id="mute-btn" class="secondary-btn" aria-label="Mute audio" aria-pressed="false" disabled>Mute</button>
         <label for="volume-slider">Volume</label>
         <input type="range" id="volume-slider" min="0" max="100" step="1" value="100" aria-label="Volume" disabled>
+        <!-- The audio-track selector (media.audio.track): it stays HIDDEN and
+             disabled until the video element exposes the REAL audioTracks API
+             AND the loaded source publishes real tracks — a browser without
+             the API (or a single-track source, stated below) never shows a
+             choice the element cannot honor. Selection enables the picked
+             track and disables the others through that same shipped API;
+             volume/mute above are untouched by it. -->
+        <select id="audio-track" aria-label="Audio track" hidden disabled>
+          <option value="">No audio tracks</option>
+        </select>
       </div>
 
       <!-- The visible playlist queue — the frozen legacy semantics

@@ -167,10 +167,17 @@
     "status": "SOURCE"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no audio-track selection source",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/ui/app.js",
+     "portable/ui/state.js"
+    ],
+    "evidence": [
+     "portable/ui/audio-track.test.js",
+     "portable/ui/dom-contract.test.js",
+     "docs/portable-next/evidence/audio-track-select-20261202.json"
+    ],
+    "reason": "CP77: audio-track selector fed by the element audioTracks API; selection enables the picked track and disables the others; single-track stays disabled; a source change retires the list",
+    "status": "PARTIAL"
    },
    "data_fixture_verified": false,
    "id": "media.audio.track",
