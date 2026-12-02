@@ -1731,5 +1731,389 @@ class ResourceHygieneTests(unittest.TestCase):
                 self.assertNotIn("http.client.urlopen", text)
 
 
+
+
+# ---------------------------------------------------------------------------
+# Whole-file pre-pass (the explicit full-file Start/Stop session)
+# ---------------------------------------------------------------------------
+
+FULLFILE_CHILD = r"""
+import json, sys, time
+identity = json.loads(sys.argv[1])
+plan = json.loads(sys.argv[2])          # [[decoded_ms, text], ...]
+mode = sys.argv[3]
+witness = sys.argv[4] if len(sys.argv) > 4 else ""
+if witness:
+    with open(witness, "w", encoding="utf-8") as handle:
+        handle.write(json.dumps(sys.argv))
+start = 0
+for index, (decoded, text) in enumerate(plan):
+    echoed = dict(identity)
+    if mode == "drift" and index == 1:
+        echoed = dict(identity,
+                      generation=str(int(identity["generation"]) + 1))
+    begin = start
+    if mode == "backward" and index == 1:
+        begin = max(0, start - 5_000)
+    end = begin + decoded
+    cues = []
+    if mode == "many":
+        cues = [{"start_ms": str(begin + offset),
+                 "end_ms": str(begin + offset + 1),
+                 "text": "cue %d" % offset} for offset in range(64)]
+    elif text:
+        cues = [{"start_ms": str(begin + 1_000),
+                 "end_ms": str(begin + 2_000),
+                 "text": text}]
+    line = {"ok": True, "request_id": str(index + 1), "identity": echoed,
+            "analyzed_start_ms": str(begin), "analyzed_end_ms": str(end),
+            "cues": cues, "eof": decoded < 20_000, "error": None}
+    sys.stdout.write(json.dumps(line) + "\n")
+    sys.stdout.flush()
+    start = begin + decoded
+if mode == "linger":
+    time.sleep(60)
+elif mode == "error_line":
+    sys.stdout.write(json.dumps({"ok": False, "request_id": "99",
+                                 "identity": identity,
+                                 "analyzed_start_ms": "0",
+                                 "analyzed_end_ms": "0", "cues": [],
+                                 "eof": False,
+                                 "error": "decoder_failed"}) + "\n")
+    sys.stdout.flush()
+"""
+
+
+class FullFileConfigTests(unittest.TestCase):
+    """The explicit whole-file worker command, and the unchanged windowed one."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media = Path(self.tmp.name) / "generated.wav"
+        write_wav(self.media)
+        self.model = Path(self.tmp.name) / "model"
+        self.model.mkdir()
+        self.config = analysis.AnalysisConfig(media=str(self.media),
+                                             model=str(self.model))
+        self.identity = {"media": "18446744073709551615", "epoch": "42",
+                         "revision": "7", "generation": "9"}
+
+    def test_full_file_command_carries_the_documented_flags(self):
+        command = analysis.build_worker_command(self.config, full=True,
+                                               identity=self.identity)
+        self.assertEqual(command[0], sys.executable)
+        self.assertEqual(command[1], analysis.worker_path())
+        self.assertIn("--full", command)
+        self.assertEqual(command[command.index("--filepath") + 1],
+                         str(self.media))
+        self.assertEqual(command[command.index("--identity") + 1],
+                         "18446744073709551615,42,7,9")
+        self.assertNotIn("--media", command)
+
+    def test_windowed_command_is_byte_identical(self):
+        command = analysis.build_worker_command(self.config)
+        self.assertEqual(command, [sys.executable, analysis.worker_path(),
+                                   "--media", str(self.media),
+                                   "--model", str(self.model),
+                                   "--device", "cpu"])
+        self.assertNotIn("--full", command)
+
+    def test_full_file_command_rejects_a_bad_identity(self):
+        for bad in [None, {"media": "1"}, dict(self.identity, extra="1")]:
+            with self.subTest(identity=bad):
+                with self.assertRaises(analysis.AnalysisConfigError) as caught:
+                    analysis.build_worker_command(self.config, full=True,
+                                                  identity=bad)
+                self.assertEqual(caught.exception.code, "bad_identity")
+
+
+class FullFileHostTests(unittest.TestCase):
+    """Actual Rust bridge + actual host HTTP + a whole-file fixture child.
+
+    The fixture child is spawned through the SAME documented injection point
+    (``unittest.mock.patch("analysis.build_worker_command")``) and speaks the
+    real worker's whole-file protocol. No inference, no model, no production
+    worker and no decode runs here; the real worker CLI is covered by
+    ``portable/analysis`` suites.
+    """
+
+    def setUp(self):
+        if not BINARY.is_file():
+            self.skipTest("Build portable/bridge first to run actual Rust integration")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media = Path(self.tmp.name) / "generated.wav"
+        write_wav(self.media)
+        self.model = Path(self.tmp.name) / "model"
+        self.model.mkdir()
+        self.witness = str(Path(self.tmp.name) / "argv.json")
+        self.bridge = host.Bridge([str(BINARY)])
+        self.addCleanup(self.bridge.close)
+        self.media_source = host.MediaSource(self.media)
+        self.addCleanup(self.media_source.close)
+        self.config = analysis.AnalysisConfig(media=str(self.media),
+                                             model=str(self.model))
+        self.controller = analysis.AnalysisController(
+            bridge=self.bridge, media=self.media_source, config=self.config,
+            poll_s=TEST_POLL_S, idle_poll_s=TEST_POLL_S)
+        self.controller.start()
+        self.addCleanup(self.controller.shutdown)
+        self.server = host.LoopbackHTTPServer(("127.0.0.1", 0), host.Handler)
+        self.server.bridge = self.bridge
+        self.server.media = self.media_source
+        self.server.analysis = self.controller
+        self.addCleanup(self._stop_server)
+        self.thread = threading.Thread(
+            target=lambda: self.server.serve_forever(poll_interval=TEST_POLL_S),
+            daemon=True)
+        self.thread.start()
+        self.port = self.server.server_port
+        self.origin = f"http://127.0.0.1:{self.port}"
+        self.headers = {"X-Tihulu-Client": "1", "Origin": self.origin}
+
+    def _stop_server(self):
+        self.server.shutdown()
+        self.thread.join(timeout=2)
+        self.server.server_close()
+
+    # -- helpers -----------------------------------------------------------
+
+    def request(self, method, path, body=None, headers=None):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=6)
+        try:
+            connection.request(method, path, body=body, headers=headers or {})
+            response = connection.getresponse()
+            return response.status, dict(response.getheaders()), response.read()
+        finally:
+            connection.close()
+
+    def command(self, command, *args):
+        status, _, body = self.request(
+            "POST", "/api/command",
+            json.dumps({"command": command, "args": list(args)}),
+            dict(self.headers, **{"Content-Type": "application/json"}))
+        self.assertEqual(status, 200, body)
+        return json.loads(body)
+
+    def act(self, action):
+        status, _, body = self.request(
+            "POST", "/api/analysis", json.dumps({"command": action}),
+            dict(self.headers, **{"Content-Type": "application/json"}))
+        self.assertEqual(status, 200, body)
+        return json.loads(body)
+
+    def fullfile_status(self):
+        status, _, body = self.request("GET", "/api/analysis/fullfile",
+                                       headers=self.headers)
+        self.assertEqual(status, 200)
+        return json.loads(body)
+
+    def spawn_argv(self):
+        self.assertTrue(Path(self.witness).exists(),
+                        "the fixture child never ran")
+        return json.loads(Path(self.witness).read_text(encoding="utf-8"))
+
+    def current_identity(self):
+        """The CURRENT actual Rust identity, exactly like the UI reads it.
+
+        The pre-pass never arms, so this is the identity the controller
+        captures at Start; the fixture child echoes it on every chunk line.
+        """
+        state = self.command("state")
+        return {key: state[key] for key in
+                ("media", "epoch", "revision", "generation")}
+
+    def patch_fullfile(self, mode, plan, identity=None):
+        identity = identity or self.current_identity()
+        command = [sys.executable, "-u", "-c", FULLFILE_CHILD,
+                   json.dumps(identity), json.dumps(plan), mode,
+                   self.witness]
+        return patch("analysis.build_worker_command", return_value=command)
+
+    def wait_status(self, wanted, timeout=8.0):
+        deadline = time.monotonic() + timeout
+        seen = None
+        while time.monotonic() < deadline:
+            seen = self.fullfile_status()
+            if seen["status"] == wanted:
+                return seen
+            time.sleep(0.05)
+        self.fail(f"fullfile status {wanted} not reached; last: {seen}")
+
+    def owned_worker(self):
+        """The live owned full-file child, captured while the pass runs."""
+        deadline = time.monotonic() + 8.0
+        while time.monotonic() < deadline:
+            fullfile = self.controller._fullfile
+            worker = getattr(fullfile, "worker", None)
+            if worker is not None:
+                return fullfile, worker
+            time.sleep(0.02)
+        self.fail("the controller never owned a full-file worker")
+
+    def arm_host(self):
+        self.command("open", RESERVED_MEDIA_ID)
+        self.command("play")
+
+    # -- explicit Start/Stop ------------------------------------------------
+
+    def test_fullfile_start_streams_the_whole_file_and_completes(self):
+        self.arm_host()
+        with self.patch_fullfile("normal", [[20_000, "one"], [20_000, "two"],
+                                            [5_000, "three"]]):
+            snapshot = self.act("fullfile_start")
+            self.assertTrue(snapshot["enabled"])
+            ready = self.wait_status("ready")
+            self.assertTrue(ready["eof"])
+            self.assertIsNone(ready["error"])
+            self.assertEqual(ready["coverage"],
+                             {"start_ms": "0", "end_ms": "45000"})
+            self.assertEqual([cue["text"] for cue in ready["cues"]],
+                             ["one", "two", "three"])
+            self.assertEqual([cue["start_ms"] for cue in ready["cues"]],
+                             ["1000", "21000", "41000"])
+            self.assertEqual(set(ready), {"ok", "enabled", "status", "error",
+                                          "identity", "coverage", "cues",
+                                          "eof", "cancelled"})
+            self.assertEqual(ready["identity"]["media"], RESERVED_MEDIA_ID)
+            self.assertIs(ready["cancelled"], False)
+            # The windowed analysis snapshot is untouched by the pre-pass.
+            windowed = self.request("GET", "/api/analysis",
+                                     headers=self.headers)[2]
+            self.assertEqual(set(json.loads(windowed)), STATUS_KEYS)
+            self.assertFalse(json.loads(windowed)["enabled"])
+        # The fixture child really ran (the real worker flag shape is
+        # covered against the shipped build_worker_command by
+        # FullFileConfigTests above).
+        self.assertTrue(Path(self.witness).exists(),
+                        "the fixture child never ran")
+
+    def test_fullfile_cancel_reaps_and_proves_the_thread_dead(self):
+        self.arm_host()
+        with self.patch_fullfile("linger", [[20_000, "one"]]):
+            self.act("fullfile_start")
+            fullfile, worker = self.owned_worker()
+            reader = fullfile.reader_thread
+            self.assertTrue(reader.is_alive(), "the reader must be running")
+            snapshot = self.act("fullfile_stop")
+            self.assertIs(snapshot["cancelled"], True)
+            self.assertEqual(snapshot["status"], "cancelled")
+            self.assertFalse(snapshot["enabled"])
+            self.assertIsNotNone(worker.poll(),
+                                 "the owned child must have exited")
+            self.assertFalse(reader.is_alive(),
+                             "the reader thread must be provably dead")
+            for stream in (worker.stdin, worker.stdout, worker.stderr):
+                if stream is not None:
+                    self.assertTrue(stream.closed, "pipes must be closed")
+            # A second Stop is a bounded no-op, and the snapshot stays stable.
+            again = self.act("fullfile_stop")
+            self.assertEqual(again["status"], "cancelled")
+
+    def test_fullfile_stale_response_is_rejected(self):
+        self.arm_host()
+        with self.patch_fullfile("drift", [[20_000, "one"], [20_000, "two"],
+                                           [5_000, "three"]]):
+            self.act("fullfile_start")
+            failed = self.wait_status("error")
+            self.assertEqual(failed["error"], "stale_response")
+            self.assertEqual(failed["cues"], [],
+                             "an invalidated session publishes no cue")
+            self.assertIsNone(failed["coverage"])
+
+    def test_fullfile_out_of_order_chunk_is_rejected(self):
+        self.arm_host()
+        with self.patch_fullfile("backward", [[20_000, "one"],
+                                              [20_000, "two"]]):
+            self.act("fullfile_start")
+            failed = self.wait_status("error")
+            self.assertEqual(failed["error"], "out_of_order")
+            self.assertEqual(failed["cues"], [])
+
+    def test_fullfile_worker_exit_without_eof_is_an_error(self):
+        self.arm_host()
+        with self.patch_fullfile("normal", [[20_000, "one"]]):
+            self.act("fullfile_start")
+            failed = self.wait_status("error")
+            self.assertEqual(failed["error"], "worker_closed")
+
+    def test_fullfile_worker_error_line_is_surfaced(self):
+        self.arm_host()
+        with self.patch_fullfile("error_line", []):
+            self.act("fullfile_start")
+            failed = self.wait_status("error")
+            self.assertEqual(failed["error"], "decoder_failed")
+
+    def test_fullfile_cue_queue_is_bounded(self):
+        plan = [[20_000, None] for _ in range(65)]
+        self.arm_host()
+        with self.patch_fullfile("many", plan):
+            self.act("fullfile_start")
+            failed = self.wait_status("error", timeout=30.0)
+            self.assertEqual(failed["error"], "too_many_cues")
+            self.assertEqual(failed["cues"], [])
+
+    def test_fullfile_concurrent_start_is_rejected(self):
+        self.arm_host()
+        with self.patch_fullfile("linger", [[20_000, "one"]]):
+            self.act("fullfile_start")
+            self.owned_worker()
+            status, _, body = self.request(
+                "POST", "/api/analysis",
+                json.dumps({"command": "fullfile_start"}),
+                dict(self.headers, **{"Content-Type": "application/json"}))
+            self.assertEqual(status, 409, body)
+            self.assertEqual(json.loads(body)["error"], "fullfile_running")
+            self.act("fullfile_stop")
+            self.wait_status("cancelled")
+
+    def test_fullfile_requires_the_configured_media(self):
+        with self.patch_fullfile("normal", [[5_000, "one"]]):
+            # No open on the bridge: no configured media, no pass.
+            status, _, body = self.request(
+                "POST", "/api/analysis",
+                json.dumps({"command": "fullfile_start"}),
+                dict(self.headers, **{"Content-Type": "application/json"}))
+            self.assertEqual(status, 409, body)
+            self.assertEqual(json.loads(body)["error"],
+                             "media_not_configured")
+            self.assertEqual(self.fullfile_status()["status"], "idle")
+
+    def test_fullfile_and_windowed_analysis_run_independently(self):
+        windowed = [sys.executable, "-u", str(HERE / "worker_fixture.py"),
+                    "--scenario", "windows", "--marker",
+                    str(Path(self.tmp.name) / "marker.jsonl"), "--media",
+                    str(self.media), "--model", str(self.model),
+                    "--device", "cpu"]
+        self.arm_host()
+        fullfile_command = [sys.executable, "-u", "-c", FULLFILE_CHILD,
+                            json.dumps(self.current_identity()), json.dumps(
+                                [[20_000, "one"], [5_000, "two"]]),
+                            "normal", self.witness]
+        with patch("analysis.build_worker_command",
+                   side_effect=lambda config, **kwargs: (
+                       fullfile_command if kwargs.get("full") else windowed)):
+            self.act("fullfile_start")
+            ready = self.wait_status("ready")
+            self.assertEqual([cue["text"] for cue in ready["cues"]],
+                             ["one", "two"])
+            # The windowed session is a separate session: it arms its own
+            # hold, keeps its own cues and never touches the pre-pass.
+            self.act("start")
+            deadline = time.monotonic() + 8.0
+            while time.monotonic() < deadline:
+                windowed_snapshot = json.loads(self.request(
+                    "GET", "/api/analysis", headers=self.headers)[2])
+                if windowed_snapshot["status"] == "ready":
+                    break
+                time.sleep(0.05)
+            self.assertEqual(windowed_snapshot["status"], "ready")
+            self.assertTrue(any("fixture pid" in cue["text"]
+                                for cue in windowed_snapshot["cues"]),
+                            windowed_snapshot["cues"])
+            self.assertEqual(self.fullfile_status()["status"], "ready")
+
+
 if __name__ == "__main__":
     unittest.main()

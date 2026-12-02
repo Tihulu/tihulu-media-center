@@ -19,12 +19,15 @@ import contextlib
 import importlib.util
 import io
 import json
+import math
 import os
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -33,6 +36,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import worker  # noqa: E402
 from worker import (  # noqa: E402
     BackendError,
+    FULLFILE_CHUNK_MS,
+    FullFileSession,
     StubBackend,
     WhisperCppBackend,
     Worker,
@@ -52,6 +57,11 @@ RESPONSE_KEYS = {
     "ok", "request_id", "identity", "analyzed_start_ms", "analyzed_end_ms",
     "cues", "eof", "error",
 }
+
+# The genuine spawn, captured at import time: patching
+# ``worker.subprocess.Popen`` patches the shared subprocess module attribute,
+# so a test that must ALSO run a real child keeps this reference.
+REAL_POPEN = subprocess.Popen
 
 IDENTITY = {
     "media": "18446744073709551615",     # u64::MAX precision round trip
@@ -1109,6 +1119,201 @@ class NativeContextRetryTests(FakeWhisperCliFixture, unittest.TestCase):
         self.assertEqual(hinted["retry_window_ms"], 6000)
         self.assertNotIn("retry_window_ms",
                          error_response("decoder_failed", "1", IDENTITY))
+
+
+
+
+class ChunkPlanDecoder:
+    """Decoder double driven by an explicit per-call decoded-ms plan."""
+
+    def __init__(self, plan) -> None:
+        self.plan = list(plan)
+        self.calls: list[tuple[int, int]] = []
+
+    def decode(self, position_ms: int, window_ms: int) -> bytes:
+        index = len(self.calls)
+        self.calls.append((position_ms, window_ms))
+        if index >= len(self.plan):
+            return b""                  # beyond the plan: the file ended
+        return b"\x00\x01" * int(self.plan[index] * 16)
+
+
+class FullFileNativeSessionTests(FakeWhisperCliFixture, unittest.TestCase):
+    """Whole-file mode on the explicit whisper.cpp backend.
+
+    The fake native CLI is re-invoked once per bounded chunk exactly like the
+    real one; the decoder stays an injected double. Real native inference
+    over the whole file remains HOLD (no owner CLI or model exists here).
+    """
+
+    IDENTITY = {
+        "media": "18446744073709551615",
+        "epoch": "42",
+        "revision": "7",
+        "generation": "9",
+    }
+
+    def setUp(self):
+        super().setUp()
+        self.stop = threading.Event()
+
+    def session(self, decoder, source="auto"):
+        backend = WhisperCppBackend(self.cli, self.model, stop=self.stop)
+        return FullFileSession(backend, decoder, identity=self.IDENTITY,
+                               source=source, stop=self.stop)
+
+    def run_session(self, session):
+        out = io.StringIO()
+        session.run(out)
+        return [json.loads(line) for line in out.getvalue().splitlines()]
+
+    def test_each_chunk_invokes_the_native_cli_and_maps_absolute_time(self):
+        decoder = ChunkPlanDecoder([FULLFILE_CHUNK_MS, 5_000])
+        lines = self.run_session(self.session(decoder))
+        self.assertEqual(len(lines), 2)
+        self.assertEqual([line["analyzed_start_ms"] for line in lines],
+                         ["0", "20000"])
+        self.assertEqual([line["analyzed_end_ms"] for line in lines],
+                         ["20000", "25000"])
+        self.assertEqual([line["eof"] for line in lines], [False, True])
+        # The pinned native offsets 0..2780 ms per chunk, on absolute time.
+        self.assertEqual([cue["start_ms"] for cue in lines[0]["cues"]], ["0"])
+        self.assertEqual([cue["end_ms"] for cue in lines[0]["cues"]], ["2780"])
+        self.assertEqual([cue["start_ms"] for cue in lines[1]["cues"]],
+                         ["20000"])
+        self.assertEqual([cue["end_ms"] for cue in lines[1]["cues"]],
+                         ["22780"])
+        self.assertEqual(lines[1]["cues"][0]["text"], "Hello there.")
+        for line in lines:
+            self.assertEqual(line["identity"], self.IDENTITY)
+        # The pinned argv schema runs per chunk, CPU only, without a language
+        # flag on the auto path, and every child is owned and reaped.
+        self.assertIn("-ng", self.captured_argv)
+        self.assertNotIn("-l", self.captured_argv)
+        self.assertEqual(self.captured_argv[:4],
+                         [self.cli, "-m", self.model, "-f"])
+        self.assert_child_owned()
+        # The backend's own temporary tree is gone after every chunk.
+        self.assertFalse(os.path.exists(self.captured_base() + ".json"))
+        self.assertTrue(os.path.exists(self.witness),
+                        "a genuine temporary JSON file was created")
+
+    def test_explicit_language_appends_l_per_chunk(self):
+        lines = self.run_session(self.session(
+            ChunkPlanDecoder([5_000]), source="de"))
+        self.assertEqual(len(lines), 1)
+        argv = self.captured_argv
+        self.assertEqual(argv[argv.index("-l") + 1], "de")
+        self.assertIn("-ng", argv)
+
+    def test_oversize_native_json_is_rejected_and_terminal(self):
+        self.mode = "oversize"
+        lines = self.run_session(self.session(
+            ChunkPlanDecoder([FULLFILE_CHUNK_MS] * 4)))
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines[0]["error"], "whisper_output")
+        self.assertFalse(lines[0]["ok"])
+        self.assert_child_owned()
+
+    def test_cancel_reaps_the_in_flight_native_child(self):
+        self.mode = "slow"              # the child never answers, then sleeps
+        session = self.session(ChunkPlanDecoder([FULLFILE_CHUNK_MS] * 4))
+
+        def canceller():
+            time.sleep(0.3)
+            self.stop.set()
+
+        thread = threading.Thread(target=canceller, daemon=True)
+        thread.start()
+        started = time.monotonic()
+        lines = self.run_session(session)
+        elapsed = time.monotonic() - started
+        thread.join(timeout=5)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(lines, [], "a cancelled pass emits nothing")
+        self.assert_child_owned()
+        # The owned child was reaped by the cancellation, never by its 120 s
+        # native timeout: the whole pass stays far below that deadline.
+        self.assertLess(elapsed, 10.0)
+
+
+class FullFileNativeStartupTests(FakeWhisperCliFixture, unittest.TestCase):
+    """Explicit native startup validation for the whole-file mode."""
+
+    def test_full_file_requires_the_native_cli(self):
+        code, lines = self.startup(
+            ["--full", "--filepath", self.wav, "--model", self.model,
+             "--identity", "1,2,3,4", "--backend", "whisper-cpp"])
+        self.assertEqual(code, 2)
+        self.assertEqual(lines[0]["error"], "bad_whisper_cli")
+
+    def test_full_file_rejects_native_cuda_explicitly(self):
+        code, lines = self.startup(
+            ["--full", "--filepath", self.wav, "--model", self.model,
+             "--identity", "1,2,3,4", "--backend", "whisper-cpp",
+             "--whisper-cli", self.cli, "--device", "cuda"])
+        self.assertEqual(code, 2)
+        self.assertEqual(lines[0]["error"], "bad_device")
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg not available")
+class FullFileNativeFfmpegTests(FakeWhisperCliFixture, unittest.TestCase):
+    """The shipped whole-file CLI end to end, native backend.
+
+    Only the model binary stays synthetic: the real ffmpeg decodes the whole
+    locally generated file in bounded chunks and the fake native CLI answers
+    each chunk with the pinned JSON. A dispatching Popen wrapper sends a
+    whisper.cpp argv to the fake child and every other argv (the real decode)
+    to the real spawn.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.media = os.path.join(self.tmp.name, "tone.wav")
+        frames = b"".join(
+            (int(3000 * math.sin(i / 20.0)) & 0xFFFF).to_bytes(2, "little")
+            for i in range(16000 * 25)
+        )
+        _write_wav(frames, self.media)
+        whisper_child = worker.subprocess.Popen
+
+        def dispatching_popen(argv, **kwargs):
+            if "-oj" in argv:
+                return whisper_child(argv, **kwargs)
+            return REAL_POPEN(argv, **kwargs)
+
+        patcher = mock.patch.object(worker.subprocess, "Popen",
+                                    side_effect=dispatching_popen)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_whole_file_cli_streams_real_decode_and_native_cues(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main([
+                "--full", "--filepath", self.media, "--model", self.model,
+                "--identity", "18446744073709551615,42,7,9",
+                "--backend", "whisper-cpp", "--whisper-cli", self.cli,
+                "--ffmpeg", shutil.which("ffmpeg")])
+        self.assertEqual(code, 0)
+        lines = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertEqual(len(lines), 2)
+        self.assertEqual([line["analyzed_start_ms"] for line in lines],
+                         ["0", "20000"])
+        self.assertEqual([line["analyzed_end_ms"] for line in lines],
+                         ["20000", "25000"])
+        self.assertEqual([line["eof"] for line in lines], [False, True])
+        self.assertEqual(lines[0]["cues"][0]["start_ms"], "0")
+        self.assertEqual(lines[0]["cues"][0]["end_ms"], "2780")
+        self.assertEqual(lines[1]["cues"][0]["start_ms"], "20000")
+        self.assertEqual(lines[1]["cues"][0]["end_ms"], "22780")
+        self.assertEqual(lines[1]["cues"][0]["text"], "Hello there.")
+        for line in lines:
+            self.assertEqual(set(line), RESPONSE_KEYS)
+            self.assertEqual(line["identity"], {
+                "media": "18446744073709551615", "epoch": "42",
+                "revision": "7", "generation": "9"})
+        self.assert_child_owned()
 
 
 if __name__ == "__main__":

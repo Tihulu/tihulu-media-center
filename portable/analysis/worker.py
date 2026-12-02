@@ -26,6 +26,16 @@ stdout):
               "retry_window_ms": int (optional, only next to
                 "native_context_required")}
 
+Whole-file mode (``--full --filepath FILE --identity media,epoch,revision,
+generation``) is a SEPARATE, explicitly user-triggered CLI mode with no stdin
+protocol: it streams the ENTIRE existing local file once, before playback, in
+bounded chunks, writing one fixed-schema response line per chunk to stdout with
+real decoded coverage and real absolute cue timestamps. The worker accumulates
+nothing: each line is flushed and dropped, so total memory stays bounded by one
+chunk, and the pass stops on the first short (EOF) chunk, on the bounded chunk
+cap, on the first graceful error, or on cancellation (SIGTERM). It never
+re-arms, never retries, never auto-starts and never touches the network.
+
 The worker never trusts an ACK against the player: it reports the interval it
 actually decoded. The host Rust controller gates hold release.
 
@@ -47,6 +57,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -70,6 +81,7 @@ MAX_CUE_TEXT_BYTES = 400                 # Bounded text per cue
 DECIMALS = re.compile(r"[0-9]+")
 LANGUAGE = re.compile(r"[a-z]{2,3}")
 DEVICES = ("cpu", "cuda")
+IDENTITY_KEYS = ("media", "epoch", "revision", "generation")
 CPU_COMPUTE_TYPE = "int8"                # Fixed config; no GPU probing
 CUDA_COMPUTE_TYPE = "float16"
 READ_CHUNK = 65536
@@ -81,6 +93,12 @@ NATIVE_EXIT_WAIT_S = 10.0               # Bounded wait after pipe EOF
 NATIVE_MAX_ENTRIES = 1024               # Pinned-shape bound on transcription
 NATIVE_JSON_SUFFIX = ".json"            # Appended by whisper.cpp to the -of base
 NON_SPEECH_MARKER = "[BLANK_AUDIO]"     # whisper.cpp padding, never spoken text
+# Whole-file mode: one bounded chunk fits the decoder output limit exactly
+# (20 s of 16 kHz s16le is 640_000 bytes < 640 KiB), the chunk cap keeps a
+# never-EOF decode bounded, and the whole pass is CPU only by explicit flag.
+FULLFILE_CHUNK_MS = WINDOW_MS_MAX
+MAX_FULL_CHUNKS = POSITION_MS_MAX // FULLFILE_CHUNK_MS + 1
+CANCELLED_CODE = "cancelled"             # Owner cancellation: never a failure
 
 
 class WorkerError(Exception):
@@ -93,6 +111,39 @@ class WorkerError(Exception):
 
 class WorkerStop(Exception):
     """Raised when an oversized line terminates the worker explicitly."""
+
+
+class ChildCancelled(Exception):
+    """Owner cancellation, observed while waiting for a child's exit status.
+
+    Raised by the shared bounded exit wait after both pipes already reached
+    EOF: a child that closed its pipes and then lingers must be reaped by the
+    cancellation, never by the bounded exit window. Each caller maps it to
+    its own short-code error type.
+    """
+
+
+def _wait_child_exit(process: subprocess.Popen, *, timeout_s: float,
+                     deadline: float, stopped=None) -> int:
+    """Wait for an exited child in bounded slices, cancellation-aware.
+
+    Polling in slices (instead of one unbounded ``wait``) keeps the owner's
+    cancellation observable after pipe EOF and inside the bounded exit
+    window. Raises ``ChildCancelled`` on cancellation and
+    ``subprocess.TimeoutExpired`` at the window; both are mapped by the
+    caller, and both leave the child to the caller's owned reap.
+    """
+    window_end = time.monotonic() + max(0.0, timeout_s)
+    hard_end = min(window_end, deadline)
+    while True:
+        code = process.poll()
+        if code is not None:
+            return code
+        if stopped is not None and stopped():
+            raise ChildCancelled()
+        if time.monotonic() >= hard_end:
+            raise subprocess.TimeoutExpired(process.args, timeout_s)
+        time.sleep(0.02)
 
 
 class DecoderError(WorkerError):
@@ -141,6 +192,28 @@ def valid_source(value: object) -> bool:
     return value == "auto" or (
         isinstance(value, str) and LANGUAGE.fullmatch(value) is not None
     )
+
+
+def parse_identity_argument(value: object) -> dict | None:
+    """Exactly four comma-separated u64 decimal strings, or ``None``.
+
+    The whole-file mode receives the host-captured session identity on the
+    command line and echoes it unchanged on every chunk response, using the
+    same ``u64_str`` length guard as the windowed identity validation. A
+    missing, short, long, non-digit or out-of-range part never produces an
+    identity.
+    """
+    if not isinstance(value, str):
+        return None
+    parts = value.split(",")
+    if len(parts) != len(IDENTITY_KEYS):
+        return None
+    identity = {}
+    for key, part in zip(IDENTITY_KEYS, parts):
+        if not u64_str(part):
+            return None
+        identity[key] = part
+    return identity
 
 
 def validate_media_file(path: str | None) -> str | None:
@@ -266,14 +339,23 @@ class FfmpegDecoder:
 
     def __init__(self, media: str, ffmpeg: str, timeout_s: float = DECODE_TIMEOUT_S,
                  output_limit: int = DECODE_OUTPUT_LIMIT,
-                 exit_wait_s: float = DECODE_EXIT_WAIT_S) -> None:
+                 exit_wait_s: float = DECODE_EXIT_WAIT_S,
+                 stop: threading.Event | None = None) -> None:
         self.media = media
         self.ffmpeg = ffmpeg
         self.timeout_s = timeout_s
         self.output_limit = output_limit
         self.exit_wait_s = exit_wait_s
+        # Optional owner cancellation: when set, an in-flight child is reaped
+        # and the decode fails with the CANCELLED_CODE instead of a timeout.
+        self.stop = stop
+
+    def _stopped(self) -> bool:
+        return self.stop is not None and self.stop.is_set()
 
     def decode(self, position_ms: int, window_ms: int) -> bytes:
+        if self._stopped():
+            raise DecoderError(CANCELLED_CODE)
         start = position_ms / 1000.0
         duration = window_ms / 1000.0
         argv = [
@@ -326,6 +408,10 @@ class FfmpegDecoder:
             while out_thread.is_alive() or err_thread.is_alive():
                 if overflow.is_set():
                     raise DecoderError("decoder_output")
+                if self._stopped():
+                    # Owner cancellation: the child is reaped by the handler
+                    # below (except DecoderError), never left running.
+                    raise DecoderError(CANCELLED_CODE)
                 if time.monotonic() >= deadline:
                     raise DecoderError("decoder_timeout")
                 out_thread.join(0.02)
@@ -333,14 +419,18 @@ class FfmpegDecoder:
             if overflow.is_set():
                 raise DecoderError("decoder_output")
             # Pipe EOF: give a finishing child a bounded window to report its
-            # exit status. Only a child that stays silent past it is killed.
+            # exit status. Only a child that stays silent past it is killed,
+            # and an owner cancellation reaps it even after the pipes closed.
             try:
-                returncode = process.wait(
-                    timeout=min(self.exit_wait_s, max(0.0, deadline - time.monotonic()))
-                )
+                returncode = _wait_child_exit(
+                    process, timeout_s=self.exit_wait_s, deadline=deadline,
+                    stopped=self._stopped)
             except subprocess.TimeoutExpired:
                 self._reap(process)
                 raise DecoderError("decoder_timeout") from None
+            except ChildCancelled:
+                self._reap(process)
+                raise DecoderError(CANCELLED_CODE) from None
             if returncode:
                 raise DecoderError("decoder_failed")
             return b"".join(chunks)
@@ -462,7 +552,8 @@ class WhisperCppBackend:
     def __init__(self, cli: str, model: str,
                  timeout_s: float = NATIVE_TIMEOUT_S,
                  output_limit: int = NATIVE_OUTPUT_LIMIT,
-                 exit_wait_s: float = NATIVE_EXIT_WAIT_S) -> None:
+                 exit_wait_s: float = NATIVE_EXIT_WAIT_S,
+                 stop: threading.Event | None = None) -> None:
         error = validate_whisper_cli(cli)
         if error:
             raise BackendError(error)
@@ -474,6 +565,12 @@ class WhisperCppBackend:
         self.timeout_s = timeout_s
         self.output_limit = output_limit
         self.exit_wait_s = exit_wait_s
+        # Optional owner cancellation: an in-flight CLI child is terminated
+        # and reaped exactly like any other failure path.
+        self.stop = stop
+
+    def _stopped(self) -> bool:
+        return self.stop is not None and self.stop.is_set()
 
     def transcribe(self, wav_path: str, language: str | None):
         """Yield ``(start_s, end_s, text)`` parsed from one pinned CLI run."""
@@ -500,6 +597,8 @@ class WhisperCppBackend:
         only a timeout kills it. Every failure path terminates, kills, waits
         and closes before returning.
         """
+        if self._stopped():
+            raise BackendError(CANCELLED_CODE)
         try:
             process = subprocess.Popen(
                 argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -517,17 +616,27 @@ class WhisperCppBackend:
         deadline = time.monotonic() + self.timeout_s
         try:
             while any(thread.is_alive() for thread in threads):
+                if self._stopped():
+                    # Owner cancellation: the child is reaped by the handler
+                    # below (except Exception -> _reap), never left running.
+                    raise BackendError(CANCELLED_CODE)
                 if time.monotonic() >= deadline:
                     raise BackendError("whisper_timeout")
                 for thread in threads:
                     thread.join(0.02)
             # Pipe EOF: give a finishing child a bounded window to report its
-            # exit status; only silence past it terminates and kills it.
+            # exit status; only silence past it terminates and kills it, and
+            # an owner cancellation reaps it even after the pipes closed.
             try:
-                returncode = process.wait(timeout=min(
-                    self.exit_wait_s, max(0.0, deadline - time.monotonic())))
+                returncode = _wait_child_exit(
+                    process, timeout_s=self.exit_wait_s, deadline=deadline,
+                    stopped=self._stopped)
             except subprocess.TimeoutExpired:
+                self._reap(process)
                 raise BackendError("whisper_timeout") from None
+            except ChildCancelled:
+                self._reap(process)
+                raise BackendError(CANCELLED_CODE) from None
             return returncode
         except Exception:
             self._reap(process)
@@ -624,7 +733,7 @@ def resolve_decoder(ffmpeg: str | None) -> str:
 # --------------------------------------------------------------------------
 
 def _identity_echo(identity: dict) -> dict:
-    return {key: identity[key] for key in ("media", "epoch", "revision", "generation")}
+    return {key: identity[key] for key in IDENTITY_KEYS}
 
 
 def error_response(code: str, request_id: str | None = None,
@@ -833,6 +942,125 @@ class Worker:
         stream_out.flush()
 
 
+class FullFileSession:
+    """One explicit whole-file offline pass over an EXISTING local file.
+
+    The frozen legacy semantics are a user-controlled full-file pre-pass
+    BEFORE playback that produces complete, time-coded cues for the whole
+    file. This is the bounded streaming equivalent: the same explicit
+    backends, the same fixed response schema and the same strict cue mapping
+    as the windowed worker, run once over the entire file.
+
+    Bounds enforced here:
+
+    * streaming, never load-all: one bounded chunk (20 s, which fits the
+      decoder output limit exactly) is decoded, transcribed and emitted at a
+      time; the session accumulates nothing, so total memory is bounded by one
+      chunk and its bounded cue list;
+    * real timestamps only: every cue and every ``analyzed_start_ms``/
+      ``analyzed_end_ms`` comes from the actual decode and the actual backend
+      offsets (``cue_response``), never from the requested chunk size;
+    * bounded total progress: at most ``MAX_FULL_CHUNKS`` chunks (the 6-hour
+      schema horizon), then the graceful ``too_long`` error;
+    * one terminal error per pass: the first decoder/backend/cue error is
+      emitted as one fixed-schema error line and the pass stops; there is no
+      retry, no fallback and no silent partial result;
+    * cancellation: an owner-set ``stop`` event unwinds the pass between
+      chunks and, through the decoder and backend, reaps the in-flight child;
+      a cancelled pass exits without emitting anything.
+
+    The session never reads settings, HOME, Qt, receiver services or the
+    network, and it is only ever constructed by the explicit ``--full`` CLI.
+    """
+
+    def __init__(self, backend, decoder, *, identity: dict, source: str = "auto",
+                 chunk_ms: int = FULLFILE_CHUNK_MS,
+                 max_chunks: int = MAX_FULL_CHUNKS,
+                 stop: threading.Event | None = None) -> None:
+        self.backend = backend
+        self.decoder = decoder
+        self.identity = identity
+        self.source = source
+        self.chunk_ms = chunk_ms
+        self.max_chunks = max_chunks
+        self.stop = stop
+
+    @property
+    def language(self) -> str | None:
+        return None if self.source == "auto" else self.source
+
+    def _stopped(self) -> bool:
+        return self.stop is not None and self.stop.is_set()
+
+    def _emit(self, stream_out, response: dict) -> None:
+        stream_out.write(json.dumps(response) + "\n")
+        stream_out.flush()
+
+    def run(self, stream_out) -> None:
+        """Stream the whole file: one fixed-schema line per bounded chunk."""
+        cursor_ms = 0
+        request_id = "0"
+        for _index in range(self.max_chunks):
+            if self._stopped():
+                return                       # owner cancellation: silent exit
+            request_id = str(_index + 1)
+            try:
+                pcm = self.decoder.decode(cursor_ms, self.chunk_ms)
+            except DecoderError as exc:
+                if exc.code == CANCELLED_CODE and self._stopped():
+                    return
+                self._emit(stream_out, error_response(exc.code, request_id,
+                                                      self.identity))
+                return
+            if not pcm:
+                # The file is exhausted at the cursor: honest empty coverage.
+                self._emit(stream_out, cue_response(
+                    request_id, self.identity, cursor_ms, b"", self.chunk_ms,
+                    ()))
+                return
+            if not any(pcm):
+                # Exact digital silence across the whole chunk: no inference,
+                # the real decoded coverage and EOF stay honest.
+                response = cue_response(request_id, self.identity, cursor_ms,
+                                        pcm, self.chunk_ms, ())
+                self._emit(stream_out, response)
+            else:
+                try:
+                    with tempfile.TemporaryDirectory(prefix="tihulu-asr-full-") as tmp:
+                        wav_path = os.path.join(tmp, "chunk.wav")
+                        _write_wav(pcm, wav_path)
+                        segments = list(self.backend.transcribe(
+                            wav_path, self.language))
+                except WorkerError as exc:
+                    if exc.code == CANCELLED_CODE and self._stopped():
+                        return
+                    self._emit(stream_out, error_response(
+                        exc.code, request_id, self.identity))
+                    return
+                except Exception:
+                    self._emit(stream_out, error_response(
+                        "backend_error", request_id, self.identity))
+                    return
+                try:
+                    response = cue_response(request_id, self.identity,
+                                            cursor_ms, pcm, self.chunk_ms,
+                                            segments)
+                except WorkerError as exc:
+                    # No retry and no hint in whole-file mode: the chunk is
+                    # already the maximum window, so the first error is final.
+                    self._emit(stream_out, error_response(
+                        exc.code, request_id, self.identity))
+                    return
+                self._emit(stream_out, response)
+            if response["eof"]:
+                return                       # the last chunk: pass complete
+            cursor_ms += self.chunk_ms
+        # The bounded chunk cap was reached without a real EOF: fail closed
+        # instead of claiming a complete pass.
+        self._emit(stream_out, error_response("too_long", request_id,
+                                              self.identity))
+
+
 def _decode(raw: bytes) -> str:
     try:
         return raw.decode("utf-8")
@@ -861,11 +1089,14 @@ def startup_error(code: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="tihulu-asr-worker",
-        description="Explicit offline ASR window worker: Faster-Whisper "
-                    "(default) or whisper.cpp (stdin/stdout JSON lines).",
+        description="Explicit offline ASR worker: bounded window requests "
+                    "(default) or one explicit whole-file pass (--full). "
+                    "Faster-Whisper (default) or whisper.cpp, CPU only in "
+                    "whole-file mode; nothing is ever downloaded.",
     )
-    parser.add_argument("--media", required=True,
-                        help="explicit local media file to analyze")
+    parser.add_argument("--media", default=None,
+                        help="explicit local media file to analyze (window "
+                             "mode; not used with --full)")
     parser.add_argument("--model", required=True,
                         help="explicit existing local model directory "
                              "(faster-whisper, default) or GGML model file "
@@ -881,7 +1112,24 @@ def main(argv: list[str] | None = None) -> int:
                         help="cpu (default, int8) or cuda (explicit)")
     parser.add_argument("--ffmpeg", default=None,
                         help="explicit local ffmpeg executable (default: PATH lookup)")
+    parser.add_argument("--full", action="store_true",
+                        help="explicit user-triggered whole-file pass: "
+                             "requires --filepath and --identity, CPU only, "
+                             "one fixed-schema response line per bounded "
+                             "chunk on stdout; never implicit")
+    parser.add_argument("--filepath", default=None,
+                        help="required with --full: the explicit existing "
+                             "local file to analyze in full")
+    parser.add_argument("--identity", default=None,
+                        help="required with --full: the host-captured session "
+                             "identity as media,epoch,revision,generation "
+                             "(four u64 decimal strings)")
+    parser.add_argument("--source", default="auto",
+                        help="whole-file pass language (default: auto)")
     args = parser.parse_args(argv)
+
+    if args.full:
+        return _main_full_file(args)
 
     error = validate_media_file(args.media)
     if error:
@@ -925,6 +1173,86 @@ def main(argv: list[str] | None = None) -> int:
         worker.serve(sys.stdin.buffer, sys.stdout)
     except WorkerStop:
         return 2  # oversized line terminated the worker explicitly
+    return 0
+
+
+def _startup_backend(args, *, stop: threading.Event | None = None):
+    """Build the explicitly selected backend for one whole-file pass.
+
+    The SAME explicit selection as the windowed mode: ``--backend
+    whisper-cpp`` requires the explicit CLI and GGML model file, the default
+    lazily imports Faster-Whisper on an explicit existing model directory.
+    No auto-detection, no fallback, no download and no PATH model lookup.
+    """
+    if args.backend == "whisper-cpp":
+        if args.device != "cpu":
+            raise WorkerError("bad_device")
+        error = validate_whisper_cli(args.whisper_cli)
+        if error:
+            raise WorkerError(error)
+        error = validate_model_file(args.model)
+        if error:
+            raise WorkerError(error)
+        return WhisperCppBackend(args.whisper_cli, args.model, stop=stop)
+    error = validate_model_dir(args.model)
+    if error:
+        raise WorkerError(error)
+    return load_backend(args.model, args.device)  # lazy import here
+
+
+def _install_full_file_cancel(stop: threading.Event) -> None:
+    """Turn a host SIGTERM into an owner cancellation, never a hard kill.
+
+    The handler only sets the event: the in-flight decoder or backend child
+    notices it in its own bounded wait loop, is reaped on that path, and the
+    session then unwinds its owned temporary tree. Installing a handler is
+    only possible on the main thread; anywhere else the event stays settable
+    by the session itself.
+    """
+
+    def handler(_signum, _frame) -> None:
+        stop.set()
+
+    try:
+        signal.signal(signal.SIGTERM, handler)
+    except (ValueError, OSError):            # pragma: no cover - non-main thread
+        pass
+
+
+def _main_full_file(args) -> int:
+    """Explicit whole-file pass: stream one bounded chunk line at a time."""
+    if args.media is not None:
+        # One explicit selection only: the whole-file mode never falls back
+        # to the windowed --media input.
+        return startup_error("bad_filepath")
+    if not args.filepath:
+        return startup_error("bad_filepath")
+    identity = parse_identity_argument(args.identity)
+    if identity is None:
+        return startup_error("bad_identity")
+    if args.device != "cpu":
+        # The whole-file pre-pass is CPU only by contract; cuda is rejected
+        # explicitly instead of silently switching to something else.
+        return startup_error("bad_device")
+    if not valid_source(args.source):
+        return startup_error("bad_source")
+    error = validate_media_file(args.filepath)
+    if error:
+        return startup_error(error)
+    stop = threading.Event()
+    try:
+        backend = _startup_backend(args, stop=stop)
+    except WorkerError as exc:
+        return startup_error(exc.code)
+    try:
+        ffmpeg = resolve_decoder(args.ffmpeg)
+    except DecoderError as exc:
+        return startup_error(exc.code)
+    _install_full_file_cancel(stop)
+    session = FullFileSession(backend,
+                              FfmpegDecoder(args.filepath, ffmpeg, stop=stop),
+                              identity=identity, source=args.source, stop=stop)
+    session.run(sys.stdout)
     return 0
 
 

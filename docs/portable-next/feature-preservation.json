@@ -390,9 +390,17 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no whole-file transcription source",
+    "entrypoint": [
+     "portable/analysis/worker.py",
+     "portable/host/analysis.py"
+    ],
+    "evidence": [
+     "portable/analysis/test_worker.py",
+     "portable/analysis/test_worker_native.py",
+     "portable/host/test_analysis.py",
+     "portable/host/test_server.py"
+    ],
+    "reason": "whole-file worker/host mode implemented (explicit CLI, CPU-only, bounded, cancellable); no UI trigger or real inference evidence yet",
     "status": "MISSING"
    },
    "data_fixture_verified": false,
