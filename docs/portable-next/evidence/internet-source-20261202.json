@@ -28,7 +28,7 @@
       "http://127.0.0.1/x, http://10.1.2.3/x, http://192.168.0.5/x, http://169.254.169.254/x, http://100.64.0.1/x, http://0.0.0.0/x, http://224.0.0.1/x and http://255.255.255.255/x are refused with private_host",
       "http://[::1]/x, http://[::]/x, http://[fe80::1]/x, http://[fc00::1]/x, http://[fd12:3456::1]/x, http://[ff02::1]/x and http://[::ffff:10.0.0.1]/x are refused with private_host",
       "http://localhost/x, http://media.local/x, http://server.lan/x, http://intranet/x, http://example..com/x and http://foo.123/x are refused with bad_host or private_host",
-      "a port of 0, 65536, 99999 or 'abc' is refused with bad_port (the WHATWG parser drops such ports silently, so the typed authority is read too)",
+      "only port 0 is bad_port: new URL() REFUSES a non-numeric or greater-than-65535 port (a TypeError), so 65536, 99999 and 'abc' are invalid_url, and a padded port the parser normalizes away (':00000000000000000080') is accepted exactly as the element loads it",
       "a URL over 2048 chars, a host over 253 chars or a path+query over 1024 chars is refused with its own stated code",
       "control characters, an empty/whitespace entry and a non-string value are refused (not_a_string / empty / invalid_url)",
       "a denial records NOTHING: state.internet.sources stays empty"
@@ -67,9 +67,9 @@
     },
     "final": {
       "command": "node --test *.test.js",
-      "tests": 629,
+      "tests": 633,
       "suites": 120,
-      "pass": 629,
+      "pass": 633,
       "fail": 0,
       "cancelled": 0,
       "skipped": 0,
@@ -78,9 +78,9 @@
     },
     "new_module": {
       "command": "node --test internet-source.test.js",
-      "tests": 48,
+      "tests": 52,
       "suites": 7,
-      "pass": 48,
+      "pass": 52,
       "fail": 0,
       "note": "sanitizer bounds and paths, the session registry and its bound, the derived current row, the wiring guards, the unchanged integration and the honest error codes — all read from the SHIPPED state.js/app.js/index.html sources, no monkey-patched copy"
     },
@@ -114,9 +114,9 @@
     "tools/**"
   ],
   "defects_fixed": [
-    "privateIPv6Verdict classified a partially written fc00::/7 group ('fd12:3456::1') as public; the prefix check now masks the first 16 bits",
-    "an out-of-range or non-numeric port was silently dropped by the WHATWG parser; the typed authority is now read as well and refused with bad_port",
-    "the IPv4-mapped IPv6 form '::ffff:a00:1' decoded the four octets from character positions; it now decodes the 32-bit value",
+    "privateIPv6Verdict matched prefixes as STRINGS, so the rest of fe80::/10 (fe90-fef0), fec0::/10 site-local, the rest of ff00::/8 and every private IPv4 EMBEDDED in an IPv6 literal ('::127.0.0.1', '0::1', '::ffff:10.0.0.1' normalized to hex, '64:ff9b::10.0.0.1' NAT64) were accepted as public; the literal is now expanded to its 8 sixteen-bit groups and every prefix is tested as a value",
+    "the port was read from the TYPED authority because the code claimed the WHATWG parser 'silently drops' a bad port; it does not — new URL() throws — so ':65536' and ':abc' now return invalid_url, the port is read only from the PARSED authority, and bad_port is reserved for port 0 (a port the parser keeps but that is never dialable)",
+    "a partially written group is classified by the ADDRESS it denotes ('fd' is the group 0x00fd, which is NOT fc00::/7, and stays public), documented and asserted so the range test is a verdict rather than a guess",
     "the two prior-session wiring guards sliced before the status call and read comments as code; both slices now cover the whole shipped handler (comments stripped)"
   ],
   "registry": {
@@ -137,6 +137,7 @@
   ],
   "coordinator_notes": [
     "The worktree carried an unfinished implementation of THIS feature (a sanitizer and the English strings in state.js) plus its own tests when the session began; they were completed, not rewritten. A delayed flush of the prior session's buffered writes then landed inside this session and briefly produced a SECOND panel with duplicate element ids; the two were consolidated into ONE shipped implementation (the ids and wiring the prior tests assert) and the required visible session list was added on top.",
-    "No git add/commit/push was performed; the change is left staged only in the working tree as uncommitted edits."
+    "No git add/commit/push was performed; the change is left staged only in the working tree as uncommitted edits.",
+    "SINGLE-WRITER RE-WORK (independent verification pass, same uncommitted tree): the shipped behaviors above were RE-TESTED against ground truth instead of the prior expectations. Two prior claims were FALSE and were corrected: (a) the port had been validated from the typed text on the belief that the WHATWG parser silently drops it — it does not (new URL throws for non-numeric/>65535), so the pre-parse hack was removed and the sanitizer now reports invalid_url for those, with bad_port reserved for port 0; (b) the IPv6 verdict matched prefixes as strings, which left the fe80::/10 remainder, fec0::/10, the ff00::/8 remainder and embedded private IPv4 (::/96, ::ffff:0:0/96, 64:ff9b::/96) accepted — the literal is now expanded to eight 16-bit groups and masked by value. A 47-literal old-vs-new diff confirmed 10 additional private hosts refused and NO public host newly refused. Test counts grew 629 -> 633 (52 in internet-source.test.js) with the corrected expectations and the new coverage; no public IPv6 or IPv4 host changed its verdict."
   ]
 }

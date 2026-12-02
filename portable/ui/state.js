@@ -465,37 +465,61 @@ function privateIPv4Verdict(host) {
   return false;
 }
 
-/** Private IPv6 ranges (bounded well-known prefixes; the bracketed literal is
- * already parsed by URL). Unspecified, loopback, link-local, unique-local,
- * multicast and IPv4-mapped private addresses are refused. The prefix checks
- * work on the FIRST 16 bits of the address, so a partially written group
- * ("fd12:") is classified exactly like its full form. */
-function privateIPv6Verdict(inner) {
+/** Expand a validated bracketed IPv6 literal into its 8 hexadecimal groups
+ * (each a 16-bit value). The URL parser has already refused anything malformed
+ * and has normalized an IPv4 tail into its two hexadecimal groups, so this only
+ * expands the "::" compression. Every group is compared as a VALUE, so a
+ * partially written group is classified by the address it really denotes:
+ * "fd" is the group 0x00fd, which is NOT fc00::/7 — the prefix test must run
+ * on the expanded 16-bit group, never on the typed digits. Returns null for a
+ * literal that cannot be expanded (never a public host). */
+function expandIPv6Groups(inner) {
   const lower = inner.toLowerCase();
-  if (lower === '::' || lower === '::1') return true;
-  if (lower.startsWith('fe80:')) return true;               // link-local
-  const first = /^([0-9a-f]{1,4})/.exec(lower);
-  if (first) {
-    const bits = parseInt(first[1], 16);
-    if ((bits & 0xfe00) === 0xfc00) return true;            // fc00::/7 unique-local
-    if ((bits & 0xff00) === 0xff00) return true;            // ff00::/8 multicast
+  if (!/^[0-9a-f:.]+$/.test(lower)) return null;
+  const halves = lower.split('::');
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  if (head.length + tail.length > 8) return null;
+  const groups = [...head, ...Array.from({ length: 8 - head.length - tail.length },
+    () => '0'), ...tail];
+  if (groups.length !== 8) return null;
+  const values = [];
+  for (const group of groups) {
+    if (!/^[0-9a-f]{1,4}$/.test(group)) return null;
+    values.push(parseInt(group, 16));
   }
-  if (lower.startsWith('::ffff:')) {
-    const mapped = lower.slice(7);
-    if (mapped.includes('.')) {
-      return privateIPv4Verdict(mapped) === true;           // ::ffff:127.0.0.1
-    }
-    // The compressed hex form ("::ffff:a00:1") decodes as TWO 16-bit groups,
-    // so the four IPv4 octets come from the 32-bit value, never from the
-    // character positions inside the hex text.
-    const quads = mapped.split(':');
-    if (quads.length === 2 && quads.every(q => /^[0-9a-f]{1,4}$/.test(q))) {
-      const high = parseInt(quads[0], 16);
-      const low = parseInt(quads[1], 16);
-      const octets = [high >> 8, high & 0xff, low >> 8, low & 0xff];
-      return privateIPv4Verdict(octets.join('.')) === true;
-    }
+  return values;
+}
+
+/** Private IPv6 ranges (bounded well-known prefixes; the bracketed literal is
+ * already parsed and normalized by URL, including an IPv4 tail written in
+ * dotted or hexadecimal form). Unspecified, loopback, link-local, site-local,
+ * unique-local, multicast and any address that EMBEDS an IPv4 the sanitizer
+ * refuses (IPv4-mapped, IPv4-compatible and the well-known NAT64 prefix) are
+ * refused — a private address can never arrive in disguise. */
+function privateIPv6Verdict(inner) {
+  const groups = expandIPv6Groups(inner);
+  if (!groups) return true;                                    // unparseable literal
+  // An embedded IPv4 tail decides: ::ffff:0:0/96 (IPv4-mapped), ::/96
+  // (IPv4-compatible, deprecated) and 64:ff9b::/96 (the well-known NAT64
+  // prefix) all carry the last 32 bits verbatim, so the IPv4 verdict is the
+  // only honest answer — a mapped "127.0.0.1" is a loopback host.
+  const zeroHead = groups.slice(0, 5).every((group) => group === 0);
+  const nat64 = groups[0] === 0x0064 && groups[1] === 0xff9b
+    && groups.slice(2, 6).every((group) => group === 0);
+  if ((groups.slice(0, 6).every((group) => group === 0))       // ::/96 (+ :: and ::1)
+    || (zeroHead && groups[5] === 0xffff)                      // ::ffff:0:0/96 mapped
+    || nat64) {
+    const high = groups[6];
+    const low = groups[7];
+    const embedded = [(high >> 8) & 0xff, high & 0xff, (low >> 8) & 0xff, low & 0xff];
+    return privateIPv4Verdict(embedded.join('.')) === true;
   }
+  if ((groups[0] & 0xfe00) === 0xfc00) return true;            // fc00::/7 unique-local
+  if ((groups[0] & 0xff00) === 0xff00) return true;            // ff00::/8 multicast
+  if ((groups[0] & 0xffc0) === 0xfe80) return true;            // fe80::/10 link-local
+  if ((groups[0] & 0xffc0) === 0xfec0) return true;            // fec0::/10 site-local
   return false;
 }
 
@@ -556,25 +580,11 @@ export function sanitizeInternetUrl(rawInput) {
   if (rawScheme && !INTERNET_URL_SCHEMES.includes(rawScheme[1].toLowerCase())) {
     return { ok: false, error: InternetUrlError.BAD_SCHEME };
   }
-  // PORT, read from the typed authority as well: the WHATWG parser SILENTLY
-  // DROPS an out-of-range or non-numeric port (it does not throw), so a port
-  // the element would never dial must be refused from the typed text instead
-  // of being normalized away.
-  const rawAuthority = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(trimmed);
-  if (rawAuthority) {
-    let hostPart = rawAuthority[1];
-    const at = hostPart.lastIndexOf('@');
-    if (at !== -1) hostPart = hostPart.slice(at + 1);      // userinfo refused below
-    const bracket = hostPart.lastIndexOf(']');
-    const colon = hostPart.lastIndexOf(':');
-    if (colon > bracket) {
-      const port = hostPart.slice(colon + 1);
-      if (port !== '' && !(/^\d{1,5}$/.test(port)
-            && Number(port) >= 1 && Number(port) <= 65535)) {
-        return { ok: false, error: InternetUrlError.BAD_PORT };
-      }
-    }
-  }
+  // PORT is read from the PARSED authority only. The WHATWG parser REFUSES a
+  // non-numeric or greater-than-65535 port (new URL() throws a TypeError), so
+  // such input is an INVALID_URL — there is no port to silently normalize away.
+  // A port the parser KEEPS must be dialable (1-65535); port 0 parses but is
+  // never a connectable port, so it is refused with bad_port.
   let parsed;
   try {
     parsed = new URL(trimmed);

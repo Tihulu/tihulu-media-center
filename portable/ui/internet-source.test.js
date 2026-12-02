@@ -120,6 +120,69 @@ describe('sanitizeInternetUrl — bounded http(s) sanitizer', () => {
     assert.equal(result.url, 'http://[2606:2800:220:1:248:1893:25c8:1946]/live.mpd');
   });
 
+  test('refuses the WHOLE fe80::/10 and fec0::/10 link-local prefixes', () => {
+    // fe80::/10 is fe80-febf: the shipped prefix check must classify the whole
+    // range, not just the first "fe80:" string.
+    for (const host of [
+      'http://[fe80::1]/x', 'http://[fe90::1]/x', 'http://[fea0::1]/x',
+      'http://[febf::1]/x', 'http://[fec0::1]/x', 'http://[fedf::1]/x',
+      'http://[fef0::1]/x'
+    ]) {
+      assert.deepEqual(
+        sanitizeInternetUrl(host),
+        { ok: false, error: InternetUrlError.PRIVATE_HOST },
+        `${host} is a local-network address`);
+    }
+  });
+
+  test('refuses the WHOLE ff00::/8 multicast prefix', () => {
+    for (const host of ['http://[ff02::1]/x', 'http://[ff0e::1]/x', 'http://[ffff::1]/x']) {
+      assert.deepEqual(
+        sanitizeInternetUrl(host),
+        { ok: false, error: InternetUrlError.PRIVATE_HOST },
+        `${host} is a multicast address`);
+    }
+  });
+
+  test('refuses a private address that arrives EMBEDDED in an IPv6 literal', () => {
+    // IPv4-mapped (::ffff:0:0/96), IPv4-compatible (::/96, deprecated) and the
+    // well-known NAT64 prefix (64:ff9b::/96) carry an IPv4 verbatim, so a
+    // loopback or private IPv4 can never reach the element in disguise.
+    for (const host of [
+      'http://[::1]/x', 'http://[::2]/x', 'http://[0::1]/x',
+      'http://[::127.0.0.1]/x', 'http://[::7f00:1]/x',
+      'http://[::10.0.0.1]/x', 'http://[::a00:1]/x',
+      'http://[::ffff:127.0.0.1]/x', 'http://[::ffff:10.0.0.1]/x',
+      'http://[::ffff:a00:1]/x', 'http://[::ffff:0:0]/x',
+      'http://[64:ff9b::10.0.0.1]/x', 'http://[64:ff9b::127.0.0.1]/x',
+      'http://[64:ff9b::a00:1]/x'
+    ]) {
+      assert.deepEqual(
+        sanitizeInternetUrl(host),
+        { ok: false, error: InternetUrlError.PRIVATE_HOST },
+        `${host} embeds a private/loopback IPv4`);
+    }
+    // A PUBLIC embedded IPv4 stays accepted.
+    assert.equal(sanitizeInternetUrl('http://[::ffff:93.184.216.34]/x').ok, true);
+    assert.equal(sanitizeInternetUrl('http://[64:ff9b::93.184.216.34]/x').ok, true);
+  });
+
+  test('a partially written group is classified by the ADDRESS it denotes', () => {
+    // "fd" is the group 0x00fd, NOT 0xfd00: fc00::/7 covers exactly the first
+    // 7 bits of the first 16-bit GROUP, so a short group must be expanded
+    // before it is masked — otherwise the range test is a guess, not a verdict.
+    for (const host of ['http://[fd::1]/x', 'http://[fc::1]/x', 'http://[ff::1]/x', 'http://[fe9::1]/x']) {
+      assert.equal(sanitizeInternetUrl(host).ok, true,
+        `${host} is NOT inside the private range its digits resemble`);
+    }
+    for (const host of ['http://[fc00::1]/x', 'http://[fd00::1]/x', 'http://[fdff::]/x']) {
+      assert.deepEqual(
+        sanitizeInternetUrl(host),
+        { ok: false, error: InternetUrlError.PRIVATE_HOST },
+        `${host} is inside fc00::/7`);
+    }
+  });
+
   test('http/https ONLY: javascript:, data:, file:, blob: and ftp: are refused', () => {
     const cases = [
       'javascript:alert(1)',
@@ -225,14 +288,30 @@ describe('sanitizeInternetUrl — bounded http(s) sanitizer', () => {
     }
   });
 
-  test('refuses an out-of-range or non-numeric port', () => {
+  // The WHATWG parser is the authority on port SYNTAX: a non-numeric or
+  // greater-than-65535 port is REFUSED by new URL() (a TypeError), so such an
+  // input is not a URL at all — invalid_url. Only a port the parser KEEPS can
+  // be judged as undialable: port 0 parses, but 0 is never a connectable port,
+  // so it — and it alone — is bad_port. (The sanitizer reads the port from the
+  // PARSED authority, never from the typed text, so a browser-normalized port
+  // such as a padded ":000080" is treated exactly as the element would.)
+  test('a port the parser REFUSES is invalid_url; only an undialable one is bad_port', () => {
+    for (const value of [
+      `${PUBLIC}:65536/x`, `${PUBLIC}:99999/x`, `${PUBLIC}:abc/x`, `${PUBLIC}: 80/x`
+    ]) {
+      assert.deepEqual(
+        sanitizeInternetUrl(value),
+        { ok: false, error: InternetUrlError.INVALID_URL },
+        `${value} is refused by the URL parser`);
+    }
     assert.deepEqual(
       sanitizeInternetUrl(`${PUBLIC}:0/x`),
       { ok: false, error: InternetUrlError.BAD_PORT });
-    assert.deepEqual(
-      sanitizeInternetUrl(`${PUBLIC}:65536/x`),
-      { ok: false, error: InternetUrlError.BAD_PORT });
     assert.equal(sanitizeInternetUrl(`${PUBLIC}:65535/x`).ok, true);
+    // A padded port the parser normalizes away is exactly what the element loads.
+    assert.equal(
+      sanitizeInternetUrl('http://cdn.example.com:00000000000000000080/stream.mp4').ok,
+      true);
   });
 
   test('every denial is one of the stated codes (never a silent failure)', () => {
