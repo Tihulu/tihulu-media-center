@@ -271,6 +271,89 @@ body {
   margin-bottom: var(--space-md);
 }
 
+/* ------------------------------------------------------------------ *
+ * Playback surface modes (playback.surface, CP84)
+ *
+ * A SESSION-ONLY layout choice over the EXISTING panels only: every mode
+ * is ONE class on the shipped media panel, and no mode ever creates a
+ * window, a popup, an iframe or a fullscreen request. The <video> element,
+ * the caption overlays inside the video container and every control are
+ * the SAME nodes in all three modes — only the layout class differs, so a
+ * mode switch can never disturb playback.
+ * ------------------------------------------------------------------ */
+
+.surface-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.surface-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+#surface-notice {
+  margin-bottom: var(--space-md);
+}
+
+/* NORMAL: the shipped stacked layout (the class is applied for symmetry —
+   it carries no rules so the default rendering is byte-identical). */
+.surface-mode-normal {
+  /* intentionally empty: the shipped layout is the baseline */
+}
+
+/* THEATER: the video surface grows inside the same window; the caption
+   overlays scale with it. Nothing moves out of this document. */
+.surface-mode-theater > .video-container {
+  width: 100%;
+  min-height: 55vh;
+  aspect-ratio: 16 / 9;
+}
+
+.surface-mode-theater .caption-overlay,
+.surface-mode-theater .translated-overlay,
+.surface-mode-theater #external-subtitle-overlay {
+  font-size: clamp(1.1rem, 3.2vw, 2rem);
+}
+
+/* SPLIT: the video surface sits beside the caption controls in ONE window.
+   Every other child of the panel spans the full width below them, so the
+   transport bar, the audio row, the queues and the status bar keep their
+   shipped order and width. */
+.surface-mode-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(15rem, 1fr);
+  gap: var(--space-sm) var(--space-md);
+  align-items: start;
+}
+
+.surface-mode-split > * {
+  grid-column: 1 / -1;
+}
+
+.surface-mode-split > .video-container {
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: 0;
+}
+
+.surface-mode-split > .caption-controls {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+}
+
+@media (max-width: 768px) {
+  .surface-mode-split > .video-container,
+  .surface-mode-split > .caption-controls {
+    grid-column: 1 / -1;
+  }
+}
+
 .video-element {
   width: 100%;
   height: 100%;

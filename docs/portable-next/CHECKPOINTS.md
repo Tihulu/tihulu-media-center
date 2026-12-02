@@ -2231,3 +2231,76 @@
 - Testler: koruma suite 40 PASS, 21 aşamalı kapı PASS. `--require-ready`
   exit 3 / 120 engel değişmedi. Kurulum/merge/release HOLD; sahip verisi ve
   kurulu uygulama değişmedi.
+
+## CP84 — oturum içi yüzey modları (playback.surface) MISSING → PARTIAL, 2026-12-02
+
+- KAPSAM: yalnızca `portable/ui/{index.html,app.js,state.js,styles.css}` +
+  yeni `portable/ui/surface-mode.test.js` + bu checkpoint +
+  `evidence/surface-mode-20261202.json` + kayıt defterinin TEK
+  `playback.surface` satırı. `media-audio.js`, `system-font.css`, diğer tüm
+  testler, bridge/host/Rust/Qt/shell, koruma fixture'ları ve diğer tüm
+  belgeler DEĞİŞMEDİ; git commit/push YOK.
+- DÜRÜST BAŞLANGIÇ: `playback.surface` satırının mirası registry'de
+  UNRESOLVED kalıyor (neden `doc_only_surface_no_implementation`, köprü
+  listesi boş) — gömülü/ayrı pencere VLC yüzeyi, pencere geometrisi
+  tercihi ve mpv seçeneği DOĞRULANMAMIŞ eski iddialardır; bu oturumda hiçbir
+  donmuş kaynak köprüsü çözülmedi ve varsayılmadı. Aday YALNIZCA ispatlayabileceğini
+  uygular: mevcut panellerin üzerinde OTURUM İÇİ bir yerleşim seçimi.
+- UYGULAMA: (1) `state.js` — saf ve sınırlı: `SurfaceMode`
+  {normal,theater,split}, donmuş `SURFACE_MODES`, `surfaceModeClass()`
+  (bilinmeyen değer gönderilmiş normal sınıfına düşer; panel asla sınıfsız
+  veya çok sınıflı kalmaz), `ui.surfaceMode` ve `setSurfaceMode()` — yalnızca
+  üç gönderilmiş modu kabul eder, diğer her değerde mevcut seçimi korur ve
+  SADECE ui anahtarını yazar: medya, kaynak, oynatma/analiz/çeviri durumları,
+  altyazılar ve kuyruklar bu güncellemenin dışında; `resetState()` normal
+  düzene döner (yalnızca oturum). (2) `index.html` — mevcut medya panelinde,
+  taşıma çubuğunun hemen ardına BİR grup: üç gerçek `<button type="button">`
+  (data-surface-mode), katalog metni + belirtilmiş aria-label + aria-pressed
+  ve bir sınırlama notu; yeni pencere, açılır pencere, iframe veya ikinci
+  video elementi YOK, üç altyazı kaplaması aynen gönderilmiş elemanlar
+  olarak kalır. (3) `styles.css` — YALNIZCA mevcut panel üzerinde CSS
+  yerleşim sınıfları: `.surface-mode-theater` (video yüzeyi aynı pencere
+  içinde min-height 55vh'a büyür, altyazı kaplamaları onunla ölçeklenir),
+  `.surface-mode-split` (iki kolonlu grid: gönderilmiş video kabı, gönderilmiş
+  altyazı denetimlerinin yanında; diğer her çocuk tam genişlikte altta akar —
+  taşıma çubuğu, ses satırı, kuyruklar ve durum çubuğu sırasını korur),
+  768px geri düşüşü; `.surface-mode-normal` KASITLI olarak kural taşımaz.
+  (4) `app.js` — tek yetkilendirilmiş tıklama `setSurfaceMode()`'u çağırır,
+  `render()` `applySurfaceMode()` ile mevcut `mediaPanel` üzerinde TAM OLARAK
+  bir yüzey modu sınıfı ve üç aria-pressed uygular; yol hiçbir video
+  elemanına, play/pause/load/src'ye, taşıma veya analiz çağrısına dokunmaz.
+- ERİŞİLEBİLİRLİK: klavye kısayolu BAĞLANMADI (gönderilmiş `handleKeydown`
+  beş vakasına dokunulmadı); denetimler gerçek, hiçbir zaman disabled olmayan
+  düğmelerdir — fare/parmakla veya Tab + Enter ile; her düğmenin üç dilde
+  katalog aria-label'i vardır ve basılı durum her zaman görünür.
+- TAM EKRAN ONAMI YOK: sahip onayı olmadığı için `requestFullscreen` /
+  `exitFullscreen` / `fullscreenEnabled` ve `window.open` / popup API'si
+  app.js, state.js, index.html ve styles.css'te YOK (yorumları sıkıştırılmış
+  kaynaklarla doğrulanır); sinema modu tam ekran DEĞİL, aynı pencerede daha
+  büyük yüzeydir ve bu sınır notla dürüstçe yazılır.
+- OYNATMA KESİNTİSİ: mod değişimi medya elemanına hiç dokunmaz — testler
+  PLAYING / PAUSED / STOPPED ve yükleme/boşaltma durumlarında medya +
+  oynatma + altyazı + kuyruk durumunun derin eşitliğini doğrular; DOM yolu
+  yalnızca bir sınıf listesi ve üç aria-pressed yazar.
+- TEST SAYIMLARI (yalnızca node:test + node:assert): taban
+  `node --test *.test.js` = 666 test / 123 suite / 666 geçti; final =
+  692 test / 128 suite / 692 geçti / 0 başarısız / 0 iptal / 0 atlama /
+  0 todo (~0.4 sn). Yeni modül `node --test surface-mode.test.js` =
+  26 test / 5 suite / 26 geçti. `node --check` state.js, app.js ve
+  surface-mode.test.js için AYRI çalıştı: OK. ResourceWarning yok.
+  Tarayıcı SÜRÜLMEDİ: üç yerleşim ekranda render edilmedi; sözleşme
+  testleriydi.
+- KAYIT: `playback.surface` satırı MISSING → PARTIAL (kanıt:
+  `evidence/surface-mode-20261202.json`, test
+  `portable/ui/surface-mode.test.js`). Koruma guard'ı `--check` ok:true;
+  aday PARTIAL 17→18, MISSING 38→37; engel sayısı ve HOLD korunuyor.
+  `data_fixture_verified` FALSE kalır ve miras UNRESOLVED kalır.
+- DÜRÜST UYARI (koordinatöre): koruma fixture harness'ının
+  "her PARTIAL satırı bir fixture taşısın" beklentisi bu terfiyeyle
+  40 PAS → 39 PASS / 1 FAIL olur: `playback.surface` için fixture
+  ÜRETİLEMEZ, çünkü miras satırının çözümlenebilir kalıcı yüzeyi YOK
+  (UNRESOLVED) — bir fixture donmuş 7821769 kaynağından `git cat-file` ile
+  bir kalıcı yüzey çözümlemeyi gerektirir. Fixture eklemek bu oturumun
+  kapsamı dışındadır (portable/preservation/**) ve önce bir sahip kararı /
+  şema evrimi ister (CP83); guard `--check` ok:true ve testler geçiyor.
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.

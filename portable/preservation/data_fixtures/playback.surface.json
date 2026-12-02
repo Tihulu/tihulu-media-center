@@ -1,0 +1,73 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "playback.surface",
+  "purpose": "CP84 data fixture attempt: the baseline for this row is UNRESOLVED (no located legacy persisted surface), so this row stays unverified. The fixture records the enumeration instead of guessing.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "none",
+    "store": null,
+    "keys": [],
+    "anchors": [],
+    "negative_evidence": {
+      "path": "source/installed-package/kaffeine_next/README.md",
+      "persistence_writes": [],
+      "note": "The COMPLETE persistence-write enumeration of the frozen README is EMPTY. Its only 'surface' discussion is the caption PAINT surface (lines 781/805: 'clears the paint surface'), not a persisted surface/window-mode store; the appearance sentence nearby explicitly says 'saved in local Qt settings' for APPEARANCE, a different feature. Combined with the registry's UNRESOLVED baseline for this row, no persisted surface store can be cited."
+    }
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/index.html",
+      "portable/ui/app.js",
+      "portable/ui/state.js"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": null,
+    "session_state": {
+      "surfaceMode": "synthetic-theater",
+      "modes": [
+        "synthetic-normal",
+        "synthetic-theater",
+        "synthetic-split"
+      ],
+      "note": "CP84 session-only surface/layout selection on the existing single window; resetState returns to normal (styles.css carries the layout classes but the registry entrypoint for this row lists the three runtime sources)"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate is session-only (verified), and NO legacy persisted surface store could be located, so coexistence of a persisted surface mode cannot be demonstrated either way.",
+    "procedure": [
+      "confirm the registry baseline row for playback.surface is UNRESOLVED (no anchors, no DOC_ONLY/SOURCE class)",
+      "cross-check the candidate sources for browser storage or window-state persistence APIs (session-only verified)",
+      "record that the data-preservation question for this row is OPEN, not satisfied"
+    ]
+  },
+  "rollback": {
+    "claim": "No rollback can be replayed against an unlocated store; the honest fixture therefore verifies nothing and claims nothing.",
+    "procedure": [
+      "materialize an empty test-owned store dir",
+      "assert no legacy store exists to restore"
+    ]
+  },
+  "verified_outcome": false,
+  "blocker_reason": "legacy_persisted_surface_unresolved: the baseline itself is UNRESOLVED for this row, so no persisted surface/window-mode store can be enumerated or verified. The registry flag stays false.",
+  "review": {
+    "verified_by": "coordinator CP84 fill using the CP81 harness plus the parked ai.languages/subtitles.track.select pattern; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate session-only behaviour IS verified by this harness; the row stays false because the LEGACY side is unresolved",
+      "the candidate surface implementation itself (three CSS layout classes, no popup, no fullscreen request) is verified separately by portable/ui/surface-mode.test.js"
+    ]
+  }
+}

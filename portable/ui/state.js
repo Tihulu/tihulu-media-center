@@ -28,6 +28,42 @@ export const MediaMode = {
   RADIO: 'radio'
 };
 
+// ---------------------------------------------------------------------------
+// Playback surface modes (playback.surface, CP84)
+//
+// The legacy row asks for a VLC surface embedded / separate window with an
+// optional mpv backend. The frozen registry keeps that baseline UNRESOLVED
+// (doc-only claim, no resolved source anchor), so this candidate implements
+// ONLY what it can prove: a SESSION-ONLY LAYOUT choice over the EXISTING
+// panels. Every mode is a CSS class on the shipped media panel — the same
+// video element, the same caption overlays, the same controls, ONE window.
+// A mode NEVER opens a window, never creates a popup, never requests browser
+// fullscreen and never touches the media element or the playback state.
+// ---------------------------------------------------------------------------
+
+export const SurfaceMode = {
+  NORMAL: 'normal',
+  THEATER: 'theater',
+  SPLIT: 'split'
+};
+
+/** The frozen, bounded mode list. An unknown value is never accepted: the
+ *  layout can not grow a half-supported mode by accident. */
+export const SURFACE_MODES = Object.freeze([
+  SurfaceMode.NORMAL,
+  SurfaceMode.THEATER,
+  SurfaceMode.SPLIT
+]);
+
+/** The layout class each mode applies to the EXISTING media panel. A mode
+ *  outside the bounded list resolves to the shipped default layout, so a
+ *  stale value can never leave the panel classless or multi-classed. */
+export function surfaceModeClass(mode) {
+  return SURFACE_MODES.includes(mode)
+    ? `surface-mode-${mode}`
+    : `surface-mode-${SurfaceMode.NORMAL}`;
+}
+
 export const CaptionBacking = {
   NONE: 'none',
   SHADOW: 'shadow',
@@ -157,7 +193,12 @@ const defaultState = {
     // in-memory state alone — no file, no storage API, no HOME path. The
     // default is English, the shipped label language; there is NO
     // browser-language autodetection (see LANGUAGE section below).
-    language: UiLanguage.EN
+    language: UiLanguage.EN,
+    // The playback surface layout (playback.surface). SESSION-ONLY, like the
+    // language: the shipped default layout is the first-session state, and
+    // resetState() returns to it. It is a LAYOUT choice only — it is never
+    // read by any media, transport, caption, ASR or translation code.
+    surfaceMode: SurfaceMode.NORMAL
   },
   asr: {
     available: false,
@@ -1388,6 +1429,32 @@ export function setReducedMotion(reduced) {
   notify();
 }
 
+/**
+ * Select the playback surface layout (playback.surface). PURE and BOUNDED:
+ * it accepts exactly the three shipped modes and returns false for anything
+ * else, leaving the current choice untouched. The media element, the source,
+ * the playback/analysis/translation states and every panel are NOT part of
+ * this update — switching a layout can never reload, pause or restart
+ * playback, because this function writes the UI key and nothing else.
+ */
+export function setSurfaceMode(mode) {
+  if (!SURFACE_MODES.includes(mode)) {
+    return false;
+  }
+  if (state.ui.surfaceMode === mode) {
+    return true;
+  }
+  state = {
+    ...state,
+    ui: {
+      ...state.ui,
+      surfaceMode: mode
+    }
+  };
+  notify();
+  return true;
+}
+
 export function setASRState(asr) {
   state = {
     ...state,
@@ -1543,6 +1610,14 @@ const LANGUAGE_STRINGS = {
     'internet.list.empty': 'No Internet source in this session yet',
     'internet.remove.aria': 'Remove this Internet source from the session list',
     'internet.notice': 'Session-only: an added source is never stored, and no station catalog is downloaded; loading never starts playback.',
+    'surface.panel.aria': 'Surface mode',
+    'surface.mode.normal': 'Normal',
+    'surface.mode.normal.aria': 'Normal layout',
+    'surface.mode.theater': 'Theater',
+    'surface.mode.theater.aria': 'Theater layout (larger video surface)',
+    'surface.mode.split': 'Split',
+    'surface.mode.split.aria': 'Split layout (video beside the caption controls)',
+    'surface.notice': 'Session-only: one window — no new window, no popup and no browser fullscreen request; changing the mode never restarts playback.',
     'language.label': 'Language',
     'language.option.en': 'English',
     'language.option.tr': 'Türkçe',
@@ -1738,6 +1813,14 @@ const LANGUAGE_STRINGS = {
     'internet.list.empty': 'Bu oturumda henüz internet kaynağı yok',
     'internet.remove.aria': 'Bu internet kaynağını oturum listesinden kaldır',
     'internet.notice': 'Yalnızca oturum: eklenen kaynak asla saklanmaz ve hiçbir istasyon kataloğu indirilmez; yükleme oynatmayı asla başlatmaz.',
+    'surface.panel.aria': 'Yüzey modu',
+    'surface.mode.normal': 'Standart',
+    'surface.mode.normal.aria': 'Standart yerleşim',
+    'surface.mode.theater': 'Sinema',
+    'surface.mode.theater.aria': 'Sinema yerleşimi (daha büyük video yüzeyi)',
+    'surface.mode.split': 'Bölünmüş',
+    'surface.mode.split.aria': 'Bölünmüş yerleşim (video, altyazı denetimlerinin yanında)',
+    'surface.notice': 'Yalnızca oturum: tek pencere — yeni pencere, açılır pencere veya tarayıcı tam ekran isteği yok; modu değiştirmek oynatmayı hiçbir zaman yeniden başlatmaz.',
     'language.label': 'Dil',
     'language.option.en': 'English',
     'language.option.tr': 'Türkçe',
@@ -1933,6 +2016,14 @@ const LANGUAGE_STRINGS = {
     'internet.list.empty': 'In dieser Sitzung noch keine Internetquelle',
     'internet.remove.aria': 'Diese Internetquelle aus der Sitzungsliste entfernen',
     'internet.notice': 'Nur Sitzung: eine hinzugefügte Quelle wird nie gespeichert und kein Senderkatalog wird heruntergeladen; Laden startet nie die Wiedergabe.',
+    'surface.panel.aria': 'Oberflächenmodus',
+    'surface.mode.normal': 'Standard',
+    'surface.mode.normal.aria': 'Standard-Layout',
+    'surface.mode.theater': 'Kino',
+    'surface.mode.theater.aria': 'Kino-Layout (größere Videofläche)',
+    'surface.mode.split': 'Geteilt',
+    'surface.mode.split.aria': 'Geteiltes Layout (Video neben den Untertiteln)',
+    'surface.notice': 'Nur diese Sitzung: ein Fenster — kein neues Fenster, kein Popup und keine Vollbild-Anfrage; ein Moduswechsel startet die Wiedergabe nie neu.',
     'language.label': 'Sprache',
     'language.option.en': 'English',
     'language.option.tr': 'Türkçe',
