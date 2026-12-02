@@ -134,7 +134,14 @@ REPORT_KEYS = ("loaded", "wall_seconds", "media_duration", "play", "seek",
                "audio_level_retained", "audio_restored",
                "audio_identity_pause_ok", "audio_mute_clicked",
                "audio_restore_mute_clicked", "audio_restore_level_clicked",
-               "audio_error", "inference_error",
+               "audio_error",
+                # The user-facing TRANSPORT STOP: one transaction that stops
+                # playback AND cancels the AI caption job (ASR + translation).
+                "transport_stop_clicked", "transport_stopped",
+                "transport_stopped_at_origin", "transport_status_stopped",
+                "transport_overlays_cleared", "transport_asr_restart_ready",
+                "transport_analysis_idle", "transport_stop_error",
+                "inference_error",
                "navigation_denied", "network_denied",
                "metrics_error", "closed_owned_host")
 UNSAFE_ENV = ("QTWEBENGINE_CHROMIUM_FLAGS", "QTWEBENGINE_DISABLE_SANDBOX")
@@ -187,7 +194,12 @@ INFERENCE_ERRORS = ("missing_elements", "transport_unavailable",
                     "audio_pause_failed", "audio_base_snapshot_failed",
                     "audio_volume_unfinished", "audio_mute_unfinished",
                     "audio_restore_mute_failed", "audio_restore_level_failed",
-                    "audio_identity_mismatch")
+                    "audio_identity_mismatch",
+                     # The TRANSPORT STOP phase: one bounded short code per
+                     # unmet fact, never a message, a path or a caption.
+                     "stop_missing", "stop_not_paused", "stop_not_at_origin",
+                     "stop_status", "stop_overlays_stale", "stop_asr_label",
+                     "stop_analysis_busy")
 # The OPTIONAL timing hook: one closed set of event names, one short code for
 # a dropped write. Nothing else is ever emitted and nothing is ever read back.
 METRICS_EVENTS = ("qt_ready", "window_loaded", "media_ready", "closed")
@@ -516,6 +528,14 @@ INFERENCE_PROBE = r"""
              audio_slider_changed:false, audio_mute_toggled:false,
              audio_level_retained:false, audio_restored:false,
              audio_identity_pause_ok:false, audio_error:null,
+             // The user-facing TRANSPORT STOP contract, declared up front so
+             // a probe that never reaches it can never look complete.
+             transport_stop_clicked:false, transport_stopped:false,
+             transport_stopped_at_origin:false,
+             transport_status_stopped:false,
+             transport_overlays_cleared:false,
+             transport_asr_restart_ready:false,
+             transport_analysis_idle:false, transport_stop_error:null,
              error:null};
   function finish() { window.__tihuluInferenceProbe = out; }
   finish();                                  // the fixed object exists FIRST
@@ -535,6 +555,9 @@ INFERENCE_PROBE = r"""
                                                 // snapshot
   var identity_seen = false;                 // a real snapshot was parsed once
   var identity_drift = false;                // a REAL mismatch was observed
+  // The TRANSPORT STOP runs ONCE, while the first ASR session is live; the
+  // restarted session then continues the original native run.
+  var transport_stop_done = false;
   var preseed_identity = null;               // captured internally, never read
   var appearance_before = null;             // captured inline overlay styles
   var sizeInput = null;                     // the shipped appearance control
@@ -546,6 +569,8 @@ INFERENCE_PROBE = r"""
   var translated = document.getElementById('translated-overlay');
   var transport = document.getElementById('play-pause-btn');
   var seekSlider = document.getElementById('seek-slider');
+  var stopBtn = document.getElementById('stop-btn');
+  var playbackStatus = document.getElementById('playback-status');
   if (!video || !asrBtn || !translationBtn || !seekSlider) {
     out.error = 'missing_elements'; finish(); return;
   }
@@ -795,6 +820,13 @@ INFERENCE_PROBE = r"""
   function afterCaption() {
     out.caption_original = true;
     finish();
+    if (!transport_stop_done) {
+      // The user-facing TRANSPORT STOP, on the LIVE ASR session: it must stop
+      // playback AND cancel the AI caption job in ONE transaction. The element
+      // is still playing here, so the pause and the rewind are real facts.
+      startTransportStopPhase();
+      return;
+    }
     // Pause the ACTUAL element through the EXISTING transport BEFORE any
     // translation is enabled: the horizon cannot expire while the first
     // translation loads, and the app's own pause path is used. The pause is
@@ -805,6 +837,72 @@ INFERENCE_PROBE = r"""
     }
     waitFor(function () { return video.paused === true; }, 5000, afterPause,
             function () { fail('pause_timeout'); });
+  }
+  // The TRANSPORT STOP phase: ONE bounded wait for the shipped contract. The
+  // element must be PAUSED and REWOUND to the origin, the status must read
+  // Stopped, both overlays must be empty, the ASR Start control must be
+  // offered again ('Start Captions') and the same-origin snapshot must report
+  // the analysis section disabled and idle. Nothing here pokes the element:
+  // the click goes through the EXISTING #stop-btn, and the app's own handler
+  // performs the pause, the rewind and the analysis stop.
+  function startTransportStopPhase() {
+    phase_seq += 1;               // retire the previous poll
+    if (!usable(stopBtn)) {
+      out.transport_stop_error = 'stop_missing';
+      fail('stop_missing');
+      return;
+    }
+    out.transport_stop_clicked = true;
+    stopBtn.click();
+    finish();
+    waitFor(function () {
+      readSnapshot('transport_stop');
+      var record = phase_snapshots['transport_stop'];
+      out.transport_stopped = (video.paused === true);
+      out.transport_stopped_at_origin =
+          (typeof video.currentTime === 'number' &&
+           isFinite(video.currentTime) && Math.abs(video.currentTime) < 0.5);
+      out.transport_status_stopped =
+          (!!playbackStatus && textOf(playbackStatus).trim() === 'Stopped');
+      out.transport_overlays_cleared =
+          (textOf(caption).length === 0 && textOf(translated).length === 0);
+      out.transport_asr_restart_ready =
+          (textOf(asrBtn).trim() === 'Start Captions');
+      out.transport_analysis_idle =
+          !!(record && record.asr_disabled === true &&
+             record.analysis_status === 'idle');
+      return out.transport_stopped && out.transport_stopped_at_origin &&
+             out.transport_status_stopped && out.transport_overlays_cleared &&
+             out.transport_asr_restart_ready && out.transport_analysis_idle;
+    }, 10000, verifyTransportStop, function () {
+      if (!out.transport_stopped) {
+        out.transport_stop_error = 'stop_not_paused';
+        fail('stop_not_paused');
+      } else if (!out.transport_stopped_at_origin) {
+        out.transport_stop_error = 'stop_not_at_origin';
+        fail('stop_not_at_origin');
+      } else if (!out.transport_status_stopped) {
+        out.transport_stop_error = 'stop_status';
+        fail('stop_status');
+      } else if (!out.transport_overlays_cleared) {
+        out.transport_stop_error = 'stop_overlays_stale';
+        fail('stop_overlays_stale');
+      } else if (!out.transport_asr_restart_ready) {
+        out.transport_stop_error = 'stop_asr_label';
+        fail('stop_asr_label');
+      } else {
+        out.transport_stop_error = 'stop_analysis_busy';
+        fail('stop_analysis_busy');
+      }
+    });
+  }
+  function verifyTransportStop() {
+    transport_stop_done = true;
+    finish();
+    // The Stop cancelled the AI caption job: the run resumes EXACTLY like a
+    // user would - playback first, then a fresh ASR session on the EXISTING
+    // control - and the original native run continues unchanged.
+    ensurePlaying(startASR);
   }
   function afterPause() {
     out.paused_for_translation = true;
@@ -1664,6 +1762,7 @@ INFERENCE_PROBE = r"""
     if (!out.error) {
       if (!out.asr_clicked) { out.error = 'asr_not_available'; }
       else if (!out.asr_ready) { out.error = 'asr_not_available'; }
+      else if (out.transport_stop_error) { out.error = out.transport_stop_error; }
       else if (!out.caption_original) { out.error = 'caption_timeout'; }
       else if (!out.paused_for_translation) { out.error = 'pause_timeout'; }
       else if (!out.translated_ready) {
@@ -2317,7 +2416,10 @@ def _required(report: Dict[str, Any], inference: bool = False) -> bool:
     still enabled, original caption non-empty, translation disabled/empty,
     identity unchanged), a single translation RESTART awaiting a fresh DOM with
     the SAME identity, then both sections disabled and both overlays cleared,
-    with no short error code anywhere. The baseline gate is untouched.
+    the user-facing TRANSPORT STOP really stopping playback AND cancelling the
+    AI caption job in one transaction (paused, rewound to the origin, status
+    Stopped, overlays cleared, ASR re-offered, analysis idle), all with no
+    short error code anywhere. The baseline gate is untouched.
     """
     base = (report["loaded"] and report["play"] and report["seek"]
             and report["paused"] and report["closed_owned_host"]
@@ -2349,6 +2451,17 @@ def _required(report: Dict[str, Any], inference: bool = False) -> bool:
                 and report["audio_restored"]
                 and report["audio_identity_pause_ok"]
                 and report["audio_error"] is None
+                # the user-facing TRANSPORT STOP: playback stopped, rewound,
+                # status Stopped, overlays cleared, ASR re-offered, analysis
+                # idle - one transaction, no new intents
+                and report["transport_stop_clicked"]
+                and report["transport_stopped"]
+                and report["transport_stopped_at_origin"]
+                and report["transport_status_stopped"]
+                and report["transport_overlays_cleared"]
+                and report["transport_asr_restart_ready"]
+                and report["transport_analysis_idle"]
+                and report["transport_stop_error"] is None
                 # the translation-only stop and the single restart
                 and report["translation_stop_clicked"]
                 and report["translation_stopped"]
@@ -2412,10 +2525,17 @@ def _apply_inference(target: Dict[str, Any], raw) -> None:
                 "audio_identity_pause_ok", "audio_mute_clicked",
                 "audio_restore_mute_clicked", "audio_restore_level_clicked"):
         target[key] = probe.get(key) is True
+    # The user-facing TRANSPORT STOP: one transaction that stopped playback
+    # AND cancelled the AI caption job, proven by the snapshot and the DOM.
+    for key in ("transport_stop_clicked", "transport_stopped",
+                "transport_stopped_at_origin", "transport_status_stopped",
+                "transport_overlays_cleared", "transport_asr_restart_ready",
+                "transport_analysis_idle"):
+        target[key] = probe.get(key) is True
     target["identity_fields"] = _bounded_int(probe.get("identity_fields"), 0, 4)
     for key in ("inference_error", "seek_error", "appearance_error",
                 "translation_restart_error", "eof_error",
-                "recovery_error", "audio_error"):
+                "recovery_error", "audio_error", "transport_stop_error"):
         # The FIXED probe writes its short code under `error`; the seek step
         # writes its own under `seek_error`.
         code = probe.get(key)
@@ -2464,6 +2584,12 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
         "audio_identity_pause_ok": False, "audio_mute_clicked": False,
         "audio_restore_mute_clicked": False,
         "audio_restore_level_clicked": False, "audio_error": None,
+        "transport_stop_clicked": False, "transport_stopped": False,
+        "transport_stopped_at_origin": False,
+        "transport_status_stopped": False,
+        "transport_overlays_cleared": False,
+        "transport_asr_restart_ready": False,
+        "transport_analysis_idle": False, "transport_stop_error": None,
         "eof_seek_clicked": False, "eof_reached": False,
         "eof_overlays_cleared": False, "eof_identity_ok": False,
         "eof_controller_eof": False, "eof_error": None,

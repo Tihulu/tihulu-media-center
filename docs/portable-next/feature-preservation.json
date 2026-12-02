@@ -51,9 +51,10 @@
     "evidence": [
      "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
      "portable/ui/media-audio.test.js",
-     "docs/portable-next/evidence/native-media-audio-20261201.json"
+     "docs/portable-next/evidence/native-media-audio-20261201.json",
+     "docs/portable-next/evidence/transport-stop-20261202.json"
     ],
-    "reason": "transport contracts + Qt play/pause CP40; element-local volume/mute Linux Qt isolation CP62, full transport/data parity incomplete",
+    "reason": "transport + Qt play/pause CP40; volume/mute CP62; user-facing transport Stop CP70 (pause+rewind+STOPPED+ASR/translation cancel, media stays loaded); transport/data parity incomplete",
     "status": "PARTIAL"
    },
    "data_fixture_verified": false,

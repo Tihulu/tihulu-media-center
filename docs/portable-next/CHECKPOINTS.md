@@ -1595,3 +1595,49 @@
   the real-Rust unknown-route regression successfully. A prose ambiguity about
   integer conversion was narrowed to long digit strings; small out-of-range
   lengths are safely converted then rejected. Platform CI is still required.
+
+## CP70 — kullanıcıya açık taşıma (transport) Stop düğmesi; Qt doğrulaması PASS
+
+- Eski Kaffeine `MediaWidget::stop()` sözleşmesi birebir taşındı: Stop tek
+  işlemde hem oynatmayı durdurur hem de yapay zeka altyazı işini (ASR +
+  çeviri) iptal eder; medya yükli kalır, element yalnızca duraklatılıp başa
+  sarılır. Açık kullanıcı duraklama niyeti (`userPauseIntent`) ASIL önce
+  yazılır, böylece Stop, sonradan gelen analiz bırakma olayına karşı korunur.
+- `portable/ui/index.html` içinde `#stop-btn` (aria-label "Stop", başlangıçta
+  disabled) play-pause ile forward arasına yerleştirildi; etkinleştirme yalnızca
+  medya yüklüyken var (mevcut transport kapısı). `portable/ui/state.js` içine
+  `setMediaStopped()` eklendi (paused true, currentTime 0, playback STOPPED,
+  ended false; medya src/blobUrl korunur). `portable/ui/app.js` içinde
+  `stopPlayback()`: userPauseIntent -> pause -> currentTime 0 ->
+  setMediaStopped -> etkinse `analysis.stop()`. Elementin GECİKİKİLİ 'pause'
+  olayının STOPPED durumu PAUSED'a çevirmemesi için `userStopping` bayrağı
+  eklendi; gerçek 'play' olayı bu işlemi kapatır. Geri sarma ayrıksallığı
+  köprü ve analize YALNIZCA mevcut seeking/seeked olaylarıyla ulaşır; yeni
+  intent, sunucu, köprü veya Rust değişikliği yoktur.
+- Qt spike'e GERÇEK bir transport-stop aşaması eklendi: ASR çalışırken mevcut
+  `#stop-btn` tıklanır; duraklatma, başa sarılma, sınırlı durum metni
+  'Stopped', her iki katmanın temizlenmesi, ASR etiketinin 'Start Captions'
+  olması ve same-origin snapshot'un analysis disabled+idle demisi doğrulanır.
+  Aşama tamamlanınca kullanıcı gibi oynatma sürdürülür ve ASR yeniden başlatılır
+  ; tam native akış (seek, EOF kurtarma, Appearance, translation stop/restart,
+  ses yalıtımı) bozulmadan tamamlanır. Yeni rapor anahtarları ve yedi kısa hata
+  kodu eklendi; inference kapısı bu sözleşmeyi şart koşar.
+- Birim testleri: `portable/ui` 352 test PASS (349 taban + 3 yeni: HTML
+  sözleşmesi yorum-soyulmuş biçimde ve yerleşim sırasıyla, app.js bağlama
+  sıralamaları, state `setMediaStopped` davranışı); `portable/shell`
+  195 test PASS (185 taban + 10 yeni transport-stop senaryosu/olumsuz
+  senaryolar). Hiçbir mevcut iddia zayıflatılmadı, deadline artırılmadı,
+  test atlanmadı. `portable/acceptance` taki `test_measure_shell` PSS testi
+  tam suite koşusunda bir kez zamanlama kaynaklı başarısız oldu, tek başına
+  PASS; kapsam dışıdır ve raporlanır.
+- GERÇEK Qt kanıtı: mevcut Linux Qt fixture (36 s, operatörün inference
+  ayarı ve repo'daki mevcut bridge ikilisi; sanal ekran yalnızca sabit
+  1280x800 pencerenin sığdığı alanı sağladı) üzerinde `--smoke
+  --smoke-inference` çalıştı ve exit 0 döndü: `evidence/
+  transport-stop-20261202.json`. Tüm transport-stop gerçekleri true, tüm
+  mevcut native aşamalar bozulmadan true, inference_error null. Yapay zeka
+  modeli indirilmedi, kurulum yapılmadı, donanım çalıştırılmadı; yerel kabul
+  ve yayın HOLD kalmaya devam eder.
+- Kapsam dışı not: eş zamanlı çalışan oturum `portable/analysis/worker.py`
+  içinde büyük bir değişiklik bıraktı (299 satır); bu dosya bu görevin kapsamı
+  dışındadır, dokunulmadı ve koordinatöre bildirildi.

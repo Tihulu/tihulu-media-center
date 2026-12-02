@@ -16,6 +16,7 @@ import {
   unloadMedia,
   updateMediaTime,
   setMediaPaused,
+  setMediaStopped,
   setMediaEnded,
   setMediaError,
   setCaptionEnabled,
@@ -232,6 +233,22 @@ describe('State Module', () => {
       setMediaEnded(true);
       assert.strictEqual(getState().media.ended, true);
       assert.strictEqual(getState().playback, PlaybackState.STOPPED);
+    });
+
+    test('should set stopped state on a user Stop', () => {
+      // Legacy Kaffeine MediaWidget::stop() semantics: the media STAYS LOADED,
+      // the element is paused and rewound, and the state reports a clean stop.
+      updateMediaTime(42, 120);
+      setMediaStopped();
+      const state = getState();
+      assert.strictEqual(state.playback, PlaybackState.STOPPED);
+      assert.strictEqual(state.media.paused, true);
+      assert.strictEqual(state.media.currentTime, 0);
+      assert.strictEqual(state.media.ended, false);
+      // The media is still loaded: the source and blob URL survive the Stop.
+      assert.strictEqual(state.media.blobUrl, 'blob:mock/test.mp4');
+      assert.ok(mockBlobUrls.has(state.media.blobUrl));
+      assert.strictEqual(state.media.duration, 120);
     });
   });
 

@@ -247,6 +247,22 @@ export function setMediaPaused(paused) {
   notify();
 }
 
+// A user Stop: the media stays loaded and the element is unchanged (the app
+// pauses and rewinds it), but the state machine reports a clean stop.
+export function setMediaStopped() {
+  state = {
+    ...state,
+    playback: PlaybackState.STOPPED,
+    media: {
+      ...state.media,
+      paused: true,
+      currentTime: 0,
+      ended: false
+    }
+  };
+  notify();
+}
+
 export function setMediaEnded(ended) {
   state = {
     ...state,
