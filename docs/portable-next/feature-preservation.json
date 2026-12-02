@@ -129,10 +129,17 @@
     "status": "SOURCE"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no IPTV/Internet-radio source",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/ui/index.html",
+     "portable/ui/state.js",
+     "portable/ui/app.js"
+    ],
+    "evidence": [
+     "portable/ui/internet-source.test.js",
+     "docs/portable-next/evidence/internet-source-20261202.json"
+    ],
+    "reason": "CP80: bounded session-only Internet source list (max 8) fed by an owner-typed sanitized http(s) URL; no catalog download, no favorites persistence, no Qt/native acceptance",
+    "status": "PARTIAL"
    },
    "data_fixture_verified": false,
    "id": "playback.internet",

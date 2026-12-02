@@ -2082,3 +2082,65 @@
   blocker sayısı ve HOLD korunuyor. Kalan boşluklar: yalnızca tipografik yarı
   (ritim/tutma YOK), kalıcılık YOK (oturum-İçi), Qt/native kabulü bekleniyor.
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP80 — internet kaynağı listesi (playback.internet) MISSING → PARTIAL, 2026-12-02
+
+- KAPSAM: yalnızca `portable/ui/{index.html,app.js,state.js,internet-source.test.js}`
+  + bu checkpoint + kanıt JSON'ı + kayıt defterinin TEK `playback.internet`
+  satırı. `media-audio.js`, `styles.css`, bridge/host/Rust/Qt/shell, diğer
+  belgeler ve diğer kayıt satırları DEĞİŞMEDİ; git commit/push YOK.
+- DONMUŞ REFERANS: `FEATURE-PRESERVATION-BASELINE.md` §3.1 `playback.internet`
+  satırı ve `kaffeine_next/native_web_tv_dialog.h` `TihuluWebTvDialog` —
+  satır 72-91 "Or paste an HTTP(S) TV / HLS / MPEG-TS stream URL" alanı ve
+  `playUrl()` (satır 179-186): geçersiz URL, boş sunucu ve http/https dışı
+  şema reddi. Tarayıcı portu MİRASIN KATALOG İNDİRMESİNİ
+  (`discover()`, iptv-org M3U) getirmez: bu prototip üçüncü taraf ağ isteği
+  yapmaz, bu yüzden bir internet kaynağı HER ZAMAN sahibin yazdığı URL'dir.
+- UYGULAMA: (1) `state.js` SAF sanitizatör: YALNIZCA http/https (javascript:,
+  data:, file:, blob:, ws:, ftp: önce reddedilir), kimlik bilgisi YOK
+  (kullanıcı bilgisi "temizlenmez", reddedilir), sınırlar — en fazla 2048
+  karakter URL, 253 karakter sunucu, 1024 karakter yol+sorgu, bağlantı
+  noktası 1-65535; özel/geri dönüş/link-local/CGNAT/çok noktaya yayın/rezerve
+  IPv4 ve IPv6 (fc00::/7 ve IPv4 eşlemli özel adresler dahil) ile
+  localhost/.local/.lan/.internal adları reddedilir; WHATWG ayrıştırıcının
+  SESSİZCE düşürdüğü aralık dışı bağlantı noktası yazılan yetkiden de okunur.
+  (2) OLUŞTURULMUŞ OTURUM listesi: en çok `MAX_INTERNET_SOURCES` 8 kayıt
+  (en eski düşer), aynı URL yeniden eklenirse kopyalanmaz — bellekte, dosya /
+  depolama API'si / HOME yolu YOK, `resetState()` boşaltır.
+  (3) `index.html`: görünür panel — etiket + URL girdisi + "Add Internet
+  Source" düğmesi + oturum listesi + dürüst durum satırı + sınırlama notu
+  (yeni CSS sınıfı yok, styles.css DEĞİŞMEDİ). (4) `app.js`: satır tıklaması
+  satılanı PAYLAŞILMIŞ duraklatılmış yükleyiciyle yeniden yükler veya
+  oturumdan kaldırır; `updateInternetSources()` listeyi durumdan yansıtır ve
+  yüklenen satır `state.media.src`'den TÜRETİLİR (hiçbir satır bayatı bir
+  "geçerli" iddiası taşıyamaz).
+- MEVCUT BORU HATTI: yükleme `setExternalMediaSourcePaused()` + element
+  `src`/`load()` ile yapılır — yapılandırılmış medyanın kullandığı AYNI
+  yol; `play()` ÇAĞRISI YOK, otomatik oynatma YOK (app.js'de tek play()
+  çağrısı taşıma anahtarıdır).
+- DEĞİŞMEYEN TÜMLEŞME: ASR/çeviri `stopAnalysisForSourceChange()`,
+  `invalidatePending*` sadece ÇAĞRILIR; ses düzeyi/kilitleme CP62 modülü
+  (`media-audio.js`) bayt bayta aynı; kullanıcı Duraklat (Stop) işlemi ve
+  kaynak geçişi belirteci korunur.
+- SINIR TESTLERİNİN YAKALADIĞI HATALAR: `privateIPv6Verdict` kısmi yazılmış
+  fc00::/7 grubunu ("fd12:3456::1") genel sayıyordu (artık ilk 16 bit
+  maskelenir); aralık dışı bağlantı noktası WHATWG ayrıştırıcı tarafından
+  sessizce düşürülüyordu (artık `bad_port`); IPv4 eşlemli IPv6 kısa formu
+  ("::ffff:a00:1") dörtlüsünü karakter konumundan çözüyordu (artık 32 bit
+  değerden). Önceki oturumun iki kablo guard'ı da yorumu kod sanıyor, dilimi
+  durum çağrısından önce kesiyordu; ikisi de gönderilmiş işleyicinin tamamını
+  (yorumlar sıkıştırılmış) denetler.
+- TEST SAYIMLARI (browser-less, yalnızca node:test + node:assert): taban
+  `node --test *.test.js` = 581 test / 113 suite / 578 geçti / 3 başarısız
+  (aynı özelliğin tr/de katalog satırları yarım kalmıştı); final =
+  629 test / 120 suite / 629 geçti / 0 başarısız / 0 iptal / 0 atlama /
+  0 todo (~0.4 sn). Yeni modül `node --test internet-source.test.js` =
+  48 test / 7 suite / 48 geçti. ResourceWarning yok; tek uyarılar CP78'de
+  kayıtlı önceden var olan fullfile MockTimers ExperimentalWarning'leridir.
+- KAYIT: `playback.internet` satırı MISSING → PARTIAL (kanıt:
+  `evidence/internet-source-20261202.json`, test
+  `portable/ui/internet-source.test.js`). Koruma guard'ı `--check` ile
+  ok:true; aday PARTIAL 16→17, MISSING 39→38; blocker sayısı ve HOLD korunuyor.
+  Kalan boşluklar: istasyon kataloğu indirmesi YOK, kalıcı favori listesi YOK,
+  gerçek akış oynatımı ve Qt/native kabulü YOK — satır PRESERVED değil PARTIAL.
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
