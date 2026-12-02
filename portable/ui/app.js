@@ -18,6 +18,9 @@ import {
   setMediaError,
   setCaptionEnabled,
   setExternalMediaSourcePaused,
+  addInternetSource,
+  removeInternetSource,
+  MAX_INTERNET_SOURCES,
   setCaptionTrack,
   setCaptionTracks,
   setExternalCaptionTrack,
@@ -151,6 +154,19 @@ const elements = {
   // Configured media
   openConfiguredBtn: document.getElementById('open-configured-btn'),
 
+  // Internet source (playback.internet): an owner-typed http(s) URL loaded
+  // through the EXISTING media pipeline — explicit user action only.
+  internetPanel: document.getElementById('internet-source-panel'),
+  internetLabel: document.querySelector('label[for="internet-url-input"]'),
+  internetUrlInput: document.getElementById('internet-url-input'),
+  internetAddBtn: document.getElementById('internet-add-btn'),
+  internetSourceStatus: document.getElementById('internet-source-status'),
+  // The SESSION-ONLY bounded list of added sources (state-owned; the DOM
+  // only mirrors it). Rows are real buttons: a click RELOADS that source
+  // paused, the row's Remove button drops it from the session list.
+  internetSources: document.getElementById('internet-sources'),
+  internetNotice: document.getElementById('internet-source-notice'),
+
   // Playlist queue (visible panel; frozen legacy semantics)
   playlistItems: document.getElementById('playlist-items'),
   playlistNextBtn: document.getElementById('playlist-next-btn'),
@@ -225,6 +241,14 @@ const STATIC_LABELS = [
   ['openFileBtn', 'action.openFile.aria', 'aria-label'],
   ['openConfiguredBtn', 'action.openConfigured'],
   ['openConfiguredBtn', 'action.openConfigured.aria', 'aria-label'],
+  ['internetPanel', 'internet.panel.aria', 'aria-label'],
+  ['internetLabel', 'internet.label'],
+  ['internetUrlInput', 'internet.url.aria', 'aria-label'],
+  ['internetUrlInput', 'internet.url.placeholder', 'placeholder'],
+  ['internetAddBtn', 'internet.add'],
+  ['internetAddBtn', 'internet.add.aria', 'aria-label'],
+  ['internetSources', 'internet.list.aria', 'aria-label'],
+  ['internetNotice', 'internet.notice'],
   ['navMain', 'nav.aria', 'aria-label'],
   ['transportControls', 'transport.aria', 'aria-label'],
   ['timeDisplay', 'transport.time.aria', 'aria-label'],
@@ -458,6 +482,10 @@ let lastTrackSignature = null;
 let lastAudioTrackSignature = null;
 // The playlist <ol> is rebuilt only when its signature changes (ids+current).
 let lastPlaylistSignature = null;
+// The session Internet-source <ol> is rebuilt only when its signature
+// changes (ids + the row the element currently holds) — the same identity
+// rule the visible playlist uses, never a stale count.
+let lastInternetSignature = null;
 // A user Stop owns the FINAL playback state: the element's asynchronous
 // 'pause' event arrives after the Stop transaction, so it must route to the
 // STOPPED state instead of clobbering it with PAUSED. Cleared by the next
@@ -746,6 +774,21 @@ function bindEvents() {
   elements.fileInput.addEventListener('change', handleFileSelect);
   elements.retryBtn.addEventListener('click', () => elements.fileInput.click());
   elements.openConfiguredBtn.addEventListener('click', handleConfiguredMediaSelect);
+
+  // Internet source (playback.internet): the button click and the Enter
+  // keypress are the two EXPLICIT user actions; nothing is ever added on
+  // load, on metadata or by any timer.
+  elements.internetAddBtn.addEventListener('click', handleInternetSourceAdd);
+  elements.internetUrlInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleInternetSourceAdd();
+  });
+  // The session list: one delegated listener for the row (reload this source
+  // PAUSED) and the row's Remove button (drop it from the session). An id
+  // that is no longer in the CURRENT session state does nothing — a stale
+  // row can never load or remove anything.
+  if (elements.internetSources) {
+    elements.internetSources.addEventListener('click', handleInternetRowClick);
+  }
 
   // Playlist queue: selection and stepping only LOAD (paused) — the transport
   // Play button is the single explicit action that starts playback.
@@ -1101,6 +1144,169 @@ async function handleConfiguredMediaSelect() {
   } catch (err) {
     setMediaError(err.message);
   }
+}
+
+/**
+ * The Internet (IPTV / Web TV / Internet-radio) source add — the browser port
+ * of the frozen "Web TV / Internet channels..." action: an EXPLICIT owner
+ * action that sanitizes a typed/pasted http(s) URL (state.sanitize:
+ * http/https only, no credentials, no private/loopback/local host, bounded
+ * lengths), records the SESSION-ONLY entry and loads it through the EXISTING
+ * media pipeline — the same state loader and element load the configured
+ * (host-served) path uses. NO catalog request, NO fetch, NO autoplay: the
+ * transport Play stays the single explicit action that starts sound. Every
+ * denial states its reason in the status line (never a silent failure).
+ */
+function handleInternetSourceAdd() {
+  if (!elements.internetUrlInput) return;
+  const added = addInternetSource(elements.internetUrlInput.value);
+  if (!added.ok) {
+    // A refusal keeps the typed text so the owner can correct it.
+    setInternetSourceStatus(internetSourceErrorMessage(added.error));
+    return;
+  }
+  elements.internetUrlInput.value = '';
+  loadInternetSourcePaused(added.entry);
+}
+
+/**
+ * Load an Internet source WITHOUT starting playback: the state reports PAUSED
+ * and the element only load()s — the shared no-autoplay contract of every
+ * open path. The stale-session guard and the ASR/translation invalidation are
+ * the SHIPPED source-change integration, unchanged.
+ */
+async function loadInternetSourcePaused(entry) {
+  if (!entry || typeof entry.url !== 'string' || !entry.url) return;
+  enableTransportControls(false);
+  // Reentrancy/src-token guard: this load supersedes any earlier one still in
+  // flight, and it abandons itself if a NEWER load starts meanwhile.
+  const loadToken = ++sourceLoadToken;
+  // A new load retires any pending user Stop transaction too.
+  userStopping = false;
+  // A source change invalidates running analysis before the new session
+  // starts (the SHIPPED integration; ASR/translation stay unchanged here —
+  // the host rejects URL media sources, so nothing is rediscovered).
+  await stopAnalysisForSourceChange();
+  if (loadToken !== sourceLoadToken) return;
+  // Not a File queue item: the visible queue's File rows are stale the moment
+  // a URL source loads, so the queue is dropped with its File references,
+  // exactly like the configured path.
+  playlistFiles.clear();
+  clearPlaylist();
+  // The existing pipeline: the state retires the previous source's caption and
+  // audio lists and reports PAUSED; the element loads the SAME src.
+  setExternalMediaSourcePaused(entry.url);
+  elements.videoPlayer.src = entry.url;
+  elements.videoPlayer.load();
+  // The session list mirrors from the state: the row the element NOW holds is
+  // DERIVED from the loaded source, never remembered, so a row can never
+  // claim to be current after another source replaced it.
+  const sources = getState().internet.sources;
+  const position = sources.findIndex((source) => source.url === entry.url) + 1;
+  setInternetSourceStatus(translateWithParams('internet.status.loaded', currentLanguage(), {
+    host: entry.host,
+    n: Math.max(1, position),
+    max: MAX_INTERNET_SOURCES
+  }));
+}
+
+function setInternetSourceStatus(message) {
+  if (!elements.internetSourceStatus) return;
+  elements.internetSourceStatus.textContent = message;
+  elements.internetSourceStatus.hidden = !message;
+}
+
+/** Every sanitizer denial code has an honest, stated message (no silent
+ * failure); an unknown code never claims success. */
+function internetSourceErrorMessage(code) {
+  const lang = currentLanguage();
+  switch (code) {
+    case 'not_a_string': return translate('internet.error.not_a_string', lang);
+    case 'empty': return translate('internet.error.empty', lang);
+    case 'invalid_url': return translate('internet.error.invalid_url', lang);
+    case 'url_too_long': return translate('internet.error.url_too_long', lang);
+    case 'bad_scheme': return translate('internet.error.bad_scheme', lang);
+    case 'credentials': return translate('internet.error.credentials', lang);
+    case 'no_host': return translate('internet.error.no_host', lang);
+    case 'bad_host': return translate('internet.error.bad_host', lang);
+    case 'host_too_long': return translate('internet.error.host_too_long', lang);
+    case 'private_host': return translate('internet.error.private_host', lang);
+    case 'bad_port': return translate('internet.error.bad_port', lang);
+    case 'path_too_long': return translate('internet.error.path_too_long', lang);
+    default: return translate('internet.error.refused', lang);
+  }
+}
+
+/**
+ * One delegated click on the session list: the row RELOADS that source through
+ * the SHARED paused path, the row's Remove button drops it from the session.
+ * STALE GUARD: an id that is no longer in the CURRENT session state does
+ * nothing at all — a row a previous session left behind (or one already
+ * removed) can never load or remove a source.
+ */
+function handleInternetRowClick(e) {
+  const button = e.target.closest('button[data-internet-action]');
+  if (!button) return;
+  const id = button.dataset.internetId;
+  if (typeof id !== 'string' || !id) return;
+  const entry = getState().internet.sources.find((source) => source.id === id);
+  if (!entry) return;                       // stale row: nothing happens
+  if (button.dataset.internetAction === 'remove') {
+    removeInternetSource(entry.id);
+    return;
+  }
+  loadInternetSourcePaused(entry);
+}
+
+/**
+ * Mirror the SESSION-ONLY bounded list into the visible panel. The list is
+ * rebuilt only when its signature (ids + the loaded row) changes. Every row
+ * is a real button (keyboard-reachable reload) plus its own Remove button;
+ * the row the element CURRENTLY holds is derived from the loaded media
+ * source, never remembered, so no stale row can claim to be current. The
+ * empty state states the honest "nothing added yet" instead of a blank box.
+ */
+function updateInternetSources(internet, mediaSrc) {
+  if (!elements.internetSources) return;
+  const sources = internet.sources || [];
+  const loadedId = typeof mediaSrc === 'string'
+    ? (sources.find((source) => source.url === mediaSrc) || {}).id
+    : undefined;
+  const signature = JSON.stringify([sources.map((source) => source.id), loadedId || null]);
+  if (signature === lastInternetSignature) return;
+  lastInternetSignature = signature;
+
+  elements.internetSources.innerHTML = '';
+  if (sources.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'playlist-item';
+    empty.textContent = translate('internet.list.empty', currentLanguage());
+    elements.internetSources.appendChild(empty);
+    return;
+  }
+  sources.forEach((entry) => {
+    const li = document.createElement('li');
+    li.className = 'playlist-item';
+    const load = document.createElement('button');
+    load.type = 'button';
+    load.className = 'playlist-item-btn';
+    load.dataset.internetAction = 'load';
+    load.dataset.internetId = entry.id;
+    load.textContent = entry.url;
+    if (entry.id === loadedId) {
+      load.setAttribute('aria-current', 'true');
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'secondary-btn';
+    remove.dataset.internetAction = 'remove';
+    remove.dataset.internetId = entry.id;
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', translate('internet.remove.aria', currentLanguage()));
+    li.appendChild(load);
+    li.appendChild(remove);
+    elements.internetSources.appendChild(li);
+  });
 }
 
 function handleLoadedMetadata() {
@@ -2217,6 +2423,11 @@ function render(state) {
 
   // Playlist queue: exact-bounds button availability and the visible list.
   updatePlaylistItems(state.playlist);
+
+  // Internet sources (playback.internet): the SESSION-ONLY bounded list and
+  // its current row. Adding, removing or reloading a session source never
+  // starts playback and never touches the transport here.
+  updateInternetSources(state.internet, state.media.src);
 
   // Caption appearance preview
   elements.captionSize.value = state.pendingCaptionAppearance.size;

@@ -121,6 +121,32 @@
         <ol id="playlist-items" class="playlist-items" aria-label="Queued media"></ol>
       </div>
 
+      <!-- The Internet source (playback.internet — IPTV / Web TV /
+           Internet radio): the browser port of the frozen "Web TV / Internet
+           channels..." action. The owner TYPES an http(s) URL; the baseline's
+           third-party catalog download stays OUT, because fetching a station
+           list is a network request this prototype never performs. The URL is
+           sanitized in state.js: http/https only, no credentials, no
+           private/loopback/local hosts, bounded host/path length; every denial
+           states its reason (nothing fails silently). A typed source is
+           recorded in a SESSION-ONLY bounded list (in-memory only: no file, no
+           storage API, no HOME path) and is listed below; clicking a row
+           RELOADS that source through the EXISTING media pipeline (state +
+           <video> element), PAUSED like every other open path — the transport
+           Play stays the single explicit user action that starts sound. -->
+      <div class="playlist-panel" id="internet-source-panel" role="region" aria-label="Internet source controls">
+        <div class="playlist-header">
+          <label for="internet-url-input">Internet source (IPTV / Web TV / Internet radio)</label>
+          <button id="internet-add-btn" class="secondary-btn" aria-label="Load the typed Internet source (http/https) through the media player">Add Internet Source</button>
+        </div>
+        <input type="text" id="internet-url-input" size="60" autocomplete="off" autocapitalize="off" spellcheck="false"
+               aria-label="Internet media URL (http or https)"
+               placeholder="Paste an http or https stream URL">
+        <ol id="internet-sources" class="playlist-items" aria-label="Session Internet sources"></ol>
+        <span id="internet-source-status" class="asr-status" hidden></span>
+        <p class="limitation-notice" id="internet-source-notice">Session-only: an added source is never stored, and no station catalog is downloaded; loading never starts playback.</p>
+      </div>
+
       <div class="caption-controls" role="group" aria-label="Caption controls">
         <fieldset class="caption-fieldset">
           <legend>Captions</legend>
