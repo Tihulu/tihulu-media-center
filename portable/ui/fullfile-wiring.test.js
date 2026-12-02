@@ -215,7 +215,7 @@ describe('analysis-client.js full-file contract separation', () => {
     assert.match(windowed, /cmd !== 'start' && cmd !== 'stop'/,
       'the frozen windowed command table is untouched');
     assert.match(windowed, /JSON\.stringify\(\{ command: cmd \}\)/);
-    const fullfileCommand = balancedBlock(client, 'async fullfileCommand(cmd) {');
+    const fullfileCommand = balancedBlock(client, 'async fullfileCommand(cmd, applyResponse = true, stopIntent = null) {');
     assert.match(fullfileCommand, /JSON\.stringify\(\{ command: cmd \}\)/);
   });
 

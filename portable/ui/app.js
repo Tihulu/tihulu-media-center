@@ -741,11 +741,14 @@ async function stopPlayback() {
     }
   }
   // The legacy Stop cancels EVERY AI caption job: a running whole-file
-  // pre-pass is cancelled the same way (bounded fullfile_stop reaps it). It
-  // never blocks the stop transaction: the pass snapshot lands asynchronously.
-  if (analysis && fullfileState.status === 'analyzing') {
+  // pre-pass is cancelled the same way. For transport Stop (not source change),
+  // use local clear: immediate cues/state clear, PRESERVE available so control
+  // stays visible. Fire-and-forget the host POST (analysis.fullfileStop()).
+  // No await on slow host; immediate pause/rewind/clear must not wait.
+  if (analysis && (fullfileState.status === 'analyzing' || fullfileState.status === 'ready')) {
     try {
-      analysis.fullfileStop().catch(() => {});
+      // fullfileStop does immediate local clear + async POST; don't await it.
+      analysis.fullfileStop();
     } catch (err) {
       // The failure is surfaced through state; never block the stop.
     }
