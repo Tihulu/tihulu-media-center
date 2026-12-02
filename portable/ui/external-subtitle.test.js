@@ -306,7 +306,10 @@ describe('app.js / index.html wiring (shipped sources)', () => {
     assert.match(appSource, /if \(signature === lastTrackSignature\) return;/);
     assert.doesNotMatch(appSource, /lastTrackCount/);
     // The empty fallback stays: no tracks means the disabled placeholder.
-    assert.match(appSource, /option\.textContent = 'No captions available';/);
+    // ai.languages: the honest empty option is written through the language
+    // catalog (the shipped English value of caption.track.empty is the same
+    // "No captions available" string the HTML shipped).
+    assert.match(appSource, /option\.textContent = translate\('caption\.track\.empty', currentLanguage\(\)\);/);
   });
 
   test('the external overlay is a SEPARATE surface from ASR/translation', () => {

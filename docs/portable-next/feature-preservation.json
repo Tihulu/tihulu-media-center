@@ -820,10 +820,17 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no UI language catalog",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/ui/index.html",
+     "portable/ui/app.js",
+     "portable/ui/state.js"
+    ],
+    "evidence": [
+     "portable/ui/language-catalog.test.js",
+     "docs/portable-next/evidence/ai-languages-catalog-20261202.json"
+    ],
+    "reason": "CP78: bounded en/tr/de UI language catalog with a FULL shipped string map; visibility-preserving selector, no autodetection, session-only choice; installed packs and settings persistence unimplemented",
+    "status": "PARTIAL"
    },
    "data_fixture_verified": false,
    "id": "ai.languages",

@@ -27,6 +27,21 @@
       <button id="open-configured-btn" class="secondary-btn" aria-label="Open configured media" hidden>
         Open Configured Media
       </button>
+      <!-- The UI language selector (ai.languages): a BOUNDED en/tr/de catalog.
+           Visibility-preserving: it is ADDED to the header and never hides,
+           removes or disables any shipped control, so every existing control
+           keeps its place and its own visibility rules. The choice is an
+           EXPLICIT owner action (no navigator-language autodetection), it is
+           SESSION-only (in-memory state; no file, no storage API, no HOME
+           path) and every visible label is re-rendered from the same
+           catalog — English at first start, byte-identical to the shipped
+           labels. -->
+      <label class="language-label" for="language-select">Language</label>
+      <select id="language-select" class="language-select">
+        <option value="en">English</option>
+        <option value="tr">Türkçe</option>
+        <option value="de">Deutsch</option>
+      </select>
     </div>
   </header>
 

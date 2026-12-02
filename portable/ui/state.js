@@ -40,6 +40,21 @@ export const CaptionPosition = {
   CENTER: 'center'
 };
 
+// The BOUNDED UI language catalog (ai.languages): exactly three shipped
+// languages. The full string map lives at the bottom of this module
+// (LANGUAGE_STRINGS); every visible label of the shipped UI exists in ALL
+// THREE languages. The catalog constants are declared HERE, before
+// defaultState, because the default UI language is part of that state.
+export const UiLanguage = {
+  EN: 'en',
+  TR: 'tr',
+  DE: 'de'
+};
+
+/** The frozen, bounded code list. An unknown code is never accepted: a
+ * selector can not grow a half-supported language by accident. */
+export const UI_LANGUAGE_CODES = Object.freeze([UiLanguage.EN, UiLanguage.TR, UiLanguage.DE]);
+
 const defaultCaptionAppearance = {
   size: 100,
   color: '#ffffff',
@@ -77,7 +92,12 @@ const defaultState = {
   pendingCaptionAppearance: { ...defaultCaptionAppearance },
   ui: {
     captionOptionsOpen: false,
-    reducedMotion: false
+    reducedMotion: false,
+    // The UI language (ai.languages). SESSION-ONLY: it lives in this
+    // in-memory state alone — no file, no storage API, no HOME path. The
+    // default is English, the shipped label language; there is NO
+    // browser-language autodetection (see LANGUAGE section below).
+    language: UiLanguage.EN
   },
   asr: {
     available: false,
@@ -138,10 +158,10 @@ export function subscribe(listener) {
 
 export function setMode(mode) {
   if (!Object.values(MediaMode).includes(mode)) {
-    throw new Error(`Invalid mode: ${mode}`);
+    throw new Error(translateWithParams('error.mode.invalid', state.ui.language, { mode }));
   }
   if (mode !== MediaMode.MEDIA) {
-    throw new Error(`Mode ${mode} not implemented in this prototype`);
+    throw new Error(translateWithParams('error.mode.unimplemented', state.ui.language, { mode }));
   }
   state = { ...state, mode };
   notify();
@@ -574,7 +594,8 @@ function normalizeAudioTrack(track) {
     ? track.label.slice(0, MAX_AUDIO_TRACK_LABEL_CHARS)
     : (() => {
       const index = /^element:(\d+)$/.exec(track.id);
-      return index ? `Audio ${Number(index[1]) + 1}` : `Audio ${track.id}`;
+      const n = index ? Number(index[1]) + 1 : track.id;
+      return translateWithParams('audio.track.fallback', state.ui.language, { n });
     })();
   const language = typeof track.language === 'string'
     ? track.language.slice(0, 32)
@@ -990,4 +1011,535 @@ export function getSeekPercentage(currentTime, duration) {
 export function getTimeFromPercentage(percentage, duration) {
   if (!duration || duration <= 0) return 0;
   return (percentage / 100) * duration;
+}
+
+// ---------------------------------------------------------------------------
+// UI LANGUAGE CATALOG (ai.languages) — BOUNDED en/tr/de, FULL STRING MAP
+//
+// The frozen legacy feature (installed_languages.py / language_codes.py) is an
+// installed-language CATALOG that drives the UI language. The browser port has
+// no installed packs, so the catalog here is BOUNDED and FULL instead: the
+// three shipped languages en/tr/de, and EVERY visible label of the shipped UI
+// in ALL THREE maps. There is no partial map and no fake fallback: a missing
+// entry degrades to the English shipped label (honest English-only, stated in
+// the tests), never to an invented or half-translated string.
+//
+// NO AUTODETECTION: the browser's language list is never read here. The initial
+// language is 'en' (the shipped label language) and it changes ONLY through
+// an explicit owner selection (setUiLanguage), which is SESSION-ONLY: the
+// choice lives in this module's in-memory state, never in a file, a storage
+// API or a HOME path.
+// ---------------------------------------------------------------------------
+
+/** The shipped label maps. Keys are stable identifiers; values are the exact
+ * strings the UI ships in that language. `{placeholder}` tokens are replaced
+ * by translateWithParams. */
+const LANGUAGE_STRINGS = {
+  en: {
+    'doc.title': 'TIHULU Portable — Media Player Prototype',
+    'nav.aria': 'Primary navigation',
+    'nav.media': 'Media',
+    'nav.tv': 'TV',
+    'nav.radio': 'Radio',
+    'action.openFile': 'Open File',
+    'action.openFile.aria': 'Open media file',
+    'action.openConfigured': 'Open Configured Media',
+    'action.openConfigured.aria': 'Open configured media',
+    'language.label': 'Language',
+    'language.option.en': 'English',
+    'language.option.tr': 'Türkçe',
+    'language.option.de': 'Deutsch',
+    'region.media': 'Media playback',
+    'video.aria': 'Video player',
+    'empty.title': 'No media loaded',
+    'empty.hint.pre': 'Select ',
+    'empty.hint.post': ' to choose a local media file',
+    'error.retry': 'Try Another File',
+    'transport.aria': 'Playback controls',
+    'transport.rewind.aria': 'Rewind 10 seconds',
+    'transport.play.aria': 'Play',
+    'transport.pause.aria': 'Pause',
+    'transport.stop.aria': 'Stop',
+    'transport.forward.aria': 'Forward 10 seconds',
+    'transport.time.aria': 'Media time',
+    'transport.seek.aria': 'Seek position',
+    'audio.aria': 'Audio controls',
+    'audio.mute': 'Mute',
+    'audio.mute.aria': 'Mute audio',
+    'audio.mute.aria.zero': 'Mute audio (volume is zero)',
+    'audio.unmute': 'Unmute',
+    'audio.unmute.aria': 'Unmute audio',
+    'audio.volume': 'Volume',
+    'audio.track.aria': 'Audio track',
+    'audio.track.empty': 'No audio tracks',
+    'audio.track.fallback': 'Audio {n}',
+    'playlist.aria': 'Playlist',
+    'playlist.title': 'Playlist',
+    'playlist.previous': 'Previous',
+    'playlist.previous.aria': 'Previous playlist item',
+    'playlist.next': 'Next',
+    'playlist.next.aria': 'Next playlist item',
+    'playlist.clear': 'Clear',
+    'playlist.clear.aria': 'Clear playlist',
+    'playlist.items.aria': 'Queued media',
+    'caption.aria': 'Caption controls',
+    'caption.legend': 'Captions',
+    'caption.toggle': 'Show captions',
+    'caption.track.aria': 'Caption track',
+    'caption.track.empty': 'No captions available',
+    'caption.load': 'Load Subtitles',
+    'caption.load.aria': 'Load subtitle file',
+    'caption.options': 'Caption Options',
+    'caption.track.fallback': 'Track {n}',
+    'asr.start': 'Start Captions',
+    'asr.start.aria': 'Start captions analysis',
+    'asr.stop': 'Stop Captions',
+    'fullfile.start': 'Full-file SRT',
+    'fullfile.start.aria': 'Start full-file captions pre-pass',
+    'fullfile.cancel': 'Cancel',
+    'export.label': 'Export SRT',
+    'export.aria': 'Export captions as an SRT file',
+    'export.empty': 'No captions to export',
+    'export.failed': 'Export failed',
+    'export.done': 'Exported {count} captions as .srt',
+    'export.title.ready': 'Download the whole-file captions as .srt',
+    'translation.start': 'Start Translation',
+    'translation.aria': 'Start translation',
+    'translation.btn.start': 'Start {pair}',
+    'translation.btn.stop': 'Stop {pair}',
+    'status.aria': 'Playback status',
+    'status.buffering': 'Buffering…',
+    'status.backend.browser': 'Backend: browser (native formats only)',
+    'status.backend.disconnected': 'Backend: browser (native formats only) — Rust core not connected',
+    'status.backend.connected': 'Rust core connected; media:{mode}; {asr}',
+    'status.asr.short.unavailable': 'ASR:unavailable',
+    'status.asr.short.enabled': 'ASR:enabled',
+    'status.asr.short.available': 'ASR:available',
+    'status.asr.short.checking': 'ASR:checking…',
+    'status.analysis.initial': 'Analysis: unsupported (backend not connected)',
+    'status.analysis.unsupported': 'Analysis: unsupported',
+    'status.analysis.unavailable': 'Analysis: unavailable',
+    'status.analysis.analyzing': 'Analysis: analyzing',
+    'status.analysis.hold': 'Analysis: hold',
+    'status.analysis.ready': 'Analysis: ready',
+    'status.analysis.error': 'Analysis: error',
+    'status.asr.ready': 'ASR: Ready',
+    'status.asr.analyzing': 'ASR: Analyzing…',
+    'status.asr.unavailable': 'ASR: Unavailable',
+    'status.asr.error': 'ASR: Error: {error}',
+    'status.asr.other': 'ASR: {status}',
+    'status.unknown': 'Unknown',
+    'status.fullfile.ready': 'Full-file: Ready',
+    'status.fullfile.analyzing': 'Full-file: Analyzing…',
+    'status.fullfile.cancelled': 'Full-file: Cancelled',
+    'status.fullfile.error': 'Full-file: Error: {error}',
+    'status.fullfile.other': 'Full-file: {status}',
+    'status.translation.idle': 'Translation ({pair}): Ready',
+    'status.translation.analyzing': 'Translation ({pair}): Translating…',
+    'status.translation.error': 'Translation ({pair}): Error: {error}',
+    'status.translation.other': 'Translation ({pair}): {status}',
+    'playback.stopped': 'Stopped',
+    'playback.playing': 'Playing',
+    'playback.paused': 'Paused',
+    'playback.error': 'Error',
+    'playback.empty': 'Empty',
+    'error.unknown': 'Unknown error',
+    'error.playback': 'Playback error',
+    'error.aborted': 'Playback aborted',
+    'error.network': 'Network error',
+    'error.decode': 'Decoding error — format may not be supported',
+    'error.unsupported': 'Format not supported by browser',
+    'error.blocked': 'Playback blocked by browser (user gesture required)',
+    'error.failed': 'Playback failed: {message}',
+    'error.mode.invalid': 'Invalid mode: {mode}',
+    'error.mode.unimplemented': 'Mode {mode} not implemented in this prototype',
+    'subtitle.tooLarge': 'Subtitle file too large (max 4 MB)',
+    'subtitle.reading': 'Reading {name}…',
+    'subtitle.readFailed': 'Subtitle file could not be read',
+    'subtitle.loaded': '{name}: {count} cues loaded',
+    'subtitle.loadFailed': 'Subtitle file could not be loaded',
+    'subtitle.unsupported': 'Only .srt and .vtt files are supported',
+    'subtitle.empty': 'Subtitle file is empty',
+    'subtitle.noCues': 'No valid subtitle cues found',
+    'options.aria': 'Caption appearance options',
+    'options.legend': 'Appearance',
+    'options.badge': 'DEMO / PREVIEW',
+    'options.notice': 'Preview only — does not affect processing settings',
+    'options.size': 'Size',
+    'options.color': 'Color',
+    'options.backing': 'Backing',
+    'options.position': 'Position',
+    'options.backing.none': 'None',
+    'options.backing.shadow': 'Text shadow',
+    'options.backing.box': 'Semi-transparent box',
+    'options.position.bottom': 'Bottom',
+    'options.position.top': 'Top',
+    'options.position.center': 'Center',
+    'options.preview': 'Sample caption text',
+    'options.size.aria': 'Caption font size percentage',
+    'options.color.aria': 'Caption text color',
+    'options.backing.aria': 'Caption background style',
+    'options.position.aria': 'Caption vertical position',
+    'options.preview.aria': 'Caption style preview',
+    'tv.title': 'TV Mode',
+    'tv.notice': 'TV backend (DVB/SDR) is not implemented in this prototype.',
+    'radio.title': 'Radio Mode',
+    'radio.notice': 'Radio backend (FM/DAB+) is not implemented in this prototype.',
+    'device.limitation': 'This capability requires platform-specific hardware integration and is not available in the browser-based UX prototype.',
+    'footer.version': 'TIHULU Portable — UX Prototype v0.3.0-alpha.1',
+    'footer.notice': 'Optional configured-media ASR and offline translation require explicitly configured workers — TV, Radio and native codecs: not implemented in this prototype'
+  },
+  tr: {
+    'doc.title': 'TIHULU Portable — Medya Oynatıcı Prototipi',
+    'nav.aria': 'Birincil gezinme',
+    'nav.media': 'Medya',
+    'nav.tv': 'TV',
+    'nav.radio': 'Radyo',
+    'action.openFile': 'Dosya Aç',
+    'action.openFile.aria': 'Medya dosyası aç',
+    'action.openConfigured': 'Yapılandırılmış Medyayı Aç',
+    'action.openConfigured.aria': 'Yapılandırılmış medyayı aç',
+    'language.label': 'Dil',
+    'language.option.en': 'English',
+    'language.option.tr': 'Türkçe',
+    'language.option.de': 'Deutsch',
+    'region.media': 'Medya oynatma',
+    'video.aria': 'Video oynatıcı',
+    'empty.title': 'Yüklenen medya yok',
+    'empty.hint.pre': 'Yerel bir medya dosyası seçmek için ',
+    'empty.hint.post': ' düğmesine tıklayın',
+    'error.retry': 'Başka Bir Dosya Dene',
+    'transport.aria': 'Oynatma denetimleri',
+    'transport.rewind.aria': '10 saniye geri sar',
+    'transport.play.aria': 'Oynat',
+    'transport.pause.aria': 'Duraklat',
+    'transport.stop.aria': 'Durdur',
+    'transport.forward.aria': '10 saniye ileri sar',
+    'transport.time.aria': 'Medya zamanı',
+    'transport.seek.aria': 'Konum bul',
+    'audio.aria': 'Ses denetimleri',
+    'audio.mute': 'Sesi Kapat',
+    'audio.mute.aria': 'Sesi kapat',
+    'audio.mute.aria.zero': 'Sesi kapat (ses seviyesi sıfır)',
+    'audio.unmute': 'Sesi Aç',
+    'audio.unmute.aria': 'Sesi aç',
+    'audio.volume': 'Ses',
+    'audio.track.aria': 'Ses parçası',
+    'audio.track.empty': 'Ses parçası yok',
+    'audio.track.fallback': 'Ses {n}',
+    'playlist.aria': 'Oynatma listesi',
+    'playlist.title': 'Oynatma Listesi',
+    'playlist.previous': 'Önceki',
+    'playlist.previous.aria': 'Önceki liste öğesi',
+    'playlist.next': 'Sonraki',
+    'playlist.next.aria': 'Sonraki liste öğesi',
+    'playlist.clear': 'Temizle',
+    'playlist.clear.aria': 'Listeyi temizle',
+    'playlist.items.aria': 'Kuyruğa alınan medya',
+    'caption.aria': 'Altyazı denetimleri',
+    'caption.legend': 'Altyazılar',
+    'caption.toggle': 'Altyazıları göster',
+    'caption.track.aria': 'Altyazı parçası',
+    'caption.track.empty': 'Kullanılabilir altyazı yok',
+    'caption.load': 'Altyazı Yükle',
+    'caption.load.aria': 'Altyazı dosyası yükle',
+    'caption.options': 'Altyazı Seçenekleri',
+    'caption.track.fallback': 'Parça {n}',
+    'asr.start': 'Altyazıları Başlat',
+    'asr.start.aria': 'Altyazı analizini başlat',
+    'asr.stop': 'Altyazıları Durdur',
+    'fullfile.start': 'Tam Dosya SRT',
+    'fullfile.start.aria': 'Tam dosya altyazı ön geçişini başlat',
+    'fullfile.cancel': 'İptal',
+    'export.label': 'SRT Dışa Aktar',
+    'export.aria': 'Altyazıları SRT dosyası olarak dışa aktar',
+    'export.empty': 'Dışa aktarılacak altyazı yok',
+    'export.failed': 'Dışa aktarma başarısız',
+    'export.done': '{count} altyazı .srt olarak dışa aktarıldı',
+    'export.title.ready': 'Tam dosya altyazılarını .srt olarak indir',
+    'translation.start': 'Çeviriyi Başlat',
+    'translation.aria': 'Çeviriyi başlat',
+    'translation.btn.start': '{pair} çevirisini başlat',
+    'translation.btn.stop': '{pair} çevirisini durdur',
+    'status.aria': 'Oynatma durumu',
+    'status.buffering': 'Arabelleğe alınıyor…',
+    'status.backend.browser': 'Arka uç: tarayıcı (yalnızca yerel biçimler)',
+    'status.backend.disconnected': 'Arka uç: tarayıcı (yalnızca yerel biçimler) — Rust çekirdeği bağlı değil',
+    'status.backend.connected': 'Rust çekirdeği bağlı; media:{mode}; {asr}',
+    'status.asr.short.unavailable': 'ASR:unavailable',
+    'status.asr.short.enabled': 'ASR:enabled',
+    'status.asr.short.available': 'ASR:available',
+    'status.asr.short.checking': 'ASR:checking…',
+    'status.analysis.initial': 'Analiz: desteklenmiyor (arka uç bağlı değil)',
+    'status.analysis.unsupported': 'Analiz: desteklenmiyor',
+    'status.analysis.unavailable': 'Analiz: kullanılamıyor',
+    'status.analysis.analyzing': 'Analiz: çözümleniyor',
+    'status.analysis.hold': 'Analiz: bekletiliyor',
+    'status.analysis.ready': 'Analiz: hazır',
+    'status.analysis.error': 'Analiz: hata',
+    'status.asr.ready': 'ASR: Hazır',
+    'status.asr.analyzing': 'ASR: Çözümleniyor…',
+    'status.asr.unavailable': 'ASR: Kullanılamıyor',
+    'status.asr.error': 'ASR: Hata: {error}',
+    'status.asr.other': 'ASR: {status}',
+    'status.unknown': 'Bilinmeyen',
+    'status.fullfile.ready': 'Tam dosya: Hazır',
+    'status.fullfile.analyzing': 'Tam dosya: Çözümleniyor…',
+    'status.fullfile.cancelled': 'Tam dosya: İptal edildi',
+    'status.fullfile.error': 'Tam dosya: Hata: {error}',
+    'status.fullfile.other': 'Tam dosya: {status}',
+    'status.translation.idle': 'Çeviri ({pair}): Hazır',
+    'status.translation.analyzing': 'Çeviri ({pair}): Çevriliyor…',
+    'status.translation.error': 'Çeviri ({pair}): Hata: {error}',
+    'status.translation.other': 'Çeviri ({pair}): {status}',
+    'playback.stopped': 'Durduruldu',
+    'playback.playing': 'Oynatılıyor',
+    'playback.paused': 'Duraklatıldı',
+    'playback.error': 'Hata',
+    'playback.empty': 'Boş',
+    'error.unknown': 'Bilinmeyen hata',
+    'error.playback': 'Oynatma hatası',
+    'error.aborted': 'Oynatma iptal edildi',
+    'error.network': 'Ağ hatası',
+    'error.decode': 'Kod çözme hatası — biçim desteklenmiyor olabilir',
+    'error.unsupported': 'Biçim tarayıcı tarafından desteklenmiyor',
+    'error.blocked': 'Oynatma tarayıcı tarafından engellendi (kullanıcı eylemi gerekli)',
+    'error.failed': 'Oynatma başarısız: {message}',
+    'error.mode.invalid': 'Geçersiz kip: {mode}',
+    'error.mode.unimplemented': '{mode} kipi bu prototipte uygulanmadı',
+    'subtitle.tooLarge': 'Altyazı dosyası çok büyük (en fazla 4 MB)',
+    'subtitle.reading': '{name} okunuyor…',
+    'subtitle.readFailed': 'Altyazı dosyası okunamadı',
+    'subtitle.loaded': '{name}: {count} altyazı cue\'u yüklendi',
+    'subtitle.loadFailed': 'Altyazı dosyası yüklenemedi',
+    'subtitle.unsupported': 'Yalnızca .srt ve .vtt dosyaları desteklenir',
+    'subtitle.empty': 'Altyazı dosyası boş',
+    'subtitle.noCues': 'Geçerli altyazı cue\'u bulunamadı',
+    'options.aria': 'Altyazı görünüm seçenekleri',
+    'options.legend': 'Görünüm',
+    'options.badge': 'DEMO / ÖNİZLEME',
+    'options.notice': 'Yalnızca ön izleme — işleme ayarlarını etkilemez',
+    'options.size': 'Boyut',
+    'options.color': 'Renk',
+    'options.backing': 'Zemin',
+    'options.position': 'Konum',
+    'options.backing.none': 'Yok',
+    'options.backing.shadow': 'Metin gölgesi',
+    'options.backing.box': 'Yarı saydam kutu',
+    'options.position.bottom': 'Alt',
+    'options.position.top': 'Üst',
+    'options.position.center': 'Orta',
+    'options.preview': 'Örnek altyazı metni',
+    'options.size.aria': 'Altyazı yazı boyutu yüzdesi',
+    'options.color.aria': 'Altyazı metin rengi',
+    'options.backing.aria': 'Altyazı arka plan stili',
+    'options.position.aria': 'Altyazı dikey konumu',
+    'options.preview.aria': 'Altyazı stili ön izlemesi',
+    'tv.title': 'TV Kipi',
+    'tv.notice': 'TV arka ucu (DVB/SDR) bu prototipte uygulanmadı.',
+    'radio.title': 'Radyo Kipi',
+    'radio.notice': 'Radyo arka ucu (FM/DAB+) bu prototipte uygulanmadı.',
+    'device.limitation': 'Bu yetenek platforma özgü donanım tümleştirmesi gerektirir ve tarayıcı tabanlı UX prototipinde kullanılamaz.',
+    'footer.version': 'TIHULU Portable — UX Prototipi v0.3.0-alpha.1',
+    'footer.notice': 'İsteğe bağlı yapılandırılmış medya ASR ve çevrimdışı çeviri, açıkça yapılandırılmış çalışanlar gerektirir — TV, Radyo ve yerel codec\'ler: bu prototipte uygulanmadı'
+  },
+  de: {
+    'doc.title': 'TIHULU Portable — Mediaplayer-Prototyp',
+    'nav.aria': 'Primäre Navigation',
+    'nav.media': 'Medien',
+    'nav.tv': 'TV',
+    'nav.radio': 'Radio',
+    'action.openFile': 'Datei öffnen',
+    'action.openFile.aria': 'Mediendatei öffnen',
+    'action.openConfigured': 'Konfigurierte Medien öffnen',
+    'action.openConfigured.aria': 'Konfigurierte Medien öffnen',
+    'language.label': 'Sprache',
+    'language.option.en': 'English',
+    'language.option.tr': 'Türkçe',
+    'language.option.de': 'Deutsch',
+    'region.media': 'Medienwiedergabe',
+    'video.aria': 'Videoplayer',
+    'empty.title': 'Keine Medien geladen',
+    'empty.hint.pre': 'Wählen Sie ',
+    'empty.hint.post': ', um eine lokale Mediendatei auszuwählen',
+    'error.retry': 'Andere Datei versuchen',
+    'transport.aria': 'Wiedergabesteuerung',
+    'transport.rewind.aria': '10 Sekunden zurückspulen',
+    'transport.play.aria': 'Wiedergabe',
+    'transport.pause.aria': 'Pausieren',
+    'transport.stop.aria': 'Stopp',
+    'transport.forward.aria': '10 Sekunden vorspulen',
+    'transport.time.aria': 'Medienzeit',
+    'transport.seek.aria': 'Wiedergabeposition',
+    'audio.aria': 'Audiosteuerung',
+    'audio.mute': 'Stumm',
+    'audio.mute.aria': 'Ton stumm schalten',
+    'audio.mute.aria.zero': 'Ton stumm schalten (Lautstärke ist null)',
+    'audio.unmute': 'Stummschaltung aufheben',
+    'audio.unmute.aria': 'Stummschaltung aufheben',
+    'audio.volume': 'Lautstärke',
+    'audio.track.aria': 'Tonspur',
+    'audio.track.empty': 'Keine Tonspuren',
+    'audio.track.fallback': 'Ton {n}',
+    'playlist.aria': 'Wiedergabeliste',
+    'playlist.title': 'Wiedergabeliste',
+    'playlist.previous': 'Zurück',
+    'playlist.previous.aria': 'Vorheriger Wiedergabelisteneintrag',
+    'playlist.next': 'Weiter',
+    'playlist.next.aria': 'Nächster Wiedergabelisteneintrag',
+    'playlist.clear': 'Leeren',
+    'playlist.clear.aria': 'Wiedergabeliste leeren',
+    'playlist.items.aria': 'Eingereihte Medien',
+    'caption.aria': 'Untertitelsteuerung',
+    'caption.legend': 'Untertitel',
+    'caption.toggle': 'Untertitel anzeigen',
+    'caption.track.aria': 'Untertitelspur',
+    'caption.track.empty': 'Keine Untertitel verfügbar',
+    'caption.load': 'Untertitel laden',
+    'caption.load.aria': 'Untertiteldatei laden',
+    'caption.options': 'Untertiteloptionen',
+    'caption.track.fallback': 'Spur {n}',
+    'asr.start': 'Untertitel starten',
+    'asr.start.aria': 'Untertitelanalyse starten',
+    'asr.stop': 'Untertitel stoppen',
+    'fullfile.start': 'Gesamtdatei-SRT',
+    'fullfile.start.aria': 'Gesamtdatei-Untertitel-Vorabdurchlauf starten',
+    'fullfile.cancel': 'Abbrechen',
+    'export.label': 'SRT exportieren',
+    'export.aria': 'Untertitel als SRT-Datei exportieren',
+    'export.empty': 'Keine Untertitel zum Export',
+    'export.failed': 'Export fehlgeschlagen',
+    'export.done': '{count} Untertitel als .srt exportiert',
+    'export.title.ready': 'Gesamtdatei-Untertitel als .srt herunterladen',
+    'translation.start': 'Übersetzung starten',
+    'translation.aria': 'Übersetzung starten',
+    'translation.btn.start': '{pair} übersetzen',
+    'translation.btn.stop': '{pair} stoppen',
+    'status.aria': 'Wiedergabestatus',
+    'status.buffering': 'Wird gepuffert…',
+    'status.backend.browser': 'Backend: Browser (nur native Formate)',
+    'status.backend.disconnected': 'Backend: Browser (nur native Formate) — Rust-Kern nicht verbunden',
+    'status.backend.connected': 'Rust-Kern verbunden; media:{mode}; {asr}',
+    'status.asr.short.unavailable': 'ASR:unavailable',
+    'status.asr.short.enabled': 'ASR:enabled',
+    'status.asr.short.available': 'ASR:available',
+    'status.asr.short.checking': 'ASR:checking…',
+    'status.analysis.initial': 'Analyse: nicht unterstützt (Backend nicht verbunden)',
+    'status.analysis.unsupported': 'Analyse: nicht unterstützt',
+    'status.analysis.unavailable': 'Analyse: nicht verfügbar',
+    'status.analysis.analyzing': 'Analyse: läuft',
+    'status.analysis.hold': 'Analyse: angehalten',
+    'status.analysis.ready': 'Analyse: bereit',
+    'status.analysis.error': 'Analyse: Fehler',
+    'status.asr.ready': 'ASR: Bereit',
+    'status.asr.analyzing': 'ASR: Läuft…',
+    'status.asr.unavailable': 'ASR: Nicht verfügbar',
+    'status.asr.error': 'ASR: Fehler: {error}',
+    'status.asr.other': 'ASR: {status}',
+    'status.unknown': 'Unbekannt',
+    'status.fullfile.ready': 'Gesamtdatei: Bereit',
+    'status.fullfile.analyzing': 'Gesamtdatei: Läuft…',
+    'status.fullfile.cancelled': 'Gesamtdatei: Abgebrochen',
+    'status.fullfile.error': 'Gesamtdatei: Fehler: {error}',
+    'status.fullfile.other': 'Gesamtdatei: {status}',
+    'status.translation.idle': 'Übersetzung ({pair}): Bereit',
+    'status.translation.analyzing': 'Übersetzung ({pair}): Übersetzen…',
+    'status.translation.error': 'Übersetzung ({pair}): Fehler: {error}',
+    'status.translation.other': 'Übersetzung ({pair}): {status}',
+    'playback.stopped': 'Gestoppt',
+    'playback.playing': 'Wiedergabe',
+    'playback.paused': 'Pausiert',
+    'playback.error': 'Fehler',
+    'playback.empty': 'Leer',
+    'error.unknown': 'Unbekannter Fehler',
+    'error.playback': 'Wiedergabefehler',
+    'error.aborted': 'Wiedergabe abgebrochen',
+    'error.network': 'Netzwerkfehler',
+    'error.decode': 'Dekodierfehler — Format wird möglicherweise nicht unterstützt',
+    'error.unsupported': 'Format wird vom Browser nicht unterstützt',
+    'error.blocked': 'Wiedergabe vom Browser blockiert (Benutzeraktion erforderlich)',
+    'error.failed': 'Wiedergabe fehlgeschlagen: {message}',
+    'error.mode.invalid': 'Ungültiger Modus: {mode}',
+    'error.mode.unimplemented': 'Modus {mode} ist in diesem Prototyp nicht implementiert',
+    'subtitle.tooLarge': 'Untertiteldatei zu groß (maximal 4 MB)',
+    'subtitle.reading': '{name} wird gelesen…',
+    'subtitle.readFailed': 'Untertiteldatei konnte nicht gelesen werden',
+    'subtitle.loaded': '{name}: {count} Cues geladen',
+    'subtitle.loadFailed': 'Untertiteldatei konnte nicht geladen werden',
+    'subtitle.unsupported': 'Es werden nur .srt- und .vtt-Dateien unterstützt',
+    'subtitle.empty': 'Untertiteldatei ist leer',
+    'subtitle.noCues': 'Keine gültigen Untertitel-Cues gefunden',
+    'options.aria': 'Optionen zur Untertiteldarstellung',
+    'options.legend': 'Darstellung',
+    'options.badge': 'DEMO / VORSCHAU',
+    'options.notice': 'Nur Vorschau — wirkt sich nicht auf die Verarbeitungseinstellungen aus',
+    'options.size': 'Größe',
+    'options.color': 'Farbe',
+    'options.backing': 'Hintergrund',
+    'options.position': 'Position',
+    'options.backing.none': 'Keiner',
+    'options.backing.shadow': 'Textschatten',
+    'options.backing.box': 'Halbtransparente Box',
+    'options.position.bottom': 'Unten',
+    'options.position.top': 'Oben',
+    'options.position.center': 'Mitte',
+    'options.preview': 'Beispieltext für Untertitel',
+    'options.size.aria': 'Prozentsatz der Untertitelschriftgröße',
+    'options.color.aria': 'Untertiteltextfarbe',
+    'options.backing.aria': 'Stil des Untertitelhintergrunds',
+    'options.position.aria': 'Vertikale Position der Untertitel',
+    'options.preview.aria': 'Vorschau des Untertitelstils',
+    'tv.title': 'TV-Modus',
+    'tv.notice': 'TV-Backend (DVB/SDR) ist in diesem Prototyp nicht implementiert.',
+    'radio.title': 'Radiomodus',
+    'radio.notice': 'Radio-Backend (FM/DAB+) ist in diesem Prototyp nicht implementiert.',
+    'device.limitation': 'Diese Fähigkeit erfordert eine plattformspezifische Hardware-Integration und ist im browserbasierten UX-Prototyp nicht verfügbar.',
+    'footer.version': 'TIHULU Portable — UX-Prototyp v0.3.0-alpha.1',
+    'footer.notice': 'Optionale ASR und Offline-Übersetzung für konfigurierte Medien erfordern explizit konfigurierte Worker — TV, Radio und native Codecs: in diesem Prototyp nicht implementiert'
+  }
+};
+
+/** Read one catalog entry. Resolution order, all honest:
+ *  1. the requested language's own entry (a shipped, complete map);
+ *  2. the English shipped label (stated English-only fallback — a MISSING
+ *     entry is never replaced by an invented or half-translated string);
+ *  3. the key itself (a completely unknown key is visible as a key rather
+ *     than silently rendered as empty).
+ * An empty/whitespace entry counts as MISSING: an untranslated blank is
+ * never a label. */
+export function translate(key, language) {
+  const lang = UI_LANGUAGE_CODES.includes(language) ? language : UiLanguage.EN;
+  const strings = LANGUAGE_STRINGS[lang] || LANGUAGE_STRINGS[UiLanguage.EN];
+  const own = Object.prototype.hasOwnProperty.call(strings, key) ? strings[key] : null;
+  if (typeof own === 'string' && own.trim()) return own;
+  const canonical = LANGUAGE_STRINGS[UiLanguage.EN][key];
+  return typeof canonical === 'string' && canonical ? canonical : key;
+}
+
+/** translate() with `{placeholder}` substitution. A placeholder with no value
+ * stays in place (never blanked): the caller sees the unresolved token
+ * instead of a silently truncated label. */
+export function translateWithParams(key, language, params) {
+  const text = translate(key, language);
+  if (!params || typeof params !== 'object') return text;
+  return text.replace(/\{(\w+)\}/g, (match, name) => (
+    Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match
+  ));
+}
+
+/** Select the UI language. BOUNDED: only the three shipped codes are
+ * accepted, an unknown code changes NOTHING (the current language stays)
+ * and returns false. The choice is SESSION-ONLY (in-memory state): no file,
+ * no storage API, no HOME path is written anywhere. */
+export function setUiLanguage(language) {
+  if (!UI_LANGUAGE_CODES.includes(language)) return false;
+  state = {
+    ...state,
+    ui: {
+      ...state.ui,
+      language
+    }
+  };
+  notify();
+  return true;
 }

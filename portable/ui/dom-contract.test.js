@@ -345,7 +345,10 @@ describe('DOM Contract Tests', () => {
 
     test('has media buffering status separate from analysis', () => {
       assert.match(appJs, /function setMediaBuffering\(buffering\) \{/);
-      assert.match(appJs, /statusEl\.textContent = 'Buffering…';/);
+      // ai.languages: the buffering note is written through the language
+      // catalog (the shipped English value of status.buffering is the same
+      // "Buffering…" string the HTML shipped).
+      assert.match(appJs, /statusEl\.textContent = translate\('status\.buffering', currentLanguage\(\)\);/);
       assert.match(appJs, /statusEl\.hidden = false;/);
       assert.match(appJs, /statusEl\.hidden = true;/);
     });
@@ -473,9 +476,12 @@ describe('DOM Contract Tests', () => {
       assert.match(appJs, /await elements\.videoPlayer\.play\(\);/);
       assert.match(appJs, /catch \(err\) \{/);
       assert.match(appJs, /err\.name === 'NotAllowedError'/);
-      assert.match(appJs, /Playback blocked by browser/);
+      // ai.languages: the two shipped user-facing play errors are read from
+      // the language catalog (error.blocked / error.aborted) instead of
+      // being inlined here.
+      assert.match(appJs, /translate\('error\.blocked', lang\)/);
       assert.match(appJs, /err\.name === 'AbortError'/);
-      assert.match(appJs, /Playback aborted/);
+      assert.match(appJs, /translate\('error\.aborted', lang\)/);
       assert.match(appJs, /setMediaError\(msg\)/);
       assert.doesNotMatch(appJs, /\.catch\(\(\) => \{\}\)$/m);
     });

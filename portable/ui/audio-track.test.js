@@ -281,7 +281,10 @@ describe('app.js / index.html wiring (shipped sources)', () => {
     assert.match(appSource, /if \(signature === lastAudioTrackSignature\) return;/);
     assert.doesNotMatch(appSource, /lastAudioTrackCount/);
     // The empty fallback stays: no real tracks means the stated empty option.
-    assert.match(appSource, /option\.textContent = 'No audio tracks';/);
+    // ai.languages: the honest empty option is written through the language
+    // catalog (the shipped English value of audio.track.empty is the same
+    // "No audio tracks" string the HTML shipped).
+    assert.match(appSource, /option\.textContent = translate\('audio\.track\.empty', currentLanguage\(\)\);/);
   });
 
   test('the audio path NEVER plays, never fetches, never changes quality', () => {

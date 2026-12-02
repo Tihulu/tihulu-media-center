@@ -722,6 +722,12 @@ body {
   font-weight: 600;
 }
 
+/* The session-only UI language selector (bounded en/tr/de catalog). */
+.language-select {
+  width: min(8rem, 30vw);
+  accent-color: var(--accent);
+}
+
 .footer-notice {
   margin-top: var(--space-xs);
   color: var(--accent);
