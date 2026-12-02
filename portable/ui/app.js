@@ -49,6 +49,10 @@ import {
   setASRState,
   setTranslationState,
   setUiLanguage,
+  setSurfaceMode,
+  SURFACE_MODES,
+  SurfaceMode,
+  surfaceModeClass,
   translate,
   translateWithParams,
   PlaybackState,
@@ -188,6 +192,17 @@ const elements = {
   languageSelect: document.getElementById('language-select'),
   languageLabel: document.querySelector('label[for="language-select"]'),
 
+  // Playback surface mode (playback.surface, CP84): the session-only
+  // layout choice over the EXISTING panels (one window, CSS class only).
+  // The three buttons are the ONLY entry points and are never disabled —
+  // a mode switch must stay reachable during playback, because it cannot
+  // disturb it.
+  surfaceControls: document.querySelector('.surface-controls'),
+  surfaceNormalBtn: document.querySelector('[data-surface-mode="normal"]'),
+  surfaceTheaterBtn: document.querySelector('[data-surface-mode="theater"]'),
+  surfaceSplitBtn: document.querySelector('[data-surface-mode="split"]'),
+  surfaceNotice: document.getElementById('surface-notice'),
+
   // Static-label targets: every shipped visible label is bound here once and
   // re-applied through the catalog on a language change (see STATIC_LABELS).
   navMain: document.querySelector('.main-nav'),
@@ -269,6 +284,14 @@ const STATIC_LABELS = [
   ['navTvBtn', 'nav.tv'],
   ['navRadioBtn', 'nav.radio'],
   ['languageLabel', 'language.label'],
+  ['surfaceControls', 'surface.panel.aria', 'aria-label'],
+  ['surfaceNormalBtn', 'surface.mode.normal'],
+  ['surfaceNormalBtn', 'surface.mode.normal.aria', 'aria-label'],
+  ['surfaceTheaterBtn', 'surface.mode.theater'],
+  ['surfaceTheaterBtn', 'surface.mode.theater.aria', 'aria-label'],
+  ['surfaceSplitBtn', 'surface.mode.split'],
+  ['surfaceSplitBtn', 'surface.mode.split.aria', 'aria-label'],
+  ['surfaceNotice', 'surface.notice'],
   ['mediaPanel', 'region.media', 'aria-label'],
   ['videoPlayer', 'video.aria', 'aria-label'],
   ['emptyTitle', 'empty.title'],
@@ -460,6 +483,57 @@ function handleLanguageChange(e) {
     applyLanguage(currentLanguage());
     // The dynamic labels (statuses, button states) follow the same map.
     render(getState());
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Playback surface modes (playback.surface, CP84)
+//
+// ONE click handler on the shipped group, delegated to the clicked button's
+// bounded mode. The handler is deliberately layout-ONLY: it calls the pure
+// state setter (which refuses anything outside the three shipped modes and
+// writes the ui key alone) and touches NO media element, NO transport state,
+// NO caption/ASR/translation session and NO window — the browser's own
+// fullscreen and popup APIs are never invoked (no owner consent exists for
+// a fullscreen request). The visible effect is exactly one CSS layout class
+// on the EXISTING media panel, applied by render().
+// ---------------------------------------------------------------------------
+
+function handleSurfaceModeClick(e) {
+  const button = e.target.closest('button[data-surface-mode]');
+  if (!button) return;
+  handleSurfaceModeChange(button.dataset.surfaceMode);
+}
+
+function handleSurfaceModeChange(mode) {
+  // The state setter is the ONLY write; a refused value changes nothing.
+  setSurfaceMode(mode);
+}
+
+/** The shipped button per mode, so the pressed state follows the state and
+ *  never a stale DOM value. */
+const SURFACE_BUTTONS = Object.freeze({
+  [SurfaceMode.NORMAL]: 'surfaceNormalBtn',
+  [SurfaceMode.THEATER]: 'surfaceTheaterBtn',
+  [SurfaceMode.SPLIT]: 'surfaceSplitBtn'
+});
+
+/** Apply the selected layout to the EXISTING media panel: exactly one
+ *  surface-mode class is present at any time (the shipped three modes), and
+ *  every button carries its honest pressed state. Pure DOM: the media
+ *  element is not referenced, so no playback state can move. */
+function applySurfaceMode(mode) {
+  const panel = elements.mediaPanel;
+  if (!panel) return;
+  const effective = SURFACE_MODES.includes(mode) ? mode : SurfaceMode.NORMAL;
+  for (const value of SURFACE_MODES) {
+    panel.classList.toggle(surfaceModeClass(value), value === effective);
+  }
+  for (const value of SURFACE_MODES) {
+    const button = elements[SURFACE_BUTTONS[value]];
+    if (button) {
+      button.setAttribute('aria-pressed', String(value === effective));
+    }
   }
 }
 
@@ -1013,6 +1087,15 @@ function bindEvents() {
   // UI language (ai.languages): one explicit selection, session-only.
   if (elements.languageSelect) {
     elements.languageSelect.addEventListener('change', handleLanguageChange);
+  }
+
+  // Playback surface mode (playback.surface, CP84): the three real buttons
+  // are the ONLY entry points. No keyboard shortcut is bound to this
+  // feature: the buttons are native controls, reachable by mouse/pointer
+  // or by Tab + Enter, and they are never disabled. The handler touches
+  // NOTHING but the layout state (see handleSurfaceModeChange).
+  if (elements.surfaceControls) {
+    elements.surfaceControls.addEventListener('click', handleSurfaceModeClick);
   }
 
   // Caption Appearance
@@ -2183,6 +2266,9 @@ function render(state) {
       panel.hidden = !isActive;
     }
   });
+
+  // Playback surface layout (playback.surface): class + pressed state only.
+  applySurfaceMode(state.ui.surfaceMode);
 
   // Video / Empty / Error states
   const hasMedia = state.media.blobUrl !== null;

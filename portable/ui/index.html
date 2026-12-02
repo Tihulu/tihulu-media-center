@@ -90,6 +90,28 @@
         <input type="range" id="seek-slider" class="seek-slider" min="0" max="100" value="0" step="0.1" aria-label="Seek position" disabled>
       </div>
 
+      <!-- The playback surface mode (playback.surface, CP84): the legacy row
+           asks for a VLC surface embedded / separate window with an optional
+           mpv backend; the frozen registry keeps that baseline UNRESOLVED
+           (a doc-only claim without a resolved source anchor). This candidate
+           therefore ships ONLY what it can prove: a session-only LAYOUT
+           choice over the EXISTING panels — the same <video> element, the
+           same caption overlays and the same controls, in ONE window. Each
+           bounded mode (normal / theater / split) changes ONLY a CSS layout
+           class on this media panel: no new window is opened, no popup or
+           iframe is created, no browser fullscreen is requested (the owner
+           has not consented to a fullscreen request), and switching a mode
+           never reloads, pauses or restarts the media. The choice lives in
+           session memory alone (no storage API) and every control is a real
+           button: reachable by mouse/pointer or by Tab + Enter — no
+           dedicated keyboard shortcut is claimed for this feature. -->
+      <div class="surface-controls" role="group" aria-label="Surface mode">
+        <button type="button" class="secondary-btn surface-btn" data-surface-mode="normal" aria-pressed="true" aria-label="Normal layout">Normal</button>
+        <button type="button" class="secondary-btn surface-btn" data-surface-mode="theater" aria-pressed="false" aria-label="Theater layout (larger video surface)">Theater</button>
+        <button type="button" class="secondary-btn surface-btn" data-surface-mode="split" aria-pressed="false" aria-label="Split layout (video beside the caption controls)">Split</button>
+      </div>
+      <p class="limitation-notice" id="surface-notice">Session-only: one window — no new window, no popup and no browser fullscreen request; changing the mode never restarts playback.</p>
+
       <div class="audio-controls" role="group" aria-label="Audio controls">
         <button id="mute-btn" class="secondary-btn" aria-label="Mute audio" aria-pressed="false" disabled>Mute</button>
         <label for="volume-slider">Volume</label>

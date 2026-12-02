@@ -152,10 +152,17 @@
     "status": "UNRESOLVED"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no surface/window-mode source",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/ui/index.html",
+     "portable/ui/app.js",
+     "portable/ui/state.js"
+    ],
+    "evidence": [
+     "docs/portable-next/evidence/surface-mode-20261202.json",
+     "portable/ui/surface-mode.test.js"
+    ],
+    "reason": "CP84: session-only normal/theater/split CSS layout modes on the EXISTING media panel; one window, no popup or fullscreen request, playback never disturbed; legacy window surface UNRESOLVED",
+    "status": "PARTIAL"
    },
    "data_fixture_verified": false,
    "id": "playback.surface",
