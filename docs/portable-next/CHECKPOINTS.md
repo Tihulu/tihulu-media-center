@@ -1819,3 +1819,53 @@
   kayıt defteri diğer satırları ve HOLD korunuyor. Kalan boşluklar: kalıcı kuyruk dosyası/dizin,
   sürükle-yeniden-sıralama, karışık/tekrar modları, Qt penceresinde kuyruk kabulü yok.
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP75 — caption-track selector + sahip dosya altyazısı (subtitles.track.select) WIP → PARTIAL
+
+- KAPSAM: yalnızca `portable/ui/{index.html, app.js, state.js, dom-contract.test.js,
+  external-subtitle.test.js}` + bu üç belge (CHECKPOINTS CP75, evidence JSON,
+  feature-preservation.json satırı). media-audio.js, styles.css, bridge/host/installer,
+  server/bridge/host/rust kodu, registry diğer satırları DEĞİŞMEDİ.
+  Donmuş referans: 7821769 `acceptance_fixes.py:126-141` (play(url, subtitleUrl),
+  subtitleOpened, backend->setExternalSubtitle) ve mediawidget subtitleBox
+  (acceptance_fixes.py:231: count>1 ve currentIndex==0 ise SON parça seçilir —
+  "bizim" üretilen SRT önce, yayıncı parçaları seçilebilir kalır).
+- BROWSER SINIRI: tarayıcı blob'u ASLA analiz kaynağı değildir; donmuş subtitleOpened
+  backend rotasının browser karşılığı yoktur. Bu yüzden sahibin kendi .srt/.vtt dosyası
+  yerel FileReader ile okunur, SINIRLI cue'lara ayrıştırılır ve arayüzün kendi overlay'i
+  çizer. İndirme, fetch, WebSocket, postMessage, XMLHttpRequest YOK.
+- UYGULAMA: (1) mevcut `#caption-track` select'i ARTIK etkin — gerçek parçalar video
+  elemanının textTracks API'sinden okunur (addtrack/removetrack dinlenir), parça yoksa
+  devre dışı "No captions available" fallback; seçim kuralı donmuş eşleşme: hayatta kalan
+  seçim korunur, yoksa SON parça seçilir. (2) `#caption-file-btn` → gizli File input
+  (.srt/.vtt) → sınır kontrolü (4 MiB) → readAsText → ayrıştırma → kayıt+seçim; status
+  mesajı. Sınırlar: 4 MiB dosya, 4096 cue, cue başına 4000 karakter; hatalı zaman
+  etiketi/ters aralık sadece o cue'yu düşürür, geçersiz dosya parça üretmez. (3)
+  AYRICA dış overlay (`#external-subtitle-overlay`): üretilen ASR/çeviri overlay'leri
+  BYTE AYNI ve bu parçayı hiç okumaz; dış cue'lar yalnızca yüklenmiş kaynak + caption
+  anahtarı + etkin FILE parçası ile çizilir. (4) STALE-SELECT: iki kaynak yükleyici
+  (loadMediaInternal, setExternalMediaSourceInternal) parça listesi ve seçimi sıfırlar;
+  ayrıca okuma sırasında kaynak değişirse (sourceLoadToken) okuma terkedilir.
+- OTOMATİK OYNATMA YOK: subtitle yolu `play()` çağırmaz (guard testi); tek play() çağrı
+  noktası transport düğmesi kalıyor.
+- TEST SAYIMLARI (browser-less, yalnızca node:test + node:assert): taban
+  `node --test *.test.js` = 438/438; final = 464 test / 464 geçti / 0 başarısız /
+  0 iptal / 0 atlama / 0 todo (26 yeni test, 3 suite). `node --check` state.js, app.js,
+  media-audio.js, external-subtitle.test.js, dom-contract.test.js, state.test.js,
+  playlist.test.js, analysis-adapter.js, analysis-client.js, bridge-client.js için
+  AYRI AYRI çalıştırıldı: hepsi OK. ResourceWarning yok, süreç normal çıkışta.
+- DOM-CONTRACT GÜNCELLEMESİ: eski "captionTrack ALWAYS disabled" iddiası (artık obsolete)
+  gönderilen ifadeyle değiştirildi: `!hasMedia || hasError || tracks.length === 0`;
+  yeni id'ler "HTML and JS use same element IDs" listesine eklendi.
+- UÇTAN UCA Duman (repo dışı scratch, /tmp/opencode/subtitle-wiring-smoke.mjs): GÖNDERİLEN
+  app.js bir sahte DOM üzerinde sürüldü (dosya aç → loadedmetadata → element textTracks →
+  .srt seç → çizim → ikinci kaynak). SONUÇ: SMOKE OK. Bu duman gerçek bir hatayı yakaladı:
+  handleSubtitleFileSelect ilk yazımda `source:'file'` göndermiyordu ve gönderilen registry
+  reddediyordu; düzeltildi ve wiring koruma testiyle kilitlendi (statik regex testleri bunu
+  görmemişti).
+- KAYIT: `subtitles.track.select` satırı MISSING → PARTIAL (kanıt:
+  `evidence/subtitle-track-select-20261202.json`). Koruma guard'ı `--check` ile ok:true;
+  aday PARTIAL 12→13, MISSING 43→42; data fixture doğrulanmadı, blocker sayısı ve HOLD
+  korunuyor. Kalan boşluklar: yayıncı PAT/PMT PID ve Teletext sayfa seçimi (donmuş özelliğin
+  yarısı hâlâ MISSING), Qt/native kabulü yok, çok parçalı dosyada parça bazlı açma/kapama yok.
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.

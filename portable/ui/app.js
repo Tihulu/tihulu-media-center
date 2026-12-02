@@ -20,6 +20,9 @@ import {
   setExternalMediaSourcePaused,
   setCaptionTrack,
   setCaptionTracks,
+  setExternalCaptionTrack,
+  parseSubtitleFile,
+  MAX_SUBTITLE_FILE_BYTES,
   updatePendingCaptionAppearance,
   applyCaptionAppearance as applyCaptionAppearanceState,
   resetCaptionAppearance,
@@ -65,6 +68,7 @@ const elements = {
   // File opening
   openFileBtn: document.getElementById('open-file-btn'),
   fileInput: null,
+  subtitleFileInput: null,
 
   // Video
   videoPlayer: document.getElementById('video-player'),
@@ -89,6 +93,8 @@ const elements = {
   // Captions
   captionEnabled: document.getElementById('caption-enabled'),
   captionTrack: document.getElementById('caption-track'),
+  captionFileBtn: document.getElementById('caption-file-btn'),
+  captionFileStatus: document.getElementById('caption-file-status'),
   captionOptionsBtn: document.getElementById('caption-options-btn'),
   captionOptionsPanel: document.getElementById('caption-options-panel'),
 
@@ -105,6 +111,7 @@ const elements = {
   asrStatus: document.getElementById('asr-status'),
   captionOverlay: document.getElementById('caption-overlay'),
   translatedOverlay: document.getElementById('translated-overlay'),
+  externalSubtitleOverlay: document.getElementById('external-subtitle-overlay'),
 
   // Whole-file captions pre-pass (explicit user action only)
   fullfileBtn: document.getElementById('fullfile-btn'),
@@ -144,7 +151,11 @@ let analysis = null;
 
 // Internal state
 let seekDragging = false;
-let lastTrackCount = 0;
+// The caption-track <select> is rebuilt only when the track IDENTITY (the
+// ordered id list) changes, never on a mere count match: a new source can
+// expose the same number of tracks, and a stale-count guard would keep the
+// previous source's options selectable after a source change.
+let lastTrackSignature = null;
 // The playlist <ol> is rebuilt only when its signature changes (ids+current).
 let lastPlaylistSignature = null;
 // A user Stop owns the FINAL playback state: the element's asynchronous
@@ -206,6 +217,7 @@ let audioControls = null;
 
 function init() {
   createFileInput();
+  createSubtitleFileInput();
   audioControls = createMediaAudioControls(
     elements.videoPlayer, elements.volumeSlider, elements.muteBtn);
   initBridge();
@@ -402,6 +414,24 @@ function createFileInput() {
   elements.fileInput = input;
 }
 
+/**
+ * The external subtitle picker: a browser File input owned by the caption
+ * controls (the port of the frozen legacy subtitleOpened /
+ * backend->setExternalSubtitle route). The frozen route has no browser
+ * equivalent — a local file is never sent to the backend — so the OWNER's own
+ * .srt/.vtt file is read locally with FileReader and parsed into bounded
+ * cues that the UI renders itself. No download, no fetch, no upload.
+ */
+function createSubtitleFileInput() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.id = 'subtitle-file-input';
+  input.accept = '.srt,.vtt';
+  input.style.display = 'none';
+  document.body.appendChild(input);
+  elements.subtitleFileInput = input;
+}
+
 function bindEvents() {
   // Navigation
   elements.navBtns.forEach(btn => {
@@ -440,6 +470,14 @@ function bindEvents() {
   elements.videoPlayer.addEventListener('canplay', () => setMediaBuffering(false));
   elements.videoPlayer.addEventListener('seeking', onVideoSeeking);
   elements.videoPlayer.addEventListener('seeked', onVideoSeeked);
+  // The browser can expose the element's text tracks after the metadata
+  // arrives (an muxed track added late, or one removed): the REAL track list
+  // follows the element's TextTrackList, never a fabricated one.
+  const textTracks = elements.videoPlayer.textTracks;
+  if (textTracks && typeof textTracks.addEventListener === 'function') {
+    textTracks.addEventListener('addtrack', refreshCaptionTracks);
+    textTracks.addEventListener('removetrack', refreshCaptionTracks);
+  }
 
   // Transport
   elements.rewindBtn.addEventListener('click', () => seekRelative(-10));
@@ -459,6 +497,8 @@ function bindEvents() {
   // Captions
   elements.captionEnabled.addEventListener('change', (e) => setCaptionEnabled(e.target.checked));
   elements.captionTrack.addEventListener('change', (e) => setCaptionTrack(e.target.value));
+  elements.captionFileBtn.addEventListener('click', () => elements.subtitleFileInput.click());
+  elements.subtitleFileInput.addEventListener('change', handleSubtitleFileSelect);
   elements.captionOptionsBtn.addEventListener('click', () => {
     const wasOpen = getState().ui.captionOptionsOpen;
     toggleCaptionOptions();
@@ -715,7 +755,112 @@ function handleLoadedMetadata() {
   elements.seekSlider.max = 100;
   elements.seekSlider.step = 0.1;
   enableTransportControls(true);
-  setCaptionTracks([]);
+  // The element's own textTracks are the REAL selectable list of the newly
+  // loaded source (usually none for a browser blob file, which keeps the
+  // empty fallback until the user loads a subtitle file). The source load
+  // itself already retired the PREVIOUS source's list in the state, so this
+  // can never republish a stale selection.
+  refreshCaptionTracks();
+}
+
+/**
+ * The loaded element's real tracks, read from the video element's TextTracks
+ * API — nothing is fabricated. Embedded/muxed tracks a browser exposes are
+ * listed; owner files usually expose none, and that is the empty state.
+ */
+function collectElementTracks() {
+  const list = elements.videoPlayer ? elements.videoPlayer.textTracks : null;
+  const tracks = [];
+  if (!list || typeof list.length !== 'number') return tracks;
+  for (let i = 0; i < list.length; i++) {
+    const track = list[i];
+    if (!track) continue;
+    tracks.push({
+      id: `element:${i}`,
+      label: (typeof track.label === 'string' && track.label) || `Track ${i + 1}`,
+      kind: typeof track.kind === 'string' ? track.kind : 'subtitles',
+      language: typeof track.language === 'string' ? track.language : '',
+      source: 'element',
+      cues: []
+    });
+  }
+  return tracks;
+}
+
+/** Republish the track list: the element's own tracks first, then the
+ * owner-loaded subtitle file track (OURS appended last — the frozen legacy
+ * subtitleBox parity). A source change has already dropped the previous
+ * source's tracks, so nothing stale survives here. */
+function refreshCaptionTracks() {
+  const external = getState().captions.tracks.filter(t => t.source === 'file');
+  setCaptionTracks([...collectElementTracks(), ...external]);
+}
+
+/**
+ * Owner-picked external subtitle file (.srt/.vtt). The frozen legacy
+ * subtitleOpened/setExternalSubtitle route has no browser equivalent — a
+ * local file is never sent to the backend — so the file is read locally with
+ * FileReader (owner file only, NO download, NO fetch) and parsed into
+ * BOUNDED cues. Nothing plays or loads implicitly: the only effect is the
+ * registered track, its selection and the status text.
+ */
+async function handleSubtitleFileSelect(e) {
+  const input = e.target;
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  // Bounded read: an oversized owner file is refused BEFORE any read.
+  if (typeof file.size === 'number' && file.size > MAX_SUBTITLE_FILE_BYTES) {
+    setCaptionFileStatus('Subtitle file too large (max 4 MB)');
+    return;
+  }
+  // Stale-select guard, same belt as every load path: a newer source load
+  // supersedes this read, and a superseded read never registers a track.
+  const loadToken = sourceLoadToken;
+  setCaptionFileStatus(`Reading ${file.name}…`);
+  let text;
+  try {
+    text = await readOwnerFileText(file);
+  } catch (err) {
+    setCaptionFileStatus('Subtitle file could not be read');
+    return;
+  }
+  if (loadToken !== sourceLoadToken) return;   // the source changed meanwhile
+  const parsed = parseSubtitleFile({ name: file.name, size: file.size, text });
+  if (!parsed.ok) {
+    setCaptionFileStatus(subtitleErrorMessage(parsed.error));
+    return;
+  }
+  const entry = setExternalCaptionTrack({ label: file.name, source: 'file', cues: parsed.cues });
+  setCaptionFileStatus(`${entry.label}: ${parsed.cues.length} cues loaded`);
+}
+
+/** Read the OWNER's own file as text (local read only — never a network
+ * fetch, never a download). */
+function readOwnerFileText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(new Error('read_failed'));
+    reader.onabort = () => reject(new Error('read_aborted'));
+    reader.readAsText(file);
+  });
+}
+
+function setCaptionFileStatus(message) {
+  if (!elements.captionFileStatus) return;
+  elements.captionFileStatus.textContent = message;
+  elements.captionFileStatus.hidden = !message;
+}
+
+function subtitleErrorMessage(code) {
+  switch (code) {
+    case 'unsupported_format': return 'Only .srt and .vtt files are supported';
+    case 'file_too_large': return 'Subtitle file too large (max 4 MB)';
+    case 'empty_file': return 'Subtitle file is empty';
+    case 'no_cues': return 'No valid subtitle cues found';
+    default: return 'Subtitle file could not be loaded';
+  }
 }
 
 function handleTimeUpdate() {
@@ -936,7 +1081,11 @@ function enableTransportControls(enabled) {
   elements.forwardBtn.disabled = !enabled;
   elements.seekSlider.disabled = !enabled;
   elements.captionEnabled.disabled = !enabled;
-  elements.captionTrack.disabled = true;
+  // The subtitle-file picker follows the same loaded-media gate as the
+  // transport; the track SELECT's own enabled/disabled state (real tracks vs
+  // the empty fallback) is owned by render(), which also knows hasMedia and
+  // hasError.
+  elements.captionFileBtn.disabled = !enabled;
   // Appearance also controls generated ASR/translated overlays; it must not
   // depend on an external subtitle track being available.
   elements.captionOptionsBtn.disabled = !enabled;
@@ -1016,6 +1165,13 @@ function updateCaptionPreview() {
   const translatedOverlay = elements.translatedOverlay;
   if (translatedOverlay) {
     applyAppearanceToElement(translatedOverlay, usePending ? pending : applied);
+  }
+
+  // The external subtitle-file overlay follows the same live preview rule:
+  // appearance is one user setting for every caption surface.
+  const externalOverlay = elements.externalSubtitleOverlay;
+  if (externalOverlay) {
+    applyAppearanceToElement(externalOverlay, usePending ? pending : applied);
   }
 }
 
@@ -1137,20 +1293,28 @@ function updatePlaylistItems(playlist) {
 function updateCaptionTrackOptions(tracks) {
   const select = elements.captionTrack;
   const currentValue = select.value;
-
-  if (tracks.length === lastTrackCount) return;
-  lastTrackCount = tracks.length;
+  // Identity guard, not a count guard: a new source can expose the same
+  // number of tracks, and a stale-count guard would keep the PREVIOUS
+  // source's options selectable after a source change.
+  const signature = tracks.map(t => t.id).join('\u0000');
+  if (signature === lastTrackSignature) return;
+  lastTrackSignature = signature;
 
   select.innerHTML = '';
 
   if (tracks.length > 0) {
+    // The state owns the selection; the select only mirrors it, so a rebuilt
+    // list can never disagree with the selected active track.
+    const desired = getState().captions.activeTrack?.id || '';
     tracks.forEach(t => {
       const option = document.createElement('option');
       option.value = t.id;
       option.textContent = t.label || t.id;
       select.appendChild(option);
     });
-    if (currentValue && tracks.some(t => t.id === currentValue)) {
+    if (desired && tracks.some(t => t.id === desired)) {
+      select.value = desired;
+    } else if (currentValue && tracks.some(t => t.id === currentValue)) {
       select.value = currentValue;
     }
   } else {
@@ -1375,6 +1539,44 @@ function render(state) {
     }
   }
 
+  // External subtitle-file track overlay — SEPARATE from the generated
+  // ASR/whole-file and translation overlays above, which are UNCHANGED and
+  // never read this track. An owner-loaded .srt/.vtt track renders its own
+  // bounded cues at the media clock while it is the ACTIVE track and the
+  // caption master switch is on; a source change has already dropped the
+  // track from the state, so a stale selection can never render here.
+  if (elements.externalSubtitleOverlay) {
+    const active = state.captions.activeTrack;
+    const externalCues = active && active.source === 'file' ? (active.cues || []) : [];
+    const currentTimeMs = Math.floor(state.media.currentTime * 1000);
+    // Rendered only for a LOADED, error-free source with the caption master
+    // switch on; an error hides and clears it like every other overlay.
+    const text = hasMedia && !hasError && state.captions.enabled && externalCues.length > 0
+      ? activeCueText(externalCues, currentTimeMs)
+      : null;
+    // The two independent overlays share the caption slot only when one of
+    // them is hidden: while BOTH show text, the external box is lifted by a
+    // margin offset (the appearance applier never touches margins).
+    const asrShowing = elements.captionOverlay && !elements.captionOverlay.hidden;
+    const appearance = state.ui.captionOptionsOpen
+      ? state.pendingCaptionAppearance
+      : state.captions.appearance;
+    const liftProperty = appearance.position === 'top' ? 'marginTop' : 'marginBottom';
+    elements.externalSubtitleOverlay.style[liftProperty] =
+      asrShowing && text !== null ? '-3.4em' : '';
+    if (text !== null) {
+      elements.externalSubtitleOverlay.textContent = text;
+      elements.externalSubtitleOverlay.hidden = false;
+    } else {
+      elements.externalSubtitleOverlay.hidden = true;
+      // Same obsolete-phrase rule as the generated overlays: hidden means
+      // cleared, never a stale cue left in the DOM/accessibility content.
+      if (elements.externalSubtitleOverlay.textContent) {
+        elements.externalSubtitleOverlay.textContent = '';
+      }
+    }
+  }
+
   // Transport buttons
   const isPlaying = state.playback === PlaybackState.PLAYING;
   elements.playIcon.hidden = isPlaying;
@@ -1391,6 +1593,10 @@ function render(state) {
 
   // Caption controls
   elements.captionEnabled.checked = state.captions.enabled;
+  // The track select is live ONLY while real tracks exist for a loaded,
+  // error-free source: the element's own textTracks or an owner-loaded
+  // subtitle file. With none found it stays disabled on its empty fallback.
+  elements.captionTrack.disabled = !hasMedia || hasError || state.captions.tracks.length === 0;
   elements.captionTrack.value = state.captions.activeTrack?.id || '';
 
   updateCaptionTrackOptions(state.captions.tracks);
