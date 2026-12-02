@@ -2196,3 +2196,38 @@
   ExperimentalWarning'leridir. Koruma guard'ı `python3 -B
   portable/preservation/guard.py --check` → ok:true (değişiklik yok).
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP83 — veri koruma fixture’ları doğrulandı; kapanan 12 veri engeli şema evrimi bekliyor
+
+- 17 PARTIAL satır için sentetik fixture eşlemesi + gerçek unittest harness
+  üretildi (`portable/preservation/data_fixtures/`, `test_data_fixtures.py`):
+  her fixture donmuş 7821769 kaynağındaki kalıcı yüzeyi `git cat-file` ile
+  yeniden çözümler, aday iddiasını gönderilmiş kaynak üzerinde grep ile
+  doğrular ve sentetik coexistence/rollback oynatması kaydeder. Sahip verisi,
+  HOME yolu veya özel anahtar HIÇBIR fixture’da yer almaz.
+- Harness kendini onaylamaz: TÜM çapalar gerçekten donmuş ref’e bakılır,
+  olumsuz kanıtlar donmuş ağaçtan yeniden türetilir. BAĞIMSIZ DENETİM
+  (Step 5 Preview) 12 kanıtlı + 5 false satırın hepsini onayladı; tek düşük
+  bulgu (eski `.wip` taslaklar) koordinatörce temizlendi.
+- ÖNEMLİ BULGU: koordinatör 12 satırın `data_fixture_verified` alanını
+  fixture + denetim kanıtıyla TRUE yapmayı denediği durumda KİLİTLİ guard
+  testi (`test_require_ready_holds_with_sanitized_reasons`) “her satır
+  doğrulanmamış kalmalı” değerini zorunlu kılarak kırıldı: mevcut şemada
+  veri engelleri BAYRAK ÇEVİRİLEREK kapatılamaz. Bu, guard dokümanındaki
+  “readiness yalnızca bilinçli şema evrimiyle” kuralının kanıtıdır.
+  Koordinatör çeviriyi GERI ALDI; kanıtlar saklandı.
+- Sonuç: 12 veri koruma yüzeyi fixture + bağımsız denetimle DOĞRULANDI
+  (media.open.local, playback.transport, playback.seek, playback.playlist,
+  playback.internet, captions.source.modes, captions.appearance,
+  captions.reading.comfort, captions.language.targets, asr.live.whisper,
+  asr.fullfile, asr.captions.stop); fakat engel sayısı 120 olarak KORUNUYOR.
+  5 satır (media.audio.track, subtitles.track.select, ai.languages,
+  translation.engines, asr.backend.cpu) kanıt olmadan false kaldı.
+- SAHİP KARARI GEREKLİ: bu 12 satırın engelini düşürmek için koruma
+  şemasında “doğrulanmış veri fixture’ı taşıyan satır artık engel sayılmaz”
+  evrimi + guard testinin aynı evrimle güncellenmesi gerekir. Bu bir şema
+  değişikliğidir, koordinatör yetkisi değildir; kanıtlar ve fixture’lar bu
+  inceleme için hazırdır (`portable/preservation/data_fixtures/`).
+- Testler: koruma suite 40 PASS, 21 aşamalı kapı PASS. `--require-ready`
+  exit 3 / 120 engel değişmedi. Kurulum/merge/release HOLD; sahip verisi ve
+  kurulu uygulama değişmedi.

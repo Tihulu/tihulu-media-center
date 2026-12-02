@@ -1,0 +1,85 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "asr.backend.cpu",
+  "purpose": "CP81 data fixture attempt: the legacy surface is owner-managed model files that the candidate never maps (generated fixtures only), so no honest fixture can be built and the row stays unverified.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "qsettings",
+    "store": "owner-managed whisper.cpp model files on a user-chosen path (the baseline concern column says 'same model paths')",
+    "keys": [
+      "model path"
+    ],
+    "anchors": [
+      {
+        "path": "source/installed-package/tv_center/whisper_engine.py",
+        "line": 23,
+        "match": "class WhisperRuntime:",
+        "note": "registry baseline anchor (class D) for this row"
+      },
+      {
+        "path": "source/installed-package/tv_center/whisper_engine.py",
+        "line": 159,
+        "match": "model files preserved",
+        "note": "grep-exact contract: removing the managed runtime never removes the user's model files"
+      }
+    ],
+    "negative_evidence": null
+  },
+  "candidate": {
+    "status": "persists-nothing",
+    "sources": [
+      "portable/analysis/worker.py"
+    ],
+    "claims": [
+      {
+        "check": "writes_confined_to_owned_temp",
+        "sources": [
+          "portable/analysis/worker.py"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": {
+      "format": "qsettings-ini",
+      "file": "synthetic-model-paths.conf",
+      "groups": {
+        "TIHULUWhisper": {
+          "cpuModelPath": "synthetic-models/ggml-synthetic.bin",
+          "syntheticMarker": "synthetic-model-path-marker"
+        }
+      }
+    },
+    "session_state": {
+      "backend": "synthetic-cpu",
+      "model": "synthetic-generated-fixture",
+      "note": "the candidate CPU path runs on generated fixtures only (registry reason); it maps no owner model path"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate is source-verified to write only inside worker-owned temp trees, so it cannot delete or rewrite a model file; but it also never READS an owner model path, so there is no migration to verify.",
+    "procedure": [
+      "materialize the synthetic model-path store in a test-owned temp dir and hash it",
+      "cross-check the candidate source for writes outside owned temp trees (none)",
+      "record that the legacy model-path surface has NO candidate mapping: 'same model paths' is unverified"
+    ]
+  },
+  "rollback": {
+    "claim": "Restoring the synthetic model-path store from its backup reproduces the original bytes; the rollback of a model-directory move is not demonstrable without mapping the surface.",
+    "procedure": [
+      "copy the synthetic store to a test-owned backup file",
+      "restore the backup over the store and assert byte-identity with the original hash"
+    ]
+  },
+  "verified_outcome": false,
+  "blocker_reason": "legacy_persisted_surface_without_candidate_mapping: the legacy surface is owner-managed model files (user-private data that must never enter a fixture) and the candidate consumes generated fixtures only. A data fixture cannot prove 'the same model paths' move without loss because no mapping exists; the registry flag stays false.",
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate write confinement IS verified by this harness; the row stays false because the model-path mapping does not exist",
+      "building a real fixture would require machine-private model data, which this task forbids"
+    ]
+  }
+}
