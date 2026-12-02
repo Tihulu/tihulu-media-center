@@ -650,6 +650,79 @@ export function clearExternalCaptionTracks() {
   setCaptionTracks(list);
 }
 
+// ---------------------------------------------------------------------------
+// SRT export (subtitles.srt.export) — IN-MEMORY DOCUMENT ONLY
+//
+// The frozen legacy export (captions_overlay.py: "Save SRT as…" → the
+// owner-chosen QFileDialog destination, "SRT only" = the .srt bytes beside
+// the media) has no browser filesystem route. The portable port builds the
+// SAME SRT bytes HERE, in memory, from the cues the whole-file pre-pass has
+// already SHIPPED ({start_ms,end_ms,text}, decimal i64 strings per the
+// analysis-client.js full-file contract) and hands them to the OWNER-chosen
+// browser download. NOTHING is ever written by the app: no path, no sidecar,
+// no autosave. The windowed live ASR queue is NEVER an export source.
+// ---------------------------------------------------------------------------
+
+/** Format media milliseconds as an SRT timestamp `HH:MM:SS,ms`. Hours are
+ * never truncated (a source longer than 99 h keeps every digit); a non-
+ * numeric, non-finite or negative input returns null so the caller drops
+ * the cue instead of inventing a time. */
+export function formatSrtTimestamp(value) {
+  const ms = typeof value === 'string' ? Number(value) : value;
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return null;
+  const rounded = Math.floor(ms);
+  const hours = Math.floor(rounded / 3600000);
+  const minutes = Math.floor((rounded % 3600000) / 60000);
+  const seconds = Math.floor((rounded % 60000) / 1000);
+  const fraction = rounded % 1000;
+  const pad = (n, width) => String(n).padStart(width, '0');
+  return `${pad(hours, 2)}:${pad(minutes, 2)}:${pad(seconds, 2)},${pad(fraction, 3)}`;
+}
+
+/** Neutralize the two ways cue text could forge block structure in the
+ * exported file: an EMPTY line would terminate the cue block early, and an
+ * arrow line could be re-read as the timing line by a tolerant parser.
+ * Both are escaped without changing the spoken content: a blank line
+ * collapses (the block stays ONE cue) and an arrow keeps its text with a
+ * zero-width break between the dashes. */
+function escapeSrtCueLine(line) {
+  return line.includes('-->') ? line.split('-->').join('--\u200B>') : line;
+}
+
+/** Serialize the SHIPPED cue snapshot into SRT text, IN MEMORY. Pure: no
+ * DOM, no Blob, no download, no FileReader. The numbering is sequential and
+ * in-memory (1..N over the EMITTED cues — the host cue_id is never echoed);
+ * times are HH:MM:SS,ms; zero cues are invented, repaired or bounded away —
+ * a malformed, inverted or empty-text cue is dropped exactly like the
+ * parser drops one. Returns { ok, format, cues, text } or { ok:false, error }
+ * ('no_cues' when nothing exportable remains). */
+export function buildSrtExport(cues) {
+  if (!Array.isArray(cues)) return { ok: false, error: 'no_cues' };
+  const blocks = [];
+  for (const cue of cues) {
+    if (!cue || typeof cue !== 'object') continue;
+    const startMs = typeof cue.start_ms === 'string' ? Number(cue.start_ms) : cue.start_ms;
+    const endMs = typeof cue.end_ms === 'string' ? Number(cue.end_ms) : cue.end_ms;
+    if (typeof startMs !== 'number' || typeof endMs !== 'number') continue;
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) continue;
+    if (!(startMs >= 0) || !(endMs >= 0)) continue;
+    if (!(startMs < endMs)) continue;                 // inverted/zero-length: dropped
+    const raw = typeof cue.text === 'string' ? cue.text : '';
+    const text = raw.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '')
+      .split('\n')
+      .filter(line => line.trim() !== '')              // a blank line ends a block
+      .map(escapeSrtCueLine)
+      .join('\n');
+    if (!text) continue;                              // an empty-text cue exports nothing
+    const start = formatSrtTimestamp(startMs);
+    const end = formatSrtTimestamp(endMs);
+    if (start === null || end === null) continue;     // defensive; the guards above bound it
+    blocks.push(`${blocks.length + 1}\n${start} --> ${end}\n${text}`);
+  }
+  if (blocks.length === 0) return { ok: false, error: 'no_cues' };
+  return { ok: true, format: 'srt', cues: blocks.length, text: blocks.join('\n\n') + '\n' };
+}
+
 export function updatePendingCaptionAppearance(appearance) {
   state = {
     ...state,
