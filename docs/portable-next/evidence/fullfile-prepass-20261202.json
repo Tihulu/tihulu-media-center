@@ -1,0 +1,51 @@
+{
+  "scope": "Whole-file offline caption prepass (asr.fullfile) worker/host side; legacy user-triggered full-file SRT prepass semantics",
+  "legacy_baseline": {
+    "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+    "sources": [
+      "source/installed-package/kaffeine_next/patch_upstream.py:129-145",
+      "source/installed-package/kaffeine_next/native_media_panel.h:428"
+    ],
+    "semantics": "explicit user-controlled full-file prepass before local playback; no playback before the complete SRT exists; the same MediaWidget opens the file with its SRT"
+  },
+  "implementation": {
+    "worker_cli": ["--full", "--filepath", "--identity", "--source"],
+    "cpu_only": true,
+    "cuda_rejected": "bad_device",
+    "backends": "existing explicit CPU backends only; no model download; local_files_only semantics unchanged",
+    "streaming": "20-second decode chunks within the existing bounded output limit",
+    "limits": {"max_chunks": 1080, "fail_closed_codes": ["too_long", "too_many_cues", "worker_oversized"]},
+    "cancellation": "SIGTERM is an owner cancellation that reaps in-flight ffmpeg/whisper children with the shared bounded exit wait",
+    "host_api": ["start_fullfile", "stop_fullfile", "fullfile_snapshot"],
+    "server_commands": ["fullfile_start", "fullfile_stop", "GET /api/analysis/fullfile"],
+    "windowed_mode_unchanged": true,
+    "unknown_routes_still_404": true,
+    "rejected_body_drain_untouched": true
+  },
+  "tests": {
+    "portable/analysis": {"ran": 136, "failed": 0, "baseline_before": 104},
+    "portable/host": {"ran": 175, "failed": 0, "baseline_before": 156},
+    "portable/session": {"ran": 48, "failed": 0},
+    "portable/check": {"ran": 14, "failed": 0},
+    "real_child_processes": true,
+    "fixtures": "generated tmp WAVs only; no owner recordings, models or private assets"
+  },
+  "independent_review": {
+    "verdict": "ACCEPT",
+    "scope_exception": "docs files in the same working tree belong to the concurrent transport-Stop concern (CP70), not this implementation"
+  },
+  "coordinator_gates": {
+    "local_lint_gate": {"stages": 21, "passed": true, "seconds": 63.42},
+    "preservation_guard_check_exit": 0,
+    "preservation_guard_require_ready_exit": 3,
+    "blockers": 120
+  },
+  "status": "candidate row asr.fullfile stays MISSING; implementation exists without UI trigger, real inference or data-fixture evidence",
+  "not_verified": [
+    "real CPU inference on a real media file end-to-end",
+    "user-facing trigger and Qt acceptance",
+    "data preservation fixtures",
+    "hardware, codec and platform acceptance",
+    "installation, merge or release"
+  ]
+}

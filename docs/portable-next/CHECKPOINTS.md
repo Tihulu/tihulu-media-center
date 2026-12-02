@@ -1641,3 +1641,37 @@
 - Kapsam dışı not: eş zamanlı çalışan oturum `portable/analysis/worker.py`
   içinde büyük bir değişiklik bıraktı (299 satır); bu dosya bu görevin kapsamı
   dışındadır, dokunulmadı ve koordinatöre bildirildi.
+
+## CP71 — tam dosya altyazı ön geçişi (asr.fullfile) sunucu/worker tarafı; kullanıcı arayüzü ve gerçek çıkarım bekliyor
+
+- Eski Kaffeine sözleşmesi kaynak 7821769'da: `patch_upstream.py:129-145` —
+  yerel dosyada KULLANICI istemeli tam dosya ön geçişi; tam SRT oluşmadan
+  oynatma başlamaz, tamamlanınca aynı `MediaWidget` SRT ile açar.
+  `native_media_panel.h:428` yerel dosyada `--file` modlu çevrimdışı altyazıyı
+  doğrular. Aday daha önce YALNIZCA pencere modu (20 s dekod + sınırlı yeniden
+  deneme) vardı.
+- Uygulandı: `portable/analysis/worker.py` `--full --filepath --identity` modu
+  (açık kullanıcı tetiklemesi; CUDA `bad_device` ile reddedilir; aynı açık CPU
+  backend'leri; 20 s akış parçaları; `MAX_FULL_CHUNKS` aşımı `too_long`; sabit
+  şema; SIGTERM sahip iptali, ffmpeg/whisper çocuklarını hasat eder) ve
+  `portable/host/analysis.py` `FullFilePass` + `start_fullfile` /
+  `stop_fullfile` / `fullfile_snapshot` (parça başına doğrulama, dört alanlı
+  tazelik reddi, kesintisiz 4096 sınırlı cue, iptal her zaman hasat).
+  `portable/host/server.py`: `fullfile_start`/`fullfile_stop` (POST, sıkı gövde,
+  yinelenen Content-Length reddedilir) ve same-origin `GET
+  /api/analysis/fullfile`; bilinmeyen rotalar 404, drain korumaları değişmedi.
+- Testler gerçek alt süreçlerle koştu: analysis 136/136 (104 taban + 32), host
+  175/175 (156 taban + 19), session 48, check 14. Mevcut pencere modu DAVRANIŞ
+  olarak aynı kaldı (`test_windowed_command_is_byte_identical` ile korunur).
+- Bağımsız inceleme (Step 5 Preview eşi) kabul etti: sıra garantileri, sınırlar,
+  iptal-hasat, tazelik reddi ve sunucu sözleşmeleri doğrulandı; "i" maddesi
+  eşzamanlı CP70 doküman değişikliklerini kapsam dışı saymıştır — bu bir kapsam
+  ihlali değil, koordinatör ayırmasıdır.
+- Koordinatör kapıları: 21 aşamalı yerel lint PASS 63.42 s; koruma guard `--check`
+  exit 0 ve `--require-ready` exit 3 (HOLD, 120 engel). Kayıt defterindeki
+  `asr.fullfile` satırı düzeltildi: uygulama VAR ama arayüz tetiği, gerçek çıkarım
+  ve veri fixture kanıtı yok; durum MISSING kalır, blocker sayısı değişmez.
+- SINIRLAR: gerçek model çıkarımı yalnızca test-fixture modunda doğrulandı; CPU
+  gerçek Qt/evinference kanıtı UI bağlanınca ayrıca üretilecek. Tam dosya modu
+  yalnızca açık kullanıcı eylemiyle çalışır; otomatik tetik yoktur, model indirilmez,
+  donanım çalıştırılmaz. Kurulum/merge/release HOLD.

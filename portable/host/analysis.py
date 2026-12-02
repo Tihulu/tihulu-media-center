@@ -45,6 +45,15 @@ Guarantees enforced here:
   release only an analysis-owned pause (a user pause always survives);
 * no elapsed-time release exists: nothing here resumes because time passed.
 
+The explicit whole-file pre-pass (``start_fullfile``/``stop_fullfile``) is a
+SEPARATE bounded session that realizes the frozen legacy full-file SRT
+semantics before playback: one owned worker in ``--full`` mode streams
+bounded chunk lines, cues accumulate monotonically under a fixed cap, every
+chunk is stale-rejected against a fresh actual Rust identity with the same
+rules as above, and Stop/shutdown always reaps the child and proves its
+reader thread dead. It never arms, ACKs or releases a Rust hold, never runs
+implicitly and never changes the windowed behaviour above.
+
 The controller owns no HTTP endpoint: ``portable/host/server.py`` publishes
 its bounded snapshot. Failures are short codes; no path, model name, backend,
 log or worker output is ever surfaced.
@@ -52,8 +61,10 @@ log or worker output is ever surfaced.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import re
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -64,8 +75,9 @@ if str(PORTABLE_DIR) not in sys.path:
     sys.path.insert(0, str(PORTABLE_DIR))
 
 from session.supervisor import (  # noqa: E402
-    IDENTITY_KEYS, MAX_CUES, WINDOW_MS_MAX, WINDOW_MS_MIN, SessionError,
-    Supervisor, validate_media_file,
+    IDENTITY_KEYS, MAX_CUES, MAX_CUE_TEXT_BYTES, MAX_RESPONSE_BYTES,
+    RESPONSE_KEYS, WINDOW_MS_MAX, WINDOW_MS_MIN, SessionError, Supervisor,
+    position_str, u32_str, validate_media_file,
 )
 
 DEFAULT_WINDOW_MS = 5000                    # one analysis window, media ms
@@ -89,6 +101,21 @@ STATUS_ANALYZING = "analyzing"
 STATUS_READY = "ready"
 STATUS_ERROR = "error"
 SHORT_CODE = re.compile(r"[a-z][a-z0-9_]{0,39}")
+# Whole-file pre-pass (the legacy full-file SRT semantics, bounded): one
+# explicitly started pass owns one worker process and one bounded reader
+# thread, accumulates monotonic cues under a fixed cap, and reaps its child
+# on EVERY exit path, including cancellation and shutdown.
+FULLFILE_MAX_CUES = 4096                    # bounded accumulated cue queue
+FULLFILE_RESPONSE_BYTES = MAX_RESPONSE_BYTES   # one bounded chunk line
+FULLFILE_REAP_WAIT_S = 2.0                  # bounded terminate -> kill wait
+FULLFILE_KILL_WAIT_S = 10.0                 # bounded wait after the kill
+FULLFILE_THREAD_JOIN_S = 5.0                # bounded reader-thread join
+FULLFILE_STATUS_IDLE = "idle"
+FULLFILE_STATUS_ANALYZING = "analyzing"
+FULLFILE_STATUS_READY = "ready"
+FULLFILE_STATUS_ERROR = "error"
+FULLFILE_STATUS_CANCELLED = "cancelled"
+FULLFILE_STOPPED_CODE = "fullfile_cancelled"
 
 
 from translation_controller import TranslationController
@@ -154,7 +181,8 @@ def validate_analysis_config(*, media, model, device="cpu", ffmpeg=None,
     return None
 
 
-def build_worker_command(config) -> list[str]:
+def build_worker_command(config, *, full: bool = False,
+                         identity: dict | None = None) -> list[str]:
     """The production worker command line.
 
     This is also the documented test injection point: tests substitute a
@@ -163,10 +191,25 @@ def build_worker_command(config) -> list[str]:
     extension point passes the worker flags ``--backend whisper-cpp`` and
     ``--whisper-cli <explicit path>`` exactly as specified by the worker
     agent's implementation.
+
+    ``full=True`` builds the explicit whole-file pre-pass command (``--full
+    --filepath`` plus the host-captured ``--identity``); the default windowed
+    command line is byte-for-byte the previous one. The whole-file pass is
+    never selected implicitly: only the explicit full-file Start builds it.
     """
-    command = [config.python or sys.executable, worker_path(),
-               "--media", config.media, "--model", config.model,
-               "--device", config.device]
+    if full:
+        if (not isinstance(identity, dict)
+                or set(identity) != set(IDENTITY_KEYS)):
+            raise AnalysisConfigError("bad_identity")
+        command = [config.python or sys.executable, worker_path(),
+                   "--model", config.model, "--device", config.device,
+                   "--full", "--filepath", config.media,
+                   "--identity", ",".join(identity[key]
+                                          for key in IDENTITY_KEYS)]
+    else:
+        command = [config.python or sys.executable, worker_path(),
+                   "--media", config.media, "--model", config.model,
+                   "--device", config.device]
     if config.ffmpeg:
         command += ["--ffmpeg", config.ffmpeg]
     if config.backend == "whisper-cpp":
@@ -233,6 +276,377 @@ def retry_plan(*, code, hint, window_ms, position, clock, base_window_ms,
     return hint, None
 
 
+class FullFilePass:
+    """One explicitly started whole-file offline pass over configured media.
+
+    This is the bounded host-side realization of the frozen legacy semantics
+    (a user-controlled FULL-FILE pre-pass BEFORE playback that produces
+    complete, time-coded cues). One pass owns exactly one worker process
+    (the real ``portable/analysis/worker.py --full``) and exactly one bounded
+    reader thread:
+
+    * **streaming, bounded**: the worker emits one fixed-schema response line
+      per bounded chunk; every line is strictly validated with the SAME
+      validators as the windowed supervisor (schema keys, u32 request id,
+      exact identity echo, real analyzed bounds, bounded cue count/text) and
+      then dropped, so the host accumulates only the bounded cue queue;
+    * **monotonic accumulation**: cues are appended in media-time order, the
+      coverage end only ever moves forward, and a non-monotonic or gapped
+      chunk is refused (``out_of_order``) instead of silently reordered;
+    * **stale rejection, unchanged**: every chunk is checked against a FRESH
+      actual Rust state, with the same full four-field identity comparison as
+      the windowed path — a superseded session (seek/open/Apply) can never
+      publish a cue, and a bridge read failure fails the pass closed;
+    * **cancel always reaps**: ``stop`` terminates, kills and closes the owned
+      child on every exit path and joins the reader thread bounded, so the
+      thread is provably dead afterwards;
+    * **no auto-trigger**: the pass exists only between an explicit Start and
+      its Stop/completion, and it never arms, ACKs or releases a Rust hold:
+      the pre-pass runs BEFORE playback and only reads bridge state.
+    """
+
+    def __init__(self, command, *, identity, state_provider,
+                 max_cues: int = FULLFILE_MAX_CUES,
+                 max_response_bytes: int = FULLFILE_RESPONSE_BYTES) -> None:
+        if (not isinstance(command, list) or not command
+                or not all(isinstance(part, str) for part in command)):
+            raise AnalysisConfigError("bad_command")
+        if not isinstance(identity, dict) or set(identity) != set(IDENTITY_KEYS):
+            raise AnalysisConfigError("bad_identity")
+        if not callable(state_provider):
+            raise AnalysisConfigError("bad_config")
+        self.command = list(command)
+        self._condition = threading.Condition(threading.RLock())
+        self._identity = dict(identity)
+        self._state_provider = state_provider
+        self._max_cues = max_cues
+        self._max_response_bytes = max_response_bytes
+        self._enabled = True
+        self._status = FULLFILE_STATUS_ANALYZING
+        self._error = None
+        self._coverage = None            # {"start_ms","end_ms"} union
+        self._covered_end = None         # monotonic analyzed end, ms
+        self._cues: list[dict] = []      # monotonic, bounded queue
+        self._eof = False
+        self._cancelled = False
+        self._terminal = False           # ready/error/cancelled: final
+        self._process: subprocess.Popen | None = None
+        self._reader: threading.Thread | None = None
+        self._stderr: threading.Thread | None = None
+
+    # -- lifecycle ---------------------------------------------------------
+
+    @property
+    def running(self) -> bool:
+        with self._condition:
+            return self._enabled and not self._terminal
+
+    @property
+    def worker(self):
+        """The owned child process handle (None when not started)."""
+        return self._process
+
+    @property
+    def reader_thread(self):
+        return self._reader
+
+    def start(self) -> None:
+        """Spawn the owned worker and its bounded reader thread."""
+        try:
+            self._process = subprocess.Popen(
+                self.command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, close_fds=True,
+            )
+        except OSError:
+            # A spawn failure is a terminal, code-only state; never a retry.
+            self._fail("worker_spawn_failed")
+            return
+        self._stderr = threading.Thread(target=self._drain_stderr, daemon=True)
+        self._stderr.start()
+        self._reader = threading.Thread(target=self._reader_loop,
+                                        name="tihulu-analysis-fullfile",
+                                        daemon=True)
+        self._reader.start()
+
+    def stop(self, code: str = FULLFILE_STOPPED_CODE) -> dict:
+        """Cancel the pass: ALWAYS reap the child and prove the thread dead.
+
+        Called from HTTP handlers and shutdown, never from the reader thread
+        itself (which never joins). The reap happens outside the pass
+        condition, so no lock is ever held while a child is waited on.
+        """
+        with self._condition:
+            first_stop = not self._terminal
+            if first_stop:
+                self._enabled = False
+                self._cancelled = True
+                self._status = FULLFILE_STATUS_CANCELLED
+                self._terminal = True
+                self._condition.notify_all()
+        self._reap()
+        reader = self._reader
+        current = threading.current_thread()
+        if reader is not None and reader is not current:
+            reader.join(timeout=FULLFILE_THREAD_JOIN_S)
+            if reader.is_alive():      # pragma: no cover - defensive
+                # A reader still blocked after the child died: closing the
+                # pipe it reads must end it, and the join stays bounded.
+                self._close_pipes()
+                reader.join(timeout=FULLFILE_THREAD_JOIN_S)
+        if self._stderr is not None and self._stderr is not current:
+            self._stderr.join(timeout=FULLFILE_THREAD_JOIN_S)
+        return self.snapshot()
+
+    def snapshot(self) -> dict:
+        with self._condition:
+            return {
+                "ok": True,
+                "enabled": self._enabled,
+                "status": self._status,
+                "error": self._error,
+                "identity": dict(self._identity) if self._identity else None,
+                "coverage": dict(self._coverage) if self._coverage else None,
+                "cues": [dict(cue) for cue in self._cues],
+                "eof": self._eof,
+                "cancelled": self._cancelled,
+            }
+
+    # -- owned child -------------------------------------------------------
+
+    def _reap(self) -> None:
+        """Terminate, kill, wait and close the owned child; never join here."""
+        process = self._process
+        if process is None:
+            return
+        if process.poll() is None:
+            try:
+                process.terminate()
+            except OSError:              # pragma: no cover - defensive
+                pass
+            try:
+                process.wait(timeout=FULLFILE_REAP_WAIT_S)
+            except subprocess.TimeoutExpired:
+                try:
+                    process.kill()
+                except OSError:          # pragma: no cover - defensive
+                    pass
+                try:
+                    process.wait(timeout=FULLFILE_KILL_WAIT_S)
+                except subprocess.TimeoutExpired:  # pragma: no cover
+                    pass
+        self._close_pipes()
+
+    def _close_pipes(self) -> None:
+        process = self._process
+        if process is None:
+            return
+        for stream in (process.stdin, process.stdout, process.stderr):
+            if stream is not None:
+                try:
+                    stream.close()
+                except OSError:          # pragma: no cover - defensive
+                    pass
+
+    def _drain_stderr(self) -> None:
+        process = self._process
+        if process is None or process.stderr is None:
+            return
+        total = 0
+        while True:
+            try:
+                data = os.read(process.stderr.fileno(), 8192)
+            except (OSError, ValueError):
+                return
+            if not data:
+                return
+            total += len(data)
+            if total > 4096:
+                total = 4096              # keep draining, stop counting
+
+    # -- bounded reader ----------------------------------------------------
+
+    def _reader_loop(self) -> None:
+        process = self._process
+        if process is None or process.stdout is None:   # pragma: no cover
+            return
+        try:
+            while True:
+                line = process.stdout.readline(self._max_response_bytes + 1)
+                if not line:
+                    break                 # EOF: the worker is finished
+                if (len(line) > self._max_response_bytes
+                        or not line.endswith(b"\n")):
+                    self._fail("worker_oversized")
+                    return
+                try:
+                    response = json.loads(line.decode("utf-8"))
+                except (UnicodeDecodeError, ValueError):
+                    self._fail("worker_protocol")
+                    return
+                if not self._accept(response):
+                    return                # _accept failed the pass closed
+        except (OSError, ValueError):
+            self._fail("worker_closed")
+            return
+        with self._condition:
+            terminal, eof = self._terminal, self._eof
+        if terminal:
+            return                        # already ready/error/cancelled
+        if eof:
+            self._complete()
+        else:
+            # The worker exited without reporting the end of the file: the
+            # pass is incomplete and never claims a complete result.
+            self._fail("worker_closed")
+
+    def _accept(self, response) -> bool:
+        """Validate one chunk line; publish or fail closed. Never partial."""
+        if not isinstance(response, dict) or set(response) != RESPONSE_KEYS:
+            self._fail("worker_protocol")
+            return False
+        if type(response["ok"]) is not bool:
+            self._fail("worker_protocol")
+            return False
+        if not response["ok"]:
+            # One terminal code-only worker failure (bad CLI, bad media,
+            # decoder/backend failure): surfaced exactly as reported.
+            code = response["error"]
+            if not isinstance(code, str) or not SHORT_CODE.fullmatch(code):
+                self._fail("worker_protocol")
+            else:
+                self._fail(code)
+            return False
+        if not u32_str(response["request_id"]):
+            self._fail("worker_protocol")
+            return False
+        if response["identity"] != self._identity:
+            # The echoed identity drifted: a stale or foreign response is
+            # rejected exactly like the windowed path rejects one.
+            self._fail("stale_response")
+            return False
+        start, end = response["analyzed_start_ms"], response["analyzed_end_ms"]
+        if not (position_str(start) and position_str(end)):
+            self._fail("worker_protocol")
+            return False
+        start_ms, end_ms = int(start), int(end)
+        with self._condition:
+            covered_end = self._covered_end
+        if covered_end is not None and start_ms != covered_end:
+            # A streaming pass is exactly contiguous: a replayed, overlapping
+            # or gapped chunk would silently reorder or omit media time.
+            self._fail("out_of_order")
+            return False
+        if end_ms < start_ms or (response["eof"] is False and end_ms <= start_ms):
+            self._fail("out_of_order")
+            return False
+        # Stale rejection against a FRESH actual Rust state: a bridge read
+        # failure fails closed instead of authorizing a stale chunk.
+        fresh = self._state_provider()
+        if fresh is None:
+            self._fail("bridge_invalid")
+            return False
+        if fresh != self._identity:
+            self._fail("stale_response")
+            return False
+        cues = response["cues"]
+        if not isinstance(cues, list) or len(cues) > MAX_CUES:
+            self._fail("worker_protocol")
+            return False
+        validated = []
+        for cue in cues:
+            if not isinstance(cue, dict) or set(cue) != {
+                    "start_ms", "end_ms", "text"}:
+                self._fail("worker_protocol")
+                return False
+            if not (position_str(cue["start_ms"])
+                    and position_str(cue["end_ms"])):
+                self._fail("worker_protocol")
+                return False
+            cue_start, cue_end = int(cue["start_ms"]), int(cue["end_ms"])
+            if (cue_start < start_ms or cue_end > end_ms
+                    or cue_end <= cue_start):
+                self._fail("worker_protocol")
+                return False
+            if (not isinstance(cue["text"], str)
+                    or len(cue["text"].encode("utf-8")) > MAX_CUE_TEXT_BYTES):
+                self._fail("worker_protocol")
+                return False
+            validated.append({"start_ms": cue["start_ms"],
+                              "end_ms": cue["end_ms"],
+                              "text": cue["text"]})
+        if type(response["eof"]) is not bool:
+            self._fail("worker_protocol")
+            return False
+        terminal_here = False
+        with self._condition:
+            if self._terminal:
+                return False             # cancelled meanwhile: never publish
+            self._cues.extend(validated)
+            if len(self._cues) > self._max_cues:
+                # Overflow is refused, never silently truncated: a partial
+                # queue must never look like a complete pass.
+                self._error = "too_many_cues"
+                self._status = FULLFILE_STATUS_ERROR
+                self._enabled = False
+                self._terminal = True
+                self._cues = []
+                self._coverage = None
+                self._covered_end = None
+                self._eof = False
+                self._condition.notify_all()
+                terminal_here = True
+            else:
+                self._covered_end = (end_ms if covered_end is None
+                                     else max(covered_end, end_ms))
+                self._coverage = {"start_ms": "0",
+                                  "end_ms": str(self._covered_end)}
+                self._eof = bool(response["eof"])
+                self._condition.notify_all()
+                if self._eof:
+                    self._status = FULLFILE_STATUS_READY
+                    self._enabled = False
+                    self._terminal = True
+                    self._condition.notify_all()
+                    terminal_here = True
+        if terminal_here:
+            # The pass ended on this chunk: reap the owned child OUTSIDE the
+            # pass condition, so a concurrent snapshot is never blocked by a
+            # bounded process wait. A live pass keeps its worker.
+            self._reap()
+        return True
+
+    # -- terminal transitions ----------------------------------------------
+
+    def _fail(self, code: str) -> None:
+        with self._condition:
+            if self._terminal:
+                return
+            self._enabled = False
+            self._error = code
+            self._status = FULLFILE_STATUS_ERROR
+            self._terminal = True
+            # A terminal failure invalidates the session exactly like the
+            # windowed path drops its work: stale or unverifiable cues must
+            # never stay published.
+            self._cues = []
+            self._coverage = None
+            self._covered_end = None
+            self._eof = False
+            self._condition.notify_all()
+        self._reap()
+
+    def _complete(self) -> None:
+        with self._condition:
+            if self._terminal:
+                return
+            self._eof = True
+            self._enabled = False
+            self._status = FULLFILE_STATUS_READY
+            self._terminal = True
+            self._condition.notify_all()
+        self._reap()
+
+
 class AnalysisController:
     """Bounded asynchronous analysis controller for one host-owned bridge.
 
@@ -284,6 +698,9 @@ class AnalysisController:
         self._pending_window = None      # its actual window size
         self._retries_used = 0           # retries spent at this position
         self._supervisor = None
+        # The optional whole-file pre-pass: a SEPARATE explicitly started
+        # session that never shares the windowed hold, worker or pump.
+        self._fullfile: Optional[FullFilePass] = None
         # Asynchronous machinery.
         self._loop = None
         self._thread = None
@@ -311,6 +728,9 @@ class AnalysisController:
         outside the analysis condition: no thread is ever joined while a
         foreign lock is held.
         """
+        # The whole-file pre-pass is stopped first as well: its owned child is
+        # reaped and its reader thread joined bounded, outside every lock.
+        self.stop_fullfile()
         translation = self._translation
         if translation is not None:
             translation.shutdown(timeout=timeout)
@@ -398,6 +818,73 @@ class AnalysisController:
         self._stop_translation_for_asr()
         self._wake_now()
         return self.snapshot()
+
+    # -- whole-file pre-pass (explicit Start/Stop only) ---------------------
+
+    def start_fullfile(self) -> dict:
+        """Explicit Start of the whole-file pre-pass; never implicit.
+
+        The frozen legacy semantics are a user-controlled FULL-FILE offline
+        pre-pass BEFORE playback that produces complete, time-coded cues for
+        the whole file. The host side is a separate bounded session: it
+        binds the CURRENT actual Rust identity (a fresh state read, exactly
+        like the windowed identity rules), spawns the real worker in
+        whole-file mode and streams its bounded chunk lines. Nothing is
+        armed, ACKed or released here — the pre-pass runs before playback
+        and only reads bridge state.
+        """
+        with self._condition:
+            current = self._fullfile
+            if current is not None and current.running:
+                raise AnalysisConfigError("fullfile_running")
+        # The configured-media gate reads the CURRENT actual Rust state.
+        fresh = self._bridge_state()
+        identity = self._identity_of(fresh)
+        if (identity is None or self._media_id is None
+                or identity["media"] != str(self._media_id)):
+            raise AnalysisConfigError("media_not_configured")
+        command = build_worker_command(self._config, full=True,
+                                       identity=identity)
+        fullfile = FullFilePass(command, identity=identity,
+                                state_provider=self.fresh_identity)
+        with self._condition:
+            current = self._fullfile
+            if current is not None and current.running:
+                raise AnalysisConfigError("fullfile_running")
+            self._fullfile = fullfile
+        fullfile.start()      # spawns no model load: the child does that
+        return fullfile.snapshot()
+
+    def stop_fullfile(self) -> dict:
+        """Explicit Stop of the whole-file pre-pass: cancel always reaps.
+
+        The reap and the bounded reader-thread join happen outside every
+        controller lock, so a request handler never waits on a child while
+        another thread publishes a snapshot.
+        """
+        with self._condition:
+            fullfile = self._fullfile
+        if fullfile is not None:
+            fullfile.stop()
+        return self.fullfile_snapshot()
+
+    def fullfile_snapshot(self) -> dict:
+        """The bounded whole-file snapshot; a separate, stable key set."""
+        with self._condition:
+            fullfile = self._fullfile
+        if fullfile is None:
+            return {
+                "ok": True,
+                "enabled": False,
+                "status": FULLFILE_STATUS_IDLE,
+                "error": None,
+                "identity": None,
+                "coverage": None,
+                "cues": [],
+                "eof": False,
+                "cancelled": False,
+            }
+        return fullfile.snapshot()
 
     def snapshot(self) -> dict:
         with self._condition:

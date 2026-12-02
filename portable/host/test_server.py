@@ -543,5 +543,184 @@ class HTTPTests(unittest.TestCase):
                                      '{"command":"start_analysis"}', self.headers)[0], 400)
 
 
+
+
+class FakeFullFileController:
+    """TEST-ONLY controller double for the whole-file router wiring."""
+
+    def __init__(self):
+        self.calls = []
+
+    def start_fullfile(self):
+        self.calls.append("start")
+        return {"ok": True, "enabled": True, "status": "analyzing"}
+
+    def stop_fullfile(self):
+        self.calls.append("stop")
+        return {"ok": True, "enabled": False, "status": "cancelled"}
+
+    def snapshot(self):
+        return {"ok": True, "available": True}
+
+    def fullfile_snapshot(self):
+        return {"ok": True, "enabled": False, "status": "idle"}
+
+
+class AnalysisCommandRouterTests(unittest.TestCase):
+    """The whole-file pre-pass actions on the existing same-origin action."""
+
+    def setUp(self):
+        self.server = LoopbackHTTPServer(("127.0.0.1", 0), QuietHandler)
+        self.server.handler_errors = []
+        self.server.bridge = FakeBridge()
+        self.server.media = MediaSource(None)
+        self.server.analysis = FakeFullFileController()
+        self.thread = threading.Thread(
+            target=lambda: self.server.serve_forever(poll_interval=0.02),
+            daemon=True)
+        self.thread.start()
+        self.port = self.server.server_port
+        self.origin = f"http://127.0.0.1:{self.port}"
+        self.headers = {"X-Tihulu-Client": "1", "Origin": self.origin,
+                        "Content-Type": "application/json"}
+
+    def tearDown(self):
+        self.assertEqual([], self.server.handler_errors,
+                         "unexpected handler error")
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+
+    def raw_post(self, payload, *, port=None, recv_timeout=5.0):
+        with socket.create_connection(("127.0.0.1", port or self.port),
+                                      timeout=recv_timeout) as client:
+            client.sendall(payload)
+            received = bytearray()
+            while True:
+                chunk = client.recv(65536)
+                if not chunk:
+                    break
+                received += chunk
+                if b"\r\n\r\n" in received:
+                    head, _, body = received.partition(b"\r\n\r\n")
+                    declared = next(
+                        (line.split(b":", 1)[1].strip()
+                         for line in head.split(b"\r\n")
+                         if line.lower().startswith(b"content-length:")), b"")
+                    if declared.isdigit() and int(declared) == len(body):
+                        break
+            return bytes(received)
+
+    def act(self, command):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            connection.request("POST", "/api/analysis",
+                               json.dumps({"command": command}), self.headers)
+            response = connection.getresponse()
+            return response.status, json.loads(response.read())
+        finally:
+            connection.close()
+
+    def request(self, method, path, headers=None):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            connection.request(method, path, headers=headers or {})
+            response = connection.getresponse()
+            return response.status, json.loads(response.read())
+        finally:
+            connection.close()
+
+    def test_fullfile_start_and_stop_reach_the_controller(self):
+        for command, expected in (("fullfile_start", "start"),
+                                  ("fullfile_stop", "stop")):
+            with self.subTest(command=command):
+                status, payload = self.act(command)
+                self.assertEqual(status, 200)
+                self.assertTrue(payload["ok"])
+                self.assertEqual(self.server.analysis.calls[-1], expected)
+
+    def test_fullfile_status_route_publishes_the_snapshot(self):
+        status, payload = self.request("GET", "/api/analysis/fullfile",
+                                       self.headers)
+        self.assertEqual(status, 200)
+        self.assertEqual(payload, {"ok": True, "enabled": False,
+                                   "status": "idle"})
+
+    def test_fullfile_actions_stay_same_origin_and_bounded(self):
+        # Without the client header, or with a foreign origin: refused.
+        self.assertEqual(self.request("GET", "/api/analysis/fullfile")[0], 403)
+        self.assertEqual(self.request(
+            "GET", "/api/analysis/fullfile",
+            {"X-Tihulu-Client": "1",
+             "Origin": "https://evil.example"})[0], 403)
+        # The SAME strict body shape as the existing actions.
+        cases = [
+            (b'{}', 400, "invalid_command"),
+            (b'{"command":"fullfile_start","path":"/private"}', 400,
+             "invalid_command"),
+            (b'{"command":"fullfile_restart"}', 400, "unsupported_command"),
+            (b'x' * 300, 413, "invalid_body_size"),
+        ]
+        for body, code, error in cases:
+            with self.subTest(body=body[:32]):
+                connection = http.client.HTTPConnection("127.0.0.1", self.port,
+                                                        timeout=5)
+                try:
+                    connection.request("POST", "/api/analysis", body,
+                                       dict(self.headers,
+                                            **{"Content-Type":
+                                               "application/json"}))
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, code)
+                    self.assertEqual(json.loads(response.read())["error"], error)
+                finally:
+                    connection.close()
+        self.assertEqual(self.server.analysis.calls, [],
+                         "a refused action never reaches the controller")
+
+    def test_duplicate_content_length_is_never_summed(self):
+        head = (b"POST /api/analysis HTTP/1.1\r\n"
+                b"Host: 127.0.0.1:" + str(self.port).encode() + b"\r\n"
+                b"X-Tihulu-Client: 1\r\n"
+                b"Origin: " + self.origin.encode() + b"\r\n"
+                b"Content-Type: application/json\r\n"
+                b"Content-Length: 20\r\n"
+                b"Content-Length: 20\r\n\r\n"
+                b'{"command":"fullfile_start"}')
+        received = self.raw_post(head)
+        self.assertIn(b" 400 ", received.split(b"\r\n", 1)[0])
+        self.assertIn(b"invalid_body_size", received)
+        self.assertEqual(self.server.analysis.calls, [],
+                         "a duplicate length never reaches the controller")
+
+    def test_unknown_api_routes_still_404(self):
+        for path in ("/api/analysis/fullfile/extra", "/api/analysis/status"):
+            with self.subTest(path=path):
+                connection = http.client.HTTPConnection("127.0.0.1", self.port,
+                                                        timeout=5)
+                try:
+                    connection.request("GET", path, headers=self.headers)
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, 404)
+                    self.assertEqual(json.loads(response.read())["error"],
+                                     "not_found")
+                finally:
+                    connection.close()
+
+    def test_unconfigured_host_refuses_and_defaults(self):
+        self.server.analysis = None
+        status, payload = self.act("fullfile_start")
+        self.assertEqual(status, 409)
+        self.assertEqual(payload["error"], "analysis_unavailable")
+        status, payload = self.request("GET", "/api/analysis/fullfile",
+                                       self.headers)
+        self.assertEqual(status, 200)
+        self.assertIs(payload["available"], False)
+        self.assertEqual(payload["status"], "unavailable")
+        self.assertEqual(set(payload), {"ok", "available", "enabled", "status",
+                                        "error", "identity", "coverage", "cues",
+                                        "eof", "cancelled"})
+
+
 if __name__ == "__main__":
     unittest.main()

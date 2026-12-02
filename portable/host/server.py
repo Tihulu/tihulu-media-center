@@ -602,11 +602,31 @@ class Handler(BaseHTTPRequestHandler):
         # frozen analysis snapshot key set therefore stays untouched.
         return controller.snapshot()
 
+    def _analysis_fullfile_handle(self):
+        """Current bounded whole-file pre-pass snapshot, or its default.
+
+        A separate route and key set: the frozen windowed analysis snapshot
+        above is unchanged, so an earlier client keeps its exact contract.
+        """
+        controller = getattr(self.server, "analysis", None)
+        if controller is None:
+            return {
+                "ok": True, "available": False, "enabled": False,
+                "status": "unavailable", "error": None, "identity": None,
+                "coverage": None, "cues": [], "eof": False, "cancelled": False,
+            }
+        return controller.fullfile_snapshot()
+
     def _analysis_command(self):
         """Same-origin protected start/stop only; no argument, no path, no model."""
         if (self.headers.get("Content-Type", "").split(";")[0].strip() !=
                 "application/json" or self.headers.get("Transfer-Encoding")):
             self._error(415, "invalid_content_type")
+            return
+        if len(self.headers.get_all("Content-Length") or []) > 1:
+            # A duplicate declared length is never merged or summed: the one
+            # bounded single-declared body below stays the only framing.
+            self._error(400, "invalid_body_size")
             return
         try:
             length = int(self.headers.get("Content-Length", "-1"))
@@ -629,6 +649,13 @@ class Handler(BaseHTTPRequestHandler):
             action = controller.start_analysis if controller else None
         elif command == "stop":
             action = controller.stop_analysis if controller else None
+        elif command == "fullfile_start":
+            # Explicit whole-file pre-pass Start: bounded same-origin action,
+            # never reachable from the public command table and never
+            # triggered implicitly.
+            action = controller.start_fullfile if controller else None
+        elif command == "fullfile_stop":
+            action = controller.stop_fullfile if controller else None
         elif command == "translation_start":
             action = controller.start_translation if controller else None
         elif command == "translation_stop":
@@ -671,6 +698,13 @@ class Handler(BaseHTTPRequestHandler):
             # Origin-protected status: same-origin custom header, bounded JSON.
             if self._client_ok():
                 self._reply(200, self._analysis_handle())
+            return
+        if path == "/api/analysis/fullfile":
+            # Origin-protected whole-file pre-pass status: the same client
+            # gate, a separate bounded key set; every other /api path below
+            # stays a 404.
+            if self._client_ok():
+                self._reply(200, self._analysis_fullfile_handle())
             return
         if path == "/api/media":
             if self._client_ok():

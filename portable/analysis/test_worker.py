@@ -10,6 +10,7 @@ inference remains HOLD.
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import io
 import json
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import wave
 from unittest import mock
@@ -32,8 +34,11 @@ from worker import (  # noqa: E402
     BackendError,
     DecoderError,
     FfmpegDecoder,
+    FULLFILE_CHUNK_MS,
+    FullFileSession,
     MAX_CUES,
     MAX_CUE_TEXT_BYTES,
+    MAX_FULL_CHUNKS,
     MAX_LINE_BYTES,
     POSITION_MS_MAX,
     WINDOW_MS_MAX,
@@ -44,6 +49,7 @@ from worker import (  # noqa: E402
     cue_response,
     error_response,
     main,
+    parse_identity_argument,
     resolve_decoder,
     u32_str,
     u64_str,
@@ -53,6 +59,17 @@ from worker import (  # noqa: E402
     validate_model_dir,
 )
 from worker import _write_wav  # noqa: E402
+
+FULLFILE_RESPONSE_KEYS = {
+    "ok", "request_id", "identity", "analyzed_start_ms", "analyzed_end_ms",
+    "cues", "eof", "error",
+}
+FULLFILE_IDENTITY = {
+    "media": "18446744073709551615",     # u64::MAX precision round trip
+    "epoch": "42",
+    "revision": "7",
+    "generation": "9",
+}
 
 IDENTITY = {
     "media": "18446744073709551615",     # u64::MAX precision round trip
@@ -597,6 +614,438 @@ class ResponseHelperTests(unittest.TestCase):
         self.assertFalse(u64_str(" 1"))
         self.assertFalse(u64_str("1 "))
         self.assertFalse(u64_str(1))
+
+
+class FullFileStartupTests(unittest.TestCase):
+    """The whole-file mode is an explicit, user-triggered CLI selection.
+
+    Every rejection below happens before any backend import, decoder spawn
+    or inference: the startup error line carries a short code only.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media = os.path.join(self.tmp.name, "clip.wav")
+        _write_wav(pcm_for(0.5), self.media)
+        self.model = os.path.join(self.tmp.name, "model")
+        os.mkdir(self.model)
+
+    def startup(self, argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(argv)
+        lines = [line for line in out.getvalue().splitlines() if line.strip()]
+        payload = json.loads(lines[0]) if lines else {}
+        return code, payload.get("error")
+
+    def test_full_file_requires_the_explicit_filepath(self):
+        code, error = self.startup(
+            ["--full", "--model", self.model, "--identity", "1,2,3,4"])
+        self.assertEqual((code, error), (2, "bad_filepath"))
+        # The windowed selection is never accepted as the whole-file input.
+        code, error = self.startup(
+            ["--full", "--media", self.media, "--filepath", self.media,
+             "--model", self.model, "--identity", "1,2,3,4"])
+        self.assertEqual((code, error), (2, "bad_filepath"))
+
+    def test_full_file_path_must_be_an_existing_local_file(self):
+        for bad in ["http://evil/clip.wav", "file:///tmp/clip.wav", "-",
+                    "/dev/stdin", os.path.join(self.tmp.name, "gone.wav"),
+                    self.tmp.name]:
+            with self.subTest(path=bad[:32]):
+                code, error = self.startup(
+                    ["--full", "--filepath", bad, "--model", self.model,
+                     "--identity", "1,2,3,4"])
+                self.assertEqual((code, error), (2, "bad_media"))
+
+    def test_full_file_requires_the_four_field_identity(self):
+        argv = ["--full", "--filepath", self.media, "--model", self.model]
+        for bad in [None, "", "1,2,3", "1,2,3,4,5", "x,2,3,4", "1, 2,3,4",
+                    "18446744073709551616,2,3,4",
+                    "1" * 21 + ",2,3,4"]:
+            with self.subTest(identity=bad):
+                code, error = self.startup(
+                    argv + (["--identity", bad] if bad is not None else []))
+                self.assertEqual((code, error), (2, "bad_identity"))
+
+    def test_full_file_identity_is_exactly_four_u64_strings(self):
+        identity = parse_identity_argument("18446744073709551615,42,7,9")
+        self.assertEqual(identity, FULLFILE_IDENTITY)
+        # The SAME u64_str length guard as the windowed identity validation:
+        # digit-only strings in range are accepted, everything else is not.
+        for bad in [None, 17, "1,2,3", "1,2,3,4,5", "x,2,3,4", "1, 2,3,4",
+                    "18446744073709551616,2,3,4", "1,2,3,-4", " 1,2,3,4"]:
+            with self.subTest(value=bad):
+                self.assertIsNone(parse_identity_argument(bad))
+
+    def test_full_file_is_cpu_only_and_rejects_cuda_explicitly(self):
+        code, error = self.startup(
+            ["--full", "--filepath", self.media, "--model", self.model,
+             "--identity", "1,2,3,4", "--device", "cuda"])
+        self.assertEqual((code, error), (2, "bad_device"))
+
+    def test_full_file_source_is_validated(self):
+        code, error = self.startup(
+            ["--full", "--filepath", self.media, "--model", self.model,
+             "--identity", "1,2,3,4", "--source", "english"])
+        self.assertEqual((code, error), (2, "bad_source"))
+
+    def test_full_file_model_is_validated_before_any_import(self):
+        code, error = self.startup(
+            ["--full", "--filepath", self.media,
+             "--model", os.path.join(self.tmp.name, "gone"),
+             "--identity", "1,2,3,4"])
+        self.assertEqual((code, error), (2, "bad_model"))
+
+    def test_windowed_cli_keeps_requiring_the_media_flag(self):
+        code, error = self.startup(["--model", self.model])
+        self.assertEqual((code, error), (2, "bad_media"))
+
+
+class PlanDecoder:
+    """Decoder double driven by an explicit per-call decoded-ms plan."""
+
+    def __init__(self, plan, error_at=None, error_code="decoder_failed"):
+        self.plan = list(plan)
+        self.error_at = error_at
+        self.error_code = error_code
+        self.calls: list[tuple[int, int]] = []
+
+    def decode(self, position_ms: int, window_ms: int) -> bytes:
+        index = len(self.calls)
+        self.calls.append((position_ms, window_ms))
+        if self.error_at is not None and index == self.error_at:
+            raise DecoderError(self.error_code)
+        if index >= len(self.plan):
+            return b""                  # beyond the plan: the file ended
+        return b"\x00\x01" * int(self.plan[index] * 16)
+
+
+class FullFileSessionTests(unittest.TestCase):
+    """The shipped whole-file streaming loop, with injected doubles.
+
+    Only the decoder and the backend are doubles (the established pattern):
+    the chunk loop, the fixed response schema, the absolute cue mapping, the
+    bounds and the cancellation unwind all run for real.
+    """
+
+    def setUp(self):
+        self.identity = dict(FULLFILE_IDENTITY)
+        self.stop = threading.Event()
+
+    def session(self, backend=None, decoder=None, **kwargs):
+        return FullFileSession(backend or StubBackend(),
+                               decoder or PlanDecoder([FULLFILE_CHUNK_MS]),
+                               identity=self.identity, stop=self.stop,
+                               **kwargs)
+
+    def run_session(self, session):
+        out = io.StringIO()
+        session.run(out)
+        return [json.loads(line) for line in out.getvalue().splitlines()]
+
+    def test_whole_file_streams_contiguous_chunks_with_real_timestamps(self):
+        decoder = PlanDecoder([FULLFILE_CHUNK_MS, FULLFILE_CHUNK_MS, 5_000])
+        backend = StubBackend(segments=[(1.0, 2.0, " hallo ")])
+        lines = self.run_session(self.session(backend, decoder))
+        self.assertEqual([line["ok"] for line in lines], [True] * 3)
+        self.assertEqual([line["request_id"] for line in lines],
+                         ["1", "2", "3"])
+        self.assertEqual([line["analyzed_start_ms"] for line in lines],
+                         ["0", "20000", "40000"])
+        self.assertEqual([line["analyzed_end_ms"] for line in lines],
+                         ["20000", "40000", "45000"])
+        self.assertEqual([line["eof"] for line in lines],
+                         [False, False, True])
+        # Absolute media time: chunk start plus the REAL segment offset.
+        self.assertEqual([cue["start_ms"] for cue in lines[1]["cues"]],
+                         ["21000"])
+        self.assertEqual(lines[2]["cues"][0]["text"], "hallo")
+        for line in lines:
+            self.assertEqual(set(line), FULLFILE_RESPONSE_KEYS)
+            self.assertEqual(line["identity"], FULLFILE_IDENTITY)
+            self.assertIsNone(line["error"])
+        self.assertEqual(decoder.calls, [(0, FULLFILE_CHUNK_MS),
+                                         (FULLFILE_CHUNK_MS, FULLFILE_CHUNK_MS),
+                                         (40000, FULLFILE_CHUNK_MS)])
+
+    def test_chunk_cap_bounds_total_progress(self):
+        # A decoder that never reports EOF is stopped by the bounded cap,
+        # with a graceful terminal error instead of an endless pass.
+        decoder = PlanDecoder([FULLFILE_CHUNK_MS] * 16)
+        lines = self.run_session(self.session(StubBackend(), decoder,
+                                              max_chunks=3))
+        self.assertEqual(len(lines), 4)
+        self.assertTrue(all(line["ok"] for line in lines[:3]))
+        self.assertEqual(lines[-1]["error"], "too_long")
+        self.assertFalse(lines[-1]["ok"])
+        self.assertEqual(len(decoder.calls), 3)
+
+    def test_empty_file_reports_empty_coverage_without_inference(self):
+        backend = StubBackend()
+        lines = self.run_session(self.session(backend, PlanDecoder([])))
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0]["ok"])
+        self.assertTrue(lines[0]["eof"])
+        self.assertEqual(lines[0]["analyzed_start_ms"],
+                         lines[0]["analyzed_end_ms"])
+        self.assertEqual(lines[0]["cues"], [])
+        self.assertEqual(backend.calls, [])
+
+    def test_digital_silence_skips_inference_and_keeps_honest_coverage(self):
+        class SilentDecoder(PlanDecoder):
+            def decode(self, position_ms, window_ms):
+                self.calls.append((position_ms, window_ms))
+                if self.calls == [(0, FULLFILE_CHUNK_MS)]:
+                    return b"\x00\x00" * int(FULLFILE_CHUNK_MS * 16)
+                return b""
+
+        backend = StubBackend()
+        lines = self.run_session(self.session(backend, SilentDecoder([])))
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(all(line["ok"] for line in lines))
+        self.assertEqual([line["analyzed_end_ms"] for line in lines],
+                         ["20000", "20000"])
+        self.assertEqual([line["eof"] for line in lines], [False, True])
+        self.assertEqual(lines[0]["cues"], [])
+        self.assertEqual(backend.calls, [], "no inference on exact silence")
+
+    def test_first_error_is_terminal_and_never_retries(self):
+        decoder = PlanDecoder([FULLFILE_CHUNK_MS] * 4, error_at=1,
+                              error_code="decoder_timeout")
+        lines = self.run_session(self.session(decoder=decoder))
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(lines[0]["ok"])
+        self.assertEqual(lines[1]["error"], "decoder_timeout")
+        self.assertFalse(lines[1]["ok"])
+        self.assertEqual(len(decoder.calls), 2, "the pass stops at the error")
+
+    def test_backend_failure_is_terminal(self):
+        lines = self.run_session(self.session(StubBackend(error="boom"),
+                                              PlanDecoder([FULLFILE_CHUNK_MS])))
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines[0]["error"], "backend_error")
+
+    def test_bad_timestamps_are_terminal_without_a_retry_hint(self):
+        # Whole-file chunks are already the maximum window: there is no
+        # native context growth and no retry_window_ms extension here.
+        backend = StubBackend(segments=[(0.0, 99.0, "beyond the chunk")])
+        lines = self.run_session(self.session(backend,
+                                              PlanDecoder([FULLFILE_CHUNK_MS])))
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines[0]["error"], "bad_timestamps")
+        self.assertNotIn("retry_window_ms", lines[0])
+
+    def test_cues_are_bounded_per_chunk(self):
+        segments = [(i * 0.05, i * 0.05 + 0.04, "x" * 5000)
+                    for i in range(200)]
+        lines = self.run_session(self.session(
+            StubBackend(segments=segments),
+            PlanDecoder([FULLFILE_CHUNK_MS, 5_000])))
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(len(lines[0]["cues"]), MAX_CUES)
+        self.assertTrue(lines[1]["eof"])
+        for cue in lines[0]["cues"]:
+            self.assertLessEqual(len(cue["text"].encode("utf-8")),
+                                 MAX_CUE_TEXT_BYTES)
+
+    def test_explicit_language_is_forwarded_to_the_backend(self):
+        backend = StubBackend()
+        self.run_session(self.session(backend, PlanDecoder([5_000]),
+                                      source="de"))
+        self.assertEqual(backend.calls[0][1], "de")
+
+    def test_cancellation_stops_the_pass_and_decodes_nothing_further(self):
+        decoder = PlanDecoder([FULLFILE_CHUNK_MS] * 4)
+        seen: list[tuple[int, int]] = []
+        real_decode = decoder.decode
+
+        def decode(position_ms, window_ms):
+            if decoder.calls:
+                raise AssertionError("no further decode after cancellation")
+            seen.append((position_ms, window_ms))
+            pcm = real_decode(position_ms, window_ms)
+            self.stop.set()             # the owner cancelled after chunk 1
+            return pcm
+
+        decoder.decode = decode
+        lines = self.run_session(self.session(decoder=decoder))
+        self.assertEqual(len(lines), 1, "only the completed chunk is streamed")
+        self.assertTrue(lines[0]["ok"])
+        self.assertEqual(lines[0]["analyzed_start_ms"], "0")
+        self.assertEqual(len(seen), 1)
+
+    def test_cancel_before_the_first_chunk_decodes_nothing(self):
+        self.stop.set()
+        decoder = PlanDecoder([FULLFILE_CHUNK_MS])
+        lines = self.run_session(self.session(decoder=decoder))
+        self.assertEqual(lines, [])
+        self.assertEqual(decoder.calls, [])
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg not available")
+class FullFileRealFfmpegTests(unittest.TestCase):
+    """Actual whole-file decode of a locally generated WAV; no model."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media = os.path.join(self.tmp.name, "tone.wav")
+        frames = b"".join(
+            (int(3000 * math.sin(i / 20.0)) & 0xFFFF).to_bytes(2, "little")
+            for i in range(16000 * 25)
+        )
+        _write_wav(frames, self.media)
+        self.identity = dict(FULLFILE_IDENTITY)
+        self.stop = threading.Event()
+
+    def counting_decoder(self):
+        decoder = FfmpegDecoder(self.media, shutil.which("ffmpeg"))
+        calls: list[tuple[int, int]] = []
+        real_decode = decoder.decode
+
+        def decode(position_ms, window_ms):
+            calls.append((position_ms, window_ms))
+            return real_decode(position_ms, window_ms)
+
+        decoder.decode = decode
+        return decoder, calls
+
+    def test_whole_file_decode_is_bounded_chunk_by_chunk(self):
+        decoder, calls = self.counting_decoder()
+        session = FullFileSession(
+            StubBackend(segments=[(0.5, 1.5, "synthetic tone")]), decoder,
+            identity=self.identity, stop=self.stop)
+        out = io.StringIO()
+        session.run(out)
+        lines = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertEqual(len(lines), 2)
+        self.assertEqual([line["analyzed_start_ms"] for line in lines],
+                         ["0", "20000"])
+        self.assertEqual([line["analyzed_end_ms"] for line in lines],
+                         ["20000", "25000"])
+        self.assertEqual([line["eof"] for line in lines], [False, True])
+        self.assertEqual(lines[0]["cues"][0]["start_ms"], "500")
+        self.assertEqual(lines[1]["cues"][0]["start_ms"], "20500")
+        # Bounded windows only: never the whole file in one request.
+        self.assertEqual(calls, [(0, FULLFILE_CHUNK_MS),
+                                 (FULLFILE_CHUNK_MS, FULLFILE_CHUNK_MS)])
+
+    def test_short_file_is_one_chunk_with_an_honest_eof(self):
+        short = os.path.join(self.tmp.name, "short.wav")
+        _write_wav(pcm_for(3.0), short)
+        session = FullFileSession(
+            StubBackend(), FfmpegDecoder(short, shutil.which("ffmpeg")),
+            identity=self.identity, stop=self.stop)
+        out = io.StringIO()
+        session.run(out)
+        lines = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0]["ok"])
+        self.assertTrue(lines[0]["eof"])
+        self.assertEqual(lines[0]["analyzed_start_ms"], "0")
+        self.assertLess(int(lines[0]["analyzed_end_ms"]), FULLFILE_CHUNK_MS)
+
+
+class FullFileFakeFfmpegTests(unittest.TestCase):
+    """Portable fake decoder children for the whole-file streaming bounds."""
+
+    UNBOUNDED = ("import sys\n"
+                 "while True:\n"
+                 "    sys.stdout.buffer.write(b'0' * 4096)\n"
+                 "    sys.stdout.buffer.flush()\n")
+    HANGING = "import time\ntime.sleep(30)\n"
+    QUIET = "raise SystemExit(0)\n"
+    LINGERING = ("import os, sys, time\n"
+                 "sys.stdout.buffer.write(b'pcm')\n"
+                 "sys.stdout.buffer.flush()\n"
+                 "os.close(1)\n"
+                 "os.close(2)\n"
+                 "time.sleep(30)\n"
+                 "os._exit(0)\n")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media = os.path.join(self.tmp.name, "media.wav")
+        _write_wav(pcm_for(5.0), self.media)
+        self.identity = dict(FULLFILE_IDENTITY)
+        self.stop = threading.Event()
+        self.child_script = self.QUIET
+        self.children: list[subprocess.Popen] = []
+        self.captured_argv = None
+        real_popen = worker.subprocess.Popen
+
+        def fake_popen(argv, **kwargs):
+            self.captured_argv = list(argv)
+            child = real_popen(
+                [sys.executable, "-u", "-c", self.child_script], **kwargs)
+            self.children.append(child)
+            return child
+
+        patcher = mock.patch.object(worker.subprocess, "Popen",
+                                     side_effect=fake_popen)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def decoder(self, **limits):
+        return FfmpegDecoder(self.media, "ffmpeg", stop=self.stop, **limits)
+
+    def session(self, decoder=None):
+        return FullFileSession(StubBackend(), decoder or self.decoder(),
+                               identity=self.identity, stop=self.stop)
+
+    def run_session(self, session):
+        out = io.StringIO()
+        session.run(out)
+        return [json.loads(line) for line in out.getvalue().splitlines()]
+
+    def assert_child_owned(self):
+        self.assertTrue(self.children, "the decoder must spawn through Popen")
+        for child in self.children:
+            self.assertIsNotNone(child.poll(), "child must be reaped")
+
+    def test_unbounded_child_output_is_bounded_and_reaped(self):
+        self.child_script = self.UNBOUNDED
+        lines = self.run_session(self.session(self.decoder(output_limit=4096)))
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines[0]["error"], "decoder_output")
+        self.assert_child_owned()
+
+    def test_hanging_child_times_out_and_is_reaped(self):
+        self.child_script = self.HANGING
+        lines = self.run_session(self.session(self.decoder(timeout_s=0.4)))
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines[0]["error"], "decoder_timeout")
+        self.assert_child_owned()
+
+    def test_cancel_reaps_the_lingering_child(self):
+        # A child that closes both pipes and then lingers: owner cancellation
+        # must reap it instead of waiting out its exit window.
+        self.child_script = self.LINGERING
+        session = self.session(self.decoder(exit_wait_s=30.0))
+
+        def canceller():
+            time.sleep(0.3)
+            self.stop.set()
+
+        thread = threading.Thread(target=canceller, daemon=True)
+        thread.start()
+        lines = self.run_session(session)
+        thread.join(timeout=5)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(lines, [], "a cancelled pass emits nothing")
+        self.assert_child_owned()
+
+
+class FullFileBoundaryTests(unittest.TestCase):
+    def test_module_bounds(self):
+        self.assertEqual(FULLFILE_CHUNK_MS, WINDOW_MS_MAX)
+        self.assertEqual(MAX_FULL_CHUNKS,
+                         POSITION_MS_MAX // FULLFILE_CHUNK_MS + 1)
+        # One full chunk fits the existing bounded decoder output limit.
+        self.assertLess(FULLFILE_CHUNK_MS * 32, worker.DECODE_OUTPUT_LIMIT)
 
 
 if __name__ == "__main__":  # pragma: no cover
