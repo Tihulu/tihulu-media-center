@@ -9,7 +9,7 @@ import {
   setMode,
   setPlaybackState,
   setAnalysisState,
-  loadMedia,
+  loadMediaPaused,
   unloadMedia,
   updateMediaTime,
   setMediaPaused,
@@ -17,7 +17,7 @@ import {
   setMediaEnded,
   setMediaError,
   setCaptionEnabled,
-  setExternalMediaSource,
+  setExternalMediaSourcePaused,
   setCaptionTrack,
   setCaptionTracks,
   updatePendingCaptionAppearance,
@@ -26,6 +26,12 @@ import {
   toggleCaptionOptions,
   setCaptionOptionsOpen,
   setReducedMotion,
+  addToPlaylist,
+  setPlaylistCurrent,
+  removeFromPlaylist,
+  clearPlaylist,
+  nextPlaylistItem,
+  previousPlaylistItem,
   formatTime,
   getSeekPercentage,
   getTimeFromPercentage,
@@ -114,8 +120,19 @@ const elements = {
   backendStatus: document.getElementById('backend-status'),
   bufferingStatus: document.getElementById('buffering-status'),
   // Configured media
-  openConfiguredBtn: document.getElementById('open-configured-btn')
+  openConfiguredBtn: document.getElementById('open-configured-btn'),
+
+  // Playlist queue (visible panel; frozen legacy semantics)
+  playlistItems: document.getElementById('playlist-items'),
+  playlistNextBtn: document.getElementById('playlist-next-btn'),
+  playlistPreviousBtn: document.getElementById('playlist-previous-btn'),
+  playlistClearBtn: document.getElementById('playlist-clear-btn')
 };
+
+// The playlist's actual File objects, keyed by queue item id. They live HERE,
+// never in the state module: state is deep-cloned for readers and File
+// objects are not JSON-serializable. A missing entry marks a stale queue row.
+const playlistFiles = new Map();
 
 // Bridge client (optional)
 let bridge = null;
@@ -128,11 +145,20 @@ let analysis = null;
 // Internal state
 let seekDragging = false;
 let lastTrackCount = 0;
+// The playlist <ol> is rebuilt only when its signature changes (ids+current).
+let lastPlaylistSignature = null;
 // A user Stop owns the FINAL playback state: the element's asynchronous
 // 'pause' event arrives after the Stop transaction, so it must route to the
 // STOPPED state instead of clobbering it with PAUSED. Cleared by the next
 // real play event.
 let userStopping = false;
+// Source-load generation (the reentrancy/src-token guard): every load bumps
+// it, and a load whose awaits outlive a NEWER load abandons at the next
+// boundary — a superseded load can never touch the element, the state or
+// the bridge session, so a stale source never clobbers the current one.
+// Applies to Open File, queue selection (click/Previous/Next) and the
+// configured-media reopen alike.
+let sourceLoadToken = 0;
 // Analysis hold protocol: the controller correlates analysis-initiated
 // pause/resume with the element's ASYNCHRONOUS media events and keeps the
 // Rust hold from being stolen by a user pause.
@@ -388,6 +414,21 @@ function bindEvents() {
   elements.retryBtn.addEventListener('click', () => elements.fileInput.click());
   elements.openConfiguredBtn.addEventListener('click', handleConfiguredMediaSelect);
 
+  // Playlist queue: selection and stepping only LOAD (paused) — the transport
+  // Play button is the single explicit action that starts playback.
+  if (elements.playlistPreviousBtn) {
+    elements.playlistPreviousBtn.addEventListener('click', stepPlaylistPrevious);
+  }
+  if (elements.playlistNextBtn) {
+    elements.playlistNextBtn.addEventListener('click', stepPlaylistNext);
+  }
+  if (elements.playlistClearBtn) {
+    elements.playlistClearBtn.addEventListener('click', handlePlaylistClear);
+  }
+  if (elements.playlistItems) {
+    elements.playlistItems.addEventListener('click', handlePlaylistItemClick);
+  }
+
   // Video
   elements.videoPlayer.addEventListener('loadedmetadata', handleLoadedMetadata);
   elements.videoPlayer.addEventListener('timeupdate', handleTimeUpdate);
@@ -481,12 +522,40 @@ async function handleFileSelect(e) {
   if (!file) return;
   enableTransportControls(false);
 
+  // Frozen legacy playlist semantics (acceptance_fixes.py:116-118): an opened
+  // file is APPENDED to the visible playlist (never a replace) and playback
+  // is NEVER started here. Opening a file NEVER moves the queue selection:
+  // addToPlaylist selects only the first item of an EMPTY queue, and a later
+  // append never steals the current row — selection stays an explicit
+  // click/Previous/Next action. The file loads PAUSED through the shared
+  // path; transport Play is the explicit user action that starts it.
+  const [entry] = addToPlaylist([{ name: file.name, type: file.type }]);
+  playlistFiles.set(entry.id, file);
+
+  await loadFileIntoPlayerPaused(file);
+  e.target.value = '';
+}
+
+/**
+ * Load one local file into the player WITHOUT starting playback: the state
+ * reports PAUSED and no play() is ever called from here. Used by the Open
+ * File append path and by playlist selection (click / Previous / Next).
+ */
+async function loadFileIntoPlayerPaused(file) {
+  // Reentrancy/src-token guard: this load supersedes any earlier one still
+  // in flight, and it abandons itself if a NEWER load starts meanwhile — a
+  // stale source can never clobber the element, the state or the session.
+  const loadToken = ++sourceLoadToken;
   // A browser blob is never the analysis source: selecting one invalidates
   // a running analysis instead of claiming the backend can read that file.
   await stopAnalysisForSourceChange();
+  if (loadToken !== sourceLoadToken) return;
+  // A fresh load retires any pending user Stop transaction: the replaced
+  // element's asynchronous 'pause' must not route to STOPPED afterwards.
+  userStopping = false;
 
   try {
-    loadMedia(file);
+    loadMediaPaused(file);
     const blobUrl = getState().media.blobUrl;
     elements.videoPlayer.src = blobUrl;
     elements.videoPlayer.load();
@@ -497,7 +566,50 @@ async function handleFileSelect(e) {
   } catch (err) {
     setMediaError(err.message);
   }
-  e.target.value = '';
+}
+
+/**
+ * Load the queue item at `index` paused. STALE GUARD: if the queue row has no
+ * File behind it anymore (stale entry), the row is pruned and nothing is
+ * loaded — a stale entry can never start playback.
+ */
+async function loadPlaylistEntry(index) {
+  const item = getState().playlist.items[index];
+  if (!item) return;
+  const file = playlistFiles.get(item.id);
+  if (!file) {
+    removeFromPlaylist(index);
+    return;
+  }
+  setPlaylistCurrent(index);
+  enableTransportControls(false);
+  await loadFileIntoPlayerPaused(file);
+}
+
+function stepPlaylistNext() {
+  const index = nextPlaylistItem();
+  if (index === null) return;   // exact bounds: no wrap, nothing loads
+  loadPlaylistEntry(index);
+}
+
+function stepPlaylistPrevious() {
+  const index = previousPlaylistItem();
+  if (index === null) return;   // exact bounds: no wrap, nothing loads
+  loadPlaylistEntry(index);
+}
+
+function handlePlaylistClear() {
+  // Clearing the queue never unloads the loaded media and never touches the
+  // playback state; the File references are dropped with the queue.
+  playlistFiles.clear();
+  clearPlaylist();
+}
+
+function handlePlaylistItemClick(e) {
+  const button = e.target.closest('button[data-playlist-index]');
+  if (!button) return;
+  const index = parseInt(button.dataset.playlistIndex, 10);
+  loadPlaylistEntry(index);
 }
 
 /**
@@ -562,14 +674,26 @@ async function stopAnalysisForSourceChange() {
 async function handleConfiguredMediaSelect() {
   if (!bridge) return;
   enableTransportControls(false);
+  // Reentrancy/src-token guard: this configured session supersedes any
+  // in-flight browser load, which then abandons at its next await boundary.
+  const loadToken = ++sourceLoadToken;
+  // A configured reopen retires any pending user Stop transaction too.
+  userStopping = false;
   // A reopen invalidates running analysis before the new session starts.
   await stopAnalysisForSourceChange();
   try {
     // Same opaque id as the native adapter would use; the absolute
     // same-origin URL becomes the video source and the session token.
     await bridge.openConfiguredMedia();
+    if (loadToken !== sourceLoadToken) return;
     const configured = bridge.getConfiguredMedia();
-    setExternalMediaSource(configured.mediaUrl);
+    // The configured session is NOT a queue item: the browser playlist and
+    // its selection are stale the moment a configured source loads, so the
+    // queue is dropped with its File references (the queue never loads and
+    // never plays; configured media only loads PAUSED here).
+    playlistFiles.clear();
+    clearPlaylist();
+    setExternalMediaSourcePaused(configured.mediaUrl);
     elements.videoPlayer.src = configured.mediaUrl;
     elements.videoPlayer.load();
     // Discover analysis for configured media
@@ -974,6 +1098,42 @@ function cleanup() {
   }
 }
 
+/**
+ * Mirror the playlist queue into the visible panel. The list is rebuilt only
+ * when its signature (ids + current selection) changes. Every row is a real
+ * button (keyboard-reachable selection); the current row is marked. The
+ * step buttons follow EXACT bounds: Next only when a next item exists,
+ * Previous only when a previous item exists — neither ever wraps.
+ */
+function updatePlaylistItems(playlist) {
+  if (!elements.playlistItems) return;
+  const { items, current } = playlist;
+
+  elements.playlistPreviousBtn.disabled = !(current > 0);
+  elements.playlistNextBtn.disabled = !(current !== -1 && current + 1 < items.length);
+  elements.playlistClearBtn.disabled = items.length === 0;
+
+  const signature = JSON.stringify([items.map((item) => item.id), current]);
+  if (signature === lastPlaylistSignature) return;
+  lastPlaylistSignature = signature;
+
+  elements.playlistItems.innerHTML = '';
+  items.forEach((item, index) => {
+    const li = document.createElement('li');
+    li.className = 'playlist-item';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'playlist-item-btn';
+    button.dataset.playlistIndex = String(index);
+    button.textContent = item.name;
+    if (index === current) {
+      button.setAttribute('aria-current', 'true');
+    }
+    li.appendChild(button);
+    elements.playlistItems.appendChild(li);
+  });
+}
+
 function updateCaptionTrackOptions(tracks) {
   const select = elements.captionTrack;
   const currentValue = select.value;
@@ -1238,6 +1398,9 @@ function render(state) {
   // Caption options panel
   elements.captionOptionsPanel.hidden = !state.ui.captionOptionsOpen;
   elements.captionOptionsBtn.setAttribute('aria-expanded', state.ui.captionOptionsOpen);
+
+  // Playlist queue: exact-bounds button availability and the visible list.
+  updatePlaylistItems(state.playlist);
 
   // Caption appearance preview
   elements.captionSize.value = state.pendingCaptionAppearance.size;

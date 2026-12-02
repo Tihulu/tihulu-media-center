@@ -673,6 +673,55 @@ body {
   accent-color: var(--accent);
 }
 
+/* The visible playlist queue (legacy append semantics; nothing auto-plays). */
+.playlist-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-block: var(--space-sm);
+}
+
+.playlist-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.playlist-title {
+  font-weight: 600;
+  margin-inline-end: auto;
+}
+
+.playlist-items {
+  list-style: decimal inside;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: var(--space-sm);
+  max-height: 10rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+}
+
+.playlist-items li {
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.playlist-items li:hover {
+  background: var(--bg-tertiary);
+}
+
+.playlist-items li[aria-current="true"] {
+  background: var(--accent-focus);
+  font-weight: 600;
+}
+
 .footer-notice {
   margin-top: var(--space-xs);
   color: var(--accent);

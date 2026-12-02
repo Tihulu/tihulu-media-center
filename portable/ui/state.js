@@ -91,6 +91,14 @@ const defaultState = {
     target: null,
     identity: null,
     cues: []
+  },
+  // The visible playlist queue (frozen legacy acceptance_fixes.py:116-118
+  // semantics): appended sources queue in the playlist and NEVER start
+  // playback implicitly. Only JSON-serializable METADATA lives here; the
+  // player keeps the actual File/blob objects (getState deep-clones).
+  playlist: {
+    items: [],   // [{ id, name, type }]
+    current: -1  // index into items; -1 = no selected item
   }
 };
 
@@ -147,7 +155,8 @@ export function setAnalysisState(analysis) {
   notify();
 }
 
-export function loadMedia(file) {
+function loadMediaInternal(file, options) {
+  const autoplay = Boolean(options && options.autoplay);
   if (!file || typeof file !== 'object' || typeof file.name !== 'string' || typeof file.type !== 'string') {
     throw new Error('Expected File object');
   }
@@ -163,14 +172,18 @@ export function loadMedia(file) {
   const blobUrl = URL.createObjectURL(file);
   state = {
     ...state,
-    playback: PlaybackState.PLAYING,
+    // The queued/playlisted open path never claims a running playback:
+    // the frozen legacy playlist contract loads the source PAUSED and the
+    // transport Play (an explicit user action) starts it. autoplay=true is
+    // only the historical direct-load API kept for the frozen tests.
+    playback: autoplay ? PlaybackState.PLAYING : PlaybackState.PAUSED,
     media: {
       ...state.media,
       src: file.name,
       blobUrl,
       duration: 0,
       currentTime: 0,
-      paused: false,
+      paused: !autoplay,
       ended: false,
       error: null
     }
@@ -178,7 +191,22 @@ export function loadMedia(file) {
   notify();
 }
 
-export function setExternalMediaSource(url) {
+export function loadMedia(file) {
+  loadMediaInternal(file, { autoplay: true });
+}
+
+/**
+ * Load a source WITHOUT starting playback: the state reports PAUSED and the
+ * element-level play is left to an explicit user action (NO autoplay ever —
+ * the frozen legacy playlist semantics, acceptance_fixes.py:116-118 and
+ * patch_upstream.py:135-144). A new load also resets media.ended.
+ */
+export function loadMediaPaused(file) {
+  loadMediaInternal(file, { autoplay: false });
+}
+
+function setExternalMediaSourceInternal(url, options) {
+  const autoplay = Boolean(options && options.autoplay);
   if (typeof url !== 'string' || !url) {
     throw new Error('Expected media URL');
   }
@@ -188,19 +216,36 @@ export function setExternalMediaSource(url) {
   }
   state = {
     ...state,
-    playback: PlaybackState.PLAYING,
+    playback: autoplay ? PlaybackState.PLAYING : PlaybackState.PAUSED,
     media: {
       ...state.media,
       src: url,
       blobUrl: url,
       duration: 0,
       currentTime: 0,
-      paused: false,
+      paused: !autoplay,
       ended: false,
       error: null
     }
   };
   notify();
+}
+
+export function setExternalMediaSource(url) {
+  // Historical direct-load API: claims PLAYING. Kept only for the frozen
+  // state contract — the shipped configured-media path uses the PAUSED
+  // loader below (NO autoplay ever).
+  setExternalMediaSourceInternal(url, { autoplay: true });
+}
+
+/**
+ * Load a configured (host-served) media URL WITHOUT starting playback: the
+ * same no-autoplay contract as loadMediaPaused. The element only load()s,
+ * the state reports PAUSED, and the transport Play is the single explicit
+ * user action that starts sound. A new load also resets media.ended.
+ */
+export function setExternalMediaSourcePaused(url) {
+  setExternalMediaSourceInternal(url, { autoplay: false });
 }
 
 export function unloadMedia() {
@@ -285,6 +330,141 @@ export function setMediaError(error) {
     }
   };
   notify();
+}
+
+// ---------------------------------------------------------------------------
+// Playlist queue (frozen legacy: sources queue in the playlist, playback is
+// NEVER started by queue operations — only an explicit user play does).
+// Items carry JSON-safe metadata only ({ id, name, type }); exact bounds are
+// enforced and no operation wraps around.
+// ---------------------------------------------------------------------------
+
+let nextPlaylistId = 1;
+
+function assertPlaylistEntry(entry) {
+  if (!entry || typeof entry !== 'object'
+      || typeof entry.name !== 'string' || entry.name.length === 0) {
+    throw new Error('Expected playlist entry with a name');
+  }
+  if (entry.type !== undefined && typeof entry.type !== 'string') {
+    throw new Error('Playlist entry type must be a string');
+  }
+}
+
+/**
+ * Append entries to the queue. Returns the added metadata items. Appending
+ * NEVER changes the playback state and NEVER auto-selects a new current item
+ * while one is already selected: only the first append into an empty queue
+ * (nothing selected yet) makes that item current, and even then nothing plays.
+ */
+export function addToPlaylist(entries) {
+  if (!Array.isArray(entries)) {
+    throw new Error('Expected an array of playlist entries');
+  }
+  entries.forEach(assertPlaylistEntry);
+  const added = entries.map((entry) => ({
+    id: `pl-${nextPlaylistId += 1}`,
+    name: entry.name,
+    type: entry.type || ''
+  }));
+  if (added.length === 0) {
+    return added;
+  }
+  const firstIndex = state.playlist.items.length;
+  state = {
+    ...state,
+    playlist: {
+      items: [...state.playlist.items, ...added],
+      current: state.playlist.current === -1 ? firstIndex : state.playlist.current
+    }
+  };
+  notify();
+  return added;
+}
+
+/**
+ * Select the queue item at `index` (exact bounds; no wrap-around). Selecting
+ * is NOT playback: the playback state is never touched here — loading the
+ * item and pressing Play are separate explicit actions.
+ */
+export function setPlaylistCurrent(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= state.playlist.items.length) {
+    throw new Error(`Playlist index out of bounds: ${index}`);
+  }
+  state = {
+    ...state,
+    playlist: {
+      ...state.playlist,
+      current: index
+    }
+  };
+  notify();
+}
+
+/**
+ * Remove the item at `index` (exact bounds). The queue never silently
+ * auto-advances: removing the CURRENT item clears the selection (the loaded
+ * media itself is untouched — unloading is a separate user action), removing
+ * an earlier item shifts the current index, removing a later one leaves it.
+ */
+export function removeFromPlaylist(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= state.playlist.items.length) {
+    throw new Error(`Playlist index out of bounds: ${index}`);
+  }
+  const items = state.playlist.items.slice();
+  items.splice(index, 1);
+  let current = state.playlist.current;
+  if (index === current) {
+    current = -1;                      // no auto-advance to the shifted item
+  } else if (index < current) {
+    current -= 1;
+  }
+  state = {
+    ...state,
+    playlist: {
+      items,
+      current
+    }
+  };
+  notify();
+}
+
+/**
+ * Drop every queued item and the selection. The loaded media is NOT unloaded
+ * by this (the queue is not the transport); playback state is untouched.
+ */
+export function clearPlaylist() {
+  state = {
+    ...state,
+    playlist: {
+      items: [],
+      current: -1
+    }
+  };
+  notify();
+}
+
+/** Exact-bounds step forward. Returns the new index, or null when there is
+ * no next item (empty queue, no selection or already at the last item) —
+ * it never wraps and never changes the playback state. */
+export function nextPlaylistItem() {
+  const { items, current } = state.playlist;
+  if (current === -1 || current + 1 >= items.length) {
+    return null;
+  }
+  setPlaylistCurrent(current + 1);
+  return current + 1;
+}
+
+/** Exact-bounds step backward. Returns the new index, or null when there is
+ * no previous item — it never wraps and never changes the playback state. */
+export function previousPlaylistItem() {
+  const { current } = state.playlist;
+  if (current === -1 || current - 1 < 0) {
+    return null;
+  }
+  setPlaylistCurrent(current - 1);
+  return current - 1;
 }
 
 export function setCaptionEnabled(enabled) {

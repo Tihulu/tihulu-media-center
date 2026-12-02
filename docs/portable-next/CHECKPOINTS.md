@@ -1776,3 +1776,46 @@
   stop-intent retirement was checked against source: both fullfileDiscover
   and fullfileInvalidate already call `_retireStopIntent()`. No additional
   change or unproven runtime claim was inferred from that note.
+
+## CP74 — görünür oynatma kuyruğu (playback.playlist) WIP tamamlandı; 6 denetim bulgusu düzeltildi
+
+- KAPSAM: yalnızca `portable/ui/{index.html, state.js, app.js, playlist.test.js}` + bu üç belge
+  (CHECKPOINTS CP74, evidence JSON, feature-preservation.json satırı).
+  KOORDİNATÖR DÜZELTMESİ: bağımsız inceleme, bu bölümün "index.html DEĞİŞMEDİ" iddiasının
+  yanlış olduğunu buldu — dosya aslında +15 satır (görünür kuyruk paneli) değişiyor. Ayrıca
+  panel için styles.css kuralı yoktu; koordinatör `.playlist-panel/.playlist-item` stillerini
+  ekledi (ayrı stil değişikliği, kod sözleşmesi değişmedi).
+  git commit/push yok, merge/kurulum/donanim yok, loopback dışı trafik yok, alt ajan yok.
+- TIKANMIŞ UYGULAYICI: WIP (321 satır) tıkanmıştı; yazar boşta kanıtı alındı (stat mtime,
+  5 s pencerede dört dosya da kararlı → boşta). DİKKAT kaydı: `playlist.test.js` bu oturum
+  sırasında dışarıdan yeniden yazıldı (mtime 1796218291 → 1796219060, boyut arttı); yeni
+  sözleşme olduğu gibi benimsendi ve implementasyon ona hizalandı. Oturum sonunda ikinci boşta
+  kontrolü 6 s boyunca kararlı geçti.
+- TEST SAYIMLARI (browser-less sözleşme/durum testleri, yalnızca node:test + node:assert):
+  taban `node --test *.test.js` = 432 test / 430 geçti / 2 başarısız / 0 iptal / 0 atlama;
+  final = 438 test / 438 geçti / 0 başarısız / 0 iptal / 0 atlama (6 yeni denetim testi).
+  `node --check` state.js, app.js ve playlist.test.js için AYRI AYRI çalıştırıldı: OK.
+  İki önceden var olan node ExperimentalWarning satırı (MockTimers API, diğer suitler):
+  korundu; ResourceWarning yok, süreç normal çıkışta.
+- DÜZELTİLEN 2 BAŞARISIZ TEST: (1) "the shipped state module has no autoplay queue path" —
+  `loadMediaInternal` imzası ayrıştırılmadan yazıldı (`options` + `const autoplay = ...`),
+  böylece süslü parantez bloğu donmuş üçlüyü (`autoplay ? PLAYING : PAUSED`, `paused: !autoplay`)
+  taşıyor; `loadMediaPaused` `{ autoplay: false }` geçiriyor. (2) "Open File APPENDS to the queue" —
+  Open File tek paylaşılan duraklatılmış yükleyici `loadFileIntoPlayerPaused` üzerinden yükleniyor
+  ve kuyruk seçimini TAŞIMIYOR.
+- DENETİM BULGULARI (6/6 kapatıldı): (a) loadPlaylistEntry yeniden-giriş/src-token koruması:
+  `sourceLoadToken` kuşağı; supersede edilen yüklemeler await sınırında geri dönüp elemanı,
+  durumu veya bridge oturumunu dokunmuyor. (b) "PLAYING iddiası": yapılandırılmış medya artık
+  yeni `setExternalMediaSourcePaused` ile PAUSED/paused=true yükleniyor; miraslı
+  `setExternalMediaSource` PLAYING iddiasını YALNIZCA donmuş state.test.js sözleşmesi için
+  korur ve app.js onu artık içe aktarmıyor. (c) Open File kuyruk current'unu taşımıyor.
+  (d) Yapılandırılmış medya açılışı eski kuyruğu (`playlistFiles` + `clearPlaylist`) siliyor.
+  (e) media.ended her yeni yüklemede sıfırlanıyor (iki yol için testle kanıtlandı).
+  (f) userStopping yüklemede sıfırlanıyor (onVideoPlay'daki gerçek oynatma sıfırlaması korunuyor).
+- OTOMATİK OYNATMA YOK: hiçbir yol `play()` çağrısı eklemiyor; `videoPlayer.play()` tek çağrı
+  noktası (açık kullanıcı eylemi olan transport düğmesi) — sevkıyat guard'ı bu durumu doğruluyor.
+- KAYIT: `playback.playlist` satırı MISSING → PARTIAL (kanıt:
+  `evidence/playlist-queue-20261202.json`). Veri fixture doğrulanmadı; blocker sayısı,
+  kayıt defteri diğer satırları ve HOLD korunuyor. Kalan boşluklar: kalıcı kuyruk dosyası/dizin,
+  sürükle-yeniden-sıralama, karışık/tekrar modları, Qt penceresinde kuyruk kabulü yok.
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
