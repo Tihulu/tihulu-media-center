@@ -2144,3 +2144,55 @@
   Kalan boşluklar: istasyon kataloğu indirmesi YOK, kalıcı favori listesi YOK,
   gerçek akış oynatımı ve Qt/native kabulü YOK — satır PRESERVED değil PARTIAL.
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP82 — çevrimdışı AI eş yolculuku HAZIRLIK paneli (ai.provision) READINESS, 2026-12-02
+
+- KAPSAM: yalnızca `portable/ui/{index.html,app.js,analysis-client.js,readiness-panel.test.js}`
+  + bu checkpoint + kanıt JSON'ı. `state.js` (dil kataloğu), `styles.css`,
+  `media-audio.js`, `bridge-client.js`, bridge/host/Rust/Qt/shell, registry
+  (`feature-preservation.json`) ve diğer belgeler DEĞİŞMEDİ; git commit/push YOK.
+- MEVCUT UÇ BİLGILAR (yeni sunucu rotası YOK): panel yalnızca sevk edilen
+  istemcinin `GET /api/analysis` (`AnalysisClient.discover`) ve ayrı tam dosya
+  keşif deseni `GET /api/analysis/fullfile` (`AnalysisClient.fullfileDiscover`)
+  uçlarını kullanır. Tek istek yolu, açık "Re-check" eylemidir: panel kendi
+  kendine yoklama YAPMAZ, model indirmez, oynatma başlatmaz.
+- DONMUŞ REFERANS: `patch_upstream.py:608` "Install the TIHULU offline AI
+  companion first." (eş yolculuk uygulamanın DISINDA sağlanır) ve
+  `native_media_panel.h:428` (dosya modu çevrimdışı altyazı penceresi);
+  `PACKAGING-GATES.md:30` isteğe bağlı yerel bağımlılıklar — whisper.cpp CLI +
+  GGML model veya faster-whisper + model dizini; Argos paket dizini.
+- UYGULAMA: (1) `analysis-client.js` içinde saf karar katmanı
+  `assessReadiness` + durumlu `ReadinessPanel`: donmuş anahtar kümesi
+  `{whisper, argos, asr, recheck}` — whisper-cpp çalışma zamanı
+  present/absent/unknown, Argos ready/unconfigured/error/unknown, ASR start
+  YALNIZCA host "present" bildirdiğinde açık; kapalı nedeni her zaman dürüst
+  kısa koddur (`analysis_unavailable`, `media_not_configured`,
+  `request_timeout`, `network_error`, `unknown_error`, `not_checked`,
+  `translation_not_configured`). (2) `index.html`: caption-controls içinde
+  readiness paneli (satırlar + Re-check + durum satırı + sevk edilen sınırlama
+  notu; yeni CSS sınıfı YOK, styles.css DEĞİŞMEDİ). (3) `app.js`: panel AYNI
+  istemciye bağlı; re-check tek bağlantı; `asr-btn` start kapısı readiness
+  nedeniyle de devre dışı kalır (neden title + panel satırı); yeni
+  fetch/play/download çağrısı YOK.
+- DÜRÜST SINIR: host asla yol/model adı/log yayınlamadığı için ikili ve model
+  ayrımı UYDURULMAZ — bildirilen tek gerçeklik, çalışma zamanının
+  present/absent durumudur. İletim/timeout/atasız hata = `unknown`
+  (`absent` DEĞİL); `media_not_configured` medya eksikliğidir, eş yolculuk
+  eksikliği DEĞİL; istemcinin henüz gözlem yapmadığı başlangıç anlık görüntüsü
+  (tamamlanmış istek belirteci yok) `not_checked` okunur. Diller sevk edilen
+  dilden alınır: dil kataloğu (state.js) bu oturumun kapsamı dışıdır — i18n
+  sonraki adım olarak kayıtlıdır.
+- KAYIT: `ai.provision` MISSING KALIYOR (başlangıç sağlama kaynağı yok; guard
+  `--check` ok:true, aday PARTIAL 17 / MISSING 38). Bu panel SAĞLAMA yapmaz,
+  yalnızca mevcut ucun bildirdiği durumu dürüst gösterir.
+- TEST SAYIMLARI (yalnızca node:test + node:assert): yeni modül
+  `node --test readiness-panel.test.js` = 33 test / 3 suite / 33 geçti. Tam
+  `node --test *.test.js` = 666 test / 123 suite / 666 geçti / 0 başarısız /
+  0 iptal (taban: eş zamanlı oturumun internet-source commit'lerinden
+  (5049efe, 25c6b75) sonra 633/120/633; oturum başında onların WIP'inde 1
+  geçici hata gözlemlendi, commit düzeltti). `node --check` her modül için
+  AYRI çalıştı: analysis-client.js OK, app.js OK, readiness-panel.test.js OK.
+  ResourceWarning yok; tek uyarılar CP78'de kayıtlı fullfile MockTimers
+  ExperimentalWarning'leridir. Koruma guard'ı `python3 -B
+  portable/preservation/guard.py --check` → ok:true (değişiklik yok).
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
