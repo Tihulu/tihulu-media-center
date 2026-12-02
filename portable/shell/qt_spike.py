@@ -18,9 +18,17 @@ created by the author): `QtWidgets.QApplication` (the view is a QWidget),
 Run order is one-way: the allowed origin page load latches `loaded` and starts
 the fixed smoke probe once; a periodic FIXED sampler watches the private probe
 window var (never caller JavaScript) and only a REAL play+seek+paused advances
-to the one-shot denial probes; a single-shot deadline then closes the window
-and stops the timer. No busy loop and no callback after a delete. Renderer
-console output is suppressed at the FILE-DESCRIPTOR level, so no
+- into the OPTIONAL whole-file captions pre-pass phase when it was explicitly
+requested (`--smoke-fullfile`, which requires `--smoke-inference`), then into
+the optional native inference phase, otherwise straight to the one-shot denial
+probes. The pre-pass phase realizes the frozen legacy order: no pass exists
+before its explicit click, the EXISTING transport Stop cancels and reaps it,
+an explicit restart completes on the real CPU host, and only then does
+playback start. Its facts ride in ONE nested report object with its own fixed
+key set, so the flat report contract above stays exactly as it was. A
+single-shot deadline then closes the window and stops the timer. No busy loop
+and no callback after a delete. Renderer console output is suppressed at the
+FILE-DESCRIPTOR level, so no
 `javaScriptConsoleMessage` override is installed: nothing keeps raw console
 text, and the only renderer diagnostics that reach the report are the FIXED
 short static codes in `PROBE_ERRORS` plus NUMERIC states (`media_error_code`,
@@ -95,6 +103,24 @@ SMOKE_BUDGET_S = 12.0
 # translation, and it never borrows the baseline 12 s budget.
 INFERENCE_BUDGET_S = 45.0
 INFERENCE_STARTUP_S = 40.0        # honest host-startup bound for that path
+# An EXPLICIT whole-file pre-pass (--smoke-fullfile, which requires
+# --smoke-inference) owns its own longer, still bounded window: the CPU
+# full-file ASR pass over the generated fixture needs a real model load and
+# the complete file transcribed before playback may start, and it never
+# borrows the baseline or the native budgets.
+FULLFILE_BUDGET_S = 320.0
+# The FIXED whole-file pre-pass probe: one bounded wait per step, in page
+# milliseconds. The elapsed caps below are generous on purpose - a real CPU
+# model load and a whole-file transcription are not fast paths - and every
+# one of them is finite. The steps run SEQUENTIALLY, so the page-level
+# deadline is the sum of every step cap (plus a small margin): a worst-case
+# walk through all of them can never be cut short by the module deadline.
+FULLFILE_SNAPSHOT_TIMEOUT_MS = 10000    # the initial no-auto observation
+FULLFILE_ANALYZE_TIMEOUT_MS = 90000     # the pass really started analysing
+FULLFILE_STOP_TIMEOUT_MS = 20000        # the transport-stop cancellation
+FULLFILE_READY_TIMEOUT_MS = 180000      # the complete CPU pass (ready)
+FULLFILE_PLAYBACK_TIMEOUT_MS = 8000     # playback after the complete pass
+FULLFILE_PROBE_TIMEOUT_MS = 310000      # the sum of every step, plus margin
 POLL_INTERVAL_MS = 250
 PREFERRED_TEMP_ROOT = "/tmp/opencode"
 TITLE = "TIHULU Portable Next - Qt WebEngine spike (Linux feasibility only)"
@@ -178,6 +204,26 @@ INFERENCE_FLAG_MAP = {
 }
 # Short STATIC inference error codes: booleans and codes only, never a
 # caption, a cue, a model identifier, a path or a response body.
+# The OPTIONAL whole-file pre-pass phase (--smoke-fullfile) adds ONE nested
+# report object with its own fixed key set. The flat REPORT_KEYS above stay
+# EXACTLY as frozen: an earlier client (and the frozen contract tests) see the
+# same top-level report with or without the phase, and the pre-pass facts can
+# never be confused with the native-phase facts beside them.
+FULLFILE_REPORT_KEYS = ("no_auto", "clicked", "analysis_seen",
+                        "transport_stop_clicked", "cancelled", "reaped",
+                        "stopped_at_origin", "restarted", "ready", "cpu_real",
+                        "cues_full", "cue_count", "timestamps_monotonic",
+                        "playback_enabled", "error")
+FULLFILE_ERRORS = (
+    "missing_elements", "fullfile_no_snapshot", "fullfile_auto_started",
+    "fullfile_not_offered", "fullfile_label", "fullfile_start_rejected",
+    "fullfile_not_analyzing", "fullfile_stop_missing",
+    "fullfile_cancel_failed", "fullfile_stop_not_at_origin",
+    "fullfile_stop_status", "fullfile_not_reaped",
+    "fullfile_ready_timeout", "fullfile_failed", "fullfile_cancelled_again",
+    "fullfile_identity_invalid", "fullfile_no_cues",
+    "fullfile_coverage_short", "fullfile_timestamps_unordered",
+    "fullfile_transport_unavailable", "fullfile_playback_blocked")
 INFERENCE_ERRORS = ("missing_elements", "transport_unavailable",
                     "play_blocked", "asr_not_available", "caption_timeout",
                     "pause_timeout", "translation_not_configured",
@@ -1786,6 +1832,278 @@ INFERENCE_PROBE = r"""
 # exactly like the media sampler, and never caller JavaScript.
 INFERENCE_READ = ("JSON.stringify(window.__tihuluInferenceProbe || null)")
 
+# The FIXED whole-file pre-pass probe: a constant, never arbitrary caller
+# JavaScript, and only reachable through `--smoke-fullfile` (which requires
+# `--smoke-inference`). It drives the SHIPPED UI through its own existing
+# controls - `#fullfile-btn` (the EXPLICIT pre-pass Start/Cancel control),
+# the EXISTING `#stop-btn` (the transport Stop transaction) and the EXISTING
+# `#play-pause-btn` - and the SHIPPED `#fullfile-status`, `#playback-status`
+# and `#caption-overlay` surfaces. It realizes the frozen legacy order:
+# the user-controlled whole-file pre-pass runs BEFORE playback; the transport
+# Stop confirms its cancellation and its reap; an explicit restart then lets
+# the REAL CPU pass complete; the completed queue is proven FULL and
+# MONOTONIC on the actual host response; and only THEN does playback start.
+# It writes ONLY booleans, ONE bounded count and short static codes: never a
+# caption, a cue text, an identity VALUE, a model identifier, a path or a
+# response body.
+FULLFILE_PROBE = r"""
+(function () {
+  var out = {no_auto:false, clicked:false, analysis_seen:false,
+             transport_stop_clicked:false, cancelled:false, reaped:false,
+             stopped_at_origin:false, restarted:false, ready:false,
+             cpu_real:false, cues_full:false, cue_count:0,
+             timestamps_monotonic:false, playback_enabled:false,
+             error:null};
+  function finish() { window.__tihuluFullfileProbe = out; }
+  finish();                                  // the fixed object exists FIRST
+  var done = false;                          // nothing runs after the deadline
+  var POLL_MS = 500;                         // bounded poll, never a busy loop
+  var MAX_CUES = 4096;                       // the host's own bounded queue
+  var IDENTITY_KEYS = ['media', 'epoch', 'revision', 'generation'];
+  var fetch_inflight = false;                // exactly ONE request, ever
+  var phase_seq = 0;                         // retires superseded wait loops
+  var record = {complete:false, enabled:null, status:null, cancelled:null,
+                identity:null, coverage:null, cues:[], eof:null};
+  var fullfileBtn = document.getElementById('fullfile-btn');
+  var stopBtn = document.getElementById('stop-btn');
+  var transport = document.getElementById('play-pause-btn');
+  var playbackStatus = document.getElementById('playback-status');
+  var caption = document.getElementById('caption-overlay');
+  var video = document.getElementById('video-player');
+  if (!video || !fullfileBtn || !stopBtn || !transport) {
+    out.error = 'missing_elements'; finish(); return;
+  }
+  function usable(el) { return !!(el && !el.hidden && !el.disabled); }
+  function textOf(el) {
+    return (el && el.textContent) ? String(el.textContent) : '';
+  }
+  function canonicalIdentity(value) {
+    // All four fields, each a canonical u64 decimal compared as TEXT: a
+    // missing object, a primitive, a bool, an empty value, a float or a
+    // non-decimal string is NOT a canonical identity.
+    if (!value || typeof value !== 'object') { return false; }
+    for (var i = 0; i < IDENTITY_KEYS.length; i++) {
+      var field = value[IDENTITY_KEYS[i]];
+      if (typeof field !== 'string' || !/^[0-9]{1,20}$/.test(field)) {
+        return false;
+      }
+      if (field.length === 20 && field > '18446744073709551615') {
+        return false;
+      }
+    }
+    return true;
+  }
+  // The ONLY same-origin read: a fixed path, a fixed header, and ONLY the
+  // booleans/bound counts derived from it are ever stored - never a value, a
+  // cue text, a path or a response body.
+  function readSnapshot() {
+    if (fetch_inflight || done) { return; }        // one in flight, ever
+    fetch_inflight = true;
+    fetch('/api/analysis/fullfile', {method: 'GET', cache: 'no-store',
+          headers: {'X-Tihulu-Client': '1'}})
+      .then(function (response) { return response.json(); })
+      .then(function (data) {
+        if (done) { return; }
+        record.complete = !!(data && data.ok === true);
+        record.enabled = (data && data.enabled === true);
+        record.status = (data && typeof data.status === 'string')
+                        ? data.status : null;
+        record.cancelled = (data && data.cancelled === true);
+        record.identity = data ? data.identity : null;
+        record.coverage = data ? data.coverage : null;
+        record.cues = (data && Array.isArray(data.cues))
+                      ? data.cues.slice(0, MAX_CUES) : [];
+        record.eof = (data && data.eof === true);
+        finish();
+      })
+      .catch(function () { finish(); })   // a transport failure stays pending
+      .then(function () { fetch_inflight = false; });
+  }
+  // ONE bounded poll per step: it always ends, and never runs after the
+  // module-level deadline has written its verdict.
+  function waitFor(predicate, cap_ms, onOk, onFail) {
+    var waited = 0;
+    var seq = phase_seq;                      // this poll belongs to one step
+    function tick() {
+      if (done || seq !== phase_seq) { return; }
+      if (predicate()) { onOk(); return; }
+      waited += POLL_MS;
+      if (waited >= cap_ms) { onFail(); return; }
+      setTimeout(tick, POLL_MS);
+    }
+    tick();
+  }
+  function fail(code) { out.error = code; done = true; finish(); }
+  function cuesMonotonic(cues) {
+    // REAL timestamps only: every interval positive, every start at or after
+    // the previous end, in arrival order. A gapped or reordered queue fails.
+    var previousEnd = null;
+    for (var i = 0; i < cues.length; i++) {
+      var cue = cues[i];
+      if (!cue || typeof cue !== 'object') { return false; }
+      var start = Number(cue.start_ms);
+      var end = Number(cue.end_ms);
+      if (!isFinite(start) || !isFinite(end) || start >= end) { return false; }
+      if (previousEnd !== null && start < previousEnd) { return false; }
+      previousEnd = end;
+    }
+    return true;
+  }
+  function stepNoAuto() {
+    // BEFORE any click the separate full-file snapshot must report NO pass:
+    // nothing in the shipped UI ever started one implicitly.
+    waitFor(function () {
+      readSnapshot();
+      return record.complete;
+    }, 10000, function () {
+      out.no_auto = (record.enabled === false &&
+                     (record.status === 'idle' ||
+                      record.status === 'unavailable'));
+      if (!out.no_auto) { fail('fullfile_auto_started'); return; }
+      stepStart();
+    }, function () { fail('fullfile_no_snapshot'); });
+  }
+  function stepStart() {
+    phase_seq += 1;               // retire the previous poll
+    if (!usable(fullfileBtn)) { fail('fullfile_not_offered'); return; }
+    if (textOf(fullfileBtn).trim() !== 'Full-file SRT') {
+      fail('fullfile_label'); return;
+    }
+    out.clicked = true;
+    fullfileBtn.click();          // the EXPLICIT user start, once
+    finish();
+    waitFor(function () {
+      readSnapshot();
+      return record.complete && record.enabled === true &&
+             record.status === 'analyzing';
+    }, 90000, stepTransportStop, function () {
+      if (record.status === 'error') { fail('fullfile_start_rejected'); }
+      else if (record.status === 'cancelled') { fail('fullfile_cancelled_again'); }
+      else { fail('fullfile_not_analyzing'); }
+    });
+  }
+  function stepTransportStop() {
+    // The user-facing TRANSPORT STOP, on the LIVE pre-pass: the existing
+    // transaction must cancel AND reap the pass in one step. Nothing here
+    // pokes the element: the click goes through the EXISTING #stop-btn, and
+    // the app's own handler performs the pause, the rewind and the cancel.
+    phase_seq += 1;               // retire the previous poll
+    out.analysis_seen = true;     // the CPU pass really started analysing
+    if (!usable(stopBtn)) { fail('fullfile_stop_missing'); return; }
+    out.transport_stop_clicked = true;
+    stopBtn.click();
+    finish();
+    waitFor(function () {
+      readSnapshot();
+      if (record.cancelled === true || record.status === 'cancelled' ||
+          (record.status === 'idle' && record.enabled === false)) {
+        out.cancelled = true;
+      }
+      out.stopped_at_origin = (video.paused === true &&
+          typeof video.currentTime === 'number' &&
+          isFinite(video.currentTime) && Math.abs(video.currentTime) < 0.5);
+      if (out.cancelled && usable(fullfileBtn) &&
+          textOf(fullfileBtn).trim() === 'Full-file SRT') {
+        out.reaped = true;
+      }
+      return out.cancelled && out.stopped_at_origin && out.reaped &&
+             textOf(playbackStatus).trim() === 'Stopped';
+    }, 20000, stepRestart, function () {
+      if (!out.cancelled) { fail('fullfile_cancel_failed'); }
+      else if (!out.stopped_at_origin) { fail('fullfile_stop_not_at_origin'); }
+      else if (textOf(playbackStatus).trim() !== 'Stopped') {
+        fail('fullfile_stop_status');
+      } else { fail('fullfile_not_reaped'); }
+    });
+  }
+  function stepRestart() {
+    // An EXPLICIT restart: the same control, the same bounded wait, and only
+    // the HOST's own completed snapshot may claim the pass finished.
+    phase_seq += 1;               // retire the previous poll
+    if (!usable(fullfileBtn)) { fail('fullfile_not_offered'); return; }
+    out.restarted = true;
+    fullfileBtn.click();
+    finish();
+    waitFor(function () {
+      readSnapshot();
+      return record.complete && record.enabled === false &&
+             record.status === 'ready' && record.eof === true;
+    }, 180000, verifyComplete, function () {
+      if (record.status === 'error') { fail('fullfile_failed'); }
+      else if (record.status === 'cancelled') { fail('fullfile_cancelled_again'); }
+      else { fail('fullfile_ready_timeout'); }
+    });
+  }
+  function verifyComplete() {
+    phase_seq += 1;               // retire the previous poll
+    out.ready = true;
+    // The REAL host pass owns a canonical four-field identity: the CPU ASR
+    // result is the host's own, never a client-side construction.
+    out.cpu_real = canonicalIdentity(record.identity);
+    if (!out.cpu_real) { fail('fullfile_identity_invalid'); return; }
+    out.cue_count = record.cues.length;
+    var duration = (typeof video.duration === 'number' &&
+                    isFinite(video.duration)) ? video.duration : 0;
+    var endMs = NaN;
+    if (record.coverage && typeof record.coverage.end_ms === 'string') {
+      endMs = Number(record.coverage.end_ms);
+    }
+    out.cues_full = (out.cue_count > 0 && isFinite(endMs) && duration > 0 &&
+                     endMs >= (duration - 2) * 1000);
+    if (!out.cues_full) {
+      fail(out.cue_count === 0 ? 'fullfile_no_cues'
+                               : 'fullfile_coverage_short');
+      return;
+    }
+    out.timestamps_monotonic = cuesMonotonic(record.cues);
+    if (!out.timestamps_monotonic) {
+      fail('fullfile_timestamps_unordered'); return;
+    }
+    // THEN playback is enabled: the complete SRT exists, so the file may
+    // play with it. The EXISTING transport is the only path, and the element
+    // is paused again afterwards for the native run that follows.
+    if (video.paused !== true) { finish(); return; }
+    if (!usable(transport)) { fail('fullfile_transport_unavailable'); return; }
+    transport.click();
+    finish();
+    waitFor(function () { return video.paused === false; }, 8000,
+            function () {
+              out.playback_enabled = true;
+              finish();
+              transport.click();
+              waitFor(function () { return video.paused === true; }, 8000,
+                      function () { finish(); }, function () { finish(); });
+            }, function () { fail('fullfile_playback_blocked'); });
+  }
+  stepNoAuto();
+  // ONE bounded timer (235 s) inside the pre-pass window: a short code,
+  // always, and no further read is started once it has fired.
+  setTimeout(function () {
+    if (done) { return; }
+    done = true;
+    if (!out.error) {
+      if (!out.no_auto) { out.error = 'fullfile_auto_started'; }
+      else if (!out.clicked) { out.error = 'fullfile_not_offered'; }
+      else if (!out.analysis_seen) { out.error = 'fullfile_not_analyzing'; }
+      else if (!out.cancelled) { out.error = 'fullfile_cancel_failed'; }
+      else if (!out.reaped) { out.error = 'fullfile_not_reaped'; }
+      else if (!out.restarted) { out.error = 'fullfile_start_rejected'; }
+      else if (!out.ready) { out.error = 'fullfile_ready_timeout'; }
+      else if (!out.cpu_real) { out.error = 'fullfile_identity_invalid'; }
+      else if (!out.cues_full) { out.error = 'fullfile_no_cues'; }
+      else if (!out.timestamps_monotonic) {
+        out.error = 'fullfile_timestamps_unordered';
+      }
+      else if (!out.playback_enabled) { out.error = 'fullfile_playback_blocked'; }
+    }
+    finish();
+  }, 310000);
+})();
+"""
+# The FIXED whole-file sampler: it reads ONLY the private full-file probe var,
+# exactly like the other samplers, and never caller JavaScript.
+FULLFILE_READ = ("JSON.stringify(window.__tihuluFullfileProbe || null)")
+
 
 def _bounded_int(value: Any, low: int, high: int) -> int:
     """A NUMERIC probe field only: no bool, no float, no string, no object."""
@@ -1844,6 +2162,14 @@ def build_parser() -> argparse.ArgumentParser:
                         help="run the fixed native ASR + Argos translation "
                              "probe after the media probe (requires "
                              "--inference-config and --smoke; bounded 45 s)")
+    parser.add_argument("--smoke-fullfile", action="store_true",
+                        help="run the fixed whole-file captions pre-pass "
+                             "probe BETWEEN the media probe and the native "
+                             "phase (requires --smoke-inference; bounded "
+                             "240 s): the explicit user-controlled pass, its "
+                             "transport-stop cancellation and reap, the real "
+                             "CPU completion with full monotonic cues, then "
+                             "playback enabled")
     parser.add_argument("--duration-s", type=float, default=DEFAULT_DURATION_S,
                         help="bounded window lifetime (default 15, max 30; "
                              "max 45 with --smoke-inference)")
@@ -2036,6 +2362,11 @@ def validate_args(args: argparse.Namespace) -> Optional[str]:
         if not {"translation_python", "package_dir", "source",
                 "target"} <= set(inference):
             return "inference_no_translation"
+    if args.smoke_fullfile:
+        # The whole-file pre-pass rides on the explicit native path: it needs
+        # the same operator configuration, and it never relaxes any of it.
+        if not args.smoke_inference:
+            return "fullfile_needs_inference"
     cap = INFERENCE_BUDGET_S if args.smoke_inference else MAX_DURATION_S
     if not 0.0 < float(args.duration_s) <= cap:
         return "bad_duration"
@@ -2384,8 +2715,8 @@ def run_spike(args: argparse.Namespace, acceptance,
             metrics.emit("closed")
             if metrics.dropped:
                 report["metrics_error"] = "metrics_dropped"
-        ok = _required(report, inference=bool(getattr(args, "smoke_inference",
-                                                     False)))
+        ok = _required(report, inference=bool(getattr(args, "smoke_inference", False)),
+               fullfile=bool(getattr(args, "smoke_fullfile", False)))
         if not ok:
             report["ok"] = False
         print(json.dumps(report))
@@ -2405,7 +2736,8 @@ def _host_is_reaped(process) -> bool:
     return True
 
 
-def _required(report: Dict[str, Any], inference: bool = False) -> bool:
+def _required(report: Dict[str, Any], inference: bool = False,
+              fullfile: bool = False) -> bool:
     """Success requires every proven fact; an unproven denial is a HOLD.
 
     An EXPLICIT `--smoke-inference` run additionally requires the fixed native
@@ -2420,13 +2752,23 @@ def _required(report: Dict[str, Any], inference: bool = False) -> bool:
     AI caption job in one transaction (paused, rewound to the origin, status
     Stopped, overlays cleared, ASR re-offered, analysis idle), all with no
     short error code anywhere. The baseline gate is untouched.
+
+    An EXPLICIT `--smoke-fullfile` run additionally requires the frozen legacy
+    whole-file pre-pass contract on the nested `fullfile` report: NO pass
+    existed before the click (nothing starts implicitly), the explicit start
+    really observed the CPU pass analysing, the EXISTING transport Stop
+    cancelled AND reaped it (rewound to the origin, status Stopped, the
+    control re-offered), an explicit restart then completed on the host
+    (ready, EOF, a canonical four-field identity from the real pass, a cue
+    queue that covers the whole file with monotonic real timestamps), and
+    only then was playback really enabled - all with no short error code.
     """
     base = (report["loaded"] and report["play"] and report["seek"]
             and report["paused"] and report["closed_owned_host"]
             and report["navigation_denied"] and report["network_denied"])
     if not inference:
         return bool(base)
-    return bool(base and report["asr_ready"] and report["translated_ready"]
+    native = bool(base and report["asr_ready"] and report["translated_ready"]
                 and report["identity_ok"] and report["overlays_cleared"]
                 and report["asr_stopped"]
                 and report["stop_analysis_disabled"]
@@ -2480,6 +2822,28 @@ def _required(report: Dict[str, Any], inference: bool = False) -> bool:
                 and report["translation_restarted"]
                 and report["translation_restart_error"] is None
                 and report["inference_error"] is None)
+    if not fullfile:
+        return native
+    # The whole-file pre-pass contract, on the nested report object.
+    fullfile_report = report.get("fullfile")
+    if not isinstance(fullfile_report, dict):
+        return False
+    return bool(native
+                and fullfile_report.get("no_auto") is True
+                and fullfile_report.get("clicked") is True
+                and fullfile_report.get("analysis_seen") is True
+                and fullfile_report.get("transport_stop_clicked") is True
+                and fullfile_report.get("cancelled") is True
+                and fullfile_report.get("reaped") is True
+                and fullfile_report.get("stopped_at_origin") is True
+                and fullfile_report.get("restarted") is True
+                and fullfile_report.get("ready") is True
+                and fullfile_report.get("cpu_real") is True
+                and fullfile_report.get("cues_full") is True
+                and fullfile_report.get("cue_count", 0) > 0
+                and fullfile_report.get("timestamps_monotonic") is True
+                and fullfile_report.get("playback_enabled") is True
+                and fullfile_report.get("error") is None)
 
 
 def _apply_inference(target: Dict[str, Any], raw) -> None:
@@ -2542,6 +2906,42 @@ def _apply_inference(target: Dict[str, Any], raw) -> None:
         if key == "inference_error" and code is None:
             code = probe.get("error")
         target[key] = code if code in INFERENCE_ERRORS else None
+
+
+def _initial_fullfile_report() -> Dict[str, Any]:
+    """The nested whole-file pre-pass report, with its own fixed key set.
+
+    Every fact starts unproven, so a probe that never reaches a step can
+    never look complete, and the success gate can never pass on a default.
+    """
+    report: Dict[str, Any] = {key: False for key in FULLFILE_REPORT_KEYS}
+    report["cue_count"] = 0
+    report["error"] = None
+    return report
+
+
+def _apply_fullfile(target: Dict[str, Any], raw) -> None:
+    """Apply the FIXED whole-file pre-pass result, and nothing else.
+
+    Booleans, ONE bounded count (0..4096) and an allowlisted short code. A
+    caption, a cue text, an identity VALUE, a model identifier, a path or a
+    response body can never reach the report.
+    """
+    if not raw:
+        return
+    try:
+        probe = json.loads(raw)
+    except ValueError:
+        return
+    if not isinstance(probe, dict):
+        return
+    for key in FULLFILE_REPORT_KEYS:
+        if key in ("error", "cue_count"):
+            continue
+        target[key] = probe.get(key) is True
+    target["cue_count"] = _bounded_int(probe.get("cue_count"), 0, 4096)
+    error = probe.get("error")
+    target["error"] = error if error in FULLFILE_ERRORS else None
 
 
 def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
@@ -2607,6 +3007,13 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
         "metrics_error": None, "closed_owned_host": False,
     }
     state = {"nav": 0, "net": 0}
+
+    # The OPTIONAL whole-file pre-pass phase carries ONE nested report with
+    # its own fixed key set. The flat report above stays EXACTLY as frozen,
+    # so an earlier client and the frozen contract see the same top-level
+    # keys with or without this phase.
+    if bool(getattr(args, "smoke_fullfile", False)):
+        report["fullfile"] = _initial_fullfile_report()
 
     class OriginInterceptor(
             QtWebEngineCore.QWebEngineUrlRequestInterceptor):
@@ -2680,6 +3087,11 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
             phase = {"name": "loading"}
             finished = {"closed": False}
             inference_requested = bool(getattr(args, "smoke_inference", False))
+            # The whole-file pre-pass runs BETWEEN the media probe and the
+            # native phase, and only when explicitly requested: the frozen
+            # legacy order (the user-controlled pass completes BEFORE
+            # playback).
+            fullfile_requested = bool(getattr(args, "smoke_fullfile", False))
             # One permitted synthetic gesture per run, delivered ONLY inside
             # the owned widget, ONLY after the browser refused a programmatic
             # play(). No autoplay, sandbox, CSP or permission setting changes.
@@ -2712,16 +3124,39 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
 
             def advance_on_probe():
                 # Media really played/seeked/paused: ONE transition - into the
-                # native inference phase when it was explicitly requested,
-                # otherwise straight to the one-shot denial probes.
+                # optional whole-file pre-pass phase when it was explicitly
+                # requested, otherwise into the native inference phase, else
+                # straight to the one-shot denial probes.
                 if (phase["name"] == "smoke" and report["play"]
                         and report["seek"] and report["paused"]):
+                    if fullfile_requested:
+                        phase["name"] = "fullfile"
+                        page.runJavaScript(FULLFILE_PROBE)   # started once
+                        return
                     if inference_requested:
                         phase["name"] = "inference"
                         page.runJavaScript(INFERENCE_PROBE)   # started once
                         return
                     phase["name"] = "probes"
                     run_probes_once()
+
+            def advance_on_fullfile():
+                # The whole-file pre-pass is terminal only on the REAL
+                # completion facts plus the playback proof, or on any short
+                # error code: the denial probes never run before it is over.
+                if phase["name"] != "fullfile":
+                    return
+                fullfile = report.get("fullfile") or {}
+                finished_prepass = (fullfile.get("ready") is True
+                                    and fullfile.get("playback_enabled") is True)
+                if not (finished_prepass or fullfile.get("error")):
+                    return
+                if inference_requested:
+                    phase["name"] = "inference"
+                    page.runJavaScript(INFERENCE_PROBE)   # started once
+                    return
+                phase["name"] = "probes"
+                run_probes_once()
 
             def advance_on_inference():
                 # The native path is terminal only on a REAL translated result
@@ -2754,6 +3189,18 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                     return
                 _apply_inference(report, raw)
                 advance_on_inference()
+
+            def on_fullfile_sample(raw) -> None:
+                # Applies the fixed whole-file pre-pass result, THEN advances:
+                # the denial probes never run before the pre-pass is over.
+                if finished["closed"]:
+                    return
+                fullfile = report.get("fullfile")
+                if fullfile is None:
+                    # The phase can only exist with its own report object.
+                    return
+                _apply_fullfile(fullfile, raw)
+                advance_on_fullfile()
 
             def maybe_send_gesture() -> None:
                 # A synthetic Qt widget gesture, gated three ways: --smoke
@@ -2797,6 +3244,9 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                 # never caller JavaScript.
                 if finished["closed"] or phase["name"] == "probes-done":
                     return
+                if phase["name"] == "fullfile":
+                    page.runJavaScript(FULLFILE_READ, on_fullfile_sample)
+                    return
                 if phase["name"] == "inference":
                     page.runJavaScript(INFERENCE_READ, on_inference_sample)
                     return
@@ -2826,7 +3276,13 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                 # The baseline smoke budget; an EXPLICIT inference run keeps
                 # its own longer, still bounded 45 s window.
                 bound_s = min(bound_s, SMOKE_BUDGET_S)
-            if inference_requested:
+            if fullfile_requested:
+                # An EXPLICIT whole-file pre-pass run keeps its own longer,
+                # still bounded window: the media budget, the pre-pass budget
+                # and the native budget, summed and never shared.
+                bound_s = (SMOKE_BUDGET_S + FULLFILE_BUDGET_S
+                           + INFERENCE_BUDGET_S)
+            elif inference_requested:
                 bound_s = INFERENCE_BUDGET_S
             deadline.start(int(round(bound_s * 1000)))
             sampler.start(POLL_INTERVAL_MS)

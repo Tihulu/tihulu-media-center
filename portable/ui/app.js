@@ -100,6 +100,10 @@ const elements = {
   captionOverlay: document.getElementById('caption-overlay'),
   translatedOverlay: document.getElementById('translated-overlay'),
 
+  // Whole-file captions pre-pass (explicit user action only)
+  fullfileBtn: document.getElementById('fullfile-btn'),
+  fullfileStatus: document.getElementById('fullfile-status'),
+
   // Translation
   translationBtn: document.getElementById('translation-btn'),
   translationStatus: document.getElementById('translation-status'),
@@ -151,6 +155,27 @@ let currentFullIdentity = null;
 // Translation command lock: prevents duplicate in-flight commands,
  // separate from inference state (user can Stop during slow infer)
 let translationCommandInFlight = false;
+// The SEPARATE whole-file pre-pass session (the frozen legacy user-controlled
+// full-file SRT pass that runs BEFORE playback). It is started ONLY by an
+// explicit click on #fullfile-btn (or cancelled by the same control / the
+// transport Stop), never implicitly, and its cues only ever render after the
+// host reports a COMPLETED pass. `fullfileState` mirrors the client's bounded
+// snapshot; `fullfileCues` is that snapshot's cue queue.
+let fullfileState = {
+  available: false,
+  enabled: false,
+  status: 'unavailable',
+  error: null,
+  identity: null,
+  coverage: null,
+  cues: [],
+  eof: false,
+  cancelled: false
+};
+let fullfileCues = [];
+// Whole-file command lock: one start/stop in flight at most. The control
+// stays USABLE while the pass analyses (that click is the bounded Cancel).
+let fullfileCommandInFlight = false;
 let audioControls = null;
 
 function init() {
@@ -202,9 +227,21 @@ function initAnalysis() {
     analysis.subscribe(onAnalysisStatusChange);
     // Initial discover to check availability (only for configured media)
     analysis.discover().catch(() => {});
+    // The SEPARATE whole-file pre-pass session: its own bounded discover on
+    // its own route. It only observes: no pass is ever started here.
+    analysis.subscribeFullFile(onFullFileStatusChange);
+    analysis.fullfileDiscover().catch(() => {});
   } catch (e) {
     analysis = null;
   }
+}
+
+function onFullFileStatusChange(ffState) {
+  // The client already replaced its cue queue wholesale, so this mirrors the
+  // bounded snapshot and re-renders the explicit control and the overlays.
+  fullfileState = ffState;
+  fullfileCues = ffState.cues || [];
+  render(getState());
 }
 
 function onAnalysisStatusChange(asrState) {
@@ -395,6 +432,9 @@ function bindEvents() {
   if (elements.asrBtn) {
     elements.asrBtn.addEventListener('click', toggleASR);
   }
+  if (elements.fullfileBtn) {
+    elements.fullfileBtn.addEventListener('click', toggleFullFile);
+  }
 
   // Translation
   if (elements.translationBtn) {
@@ -501,6 +541,10 @@ async function stopAnalysisForSourceChange() {
   translationStale = false;
   invalidatePendingAnalysisResponse();
   invalidatePendingTranslationResponse();
+  // A source change also invalidates the whole-file pre-pass: a browser blob
+  // is never a full-file source, so its polling aborts and its state returns
+  // to the documented idle default.
+  analysis.fullfileInvalidate();
   // ASR Stop clears both ASR and translation
   if (analysis.getState().enabled) {
     try {
@@ -531,6 +575,9 @@ async function handleConfiguredMediaSelect() {
     // Discover analysis for configured media
     if (analysis) {
       analysis.discover().catch(() => {});
+      // The separate whole-file pre-pass session is rediscovered too: the
+      // new configured media owns its own identity, and nothing starts.
+      analysis.fullfileDiscover().catch(() => {});
     }
   } catch (err) {
     setMediaError(err.message);
@@ -689,6 +736,16 @@ async function stopPlayback() {
   if (analysis && analysis.getState().enabled) {
     try {
       await analysis.stop();
+    } catch (err) {
+      // The failure is surfaced through state; never block the stop.
+    }
+  }
+  // The legacy Stop cancels EVERY AI caption job: a running whole-file
+  // pre-pass is cancelled the same way (bounded fullfile_stop reaps it). It
+  // never blocks the stop transaction: the pass snapshot lands asynchronously.
+  if (analysis && fullfileState.status === 'analyzing') {
+    try {
+      analysis.fullfileStop().catch(() => {});
     } catch (err) {
       // The failure is surfaced through state; never block the stop.
     }
@@ -983,6 +1040,46 @@ function render(state) {
     }
   }
 
+  // Whole-file pre-pass control - the SAME gating pattern as the ASR control:
+  // hidden until configured media exists AND the host publishes the separate
+  // full-file endpoint. It is never enabled implicitly, and while a pass
+  // analyses the SAME control is the bounded Cancel (so it stays clickable).
+  if (elements.fullfileBtn) {
+    const ff = fullfileState;
+    const bridgeStatus = bridge ? bridge.getStatus() : { configuredAvailable: false };
+    const showFullFileBtn = bridgeStatus.configuredAvailable && ff.available;
+    elements.fullfileBtn.hidden = !showFullFileBtn;
+    if (showFullFileBtn) {
+      const running = ff.status === 'analyzing';
+      elements.fullfileBtn.textContent = running ? 'Cancel' : 'Full-file SRT';
+      elements.fullfileBtn.setAttribute('aria-pressed', running);
+      elements.fullfileBtn.disabled = fullfileCommandInFlight;
+    }
+  }
+
+  // Whole-file pre-pass status (separate from the windowed ASR status)
+  if (elements.fullfileStatus) {
+    const ff = fullfileState;
+    if (ff.available) {
+      elements.fullfileStatus.hidden = false;
+      let statusText = 'Full-file: ';
+      switch (ff.status) {
+        case 'idle': statusText += 'Ready'; break;
+        case 'analyzing': statusText += 'Analyzing…'; break;
+        case 'ready': statusText += 'Ready'; break;
+        case 'cancelled': statusText += 'Cancelled'; break;
+        case 'error': statusText += `Error: ${ff.error || 'Unknown'}`; break;
+        default: statusText += ff.status;
+      }
+      elements.fullfileStatus.textContent = statusText;
+      elements.fullfileStatus.className = 'status-item fullfile-status ' +
+        (ff.status === 'analyzing' ? 'active' : '') +
+        (ff.status === 'error' ? ' error' : '');
+    } else {
+      elements.fullfileStatus.hidden = true;
+    }
+  }
+
   // Translation button - only when configured AND ASR is running
   // Shows explicit pair label (e.g., "EN → DE"), on/off button ONLY when configured
   // Stop button stays enabled during analyzing (only disabled when command in flight)
@@ -1052,9 +1149,21 @@ function render(state) {
   if (elements.captionOverlay) {
     const asrState = state.asr;
     const currentTimeMs = Math.floor(state.media.currentTime * 1000);
+    // The live windowed session owns the overlay while it runs. When it does
+    // not, a COMPLETED whole-file pre-pass supplies the file's own cues (the
+    // frozen legacy "full SRT, then open with it" semantics): the queue the
+    // host published, replaced wholesale on every pass, so a superseded
+    // pass's cues can never render. A browser blob never reaches either.
+    const bridgeStatusNow = bridge ? bridge.getStatus() : { mediaMode: 'browser' };
+    const fullFileCuesActive = asrState.enabled !== true
+      && fullfileState.status === 'ready'
+      && bridgeStatusNow.mediaMode === 'configured';
+    const activeCues = asrState.enabled === true
+      ? (asrState.cues || [])
+      : (fullFileCuesActive ? fullfileCues : []);
     const text = analysisStale
       ? null
-      : activeCueText(asrState.cues || [], currentTimeMs);
+      : activeCueText(activeCues, currentTimeMs);
     if (text !== null) {
       elements.captionOverlay.textContent = text;
       elements.captionOverlay.hidden = false;
@@ -1204,6 +1313,41 @@ async function toggleASR() {
     } catch (err) {
       // Error already surfaced via state
     }
+  }
+}
+
+async function toggleFullFile() {
+  if (!analysis || fullfileCommandInFlight) return;
+  const ff = fullfileState;
+  if (!ff.available) {
+    // The host does not publish the whole-file route: nothing to start.
+    return;
+  }
+  const running = ff.status === 'analyzing';
+  if (!running) {
+    // Explicit Start only, and only for the configured media's reserved
+    // handle: a browser blob is never a full-file source (same gate as the
+    // windowed ASR start).
+    const bridgeStatus = bridge ? bridge.getStatus()
+      : { configuredAvailable: false, mediaMode: 'browser' };
+    if (!bridgeStatus.configuredAvailable
+        || bridgeStatus.mediaMode !== 'configured') {
+      return;
+    }
+  }
+  fullfileCommandInFlight = true;
+  try {
+    if (running) {
+      // Bounded Cancel: fullfile_stop reaps the owned pass; polling stopped
+      // first, so a slow POST can never resurrect the loop.
+      await analysis.fullfileStop();
+    } else {
+      await analysis.fullfileStart();
+    }
+  } catch (err) {
+    // The failure is surfaced through state; never a retry loop here.
+  } finally {
+    fullfileCommandInFlight = false;
   }
 }
 

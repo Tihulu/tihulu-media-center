@@ -93,6 +93,17 @@
           Start Captions
         </button>
         <span id="asr-status" class="asr-status" hidden></span>
+        <!-- The whole-file captions pre-pass: an EXPLICIT user action only
+             (the frozen legacy semantics: a user-controlled full-file SRT
+             pass runs BEFORE playback, then the file plays with it). It stays
+             hidden and disabled until local configured media exists and the
+             host publishes the separate full-file endpoint, it is never
+             triggered implicitly, and while it runs the SAME control becomes
+             the bounded Cancel. -->
+        <button id="fullfile-btn" class="secondary-btn" aria-label="Start full-file captions pre-pass" hidden disabled>
+          Full-file SRT
+        </button>
+        <span id="fullfile-status" class="fullfile-status" hidden></span>
         <button id="translation-btn" class="secondary-btn" aria-label="Start translation" hidden disabled>
           Start Translation
         </button>

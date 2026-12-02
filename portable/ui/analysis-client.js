@@ -39,6 +39,31 @@
  *   control is the actual current Rust bridge response schema
  *   translation.cues: max 64, each text <= 400 bytes UTF-8, cue_id u64 string
  *
+ * The WHOLE-FILE pre-pass (the frozen legacy user-controlled full-file SRT
+ * semantics) is a SEPARATE bounded route and key set; the frozen windowed
+ * contract above is unchanged:
+ *   GET  /api/analysis/fullfile  requires X-Tihulu-Client: 1
+ *   POST /api/analysis  body exactly {"command":"fullfile_start"} or
+ *     {"command":"fullfile_stop"} (same origin/type/bounds as above).
+ *   Successful response schema (a separate stable key set):
+ *   {
+ *     "ok": true,
+ *     "available": true,          // OPTIONAL: present only on an unconfigured host
+ *     "enabled": false,
+ *     "status": "idle",           // unavailable|idle|analyzing|ready|error|cancelled
+ *     "error": null,
+ *     "identity": null,
+ *     "coverage": null,           // {"start_ms","end_ms"} decimal media ms
+ *     "cues": [],                 // bounded, {start_ms,end_ms,text}, media ms
+ *     "eof": false,
+ *     "cancelled": false
+ *   }
+ *   A pass is started ONLY by the explicit fullfile_start action: nothing on
+ *   this client ever posts it implicitly, and the pre-pass never arms, ACKs
+ *   or releases anything. Its polling follows the SAME bounded contract as
+ *   the windowed session (one outstanding fetch, 250-500 ms interval, abort
+ *   on teardown, terminal states stop the loop).
+ *
  * Polling contract (README/PHASE4-ASR-CONTRACT.md):
  *   - at most ONE outstanding fetch; a slower poll is skipped, never queued;
  *   - the interval stays inside [MIN_POLL_INTERVAL_MS, MAX_POLL_INTERVAL_MS];
@@ -52,6 +77,9 @@ import { sameIdentity } from './analysis-adapter.js';
 const ANALYSIS_HEADER = 'X-Tihulu-Client';
 const ANALYSIS_HEADER_VALUE = '1';
 const API_ANALYSIS_PATH = '/api/analysis';
+// The SEPARATE whole-file pre-pass route: a different path and a different
+// key set, so the frozen windowed snapshot contract stays untouched.
+const API_FULLFILE_PATH = '/api/analysis/fullfile';
 
 const ANALYSIS_STATUS = {
   UNAVAILABLE: 'unavailable',
@@ -61,10 +89,26 @@ const ANALYSIS_STATUS = {
   ERROR: 'error'
 };
 
+// The whole-file pre-pass statuses: the same analyzing/ready/error shape plus
+// the explicit cancellation state, and idle when no pass exists. The host
+// never publishes any other value.
+const FULLFILE_STATUS = {
+  UNAVAILABLE: 'unavailable',
+  IDLE: 'idle',
+  ANALYZING: 'analyzing',
+  READY: 'ready',
+  ERROR: 'error',
+  CANCELLED: 'cancelled'
+};
+
 const MIN_POLL_INTERVAL_MS = 250;
 const MAX_POLL_INTERVAL_MS = 500;
 const FETCH_TIMEOUT_MS = 5000;
 const MAX_CUES = 64;
+// The host caps its accumulated whole-file cue queue at 4096 and refuses an
+// overflow instead of truncating it; the client keeps the same bound so the
+// queue it renders is exactly the host's complete one.
+const MAX_FULLFILE_CUES = 4096;
 
 const DECIMAL = /^[0-9]+$/;
 
@@ -233,6 +277,82 @@ function validateAnalysisResponse(data) {
   return data;
 }
 
+// -- whole-file pre-pass response validation (a separate key set) -----------
+
+const FULLFILE_CUE_KEYS = ['start_ms', 'end_ms', 'text'];
+// `available` is OPTIONAL: an unconfigured host publishes it, a configured
+// one omits it (its controller snapshot is the documented six-key object).
+const FULLFILE_ROOT_KEYS = ['ok', 'available', 'enabled', 'status', 'error',
+                            'identity', 'coverage', 'cues', 'eof',
+                            'cancelled'];
+
+function validateFullFileCue(cue) {
+  if (!cue || typeof cue !== 'object' || Array.isArray(cue)) return false;
+  const keys = Object.keys(cue);
+  if (keys.length !== FULLFILE_CUE_KEYS.length) return false;
+  if (!FULLFILE_CUE_KEYS.every(k => keys.includes(k))) return false;
+  if (!isI64String(cue.start_ms) || !isI64String(cue.end_ms)) return false;
+  // An inverted or zero-length interval never reaches the host, so the
+  // client refuses it exactly like the windowed translation cues.
+  const start = Number(cue.start_ms);
+  const end = Number(cue.end_ms);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
+  if (start >= end) return false;
+  return typeof cue.text === 'string';
+}
+
+function validateFullFileCues(cues) {
+  if (!Array.isArray(cues)) return false;
+  if (cues.length > MAX_FULLFILE_CUES) return false;
+  return cues.every(validateFullFileCue);
+}
+
+function validateFullFileResponse(data) {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('invalid_fullfile_response');
+  }
+  // Reject unknown root keys: the frozen key set carries nothing else.
+  const rootKeys = Object.keys(data);
+  if (!rootKeys.every(k => FULLFILE_ROOT_KEYS.includes(k))) {
+    throw new Error('invalid_fullfile_response');
+  }
+  if (typeof data.ok !== 'boolean') {
+    throw new Error('invalid_fullfile_response');
+  }
+  if (data.ok === true) {
+    if (data.available !== undefined && typeof data.available !== 'boolean') {
+      throw new Error('invalid_fullfile_response');
+    }
+    if (typeof data.enabled !== 'boolean') {
+      throw new Error('invalid_fullfile_response');
+    }
+    if (typeof data.status !== 'string'
+        || !Object.values(FULLFILE_STATUS).includes(data.status)) {
+      throw new Error('invalid_fullfile_response');
+    }
+    if (data.error !== undefined && data.error !== null
+        && typeof data.error !== 'string') {
+      throw new Error('invalid_fullfile_response');
+    }
+    if (!validateIdentity(data.identity)) {
+      throw new Error('invalid_fullfile_response');
+    }
+    if (!validateCoverage(data.coverage)) {
+      throw new Error('invalid_fullfile_response');
+    }
+    if (!validateFullFileCues(data.cues)) {
+      throw new Error('invalid_fullfile_response');
+    }
+    if (typeof data.eof !== 'boolean') {
+      throw new Error('invalid_fullfile_response');
+    }
+    if (typeof data.cancelled !== 'boolean') {
+      throw new Error('invalid_fullfile_response');
+    }
+  }
+  return data;
+}
+
 function errorCodeOf(data) {
   if (data && typeof data === 'object' && typeof data.error === 'string' && data.error) {
     return data.error;
@@ -264,6 +384,75 @@ class AnalysisClient {
     this._requestSeq = 0;
     this._lastRequestToken = null;
     this._inflightToken = null;
+    // The SEPARATE whole-file pre-pass session: its own bounded state, its
+    // own polling loop and its own monotonic request tokens. Nothing here
+    // can publish into the windowed session above, and no failure, terminal
+    // or teardown in one of them ever touches the other.
+    this._fullfileAvailable = false;
+    this._fullfileEnabled = false;
+    this._fullfileStatus = FULLFILE_STATUS.UNAVAILABLE;
+    this._fullfileError = null;
+    this._fullfileIdentity = null;
+    this._fullfileCoverage = null;
+    this._fullfileCues = [];
+    this._fullfileEof = false;
+    this._fullfileCancelled = false;
+    this._fullfilePollTimer = null;
+    this._fullfilePolling = false;
+    this._fullfileInflightController = null;
+    this._fullfileRequestSeq = 0;
+    this._fullfileInflightToken = null;
+    this._fullfileListeners = new Set();
+  }
+
+  _notifyFullFile() {
+    if (this._destroyed) return;
+    for (const listener of this._fullfileListeners) {
+      try {
+        listener(this.getFullFileState());
+      } catch (e) {
+        console.error('Full-file listener error:', e);
+      }
+    }
+  }
+
+  getFullFileState() {
+    return {
+      available: this._fullfileAvailable,
+      enabled: this._fullfileEnabled,
+      status: this._fullfileStatus,
+      error: this._fullfileError,
+      identity: this._fullfileIdentity,
+      coverage: this._fullfileCoverage,
+      cues: this._fullfileCues,
+      eof: this._fullfileEof,
+      cancelled: this._fullfileCancelled
+    };
+  }
+
+  subscribeFullFile(listener) {
+    this._fullfileListeners.add(listener);
+    try {
+      listener(this.getFullFileState());
+    } catch (e) {
+      console.error('Full-file listener error:', e);
+    }
+    return () => this._fullfileListeners.delete(listener);
+  }
+
+  /** Apply one bounded full-file snapshot: the wholesale replacement of the
+   *  pass-owned cue queue IS the stale guard (a superseded pass's cues can
+   *  never survive into a new one). */
+  _applyFullFileResponse(data) {
+    this._fullfileAvailable = data.available !== false;
+    this._fullfileEnabled = data.enabled === true;
+    this._fullfileStatus = data.status;
+    this._fullfileError = data.error;
+    this._fullfileIdentity = data.identity;
+    this._fullfileCoverage = data.coverage;
+    this._fullfileCues = (data.cues || []).slice(-MAX_FULLFILE_CUES);
+    this._fullfileEof = data.eof === true;
+    this._fullfileCancelled = data.cancelled === true;
   }
 
   _notify() {
@@ -290,7 +479,8 @@ class AnalysisClient {
       control: this._lastControl,
       translation: this._lastTranslation,
       requestToken: this._lastRequestToken,
-      inflightToken: this._inflightToken
+      inflightToken: this._inflightToken,
+      fullfile: this.getFullFileState()
     };
   }
 
@@ -447,6 +637,202 @@ class AnalysisClient {
   async stop() {
     this._stopPolling();
     await this.command('stop');
+  }
+
+  // -- whole-file pre-pass (explicit start/stop only) -----------------------
+
+  /** Initial GET /api/analysis/fullfile: availability only; never polls. */
+  async fullfileDiscover() {
+    if (this._destroyed) {
+      throw new Error('Analysis client destroyed');
+    }
+    this._fullfileRequestSeq += 1;
+    const token = this._fullfileRequestSeq;
+    try {
+      const response = await this._fetchWithTimeout(API_FULLFILE_PATH, {
+        method: 'GET',
+        headers: { [ANALYSIS_HEADER]: ANALYSIS_HEADER_VALUE }
+      });
+      const data = await response.json();
+      validateFullFileResponse(data);
+      if (!response.ok || data.ok !== true) {
+        throw new Error(errorCodeOf(data) || `HTTP ${response.status}`);
+      }
+      this._applyFullFileResponse(data);
+      this._fullfileInflightToken = null;
+      this._notifyFullFile();
+      return this.getFullFileState();
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Full-file request timeout');
+      }
+      this._fullfileAvailable = false;
+      this._fullfileEnabled = false;
+      this._fullfileStatus = FULLFILE_STATUS.UNAVAILABLE;
+      this._fullfileError = err.message;
+      this._notifyFullFile();
+      throw new Error(`Full-file discover failed: ${err.message}`);
+    }
+  }
+
+  /** POST /api/analysis with {"command":"fullfile_start"|"fullfile_stop"}. */
+  async fullfileCommand(cmd) {
+    if (cmd !== 'fullfile_start' && cmd !== 'fullfile_stop') {
+      throw new Error('Invalid full-file command');
+    }
+    if (this._destroyed) {
+      throw new Error('Analysis client destroyed');
+    }
+    this._fullfileRequestSeq += 1;
+    const token = this._fullfileRequestSeq;
+    this._fullfileInflightToken = token;
+    try {
+      const response = await this._fetchWithTimeout(API_ANALYSIS_PATH, {
+        method: 'POST',
+        headers: {
+          [ANALYSIS_HEADER]: ANALYSIS_HEADER_VALUE,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ command: cmd })
+      });
+      const data = await response.json();
+      validateFullFileResponse(data);
+      if (!response.ok || data.ok !== true) {
+        throw new Error(errorCodeOf(data) || `HTTP ${response.status}`);
+      }
+      this._applyFullFileResponse(data);
+      this._fullfileInflightToken = null;
+      this._notifyFullFile();
+      return this.getFullFileState();
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Full-file request timeout');
+      }
+      this._fullfileError = err.message;
+      this._fullfileInflightToken = null;
+      this._notifyFullFile();
+      throw new Error(`Full-file command failed: ${err.message}`);
+    } finally {
+      if (this._fullfileInflightToken === token) {
+        this._fullfileInflightToken = null;
+      }
+    }
+  }
+
+  /** Explicit Start of the whole-file pre-pass; polling starts only after
+   *  the host really accepted it (enabled). Never called implicitly. */
+  async fullfileStart() {
+    await this.fullfileCommand('fullfile_start');
+    if (this._fullfileEnabled) {
+      this._fullfileStartPolling();
+    }
+  }
+
+  /** Bounded Cancel: polling stops FIRST (and aborts its in-flight fetch),
+   *  so a slow stop POST can never resurrect the loop. */
+  async fullfileStop() {
+    this._fullfileStopPolling();
+    await this.fullfileCommand('fullfile_stop');
+  }
+
+  /** Bounded polling of the separate full-file route: one outstanding fetch,
+   *  250-500 ms interval, terminal states stop the loop, teardown aborts. */
+  _fullfileStartPolling() {
+    if (this._fullfilePolling || this._destroyed) return;
+    this._fullfilePolling = true;
+    this._fullfileSchedulePoll();
+  }
+
+  _fullfileStopPolling() {
+    this._fullfilePolling = false;
+    if (this._fullfilePollTimer) {
+      clearTimeout(this._fullfilePollTimer);
+      this._fullfilePollTimer = null;
+    }
+    if (this._fullfileInflightController) {
+      this._fullfileInflightController.abort();
+      this._fullfileInflightController = null;
+    }
+  }
+
+  _fullfileSchedulePoll() {
+    if (!this._fullfilePolling) return;
+    this._fullfilePollTimer = setTimeout(() => {
+      this._fullfilePollTimer = null;
+      this._fullfilePollOnce();
+    }, this._pollIntervalMs);
+  }
+
+  async _fullfilePollOnce() {
+    if (!this._fullfilePolling || this._destroyed) return;
+    if (this._fullfileInflightController) {
+      // One outstanding fetch at most: skip this tick, never queue a second.
+      this._fullfileSchedulePoll();
+      return;
+    }
+    this._fullfileInflightController = new AbortController();
+    this._fullfileRequestSeq += 1;
+    const token = this._fullfileRequestSeq;
+    this._fullfileInflightToken = token;
+    try {
+      const response = await this._fetchWithTimeout(API_FULLFILE_PATH, {
+        method: 'GET',
+        headers: { [ANALYSIS_HEADER]: ANALYSIS_HEADER_VALUE }
+      }, FETCH_TIMEOUT_MS, this._fullfileInflightController.signal);
+      const data = await response.json();
+      validateFullFileResponse(data);
+      if (!response.ok || data.ok !== true) {
+        throw new Error(errorCodeOf(data) || `HTTP ${response.status}`);
+      }
+      this._applyFullFileResponse(data);
+      this._fullfileInflightToken = null;
+      this._notifyFullFile();
+      // Terminal or not running: a finished (ready/error/cancelled), an
+      // unavailable or a never-enabled pass must not keep a GET cadence.
+      if (this._fullfileEnabled !== true
+          || this._fullfileStatus === FULLFILE_STATUS.ERROR
+          || this._fullfileStatus === FULLFILE_STATUS.UNAVAILABLE
+          || this._fullfileStatus === FULLFILE_STATUS.CANCELLED
+          || this._fullfileStatus === FULLFILE_STATUS.READY) {
+        this._fullfileStopPolling();
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        // Aborted by teardown or the Cancel: never reschedule from here.
+      } else {
+        this._fullfileError = err.message;
+        this._fullfileStatus = FULLFILE_STATUS.ERROR;
+        this._notifyFullFile();
+        this._fullfileStopPolling();
+        return;
+      }
+    } finally {
+      if (this._fullfileInflightToken === token) {
+        this._fullfileInflightToken = null;
+      }
+      this._fullfileInflightController = null;
+    }
+    if (this._fullfilePolling) {
+      this._fullfileSchedulePoll();
+    }
+  }
+
+  /** Invalidate the whole-file session on a source change: polling stops, the
+   *  in-flight fetch aborts and the state returns to the documented idle
+   *  default. A browser blob is never a full-file source. */
+  fullfileInvalidate() {
+    this._fullfileStopPolling();
+    this._fullfileAvailable = false;
+    this._fullfileEnabled = false;
+    this._fullfileStatus = FULLFILE_STATUS.IDLE;
+    this._fullfileError = null;
+    this._fullfileIdentity = null;
+    this._fullfileCoverage = null;
+    this._fullfileCues = [];
+    this._fullfileEof = false;
+    this._fullfileCancelled = false;
+    this._notifyFullFile();
   }
 
   /** Start translation (POST /api/analysis {"command":"translation_start"}). */
@@ -606,17 +992,23 @@ class AnalysisClient {
   /** Teardown: stop polling, abort inflight, drop listeners. */
   destroy() {
     this._stopPolling();
+    this._fullfileStopPolling();
     this._destroyed = true;
     this._listeners.clear();
+    this._fullfileListeners.clear();
   }
 }
 
 export {
   AnalysisClient,
   ANALYSIS_STATUS,
+  FULLFILE_STATUS,
   validateAnalysisResponse,
+  validateFullFileResponse,
   sameIdentity,
   MIN_POLL_INTERVAL_MS,
   MAX_POLL_INTERVAL_MS,
-  MAX_CUES
+  MAX_CUES,
+  MAX_FULLFILE_CUES,
+  API_FULLFILE_PATH
 };
