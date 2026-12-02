@@ -44,6 +44,9 @@ import {
   getTimeFromPercentage,
   setASRState,
   setTranslationState,
+  setUiLanguage,
+  translate,
+  translateWithParams,
   PlaybackState,
   AnalysisState,
   MediaMode
@@ -143,8 +146,260 @@ const elements = {
   playlistItems: document.getElementById('playlist-items'),
   playlistNextBtn: document.getElementById('playlist-next-btn'),
   playlistPreviousBtn: document.getElementById('playlist-previous-btn'),
-  playlistClearBtn: document.getElementById('playlist-clear-btn')
+  playlistClearBtn: document.getElementById('playlist-clear-btn'),
+
+  // UI language selector (ai.languages): a BOUNDED en/tr/de choice. Adding
+  // it hides nothing and removes nothing — every control that shipped keeps
+  // its place and its visibility rules. The selector is always visible so
+  // the current language is never a hidden state.
+  languageSelect: document.getElementById('language-select'),
+  languageLabel: document.querySelector('label[for="language-select"]'),
+
+  // Static-label targets: every shipped visible label is bound here once and
+  // re-applied through the catalog on a language change (see STATIC_LABELS).
+  navMain: document.querySelector('.main-nav'),
+  transportControls: document.querySelector('.transport-controls'),
+  timeDisplay: document.querySelector('.time-display'),
+  videoContainer: document.querySelector('.video-container'),
+  audioControlsGroup: document.querySelector('.audio-controls'),
+  captionControls: document.querySelector('.caption-controls'),
+  statusBar: document.querySelector('.status-bar'),
+  navMediaBtn: document.querySelector('.nav-btn[data-mode="media"]'),
+  navTvBtn: document.querySelector('.nav-btn[data-mode="tv"]'),
+  navRadioBtn: document.querySelector('.nav-btn[data-mode="radio"]'),
+  emptyTitle: document.querySelector('#empty-state p'),
+  emptyHint: document.querySelector('#empty-state p.empty-hint'),
+  volumeLabel: document.querySelector('label[for="volume-slider"]'),
+  playlistPanel: document.querySelector('.playlist-panel'),
+  playlistTitle: document.querySelector('.playlist-title'),
+  captionLegend: document.querySelector('.caption-fieldset legend'),
+  captionToggleText: document.querySelector('.toggle-text'),
+  optionsLegend: document.querySelector('.appearance-fieldset legend'),
+  optionsBadge: document.querySelector('.demo-badge'),
+  optionsNotice: document.querySelector('.demo-notice'),
+  optionsPreviewBox: document.querySelector('.demo-caption-preview'),
+  sizeLabel: document.querySelector('label[for="caption-size"]'),
+  colorLabel: document.querySelector('label[for="caption-color"]'),
+  backingLabel: document.querySelector('label[for="caption-backing"]'),
+  positionLabel: document.querySelector('label[for="caption-position"]'),
+  tvTitle: document.querySelector('#tv-panel h2'),
+  tvNotice: document.querySelector('#tv-panel .unavailable-notice p'),
+  tvLimitation: document.querySelector('#tv-panel .limitation-notice'),
+  radioTitle: document.querySelector('#radio-panel h2'),
+  radioNotice: document.querySelector('#radio-panel .unavailable-notice p'),
+  radioLimitation: document.querySelector('#radio-panel .limitation-notice'),
+  footerVersion: document.querySelector('.app-footer p'),
+  footerNotice: document.querySelector('.footer-notice')
 };
+
+// ---------------------------------------------------------------------------
+// UI language (ai.languages): every shipped visible label passes through the
+// bounded en/tr/de catalog in state.js. English is the SHIPPED baseline: the
+// applied English values are byte-identical to the shipped HTML, so the
+// default startup rendering does not change — only an explicit language
+// change rewrites the labels. Applying a language NEVER hides, removes,
+// disables or creates a control: it is visibility-preserving by contract.
+// NO AUTODETECTION: the browser's language list is never read. The language
+// changes only on an explicit owner selection and stays SESSION-ONLY
+// (in-memory state; no file, no storage API, no HOME path).
+// ---------------------------------------------------------------------------
+
+/** Every static label of the shipped UI: [elements key, catalog key] with an
+ * optional attribute (default: textContent). The list is the single place a
+ * static label is defined; the tests assert it covers the shipped HTML. */
+const STATIC_LABELS = [
+  ['openFileBtn', 'action.openFile'],
+  ['openFileBtn', 'action.openFile.aria', 'aria-label'],
+  ['openConfiguredBtn', 'action.openConfigured'],
+  ['openConfiguredBtn', 'action.openConfigured.aria', 'aria-label'],
+  ['navMain', 'nav.aria', 'aria-label'],
+  ['transportControls', 'transport.aria', 'aria-label'],
+  ['timeDisplay', 'transport.time.aria', 'aria-label'],
+  ['videoContainer', 'video.aria', 'aria-label'],
+  ['audioControlsGroup', 'audio.aria', 'aria-label'],
+  ['captionControls', 'caption.aria', 'aria-label'],
+  ['captionLegend', 'caption.legend'],
+  ['statusBar', 'status.aria', 'aria-label'],
+  ['navMediaBtn', 'nav.media'],
+  ['navTvBtn', 'nav.tv'],
+  ['navRadioBtn', 'nav.radio'],
+  ['languageLabel', 'language.label'],
+  ['mediaPanel', 'region.media', 'aria-label'],
+  ['videoPlayer', 'video.aria', 'aria-label'],
+  ['emptyTitle', 'empty.title'],
+  ['retryBtn', 'error.retry'],
+  ['rewindBtn', 'transport.rewind.aria', 'aria-label'],
+  ['playPauseBtn', 'transport.play.aria', 'aria-label'],
+  ['stopBtn', 'transport.stop.aria', 'aria-label'],
+  ['forwardBtn', 'transport.forward.aria', 'aria-label'],
+  ['seekSlider', 'transport.seek.aria', 'aria-label'],
+  ['volumeLabel', 'audio.volume'],
+  ['volumeSlider', 'audio.volume', 'aria-label'],
+  ['audioTrack', 'audio.track.aria', 'aria-label'],
+  ['playlistPanel', 'playlist.aria', 'aria-label'],
+  ['playlistTitle', 'playlist.title'],
+  ['playlistPreviousBtn', 'playlist.previous'],
+  ['playlistPreviousBtn', 'playlist.previous.aria', 'aria-label'],
+  ['playlistNextBtn', 'playlist.next'],
+  ['playlistNextBtn', 'playlist.next.aria', 'aria-label'],
+  ['playlistClearBtn', 'playlist.clear'],
+  ['playlistClearBtn', 'playlist.clear.aria', 'aria-label'],
+  ['playlistItems', 'playlist.items.aria', 'aria-label'],
+  ['captionToggleText', 'caption.toggle'],
+  ['captionTrack', 'caption.track.aria', 'aria-label'],
+  ['captionFileBtn', 'caption.load'],
+  ['captionFileBtn', 'caption.load.aria', 'aria-label'],
+  ['captionOptionsBtn', 'caption.options'],
+  ['asrBtn', 'asr.start.aria', 'aria-label'],
+  ['fullfileBtn', 'fullfile.start.aria', 'aria-label'],
+  ['exportSrtBtn', 'export.label'],
+  ['exportSrtBtn', 'export.aria', 'aria-label'],
+  ['translationBtn', 'translation.start'],
+  ['translationBtn', 'translation.aria', 'aria-label'],
+  ['captionOptionsPanel', 'options.aria', 'aria-label'],
+  ['optionsLegend', 'options.legend'],
+  ['optionsBadge', 'options.badge'],
+  ['optionsNotice', 'options.notice'],
+  ['sizeLabel', 'options.size'],
+  ['colorLabel', 'options.color'],
+  ['backingLabel', 'options.backing'],
+  ['positionLabel', 'options.position'],
+  ['captionSize', 'options.size.aria', 'aria-label'],
+  ['captionColor', 'options.color.aria', 'aria-label'],
+  ['captionBacking', 'options.backing.aria', 'aria-label'],
+  ['captionPosition', 'options.position.aria', 'aria-label'],
+  ['optionsPreviewBox', 'options.preview.aria', 'aria-label'],
+  ['previewText', 'options.preview'],
+  ['playbackStatus', 'status.aria', 'aria-label'],
+  ['analysisStatus', 'status.analysis.initial'],
+  ['bufferingStatus', 'status.buffering'],
+  ['backendStatus', 'status.backend.browser'],
+  ['tvPanel', 'nav.tv', 'aria-label'],
+  ['tvTitle', 'tv.title'],
+  ['tvNotice', 'tv.notice'],
+  ['tvLimitation', 'device.limitation'],
+  ['radioPanel', 'nav.radio', 'aria-label'],
+  ['radioTitle', 'radio.title'],
+  ['radioNotice', 'radio.notice'],
+  ['radioLimitation', 'device.limitation'],
+  ['footerVersion', 'footer.version'],
+  ['footerNotice', 'footer.notice']
+];
+
+/** Static <select> options: rebuilt text only, values untouched. */
+const STATIC_OPTION_LABELS = [
+  ['captionBacking', 'none', 'options.backing.none'],
+  ['captionBacking', 'shadow', 'options.backing.shadow'],
+  ['captionBacking', 'box', 'options.backing.box'],
+  ['captionPosition', 'bottom', 'options.position.bottom'],
+  ['captionPosition', 'top', 'options.position.top'],
+  ['captionPosition', 'center', 'options.position.center'],
+  ['languageSelect', 'en', 'language.option.en'],
+  ['languageSelect', 'tr', 'language.option.tr'],
+  ['languageSelect', 'de', 'language.option.de']
+];
+
+function currentLanguage() {
+  return getState().ui.language;
+}
+
+function setOptionLabel(select, value, key) {
+  if (!select) return;
+  const option = select.querySelector(`option[value="${value}"]`);
+  if (option) option.textContent = translate(key, currentLanguage());
+}
+
+/** Re-apply every static label in the current language. The caption master
+ * toggle is the .toggle-text span next to its checkbox (the checkbox itself
+ * carries no text), and the volume label is the <label for="volume-slider">
+ * element — both are bound in the table. The mute button is NOT in the
+ * table: its text follows its OWN live state (see applyMuteLabels). */
+function applyStaticLabels() {
+  for (const [elementKey, labelKey, attr] of STATIC_LABELS) {
+    const el = elements[elementKey];
+    if (!el) continue;
+    const value = translate(labelKey, currentLanguage());
+    if (attr) {
+      el.setAttribute(attr, value);
+    } else {
+      el.textContent = value;
+    }
+  }
+  for (const [elementKey, value, labelKey] of STATIC_OPTION_LABELS) {
+    setOptionLabel(elements[elementKey], value, labelKey);
+  }
+  applyMuteLabels();
+}
+
+/** The mute/unmute button text and aria-label in the current language. The
+ * CP62 element-local audio control (media-audio.js) OWNS this button's own
+ * state text and writes its shipped English labels on every volume event;
+ * that module is out of scope for this change and stays untouched. So the
+ * shipped app re-applies the CATALOG labels for that same button HERE —
+ * after every static apply and after every element volume event (this
+ * listener runs after the control's own sync) — so the button can never
+ * fall back to English while another language is selected. The mute STATE
+ * logic stays exactly the control's own: only the label text is mapped. */
+function applyMuteLabels() {
+  const button = elements.muteBtn;
+  const media = elements.videoPlayer;
+  if (!button) return;
+  const lang = currentLanguage();
+  const muted = media ? media.muted === true : false;
+  const level = media && Number.isFinite(media.volume) ? media.volume : null;
+  if (muted) {
+    button.textContent = translate('audio.unmute', lang);
+    button.setAttribute('aria-label', translate('audio.unmute.aria', lang));
+  } else {
+    button.textContent = translate('audio.mute', lang);
+    button.setAttribute('aria-label',
+      level === 0 ? translate('audio.mute.aria.zero', lang) : translate('audio.mute.aria', lang));
+  }
+}
+
+/** The empty-state hint keeps its <kbd>-highlighted button name in EVERY
+ * language, and the highlighted name is the CURRENT label of that button —
+ * so the hint can never name a control the header no longer shows. */
+function applyEmptyHint() {
+  const hint = elements.emptyHint;
+  if (!hint) return;
+  hint.textContent = '';
+  hint.appendChild(document.createTextNode(translate('empty.hint.pre', currentLanguage())));
+  const kbd = document.createElement('kbd');
+  kbd.textContent = translate('action.openFile', currentLanguage());
+  hint.appendChild(kbd);
+  hint.appendChild(document.createTextNode(translate('empty.hint.post', currentLanguage())));
+}
+
+/** Apply one language to the whole chrome: the honest current-language
+ * declaration (html[lang] + document.title), every static label, the
+ * highlighted hint, and the buffering note if it is visible at the moment
+ * of the change. Visibility rules of every control are UNTOUCHED. */
+function applyLanguage(language) {
+  document.documentElement.lang = language;
+  document.title = translate('doc.title', language);
+  applyStaticLabels();
+  applyEmptyHint();
+  const buffering = elements.bufferingStatus;
+  if (buffering && !buffering.hidden) {
+    buffering.textContent = translate('status.buffering', language);
+  }
+  if (elements.languageSelect) elements.languageSelect.value = language;
+}
+
+function handleLanguageChange(e) {
+  const accepted = setUiLanguage(e.target.value);
+  // A rejected code changes nothing; the selector snaps back to the CURRENT
+  // language so the UI never claims a language it does not have.
+  if (elements.languageSelect) {
+    elements.languageSelect.value = currentLanguage();
+  }
+  if (accepted) {
+    applyLanguage(currentLanguage());
+    // The dynamic labels (statuses, button states) follow the same map.
+    render(getState());
+  }
+}
 
 // The playlist's actual File objects, keyed by queue item id. They live HERE,
 // never in the state module: state is deep-cloned for readers and File
@@ -250,6 +505,9 @@ function init() {
   bindEvents();
   subscribe(render);
   detectReducedMotion();
+  // The UI language is applied BEFORE the first render so every static and
+  // dynamic label starts from the same catalog (English at first start).
+  applyLanguage(getState().ui.language);
   render(getState());
 }
 
@@ -481,6 +739,12 @@ function bindEvents() {
   elements.videoPlayer.addEventListener('pause', onVideoPause);
   elements.videoPlayer.addEventListener('ended', () => setMediaEnded(true));
   elements.videoPlayer.addEventListener('error', handleVideoError);
+  // Label-only hook (ai.languages): the CP62 element-local audio control
+  // writes the mute button's own state text on every volume event; this
+  // listener runs AFTER it and re-applies the catalog labels, so the button
+  // never falls back to English while another language is selected. It
+  // changes no volume, mute or playback behavior.
+  elements.videoPlayer.addEventListener('volumechange', applyMuteLabels);
   elements.videoPlayer.addEventListener('waiting', () => setMediaBuffering(true));
   elements.videoPlayer.addEventListener('canplay', () => setMediaBuffering(false));
   elements.videoPlayer.addEventListener('seeking', onVideoSeeking);
@@ -554,6 +818,11 @@ function bindEvents() {
   // Translation
   if (elements.translationBtn) {
     elements.translationBtn.addEventListener('click', toggleTranslation);
+  }
+
+  // UI language (ai.languages): one explicit selection, session-only.
+  if (elements.languageSelect) {
+    elements.languageSelect.addEventListener('change', handleLanguageChange);
   }
 
   // Caption Appearance
@@ -816,7 +1085,8 @@ function collectElementTracks() {
     if (!track) continue;
     tracks.push({
       id: `element:${i}`,
-      label: (typeof track.label === 'string' && track.label) || `Track ${i + 1}`,
+      label: (typeof track.label === 'string' && track.label)
+        || translateWithParams('caption.track.fallback', currentLanguage(), { n: i + 1 }),
       kind: typeof track.kind === 'string' ? track.kind : 'subtitles',
       language: typeof track.language === 'string' ? track.language : '',
       source: 'element',
@@ -852,7 +1122,8 @@ function collectAudioTracks() {
     if (!track) continue;
     tracks.push({
       id: `element:${i}`,
-      label: (typeof track.label === 'string' && track.label) || `Audio ${i + 1}`,
+      label: (typeof track.label === 'string' && track.label)
+        || translateWithParams('audio.track.fallback', currentLanguage(), { n: i + 1 }),
       language: typeof track.language === 'string' ? track.language : '',
       source: 'element'
     });
@@ -929,7 +1200,7 @@ function updateAudioTrackOptions(tracks) {
   } else {
     const option = document.createElement('option');
     option.value = '';
-    option.textContent = 'No audio tracks';
+    option.textContent = translate('audio.track.empty', currentLanguage());
     select.appendChild(option);
   }
 }
@@ -949,18 +1220,18 @@ async function handleSubtitleFileSelect(e) {
   if (!file) return;
   // Bounded read: an oversized owner file is refused BEFORE any read.
   if (typeof file.size === 'number' && file.size > MAX_SUBTITLE_FILE_BYTES) {
-    setCaptionFileStatus('Subtitle file too large (max 4 MB)');
+    setCaptionFileStatus(translate('subtitle.tooLarge', currentLanguage()));
     return;
   }
   // Stale-select guard, same belt as every load path: a newer source load
   // supersedes this read, and a superseded read never registers a track.
   const loadToken = sourceLoadToken;
-  setCaptionFileStatus(`Reading ${file.name}…`);
+  setCaptionFileStatus(translateWithParams('subtitle.reading', currentLanguage(), { name: file.name }));
   let text;
   try {
     text = await readOwnerFileText(file);
   } catch (err) {
-    setCaptionFileStatus('Subtitle file could not be read');
+    setCaptionFileStatus(translate('subtitle.readFailed', currentLanguage()));
     return;
   }
   if (loadToken !== sourceLoadToken) return;   // the source changed meanwhile
@@ -970,7 +1241,10 @@ async function handleSubtitleFileSelect(e) {
     return;
   }
   const entry = setExternalCaptionTrack({ label: file.name, source: 'file', cues: parsed.cues });
-  setCaptionFileStatus(`${entry.label}: ${parsed.cues.length} cues loaded`);
+  setCaptionFileStatus(translateWithParams('subtitle.loaded', currentLanguage(), {
+    name: entry.label,
+    count: parsed.cues.length
+  }));
 }
 
 /** Read the OWNER's own file as text (local read only — never a network
@@ -992,12 +1266,13 @@ function setCaptionFileStatus(message) {
 }
 
 function subtitleErrorMessage(code) {
+  const lang = currentLanguage();
   switch (code) {
-    case 'unsupported_format': return 'Only .srt and .vtt files are supported';
-    case 'file_too_large': return 'Subtitle file too large (max 4 MB)';
-    case 'empty_file': return 'Subtitle file is empty';
-    case 'no_cues': return 'No valid subtitle cues found';
-    default: return 'Subtitle file could not be loaded';
+    case 'unsupported_format': return translate('subtitle.unsupported', lang);
+    case 'file_too_large': return translate('subtitle.tooLarge', lang);
+    case 'empty_file': return translate('subtitle.empty', lang);
+    case 'no_cues': return translate('subtitle.noCues', lang);
+    default: return translate('subtitle.loadFailed', lang);
   }
 }
 
@@ -1017,12 +1292,12 @@ function handleExportSrt() {
   // BOUNDED GUARD: export only the SHIPPED, non-empty snapshot. Everything
   // below is synchronous — no fetch, no await, no media access, no autoplay.
   if (fullfileState.status !== 'ready' || fullfileCues.length === 0) {
-    setExportSrtStatus('No captions to export');
+    setExportSrtStatus(translate('export.empty', currentLanguage()));
     return;
   }
   const built = buildSrtExport(fullfileCues);
   if (!built.ok) {
-    setExportSrtStatus('No captions to export');
+    setExportSrtStatus(translate('export.empty', currentLanguage()));
     return;
   }
   let url = null;
@@ -1034,12 +1309,14 @@ function handleExportSrt() {
     anchor.download = 'tihulu-subtitles.srt';
     anchor.click();
   } catch (err) {
-    setExportSrtStatus('Export failed');
+    setExportSrtStatus(translate('export.failed', currentLanguage()));
     return;
   } finally {
     if (url) URL.revokeObjectURL(url);
   }
-  setExportSrtStatus(`Exported ${built.cues} captions as .srt`);
+  setExportSrtStatus(translateWithParams('export.done', currentLanguage(), {
+    count: built.cues
+  }));
 }
 
 function setExportSrtStatus(message) {
@@ -1064,20 +1341,21 @@ function handleTimeUpdate() {
 
 function handleVideoError() {
   const error = elements.videoPlayer.error;
-  let message = 'Playback error';
+  const lang = currentLanguage();
+  let message = translate('error.playback', lang);
   if (error) {
     switch (error.code) {
       case MediaError.MEDIA_ERR_ABORTED:
-        message = 'Playback aborted';
+        message = translate('error.aborted', lang);
         break;
       case MediaError.MEDIA_ERR_NETWORK:
-        message = 'Network error';
+        message = translate('error.network', lang);
         break;
       case MediaError.MEDIA_ERR_DECODE:
-        message = 'Decoding error — format may not be supported';
+        message = translate('error.decode', lang);
         break;
       case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
-        message = 'Format not supported by browser';
+        message = translate('error.unsupported', lang);
         break;
     }
   }
@@ -1152,11 +1430,12 @@ async function togglePlayPause() {
       // resume); no command is sent from here to avoid duplicates.
       await elements.videoPlayer.play();
     } catch (err) {
+      const lang = currentLanguage();
       const msg = err.name === 'NotAllowedError'
-        ? 'Playback blocked by browser (user gesture required)'
+        ? translate('error.blocked', lang)
         : err.name === 'AbortError'
-        ? 'Playback aborted'
-        : `Playback failed: ${err.message}`;
+        ? translate('error.aborted', lang)
+        : translateWithParams('error.failed', lang, { message: err.message });
       setMediaError(msg);
     }
   } else {
@@ -1280,7 +1559,7 @@ function setMediaBuffering(buffering) {
   const statusEl = elements.bufferingStatus;
   if (!statusEl) return;
   if (buffering) {
-    statusEl.textContent = 'Buffering…';
+    statusEl.textContent = translate('status.buffering', currentLanguage());
     statusEl.hidden = false;
   } else {
     statusEl.hidden = true;
@@ -1505,7 +1784,7 @@ function updateCaptionTrackOptions(tracks) {
   } else {
     const option = document.createElement('option');
     option.value = '';
-    option.textContent = 'No captions available';
+    option.textContent = translate('caption.track.empty', currentLanguage());
     select.appendChild(option);
   }
 }
@@ -1532,7 +1811,8 @@ function render(state) {
   elements.videoPlayer.hidden = !hasMedia || hasError;
 
   if (hasError) {
-    elements.errorMessage.textContent = state.media.error || 'Unknown error';
+    elements.errorMessage.textContent = state.media.error
+      || translate('error.unknown', currentLanguage());
   }
 
   // Configured media button visibility
@@ -1546,7 +1826,9 @@ function render(state) {
     const showAsrBtn = bridgeStatus.configuredAvailable && asrState.available;
     elements.asrBtn.hidden = !showAsrBtn;
     if (showAsrBtn) {
-      elements.asrBtn.textContent = asrState.enabled ? 'Stop Captions' : 'Start Captions';
+      elements.asrBtn.textContent = asrState.enabled
+        ? translate('asr.stop', currentLanguage())
+        : translate('asr.start', currentLanguage());
       elements.asrBtn.setAttribute('aria-pressed', asrState.enabled);
       elements.asrBtn.disabled = asrState.status === 'analyzing' || asrState.status === 'error';
     }
@@ -1563,7 +1845,9 @@ function render(state) {
     elements.fullfileBtn.hidden = !showFullFileBtn;
     if (showFullFileBtn) {
       const running = ff.status === 'analyzing';
-      elements.fullfileBtn.textContent = running ? 'Cancel' : 'Full-file SRT';
+      elements.fullfileBtn.textContent = running
+        ? translate('fullfile.cancel', currentLanguage())
+        : translate('fullfile.start', currentLanguage());
       elements.fullfileBtn.setAttribute('aria-pressed', running);
       elements.fullfileBtn.disabled = fullfileCommandInFlight;
     }
@@ -1574,14 +1858,26 @@ function render(state) {
     const ff = fullfileState;
     if (ff.available) {
       elements.fullfileStatus.hidden = false;
-      let statusText = 'Full-file: ';
+      const lang = currentLanguage();
+      let statusText;
       switch (ff.status) {
-        case 'idle': statusText += 'Ready'; break;
-        case 'analyzing': statusText += 'Analyzing…'; break;
-        case 'ready': statusText += 'Ready'; break;
-        case 'cancelled': statusText += 'Cancelled'; break;
-        case 'error': statusText += `Error: ${ff.error || 'Unknown'}`; break;
-        default: statusText += ff.status;
+        case 'idle':
+        case 'ready':
+          statusText = translate('status.fullfile.ready', lang);
+          break;
+        case 'analyzing':
+          statusText = translate('status.fullfile.analyzing', lang);
+          break;
+        case 'cancelled':
+          statusText = translate('status.fullfile.cancelled', lang);
+          break;
+        case 'error':
+          statusText = translateWithParams('status.fullfile.error', lang, {
+            error: ff.error || translate('status.unknown', lang)
+          });
+          break;
+        default:
+          statusText = translateWithParams('status.fullfile.other', lang, { status: ff.status });
       }
       elements.fullfileStatus.textContent = statusText;
       elements.fullfileStatus.className = 'status-item fullfile-status ' +
@@ -1606,8 +1902,8 @@ function render(state) {
     elements.exportSrtBtn.hidden = !passReady;
     elements.exportSrtBtn.disabled = !exportable;
     elements.exportSrtBtn.title = exportable
-      ? 'Download the whole-file captions as .srt'
-      : 'No captions to export';
+      ? translate('export.title.ready', currentLanguage())
+      : translate('export.empty', currentLanguage());
     // A stale export note survives no longer than the pass it came from.
     if (elements.exportSrtStatus && !passReady
         && elements.exportSrtStatus.textContent) {
@@ -1626,7 +1922,10 @@ function render(state) {
     elements.translationBtn.hidden = !showTranslationBtn;
     if (showTranslationBtn) {
       const pairLabel = `${t.source?.toUpperCase() || '?'} → ${t.target?.toUpperCase() || '?'}`;
-      elements.translationBtn.textContent = t.enabled ? `Stop ${pairLabel}` : `Start ${pairLabel}`;
+      const lang = currentLanguage();
+      elements.translationBtn.textContent = t.enabled
+        ? translateWithParams('translation.btn.stop', lang, { pair: pairLabel })
+        : translateWithParams('translation.btn.start', lang, { pair: pairLabel });
       elements.translationBtn.setAttribute('aria-pressed', t.enabled);
       elements.translationBtn.disabled = translationCommandInFlight;
     }
@@ -1637,14 +1936,26 @@ function render(state) {
     const asrState = state.asr;
     if (asrState.available) {
       elements.asrStatus.hidden = false;
-      let statusText = 'ASR: ';
+      const lang = currentLanguage();
+      let statusText;
       switch (asrState.status) {
-        case 'idle': statusText += 'Ready'; break;
-        case 'analyzing': statusText += 'Analyzing…'; break;
-        case 'ready': statusText += 'Ready'; break;
-        case 'error': statusText += `Error: ${asrState.error || 'Unknown'}`; break;
-        case 'unavailable': statusText += 'Unavailable'; break;
-        default: statusText += asrState.status;
+        case 'idle':
+        case 'ready':
+          statusText = translate('status.asr.ready', lang);
+          break;
+        case 'analyzing':
+          statusText = translate('status.asr.analyzing', lang);
+          break;
+        case 'error':
+          statusText = translateWithParams('status.asr.error', lang, {
+            error: asrState.error || translate('status.unknown', lang)
+          });
+          break;
+        case 'unavailable':
+          statusText = translate('status.asr.unavailable', lang);
+          break;
+        default:
+          statusText = translateWithParams('status.asr.other', lang, { status: asrState.status });
       }
       elements.asrStatus.textContent = statusText;
       elements.asrStatus.className = 'status-item asr-status ' +
@@ -1661,13 +1972,25 @@ function render(state) {
     const t = state.translation;
     if (t.configured) {
       elements.translationStatus.hidden = false;
-      let statusText = `Translation (${t.source?.toUpperCase() || '?'} → ${t.target?.toUpperCase() || '?'})`;
+      const lang = currentLanguage();
+      const pair = `${t.source?.toUpperCase() || '?'} → ${t.target?.toUpperCase() || '?'}`;
+      let statusText;
       switch (t.status) {
-        case 'idle': statusText += ': Ready'; break;
-        case 'analyzing': statusText += ': Translating…'; break;
-        case 'ready': statusText += ': Ready'; break;
-        case 'error': statusText += `: Error: ${t.error || 'Unknown'}`; break;
-        default: statusText += `: ${t.status}`;
+        case 'idle':
+        case 'ready':
+          statusText = translateWithParams('status.translation.idle', lang, { pair });
+          break;
+        case 'analyzing':
+          statusText = translateWithParams('status.translation.analyzing', lang, { pair });
+          break;
+        case 'error':
+          statusText = translateWithParams('status.translation.error', lang, {
+            pair,
+            error: t.error || translate('status.unknown', lang)
+          });
+          break;
+        default:
+          statusText = translateWithParams('status.translation.other', lang, { pair, status: t.status });
       }
       elements.translationStatus.textContent = statusText;
       elements.translationStatus.className = 'status-item translation-status ' +
@@ -1790,7 +2113,9 @@ function render(state) {
   const isPlaying = state.playback === PlaybackState.PLAYING;
   elements.playIcon.hidden = isPlaying;
   elements.pauseIcon.hidden = !isPlaying;
-  elements.playPauseBtn.setAttribute('aria-label', isPlaying ? 'Pause' : 'Play');
+  elements.playPauseBtn.setAttribute('aria-label', isPlaying
+    ? translate('transport.pause.aria', currentLanguage())
+    : translate('transport.play.aria', currentLanguage()));
 
   // Time display
   elements.currentTimeEl.textContent = formatTime(state.media.currentTime);
@@ -1842,12 +2167,12 @@ function render(state) {
   updateCaptionPreview();
 
   // Status bar
-  elements.playbackStatus.textContent = state.playback.charAt(0).toUpperCase() + state.playback.slice(1);
+  elements.playbackStatus.textContent = translate('playback.' + state.playback, currentLanguage());
   elements.playbackStatus.className = 'status-item ' + state.playback;
 
   elements.analysisStatus.hidden = state.analysis === AnalysisState.IDLE;
   if (state.analysis !== AnalysisState.IDLE) {
-    elements.analysisStatus.textContent = `Analysis: ${state.analysis}`;
+    elements.analysisStatus.textContent = translate('status.analysis.' + state.analysis, currentLanguage());
     elements.analysisStatus.className = 'status-item analysis-status ' +
       (state.analysis === AnalysisState.ANALYZING ? 'active' : '');
   }
@@ -1858,27 +2183,33 @@ function render(state) {
     if (bridgeConnected) {
       const bridgeStatus = bridge.getStatus();
       const asrState = state.asr;
-      let asrText = 'ASR:unavailable';
+      const lang = currentLanguage();
+      let asrText = translate('status.asr.short.unavailable', lang);
       if (asrState.available) {
-        asrText = `ASR:${asrState.enabled ? 'enabled' : 'available'}`;
+        asrText = asrState.enabled
+          ? translate('status.asr.short.enabled', lang)
+          : translate('status.asr.short.available', lang);
       } else if (bridgeStatus.configuredAvailable) {
-        asrText = 'ASR:checking…';
+        asrText = translate('status.asr.short.checking', lang);
       }
-      if (bridgeStatus.mediaMode === 'configured') {
-        elements.backendStatus.textContent = `Rust core connected; media:configured; ${asrText}`;
-      } else if (bridgeStatus.configuredAvailable) {
-        elements.backendStatus.textContent = `Rust core connected; media:browser; ${asrText}`;
-      } else {
-        elements.backendStatus.textContent = `Rust core connected; media:browser; ${asrText}`;
-      }
+      elements.backendStatus.textContent = translateWithParams('status.backend.connected', lang, {
+        mode: bridgeStatus.mediaMode === 'configured' ? 'configured' : 'browser',
+        asr: asrText
+      });
     } else {
-      elements.backendStatus.textContent = 'Backend: browser (native formats only) — Rust core not connected';
+      elements.backendStatus.textContent = translate('status.backend.disconnected', currentLanguage());
     }
   } else {
-    elements.backendStatus.textContent = 'Backend: browser (native formats only)';
+    elements.backendStatus.textContent = translate('status.backend.browser', currentLanguage());
   }
 
   lastKnownPlaybackState = state.playback;
+
+  // The audio control's own sync() (called by enableTransportControls above
+  // and by every volume event) writes the mute button's SHIPPED English
+  // state text; the catalog labels are re-applied here as the LAST step of
+  // the render, so the mute button always shows the current language.
+  applyMuteLabels();
 }
 
 async function toggleASR() {

@@ -312,9 +312,12 @@ describe('app.js export wiring (shipped source)', () => {
   });
 
   test('the honest status text is written for both outcomes', () => {
-    assert.match(app, /setExportSrtStatus\('No captions to export'\)/);
-    assert.match(app, /setExportSrtStatus\(`Exported \$\{built\.cues\} captions as \.srt`\)/);
-    assert.match(app, /setExportSrtStatus\('Export failed'\)/);
+    // ai.languages: the status texts are read from the language catalog
+    // (export.empty / export.done / export.failed); their shipped English
+    // values are the same strings the source used to inline.
+    assert.match(app, /setExportSrtStatus\(translate\('export\.empty', currentLanguage\(\)\)\)/);
+    assert.match(app, /setExportSrtStatus\(translateWithParams\('export\.done', currentLanguage\(\), \{/);
+    assert.match(app, /setExportSrtStatus\(translate\('export\.failed', currentLanguage\(\)\)\)/);
     // The stale export note never outlives the pass it came from.
     assert.match(app, /if \(elements\.exportSrtStatus && !passReady/);
   });

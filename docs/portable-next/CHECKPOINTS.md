@@ -1956,3 +1956,76 @@
   blocker sayısı ve HOLD korunuyor. Kalan boşluklar: yayıncı PAT/PMT PID ve
   analiz kaynak kanalı seçimi, Qt/native kabulü, ayarlar kalıcılığı YOK.
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP78 — arayüz dili kataloğu (ai.languages) MISSING → PARTIAL
+
+- KAPSAM: yalnızca `portable/ui/{index.html,app.js,state.js,*.test.js}` + bu
+  checkpoint + kanıt JSON'su + kayıt defterinin TEK `ai.languages` satırı.
+  media-audio.js (CP62 volume/mute), styles.css, bridge/host/Rust/Qt,
+  diğer kayıt satırları DEĞİŞMEDİ; git commit/push YOK.
+- DONMUŞ REFERANS: `installed_languages.py:25` yüklü dil KATALOĞU ve
+  `language_codes.py:41` `language_code` araması (temel satır DOC_ONLY).
+  Tarayıcıda yüklü dil paketi yok; bu yüzden taşıma KATALOĞ TARAMASI değil,
+  SINIRLI (en/tr/de) ve TAM (her görünür etiketin üç dilde tamamı) bir
+  KATALOGdur. Kısmi harita YOK, uydurma/yarım çeviri YOK: eksik anahtar
+  İngilizce gönderilmiş etikete düşer (dürüst "yalnızca İngilizce", testle
+  kilitli), bilinmeyen anahtar kendisi olarak görünür.
+- UYGULAMA: (1) `state.js`: `LANGUAGE_STRINGS {en,tr,de}` tam harita
+  (statik + dinamik etiketler, durum ve hata metinleri, `{placeholder}`
+  jetonlu bileşik metinler), `translate` / `translateWithParams`,
+  `setUiLanguage` YALNIZCA dondurulmuş `UI_LANGUAGE_CODES` üç kodunu kabul
+  eder (diğer her kod hiçbir şey değiştirmez, false döner);
+  `defaultState.ui.language='en'`; seçim OTURUM-İÇİ (bellek durumu; dosya,
+  storage API, HOME yolu YOK). Ses parçası "Audio N" yedek etiketi ve kip
+  hataları da aynı katalogdan okunur. (2) `app.js`: `#language-select`
+  (üç sınırlı seçenek, her zaman görünür, başlık eylemlerine EKLENDİ) →
+  `handleLanguageChange` → `setUiLanguage` + `applyLanguage` + `render`;
+  `applyLanguage` dürüst geçerli dili beyan eder (`documentElement.lang` +
+  `document.title`) ve `STATIC_LABELS` / `STATIC_OPTION_LABELS` tablolarıyla
+  HER statik etiketi katalogdan yeniden uygular; boş durum ipucu `<kbd>`
+  vurgulu düğme adıyla BİR DİKİŞİLİR (her dilde geçerli düğme etiketi).
+  Dinamik etiketlerin tamamı (oynatma durumu, analiz/ASR/tam dosya/çeviri
+  durumları, arka uç durumu, taşıma aria, parça seçenekleri, altyazı dosyası
+  mesajları, oynatma hataları, dışa aktarma notları) `translate` /
+  `translateWithParams` çağrısıdır. Mute/unmute metni CP62 media-audio.js'in
+  kendi yazımına ait olduğu için o modüle DOKUNULMADI; uygulama o düğmenin
+  katalog etiketlerini (volumechange + render sonu) yeniden uygular.
+  (3) `index.html`: üç seçenekli seçici eklendi; HER gönderilmiş etiket
+  bayt bayt aynı kaldı.
+- GÖRÜNÜRLÜK / OTOMATİK ALGILAMA: dil uygulamak hiçbir denetimi gizlemez,
+  kaldırmaz, devre dışı bırakmaz veya yeniden oluşturmaz (görünürlük
+  koruyucu); seçici her zaman görünür. OTOMATİK ALGILAMA YOK:
+  `navigator.language` / `navigator.languages` hiç okunmaz (test zorlamalı).
+- TEST SAYIMLARI (browser-less, yalnızca node:test + node:assert): taban
+  `node --test *.test.js` = 508/508; final = 538 test / 105 suite / 538
+  geçti / 0 başarısız / 0 iptal / 0 atlama / 0 todo (30 yeni test, 8 suite).
+  `node --check` state.js, app.js, language-catalog.test.js,
+  dom-contract.test.js, audio-track.test.js, external-subtitle.test.js,
+  srt-export.test.js için AYRI AYRI çalıştırıldı: hepsi OK. ResourceWarning
+  yok; tek uyarılar önceden var olan fullfile MockTimers
+  ExperimentalWarning'leridir. Katalog testleri: üç dilde AYNI anahtar
+  kümesi, boş/çevirisiz değer YOK, tr/de değerleri İngilizceden farklı
+  (belgeli kend-adı/token istisnaları dışında), her `translate` çağrısının
+  anahtarı katalogda, her katalog anahtı gönderilmiş kodda KULLANILIYOR,
+  index.html'in HER görünür etiketi İngilizce katalog değeri (rakam/saat
+  istisnaları belgeli), oturum-İçi (storage yok), otomatik algılama yok,
+  fetch/autoplay yok.
+- GÜNCELLENEN KABLO TESTLERİ: dört önceden var olan app.js kablo
+  iddiası aynı sözleşmeyi koruyarak katalog çağrılarına çevirildi
+  ('Buffering…', error.blocked/error.aborted, 'No audio tracks',
+  'No captions available', dışa aktarma durum metinleri).
+- UÇTAN UCA Duman (repo dışı scratch, /tmp/opencode/language-catalog-smoke.mjs):
+  GÖNDERİLİN app.js sahte DOM üzerinde sürüldü: İngilizce açılış (bayt
+  bayt aynı etiketler) → Türkçe seçimi (başlık, html lang, gezinme, mute,
+  seçenek etiketleri, footer, durumlar, aria'lar, yeniden dikiklenmiş `<kbd>`
+  ipucu) → Deutsch → GÖNDERİLMEYEN kod 'fr' REDDEDİLDİ (hiçbir etiket
+  değişmedi, seçici geri snaplandı) → İngilizce'ye dönüş bayt bayt aynı.
+  SONUÇ: SMOKE OK, 0 play(), 0 ağ (fetch/WebSocket sayan stub).
+- KAYIT: `ai.languages` satırı MISSING → PARTIAL (kanıt:
+  `evidence/ai-languages-catalog-20261202.json`). Koruma guard'ı `--check`
+  ile ok:true; aday PARTIAL 14→15, MISSING 41→40; data fixture
+  doğrulanmadı, blocker sayısı ve HOLD korunuyor. Kalan boşluklar: yalnızca
+  üç dil (paket kataloğu/indirme YOK), seçim oturum-İçi (kalıcılık ve ayar
+  yüzeyi YOK), otomatik algılama yok, Qt/native kabulü bekleniyor.
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD
+  devam ediyor.
