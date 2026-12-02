@@ -1,0 +1,111 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "playback.playlist",
+  "date": "2026-12-02",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "58dab746606962ab6ec66371db4594acea654bab",
+  "head_at_finish": "58dab746606962ab6ec66371db4594acea654bab",
+  "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no non-loopback traffic, no subagents",
+  "writer_idle_proof": {
+    "method": "stat -c '%n %.9Y' over portable/ui/{index.html,state.js,app.js,playlist.test.js} before and after a 5 s window",
+    "first_check": "all four mtimes identical across the window; prior implementer idle confirmed",
+    "late_session_note": "playlist.test.js was externally rewritten AFTER that window while this session ran (mtime 1796218291 -> 1796219060, size grew). The newer contract was adopted as shipped and the implementation was aligned to it. A second idle check late in the session was stable across 6 s (mtimes state.js 1796219957, app.js 1796219809, playlist.test.js 1796220070, index.html unchanged).",
+    "app_js_mutation_during_check": false
+  },
+  "tests": {
+    "runner": "node --test (browser-less contract/state tests only, node:assert)",
+    "baseline": {
+      "command": "node --test *.test.js",
+      "tests": 432,
+      "suites": 86,
+      "pass": 430,
+      "fail": 2,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "final": {
+      "command": "node --test *.test.js",
+      "tests": 438,
+      "suites": 87,
+      "pass": 438,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 382
+    },
+    "playlist_module": {
+      "command": "node --test playlist.test.js",
+      "tests": 36,
+      "pass": 36,
+      "fail": 0
+    },
+    "per_module_syntax": "node --check run independently for state.js, app.js and playlist.test.js: all OK",
+    "warnings": "two pre-existing node ExperimentalWarning lines (MockTimers API) emitted by other suites; no ResourceWarnings; normal process exit"
+  },
+  "failing_tests_fixed": [
+    {
+      "name": "the shipped state module has no autoplay queue path",
+      "file": "portable/ui/playlist.test.js",
+      "fix": "loadMediaInternal signature de-destructured (function loadMediaInternal(file, options) with const autoplay = Boolean(options && options.autoplay)) so its brace block carries the frozen autoplay ? PLAYING : PAUSED ternary and paused: !autoplay; loadMediaPaused passes { autoplay: false }"
+    },
+    {
+      "name": "Open File APPENDS to the queue (legacy append, not replace)",
+      "file": "portable/ui/playlist.test.js",
+      "fix": "Open File routes through the single shared paused loader loadFileIntoPlayerPaused (append + paused load) and no longer moves the playlist current selection"
+    }
+  ],
+  "audit_findings_fixed": {
+    "loadPlaylistEntry_reentrancy_src_token": "sourceLoadToken generation guard: every load bumps it; a superseded load returns at its await boundaries before touching the element, the state or the bridge session (loadFileIntoPlayerPaused and handleConfiguredMediaSelect)",
+    "no_PLAYING_without_real_play": "configured media now loads through the new state loader setExternalMediaSourcePaused (playback PAUSED, media.paused true); the legacy setExternalMediaSource keeps its PLAYING claim only for the frozen state.test.js contract and is no longer imported by app.js",
+    "open_file_never_moves_playlist_current": "handleFileSelect no longer calls setPlaylistCurrent; addToPlaylist selects only the first item of an EMPTY queue and a later append never steals the current row",
+    "configured_media_clears_stale_playlist_current": "handleConfiguredMediaSelect drops playlistFiles and calls clearPlaylist before loading the configured source",
+    "media_ended_reset_on_new_load": "both load paths set ended: false (loadMediaPaused and setExternalMediaSourcePaused); proven by a new test after setMediaEnded(true)",
+    "userStopping_reset_on_load": "loadFileIntoPlayerPaused and handleConfiguredMediaSelect set userStopping = false; onVideoPlay keeps its existing reset for a real play"
+  },
+  "new_tests_added": 6,
+  "new_tests": [
+    "the configured-media path loads PAUSED and drops the stale browser queue",
+    "a configured (host-served) URL reports PAUSED and a paused element",
+    "every load path resets media.ended (a new load is never still ended)",
+    "Open File appends WITHOUT moving the queue selection",
+    "a superseded load abandons at its await boundary (reentrancy/src-token guard)",
+    "a load retires a pending user Stop (userStopping reset on load)"
+  ],
+  "no_autoplay": "no path adds a play() call site; videoPlayer.play() remains exactly one call site (the explicit transport toggle), asserted by the shipped wiring guard",
+  "changed_paths": [
+    "portable/ui/index.html",
+    "portable/ui/state.js",
+    "portable/ui/app.js",
+    "portable/ui/playlist.test.js",
+    "portable/ui/styles.css"
+  ],
+  "unchanged_paths": [],
+  "docs_touched": [
+    "docs/portable-next/CHECKPOINTS.md (CP74 appended)",
+    "docs/portable-next/evidence/playlist-queue-20261202.json (this file)",
+    "docs/portable-next/feature-preservation.json (playback.playlist MISSING -> PARTIAL)"
+  ],
+  "registry": {
+    "status_changed": true,
+    "feature": "playback.playlist",
+    "from": "MISSING",
+    "to": "PARTIAL",
+    "data_fixture_verified": false,
+    "blocker_count_unchanged": true,
+    "release_hold": true
+  },
+  "limitations": [
+    "browser-less contract/state tests only; no Qt window and no native acceptance of the queue",
+    "no persistent playlist file/directory, drag reorder, shuffle/repeat modes",
+    "no data fixture verified; configured-media and full-file backend evidence unchanged",
+    "final independent review and CI remain separate gates; installation, merge and release stay HOLD"
+  ],
+  "coordinator_corrections": [
+    "Review found CP74 and this file claimed index.html was unchanged; the diff actually adds the playlist panel markup (+15 lines). The record is corrected here.",
+    "styles.css had no .playlist-panel/.playlist-item rules, so the shipped panel would render unstyled; the coordinator added panel styles as part of the same checkpoint.",
+    "The registry candidate reason was shortened to fit the guard's 200-character limit (367 characters originally)."
+  ]
+}

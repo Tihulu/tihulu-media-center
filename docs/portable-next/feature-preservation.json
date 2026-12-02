@@ -101,10 +101,17 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no queue or next/previous source",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/ui/app.js",
+     "portable/ui/state.js",
+     "portable/ui/index.html"
+    ],
+    "evidence": [
+     "docs/portable-next/evidence/playlist-queue-20261202.json",
+     "portable/ui/playlist.test.js"
+    ],
+     "reason": "CP74: visible playlist queue with exact-bounds next/previous and paused-only loading; without persistent queue file, drag reorder, modes or Qt/native acceptance",
+    "status": "PARTIAL"
    },
    "data_fixture_verified": false,
    "id": "playback.playlist",

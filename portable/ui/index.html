@@ -74,6 +74,21 @@
         <input type="range" id="volume-slider" min="0" max="100" step="1" value="100" aria-label="Volume" disabled>
       </div>
 
+      <!-- The visible playlist queue — the frozen legacy semantics
+           (acceptance_fixes.py:116-118): an opened source is APPENDED here and
+           playback is NEVER started by the queue. Selecting an item (click,
+           Previous/Next) only LOADS it paused; transport Play stays the one
+           explicit user action that starts sound. -->
+      <div class="playlist-panel" role="region" aria-label="Playlist">
+        <div class="playlist-header">
+          <span class="playlist-title">Playlist</span>
+          <button id="playlist-previous-btn" class="secondary-btn" aria-label="Previous playlist item" disabled>Previous</button>
+          <button id="playlist-next-btn" class="secondary-btn" aria-label="Next playlist item" disabled>Next</button>
+          <button id="playlist-clear-btn" class="secondary-btn" aria-label="Clear playlist" disabled>Clear</button>
+        </div>
+        <ol id="playlist-items" class="playlist-items" aria-label="Queued media"></ol>
+      </div>
+
       <div class="caption-controls" role="group" aria-label="Caption controls">
         <fieldset class="caption-fieldset">
           <legend>Captions</legend>
