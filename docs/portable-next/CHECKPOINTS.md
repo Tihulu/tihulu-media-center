@@ -1905,3 +1905,54 @@
 - DOM-CONTRACT: yeni id'ler "HTML and JS use same element IDs" listesine eklendi.
 - UÇTAN UCA Duman: YOK (tarayıcı indirme kabulü, Qt/native kabulü bekleniyor).
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP77 — ses parçası seçici (media.audio.track) MISSING → PARTIAL
+
+- KAPSAM: yalnızca `portable/ui/{index.html,app.js,state.js,dom-contract.test.js,
+  audio-track.test.js}` + bu checkpoint + kanıt JSON'su + kayıt defterinin TEK
+  `media.audio.track` satırı. media-audio.js (CP62 volume/mute), styles.css,
+  bridge/host/Rust/Qt, sunucu/köprü/kayıt defterinin diğer satırları DEĞİŞMEDİ;
+  git commit/push YOK.
+- DONMUŞ REFERANS: `captions_overlay.py:1593-1608` "Whisper source audio channel"
+  QComboBox (Otomatik + yayıncı ses PID'leri), `subtitle_tracks.py`
+  BroadcastAudioTrack tanımlayıcıları ve `track_preferences.py` (yalnızca açık
+  etiketli, tek anlamlı parça seçilir; belirsizlik elle bırakılır). Tarayıcının
+  PAT/PMT rotası yok; bu yüzden gerçek parça listesi video elemanının GÖNDERİLEN
+  `audioTracks` API'sinden okunur.
+- UYGULAMA: (1) `#audio-track` select'i `hidden disabled` başlar; ancak eleman
+  GERÇEK `audioTracks` API'sini sunar VE yüklenmiş kaynak gerçek parçalar
+  yayınlıyorsa görünür — API yok/parça yok = gizli (dürüst boş durum).
+  (2) Seçim gönderilen API ile parçayı `enabled` yapar, LİSTEDİKİ DİĞER
+  parçaları devre dışı bırakır; reddeden setter yakalanır, arayüz olmayan
+  değişikliği iddia etmez. (3) Tek parçalı kaynak OK: parça listede durur ama
+  seçici DEVRE DIŞI (seçilecek bir şey yok; elemanın kendi etkin parçası
+  çalmaya devam eder). (4) STALE-SELECT: üç kaynak yükleyici (loadMediaInternal,
+  setExternalMediaSourceInternal, unloadMedia) parça listesi ve seçimi sıfırlar;
+  liste her zaman GÜNCEL elemandan okunur — oturum/önceki kaynak sızıntısı yok.
+  (5) CP62 volume/mute korunur: media-audio.js değişmedi, yeni seçici volume,
+  muted, playbackRate yazmaz (test + duman doğruladı).
+- SEÇİM KURALI: yayın korunan seçimi, yoksa ELEMANIN kendi varsayılanı olan İLK
+  parçayı seçer; boş liste hiçbir şey seçmez; tanınmayan id (bayal bir seçenek)
+  hiçbir şey seçmez. Sınırlar: MAX_AUDIO_TRACKS=32 parça, etiket 200 karakter,
+  dil 32 karakter; hatalı girdi düşürülür, uydurma parça YOK.
+- TEST SAYIMLARI (browser-less, yalnızca node:test + node:assert): taban
+  `node --test *.test.js` = 484/484; final = 508 test / 97 suite / 508 geçti /
+  0 başarısız / 0 iptal / 0 atlama / 0 todo (24 yeni test, 3 suite). `node --check`
+  state.js, app.js, media-audio.js, audio-track.test.js, dom-contract.test.js
+  için AYRI AYRI çalıştırıldı: hepsi OK. ResourceWarning yok; iki
+  ExperimentalWarning (MockTimers) önceden var olan fullfile testlerindendir.
+- UÇTAN UCA Duman (repo dışı scratch, /tmp/opencode/audio-track-smoke.mjs):
+  GÖNDERİLEN app.js sahte DOM üzerinde sürüldü (açık dosya yüklemesi PAUSED →
+  loadedmetadata ile 3 gerçek parça → seçim yalnızca seçilen parçayı enabled
+  yapıyor → volume/mute çalışmaya devam ediyor → tek parça devre dışı+belirtili
+  → API'sız gizli → ikinci kaynak listeyi yeniliyor). SONUÇ: SMOKE OK
+  (45 doğrulama, 0 play(), 0 ağ). Duman iki tutarsızlık yakaladı: (a) seçicinin
+  kaynak yüklenmeden devre dışı kalması DOĞRU dürüst kuraldı (arahç sıralaması
+  düzeltildi, uygulama değil); (b) etiketsiz parçada state.js 'Audio element:2'
+  yazıyordu, app.js 'Audio 3' — state.js normalleştirildi ve testlerle kilitlendi.
+- KAYIT: `media.audio.track` satırı MISSING → PARTIAL (kanıt:
+  `evidence/audio-track-select-20261202.json`). Koruma guard'ı `--check` ile
+  ok:true; aday PARTIAL 13→14, MISSING 42→41; data fixture doğrulanmadı,
+  blocker sayısı ve HOLD korunuyor. Kalan boşluklar: yayıncı PAT/PMT PID ve
+  analiz kaynak kanalı seçimi, Qt/native kabulü, ayarlar kalıcılığı YOK.
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.

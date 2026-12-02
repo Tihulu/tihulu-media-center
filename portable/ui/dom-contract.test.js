@@ -532,6 +532,7 @@ describe('DOM Contract Tests', () => {
         'open-file-btn', 'video-player', 'empty-state', 'error-state', 'retry-btn',
         'rewind-btn', 'play-pause-btn', 'stop-btn', 'forward-btn', 'current-time', 'duration', 'seek-slider',
         'caption-enabled', 'caption-track', 'caption-file-btn', 'caption-file-status',
+        'audio-track',
         'caption-options-btn', 'caption-options-panel',
         'external-subtitle-overlay',
         'export-srt-btn', 'export-srt-status',
