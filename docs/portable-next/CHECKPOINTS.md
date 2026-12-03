@@ -2304,3 +2304,115 @@
   kapsamı dışındadır (portable/preservation/**) ve önce bir sahip kararı /
   şema evrimi ister (CP83); guard `--check` ok:true ve testler geçiyor.
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP85 — kelime bazlı zamanlama (asr.word.cues) ekleyici eklenti, 2026-12-02
+
+- KAPSAM: yalnızca `portable/analysis/{worker.py,test_worker.py,test_worker_native.py}`
+  + `portable/host/{analysis.py,test_analysis.py}` + bu checkpoint +
+  `docs/portable-next/evidence/word-cues-20261202.json` + kayıt defterinin TEK
+  `asr.word.cues` satırı. `portable/ui/**`, `portable/session/**`,
+  `portable/host/{server.py,worker_fixture.py,translation_controller.py}` ve
+  diğer tüm testler, bridge/Rust/Qt/shell/installer, koruma modülü ve diğer tüm
+  belgeler DEĞİŞMEDİ; git commit/push YOK.
+- DÜRÜST BAŞLANGIÇ: `asr.word.cues` satırı registry'de MISSING kalıyordu
+  (sebep `no word-level cue/alignment source`) — kelime bazlı zamanlama üreten
+  gerçek bir kaynak yoktu. Bu oturum o KAYNAĞI ve onun sıkı sınırlarını ekler;
+  hiçbir yerde zaman tahmin edilmez, kırpılmaz veya ara boşluğa yayılmaz.
+- UYGULAMA — worker ekleyici kelime listesi: `--word-times` AÇIK ve yalnızca
+  açık seçimli seçenektir; verildiğinde her cue, aynı mutlak medya saatine
+  oturtulmuş, sıkı doğrulanmış ve sınırlı bir `words[]` listesi daha taşır
+  (`{"start_ms","end_ms","text"}`). Kelime yalnızca CLI'nin KENDİ bildirdiği
+  token offsetlerinden okunur; `MAX_WORDS` 256 ve `MAX_WORDS_PER_SEGMENT` 64
+  ile sınırlıdır, metin `MAX_CUE_TEXT_BYTES` sınırını, zaman da kendi
+  segmentinin sınırları içinde kalmayı zorunlu tutar. Bir kelime süresizse
+  (CLI'nin kendi `[_BEG_]` / `[_TT_...]` özel tokenları), boş metinliyse veya
+  tam olarak bilinen `[BLANK_AUDIO]` işaretçisiyse kelime DEĞİLDİR ve hiçbir
+  zaman uydurma zaman taşımaz. Ters/beklenmeyen tip, segment dışı offset veya
+  yeniden sıralanmış kelime listesi TÜM isteği mevcut `bad_timestamps` /
+  `bad_text` kodlarıyla kapatır: kelime listesi ASLA düzeltilmez, kırpılmaz
+  veya yeniden sıralanmaz.
+- UYGULAMA — cue alanları DEĞİŞİKSİZ: `--word-times` olmadan HER yanıt
+  öncekiyle bayt bayt aynı şekli korur (14 testle belgelendi: ek bir üst düzey
+  anahtar YOK, bir segmentin 3 alanı değişmez); mevcut 136 analiz testinin
+  tamamı baştan geçti, regresyon sıfır.
+- UYGULAMA — native whisper-cpp CPU modu: `--word-times` verildiğinde CLI'a
+  `-oj` yerine `-ojf` verilir; `tokens` eksikse `bad_timestamps` döner; indirme
+  YAPILMAZ, model dosyası açık ve yerel kalır. Varsayılan backend için
+  `bad_word_times`, native CUDA için `bad_device` ile açıkça reddedilir —
+  sessiz geçiş YOK. `whisper_word` / `whisper_words` aynı `whisper_entry`
+  sıkılığını taşır: `{"offsets","text","timestamps","id","p","t_dtw"}` sabit
+  anahtar kümesi, `offsets` tam olarak `{from,to}`, `type(...) is int` tip
+  denetimi, boolean/float/string reddi ve `from <= to` düzeni.
+- UYGULAMA — host yayını AYNI var olan yoklama rotası üzerinden: host
+  `AnalysisConfig.word_times` (varsayılan False) +
+  `validate_analysis_config` (yalnızca native + CPU, aksi halde
+  `bad_word_times` / `bad_device`) + `build_worker_command(..., word_times=)`
+  `--word-times` BAYRAĞINI yalnızca açık TAM DOSYA native CPU komut satırına
+  ekler — pencere komut satırı kelime zamanlaması ayarlı olsa BİLE MİRAS bayt
+  bayta korunur (`test_windowed_command_is_byte_identical` ile korunur),
+  çünkü donmuş pencere oturum protokolü bilinmeyen bir yanıt alanını kapalı
+  reddeder. `FullFilePass` yalnızca cue içinde `words` kabul eder; üst düzey
+  `RESPONSE_KEYS` sabittir. Tam dosyada `--word-times` için satır sınırı
+  LF dahil 788316 bayttır; varsayılan sınır 65536 bayttır. Host tarafında
+  `valid_word` / `valid_words` (sayı-string `start_ms`/`end_ms`, `end_ms >
+  start_ms`, 400 bayt metin sınırı, kendi cue'ının içinde kalma kuralı ve
+  raporun sırasının korunması) ve `FULLFILE_MAX_WORDS` 32768 sınırı, taşma
+  `too_many_words` ile kapanır — sessiz kırpma YOK. Tam dosya anlık görüntüsü eklentisel `words`
+  sayacı taşır; pencere anlık görüntüsü anahtar kümesi (`STATUS_KEYS`)
+  DEĞİŞMEDİ ve YENİ sunucu komutu YOK.
+- DEĞİŞMEYEN: pencere yanıt şeması (`portable/session/supervisor.py`
+  `RESPONSE_KEYS` = 8 anahtar + tek opsiyonel `retry_window_ms`) değişmedi; bu
+  yüzden pencere iş parçacığı bu ek yapının bir üst düzey anahtarını veya
+  cue düzeyindeki kelime alanını KABUL ETMİYOR — davranışsal sonuç olarak
+  kelime yayını yalnızca TAM DOSYA ön geçişinde (host'un kendi okuyucusu
+  üzerinden) ve sadece açık konfigürasyonla yaşar. Bayal kimlik kuralları
+  (`_accept` kimlik eşleşmesi, dört alanlı TAZE Rust kimlik karşılaştırması)
+  DOKUNULMADI; UI, sunucu, bridge ve mevcut cue alanlarında hiçbir değişiklik
+  yok.
+- TEST SAYIMLARI (yalnızca gerçek token + gerçek alt süreç + tmp üretimi, model
+  indirilmadı, sahip modeli kullanılmadı): `python3 -B -m unittest discover -s
+  portable/analysis -p "test_*.py"` taban 136 PASS → final 164 PASS /
+  0 FAIL / 0 atlama / 0 iptal (~3.9 s). Yeni: `test_worker.py`
+  `WordLevelExtensionTests` 14 test (cue alanları değişmiyor, mutlak saat,
+  segment sınırı, ters/kötü tip, bağımsız kelimeler, kırpma, sayı sınırları,
+  sessizlik); `test_worker_native.py` `NativeWordTimeFlagTests` +
+  `NativeWordTests` 13 test (tam JSON için `-ojf`, normal JSON için `-oj`,
+  açık açılış reddi, gerçek alt süreç token çıktısı). Native ayrıştırıcıdan
+  dönen segment bayraksız tam 3, kelime zamanlamasıyla 3 veya 4 alan taşır;
+  geçersiz uzunluk yeniden deneme veya cue üretmeden `bad_timestamps` döndürür.
+  `python3 -B -m unittest
+  discover -s portable/host -p "test_analysis.py"` taban 75 PASS → final
+  87 PASS; yeni 12 test: kelime ve satır sınırları, yapı ve sıralama denetimi,
+  komut satırı/konfigürasyon ve kelimelerin
+  `/api/analysis/fullfile` üzerinden yayınlanması (gerçek Rust bridge, gerçek
+  loopback HTTP, child-process fixture), bayat kimlikte kelimenin
+  yayınlanmaması ve `--word-times` olmadan kelime yayınının olmaması.
+  Tüm `portable/host` modülleri toplam 187 PASS; `portable/session` 48 PASS;
+  `portable/check.py` passed:true; koruma guard'ı
+  `python3 -B portable/preservation/guard.py --check` → ok:true (PARTIAL 18 / MISSING 37, değişmedi).
+  ResourceWarning yok; normal süreç çıkışı.
+- KAYIT: `asr.word.cues` satırı MISSING KALIR ve satırdaki TEK değişiklik
+  aday giriş/kanıt ve neden alanlarıdır (kaynak: `portable/analysis/worker.py`,
+  `portable/host/analysis.py`; kanıt: `evidence/word-cues-20261202.json`,
+  `portable/analysis/test_worker.py`, `portable/analysis/test_worker_native.py`,
+  `portable/host/test_analysis.py`; neden: kaynak uyarlandı ve test edildi,
+  durum kilitli fixture harness'ı yüzünden MISSING). PARTIAL'a terfi
+  DENENDİ ve reddedildi: `portable/preservation/test_data_fixtures.py`
+  (`test_one_fixture_per_partial_row_and_no_orphans`) her PARTIAL satır için
+  tam olarak bir veri fixture'ı zorunlu tutar; fixture üretimi
+  `portable/preservation/**` kapsamı dışındadır ve CP83'e göre sahip kararı /
+  şema evrimi ister (kelime düzeyi yüzey, zamanları üreten bir model
+  bileşenidir). Terfi geri alındı, `guard.py --check` ok:true ve
+  `portable/check.py` passed:true — regresyon sıfır. `data_fixture_verified`
+  FALSE kalır, blocker sayısı ve HOLD korunuyor.
+- DÜRÜST SINIR: (1) gerçek whisper.cpp çıkarımı bu oturumda ÇALIŞTIRILMADI —
+  native testlerin CLI'si sentetik bir gerçek
+  alt süreçtir ve sabitlenmiş `-ojf` biçimini yazar. Doğruluk, gecikme ve kelime
+  hizalaması kalitesi İDDİA EDİLMEZ. (2) Yerel `whisper-cli --help`, `-ojf` / `--output-json-full`
+  yazımını doğruladı. `examples/cli/cli.cpp` (4979e04) bu kipte token zamanlarını
+  etkinleştirir. Model ile kabul koşusu ayrı bir kapıdır. (3) pencere iş parçacığının oturum protokolü
+  (`portable/session/supervisor.py`) bu oturumun kapsamı dışındadır; ek yapı
+  oraya taşınmadı. (4) kelime gruplama / karaoke hızlandırma, konuşmacı
+  etiketleri ve Qwen hizalama YOKTUR — donmuş miras daha geniş bir yüzeydir.
+  `asr.word.cues` satırı MISSING; bağımsız inceleme ve CI ayrı kapılar kalıyor.
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.

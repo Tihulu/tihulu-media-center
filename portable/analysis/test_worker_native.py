@@ -130,7 +130,10 @@ argv = json.loads(os.environ['TIHULU_TEST_WHISPER_ARGV'])
 base = argv[argv.index('-of') + 1]
 mode = os.environ.get('TIHULU_TEST_WHISPER_MODE', 'ok')
 witness = os.environ.get('TIHULU_TEST_WHISPER_WITNESS')
+tokens = os.environ.get('TIHULU_TEST_WHISPER_TOKENS')
 entry = '{"offsets":{"from":0,"to":2780},"text":" Hello there."}'
+if tokens and '-ojf' in argv:
+    entry = entry[:-1] + ',"tokens":' + tokens + '}'
 if mode == 'oversize':
     body = '{"transcription":[' + ','.join([entry] * 26000) + ']}'
 elif mode == 'too_many':
@@ -195,6 +198,10 @@ else:
         self.children: list[subprocess.Popen] = []
         self.mode = "ok"
         self.body = None
+        # Pinned word-level tokens, or None for no token-level output: the
+        # additive ``words`` extension is present ONLY when the CLI was
+        # actually asked for ``-ojf``.
+        self.tokens = None
         real_popen = worker.subprocess.Popen
 
         def fake_popen(argv, **kwargs):
@@ -207,6 +214,9 @@ else:
             else:
                 child_env["TIHULU_TEST_WHISPER_MODE"] = self.mode
             child_env["TIHULU_TEST_WHISPER_WITNESS"] = self.witness
+            if self.tokens is not None:
+                child_env["TIHULU_TEST_WHISPER_TOKENS"] = json.dumps(
+                    self.tokens)
             child = real_popen(
                 [sys.executable, "-u", "-c", self.child_script],
                 env=child_env, **kwargs)
@@ -239,6 +249,13 @@ else:
         """One full transcribe() through the fake native CLI."""
         backend = backend or WhisperCppBackend(self.cli, self.model)
         return list(backend.transcribe(self.wav, language))
+
+    def word_transcribe(self, tokens, **kwargs):
+        """One full transcribe() with ``word_times=True`` on the CLI."""
+        self.tokens = tokens
+        backend = WhisperCppBackend(self.cli, self.model,
+                                    word_times=kwargs.pop("word_times", True))
+        return list(backend.transcribe(self.wav, kwargs.pop("language", None)))
 
     def startup(self, argv):
         """Run main() to a startup decision only; serve is never reached."""
@@ -622,8 +639,8 @@ class FakeWhisperCliTests(FakeWhisperCliFixture, unittest.TestCase):
         constructed: list = []
         real_backend = worker.WhisperCppBackend
 
-        def factory(cli, model):
-            instance = real_backend(cli, model)
+        def factory(cli, model, **kwargs):
+            instance = real_backend(cli, model, **kwargs)
             constructed.append(instance)
             return instance
 
@@ -637,7 +654,8 @@ class FakeWhisperCliTests(FakeWhisperCliFixture, unittest.TestCase):
         self.assertEqual(lines, [], "no startup error line")
         # The REAL native backend object was constructed from the explicit
         # CLI/model pair - not a constant return value.
-        spy.assert_called_once_with(self.cli, self.model)
+        spy.assert_called_once_with(self.cli, self.model,
+                                     word_times=False)
         self.assertEqual(len(constructed), 1)
         self.assertIsInstance(constructed[0], WhisperCppBackend)
         self.assertNotIn("faster_whisper", sys.modules)
@@ -648,8 +666,8 @@ class FakeWhisperCliTests(FakeWhisperCliFixture, unittest.TestCase):
         constructed: list = []
         real_backend = worker.WhisperCppBackend
 
-        def factory(cli, model):
-            instance = real_backend(cli, model)
+        def factory(cli, model, **kwargs):
+            instance = real_backend(cli, model, **kwargs)
             constructed.append(instance)
             return instance
 
@@ -660,7 +678,8 @@ class FakeWhisperCliTests(FakeWhisperCliFixture, unittest.TestCase):
                 "--backend", "whisper-cpp", "--whisper-cli", self.cli,
                 "--ffmpeg", self.ffmpeg])
         self.assertEqual(code, 0)
-        spy.assert_called_once_with(self.cli, self.model)
+        spy.assert_called_once_with(self.cli, self.model,
+                                     word_times=False)
         self.assertEqual(len(constructed), 1,
                          "the actual native backend object must be built")
         self.assertIsInstance(constructed[0], WhisperCppBackend)
@@ -957,6 +976,25 @@ class BlankAudioMarkerTests(FakeWhisperCliFixture, unittest.TestCase):
             {"offsets": {"from": 0, "to": 9000}, "text": " [BLANK_AUDIO] "},
             {"offsets": {"from": 0, "to": 1000}, "text": " real words"}]})
         self.assertEqual(self.transcribe(), [(0.0, 1.0, " real words")])
+
+    def test_unflagged_marker_and_speech_with_null_tokens_are_byte_identical(self):
+        entries = [{"offsets": {"from": 0, "to": 9000}, "text": self.MARKER},
+                   {"offsets": {"from": 0, "to": 1000}, "text": "speech"}]
+
+        def response_bytes():
+            self.body = json.dumps({"transcription": entries})
+            out = io.StringIO()
+            Worker(WhisperCppBackend(self.cli, self.model),
+                   StubDecoder(pcm=pcm_for(5.0))).serve(
+                       io.BytesIO(request().encode()), out)
+            return out.getvalue().encode()
+
+        baseline = response_bytes()
+        self.assertEqual(json.loads(baseline)["cues"], [
+            {"start_ms": "10000", "end_ms": "11000", "text": "speech"}])
+        for entry in entries:
+            entry["tokens"] = None
+        self.assertEqual(response_bytes(), baseline)
 
     def test_marker_lookalike_user_text_is_not_dropped(self):
         near = ["[blank_audio]", "BLANK_AUDIO", " [BLANK_AUDIO] said",
@@ -1278,7 +1316,7 @@ class FullFileNativeFfmpegTests(FakeWhisperCliFixture, unittest.TestCase):
         whisper_child = worker.subprocess.Popen
 
         def dispatching_popen(argv, **kwargs):
-            if "-oj" in argv:
+            if "-oj" in argv or "-ojf" in argv:
                 return whisper_child(argv, **kwargs)
             return REAL_POPEN(argv, **kwargs)
 
@@ -1313,6 +1351,254 @@ class FullFileNativeFfmpegTests(FakeWhisperCliFixture, unittest.TestCase):
             self.assertEqual(line["identity"], {
                 "media": "18446744073709551615", "epoch": "42",
                 "revision": "7", "generation": "9"})
+        self.assert_child_owned()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
+
+# ---------------------------------------------------------------------------
+# Word-level timing on the native whisper-cpp backend
+# ---------------------------------------------------------------------------
+
+def pinned_tokens():
+    """The pinned CLI shape: text, offsets and its own display metadata."""
+    return [
+        {"timestamps": {"from": "00:00:00,000", "to": "00:00:00,760"},
+         "offsets": {"from": 0, "to": 760}, "text": " Hello",
+         "id": 843, "p": 0.99, "t_dtw": -1},
+        {"timestamps": {"from": "00:00:00,760", "to": "00:00:00,900"},
+         "offsets": {"from": 760, "to": 900}, "text": " there.",
+         "id": 523, "p": 0.98, "t_dtw": -1},
+        {"timestamps": {"from": "00:00:02,780", "to": "00:00:02,780"},
+         "offsets": {"from": 2780, "to": 2780}, "text": " [_TT_1]",
+         "id": 50913, "p": 0.1, "t_dtw": -1},
+    ]
+
+
+def native_word_analysis(cli, model, decoder, tokens):
+    """One real native word-level run against the shipped worker code."""
+    return Worker(WhisperCppBackend(cli, model, word_times=True), decoder,
+                  word_times=True)
+
+
+class NativeWordTimeFlagTests(FakeWhisperCliFixture, unittest.TestCase):
+    """The explicit ``--word-times`` flag: native CPU full JSON."""
+
+    def test_word_times_selects_full_json(self):
+        segments = self.word_transcribe(pinned_tokens())
+        argv = self.captured_argv
+        self.assertEqual(argv,
+                         [self.cli, "-m", self.model, "-f", self.wav,
+                          "-ojf", "-of", argv[7], "-ng"])
+        self.assertNotIn("-l", argv)              # source "auto" omits it
+        self.assertEqual(segments[0][3], ((0.0, 0.76, " Hello"),
+                                          (0.76, 0.9, " there."),
+                                          (2.78, 2.78, " [_TT_1]")))
+        self.assert_child_owned()
+
+    def test_word_times_preserves_language_flag(self):
+        self.word_transcribe(pinned_tokens(), language="de")
+        argv = self.captured_argv
+        self.assertEqual(argv[9:], ["-l", "de"])
+
+    def test_no_word_times_means_no_cli_flag_and_no_tokens(self):
+        segments = self.word_transcribe(None, word_times=False)
+        self.assertEqual(self.captured_argv[:9],
+                         [self.cli, "-m", self.model, "-f", self.wav,
+                          "-oj", "-of", self.captured_argv[7], "-ng"])
+        self.assertNotIn("--word-times", self.captured_argv)
+        self.assertEqual(len(segments[0]), 3)
+
+    def test_startup_rejects_word_times_on_the_default_backend(self):
+        code, lines = self.startup([
+            "--media", self.wav, "--model", os.path.join(self.tmp.name, "m"),
+            "--word-times"])
+        self.assertEqual(code, 2)
+        self.assertEqual(lines[0]["error"], "bad_word_times")
+        self.assertEqual(self.captured_argv, None,
+                         "a rejected selection must never spawn the CLI")
+
+    def test_startup_rejects_word_times_on_native_cuda(self):
+        code, lines = self.startup([
+            "--media", self.wav, "--model", self.model,
+            "--backend", "whisper-cpp", "--whisper-cli", self.cli,
+            "--word-times", "--device", "cuda"])
+        self.assertEqual(code, 2)
+        self.assertEqual(lines[0]["error"], "bad_device")
+        self.assertEqual(self.captured_argv, None)
+
+    def test_full_file_startup_rejects_word_times_on_the_default_backend(self):
+        code, lines = self.startup([
+            "--full", "--filepath", self.wav,
+            "--model", os.path.join(self.tmp.name, "m"),
+            "--identity", "1,2,3,4", "--word-times"])
+        self.assertEqual(code, 2)
+        self.assertEqual(lines[0]["error"], "bad_word_times")
+        self.assertEqual(self.captured_argv, None)
+
+
+class NativeWordTests(FakeWhisperCliFixture, unittest.TestCase):
+    """Real child-process token output into bounded absolute media time."""
+
+    def test_only_repairable_word_reports_get_a_window_hint(self):
+        for word_end, text, error, hint in [
+                (7000, "word", "bad_timestamps", None),
+                (6000, "word", "native_context_required", 6000),
+                (6000, "\ud800", "bad_text", None)]:
+            with self.subTest(word_end=word_end, text=text):
+                self.body = json.dumps({"transcription": [{
+                    "offsets": {"from": 0, "to": 6000}, "text": "speech",
+                    "tokens": [{"offsets": {"from": word_end - 500, "to": word_end},
+                                "text": text}]}]})
+                backend = WhisperCppBackend(self.cli, self.model, word_times=True)
+                response = Worker(backend, StubDecoder(pcm=pcm_for(5.0)),
+                                  word_times=True).handle_line(request())
+                self.assertEqual(response["error"], error)
+                self.assertEqual(response["cues"], [])
+                if hint is None:
+                    self.assertNotIn("retry_window_ms", response)
+                else:
+                    self.assertEqual(int(response["retry_window_ms"]), hint)
+
+    def test_malformed_parsed_segment_never_publishes_or_requests_retry(self):
+        class MalformedBackend(WhisperCppBackend):
+            def _parse(self, path):
+                for segment in super()._parse(path):
+                    yield segment[:2] + extra
+
+        for word_times, end_ms, extra in [
+                (False, 1000, ()),
+                (False, 6000, ("speech", ())),
+                (True, 1000, ("speech", ((0.0, 0.5, "word"),), "extra"))]:
+            with self.subTest(word_times=word_times, extra=extra):
+                self.body = json.dumps({"transcription": [{
+                    "offsets": {"from": 0, "to": end_ms}, "text": "speech"}]})
+                backend = MalformedBackend(self.cli, self.model, word_times=word_times)
+                response = Worker(backend, StubDecoder(pcm=pcm_for(5.0)),
+                                  word_times=word_times).handle_line(request())
+                self.assertEqual(response["error"], "bad_timestamps")
+                self.assertNotIn("retry_window_ms", response)
+                self.assertEqual(response["cues"], [])
+
+    def run_lines(self, session):
+        out = io.StringIO()
+        session.run(out)
+        return [json.loads(line) for line in out.getvalue().splitlines()]
+
+    def test_native_tokens_become_bounded_absolute_words(self):
+        self.tokens = pinned_tokens()
+        analysis = native_word_analysis(self.cli, self.model,
+                                        StubDecoder(pcm=pcm_for(5.0)),
+                                        self.tokens)
+        response = analysis.handle_line(request(position_ms="10000",
+                                                window_ms=5000))
+        self.assertTrue(response["ok"], response)
+        cue = response["cues"][0]
+        self.assertEqual(cue["start_ms"], "10000")
+        self.assertEqual(cue["end_ms"], "12780")
+        self.assertEqual(cue["text"], "Hello there.")
+        self.assertEqual(cue["words"], [
+            {"start_ms": "10000", "end_ms": "10760", "text": "Hello"},
+            {"start_ms": "10760", "end_ms": "10900", "text": "there."},
+        ])
+        self.assert_child_owned()
+
+    def test_the_windows_word_data_never_breaks_the_cue_fields(self):
+        self.tokens = [{"offsets": {"from": 100, "to": 600}, "text": " Hello",
+                        "id": 1, "p": 0.5, "t_dtw": -1}]
+        analysis = native_word_analysis(self.cli, self.model,
+                                        StubDecoder(pcm=pcm_for(5.0)),
+                                        self.tokens)
+        first = analysis.handle_line(request(position_ms="10000",
+                                             window_ms=5000))
+        self.assertTrue(first["ok"], first)
+        self.assertEqual([word["text"] for word in
+                          first["cues"][0]["words"]], ["Hello"])
+        # Missing tokens on a later request must fail closed.
+        self.tokens = None
+        second = analysis.handle_line(request(position_ms="15000",
+                                             window_ms=5000))
+        self.assertEqual(second["error"], "bad_timestamps")
+        self.assertEqual(second["cues"], [])
+        self.assert_child_owned()
+
+    def test_a_word_outside_its_own_segment_is_refused(self):
+        # A token past its own segment is a malformed word-level report; the
+        # worker refuses it instead of clamping it into the window.
+        self.tokens = [{"offsets": {"from": 9000, "to": 9100}, "text": " x",
+                        "id": 1, "p": 0.5, "t_dtw": -1}]
+        analysis = native_word_analysis(self.cli, self.model,
+                                        StubDecoder(pcm=pcm_for(5.0)),
+                                        self.tokens)
+        response = analysis.handle_line(request(position_ms="10000",
+                                                window_ms=5000))
+        self.assertEqual(response["error"], "bad_timestamps")
+        self.assertFalse(response["ok"])
+        self.assert_child_owned()
+
+    def test_a_malformed_token_entry_is_refused_by_the_backend(self):
+        from worker import whisper_words
+        cases = [
+            {"offsets": {"from": 0, "to": 1000}, "text": " x",
+             "tokens": "not a list"},
+            {"offsets": {"from": 0, "to": 1000}, "text": " x",
+             "tokens": ["not an object"]},
+            {"offsets": {"from": 0, "to": 1000}, "text": " x",
+             "tokens": [{"text": " x"}]},
+            {"offsets": {"from": 0, "to": 1000}, "text": " x",
+             "tokens": [{"offsets": {"from": True, "to": 10}, "text": " x"}]},
+            {"offsets": {"from": 0, "to": 1000}, "text": " x",
+             "tokens": [{"offsets": {"from": 0, "to": 10, "e": 1},
+                         "text": " x"}]},
+            {"offsets": {"from": 0, "to": 1000}, "text": " x",
+             "tokens": [{"offsets": {"from": 0, "to": 10},
+                         "text": 5, "id": 1, "p": 0.1, "t_dtw": -1}]},
+            {"offsets": {"from": 0, "to": 1000}, "text": " x",
+             "tokens": [{"offsets": {"from": 900, "to": 10}, "text": " x"}]},
+            {"offsets": {"from": 0, "to": 1000}, "text": " x",
+             "tokens": [{"offsets": {"from": 0, "to": 10}, "text": " x",
+                         "unknown": 1}]},
+        ]
+        codes = ("bad_timestamps", "bad_text")
+        for entry in cases:
+            with self.subTest(entry=entry):
+                with self.assertRaises(BackendError) as caught:
+                    whisper_words(entry)
+            self.assertIn(caught.exception.code, codes, entry)
+
+    def test_missing_and_empty_token_lists_are_distinct(self):
+        from worker import whisper_words
+        with self.assertRaises(BackendError) as caught:
+            whisper_words({"text": " x"})
+        self.assertEqual(caught.exception.code, "bad_timestamps")
+        self.assertEqual(whisper_words({"tokens": []}), ())
+        # The CLI's own display metadata is the only extra key allowed.
+        entry = {"offsets": {"from": 0, "to": 10}, "text": " x",
+                 "tokens": [{"offsets": {"from": 0, "to": 500}, "text": " a",
+                             "timestamps": {"from": "00:00:00,000",
+                                            "to": "00:00:00,500"},
+                             "id": 1, "p": 0.9, "t_dtw": -1}]}
+        self.assertEqual(whisper_words(entry), ((0.0, 0.5, " a"),))
+
+    def test_whole_file_native_word_timing_is_additive(self):
+        self.tokens = [{"offsets": {"from": 1000, "to": 2000},
+                        "text": " Hello", "id": 1, "p": 0.9, "t_dtw": -1}]
+        session = FullFileSession(
+            WhisperCppBackend(self.cli, self.model, word_times=True),
+            ChunkPlanDecoder([5_000]),
+            identity={"media": "1", "epoch": "2", "revision": "3",
+                      "generation": "4"},
+            word_times=True)
+        lines = self.run_lines(session)
+        self.assertEqual(len(lines), 1)
+        cue = lines[0]["cues"][0]
+        self.assertEqual(set(cue), {"start_ms", "end_ms", "text", "words"})
+        self.assertEqual(cue["words"], [
+            {"start_ms": "1000", "end_ms": "2000", "text": "Hello"}])
+        self.assertEqual(cue["start_ms"], "0")
+        self.assertEqual(cue["end_ms"], "2780")
+        self.assertIn("-ojf", self.captured_argv)
         self.assert_child_owned()
 
 

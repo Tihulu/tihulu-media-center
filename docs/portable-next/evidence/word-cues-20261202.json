@@ -1,0 +1,181 @@
+{
+ "schema": "portable-next-evidence/1",
+ "feature": "asr.word.cues",
+ "date": "2026-12-02",
+ "worktree": "media-acceptance-fixes/worktrees/portable-next",
+ "branch": "feat/portable-next",
+ "head_at_start": "f4a91bb210b6a231cc9f8436b91ae8a68c0880b9",
+ "head_at_finish": "f4a91bb210b6a231cc9f8436b91ae8a68c0880b9",
+ "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no model download, no non-loopback traffic, no subagents",
+ "scope": "portable/analysis/{worker.py,test_worker.py,test_worker_native.py} + portable/host/{analysis.py,test_analysis.py} + docs/portable-next/{CHECKPOINTS.md (CP85), feature-preservation.json (ONLY the asr.word.cues row), evidence/word-cues-20261202.json (new)}. No portable/ui, portable/session, server.py, worker_fixture.py, translation_controller.py, bridge, Rust, Qt, shell, installer, packaging, preservation or other doc was written; no other registry row was written.",
+ "frozen_legacy_reference": {
+  "registry_row": "docs/portable-next/feature-preservation.json asr.word.cues — baseline status DOC_ONLY, reason documentation_only_not_implementation, anchor 7821769:source/installed-package/kaffeine_next/word_cues.py:27 word_groups:53 speaker_at:147 enqueue_word_cues: the legacy surface is word-level cue grouping, speaker labels and Qwen forced alignment",
+  "honest_position": "the legacy surface consumes ASR results that ALREADY carry word-level timestamps (result[\"words\"]) and strictly validates them (word_groups returns [] rather than presenting a guessed synchronization); the missing HALF was the word-level timing SOURCE itself, which is what this session adds — bounded, strictly validated and never invented"
+ },
+ "implementation": {
+  "worker.py": "the explicit ADDITIVE extension: the CLI flag --word-times (default OFF, store_true) and Worker.word_times / WhisperCppBackend.word_times / FullFileSession.word_times. With the flag each cue gains a bounded words[] list of {start_ms,end_ms,text} on the SAME absolute media clock as its cue; without it every response is the frozen shape byte for byte. _segment_words() is the single strict validator: one word is exactly one typed triple (a bool, None, numeric string or wrong shape is refused before any conversion), it must lie inside its own segment, its duration must be real (a zero-duration CLI token such as [_BEG_] / [_TT_...] is not a word), its text must be non-empty after trimming and not exactly the known [BLANK_AUDIO] marker, and its reported offsets are used exactly as reported — clamped, interpolated or reordered NEVER. Bounds: MAX_WORDS 256 per response, MAX_WORDS_PER_SEGMENT 64, MAX_CUE_TEXT_BYTES 400 per word text, the remainder dropped exactly like an over-full cue list. whisper_word / whisper_words parse the pinned native token shape with the same strictness as whisper_entry: the fixed key set {offsets,text,timestamps,id,p,t_dtw}, offsets exactly {from,to}, type(...) is int typing, from <= to, and a missing tokens key in full JSON fails with bad_timestamps.",
+  "native_backend": "The worker option --word-times selects -ojf instead of -oj in the whisper.cpp argv: the native whisper-cpp CPU-only path (no GPU, no download, explicit local model file). Startup refuses --word-times on the default faster-whisper backend (bad_word_times) and on native --device cuda (bad_device) BEFORE any spawn or import, so nothing is silently switched or asked for something it cannot produce.",
+  "host_analysis.py": "AnalysisConfig.word_times (default False), validate_analysis_config(word_times=) enforcing native + CPU only (bad_word_times / bad_device), and build_worker_command(..., word_times=) appending --word-times ONLY on the explicit whole-file native CPU command line — the windowed command line is byte-for-byte the legacy one even when word-level timing is configured, because the frozen windowed session protocol fails closed on an unknown response field. FullFilePass requires the frozen response key set (a top-level words key is rejected with worker_protocol), accepts optional words lists nested inside cues and validates every word host-side (valid_word / valid_words: decimal start_ms/end_ms, end_ms > start_ms, 400-byte text, inside its own cue, reported order preserved), and bounds the accumulated word queue at FULLFILE_MAX_WORDS 32768 with the fail-closed too_many_words code. The full-file snapshot carries the additive words count; the windowed snapshot key set (STATUS_KEYS) is unchanged and no new server command exists."
+ },
+ "additive_only": {
+  "cue_fields_unchanged": "the cue's start_ms / end_ms / text keep their exact previous meaning in every mode; the additive words list is a peer detail, not a replacement, and an explicitly empty tokens list reports []; a missing list fails closed in word mode",
+  "default_responses_identical": "no --word-times means no words key anywhere: proven by test_word_times_configuration and by the whole 136-test analysis baseline passing unchanged before this change",
+  "windowed_protocol_untouched": "the windowed request/response schema in portable/session/supervisor.py (RESPONSE_KEYS + the single optional retry_window_ms) was NOT changed; it fails closed on an unknown response field, so the extension lives on the whole-file route the host itself parses, under explicit configuration only"
+ },
+ "stale_and_identity_rules": {
+  "untouched": "_accept() keeps the exact identity echo, the fresh four-field Rust state comparison and the monotonic contiguity rules; valid_word shares the same bounded strictness inside a cue that is already identity-verified",
+  "never_publish_stale_words": "the real-bridge host test test_full_file_word_times_never_arrive_after_a_stale_identity proves a word item never reaches a snapshot for a superseded session: the pass fails closed with stale_response and cues/words stay empty"
+ },
+ "bounds": {
+  "MAX_WORDS": 256,
+  "MAX_WORDS_PER_SEGMENT": 64,
+  "MAX_WORD_TEXT_BYTES": 400,
+  "fullfile_word_response_bytes_including_lf": 788316,
+  "default_response_bytes_including_lf": 65536,
+  "FULLFILE_MAX_WORDS": 32768,
+  "native_max_token_entries": 1024,
+  "native_output_limit_bytes": 1048576,
+  "note": "The worker truncates excess words at the per-segment and per-response count limits. The host rejects received lists exceeding either limit with worker_protocol and rejects accumulated full-file word overflow with too_many_words."
+ },
+ "tests": {
+  "runner": "python3 -B -m unittest (stdlib only; real child processes and generated tmp assets only, no model download and no owner model)",
+  "analysis_baseline": {
+   "command": "python3 -B -m unittest discover -s portable/analysis -p test_*.py",
+   "tests": 136,
+   "pass": 136,
+   "fail": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "analysis_final": {
+   "command": "python3 -B -m unittest discover -s portable/analysis -p test_*.py",
+   "tests": 164,
+   "pass": 164,
+   "fail": 0,
+   "errors": 0,
+   "skipped": 0,
+   "duration_s": 3.921
+  },
+  "new_worker_module": {
+   "command": "python3 -B -m unittest portable.analysis.test_worker -k WordLevel",
+   "tests": 14,
+   "suites": 1,
+   "pass": 14,
+   "fail": 0,
+   "note": "additive cue fields, absolute media clock, per-segment containment, reordered/mistyped rejection, bounded counts (256 / 64), bounded text (400 B), zero-duration and marker tokens are not words, silence and EOF never claim word timing"
+  },
+  "new_native_module": {
+   "command": "python3 -B -m unittest portable.analysis.test_worker_native -k Word",
+   "tests": 13,
+   "suites": 2,
+   "pass": 13,
+   "fail": 0,
+   "note": "Includes a native backend double using the real parser: two fields, four unflagged fields past the window, and five flagged fields all return bad_timestamps with empty cues and no retry hint."
+  },
+  "host_baseline": {
+   "command": "python3 -B -m unittest discover -s portable/host -p test_analysis.py",
+   "tests": 75,
+   "pass": 75,
+   "fail": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "host_final": {
+   "command": "python3 -B -m unittest discover -s portable/host -p test_analysis.py",
+   "tests": 87,
+   "pass": 87,
+   "fail": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "new_host_tests": {
+   "tests": 12,
+   "note": "Two configuration/argv tests, four word schema/count/order tests and six whole-file tests cover publication, stale identity, unsolicited words, unflagged output, full-size words and padded/oversized lines."
+  },
+  "whole_host_suite": {
+   "command": "timeout 120 python3 -B -m unittest discover -s portable/host -p <module filename> (once per test module)",
+   "tests": 187,
+   "pass": 187,
+   "fail": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "session_suite": {
+   "command": "python3 -B -m unittest discover -s portable/session -p test_*.py",
+   "tests": 48,
+   "pass": 48,
+   "fail": 0,
+   "errors": 0,
+   "skipped": 0
+  },
+  "check_py": {
+   "command": "python3 -B portable/check.py",
+   "passed": true
+  },
+  "preservation_guard": {
+   "command": "python3 -B portable/preservation/guard.py --check",
+   "ok": true,
+   "counts": {
+    "candidate": {
+     "PARTIAL": 18,
+     "MISSING": 37
+    }
+   }
+  },
+  "warnings": "no ResourceWarnings; normal process exit"
+ },
+ "changed_paths": [
+  "portable/analysis/worker.py",
+  "portable/analysis/test_worker.py",
+  "portable/analysis/test_worker_native.py",
+  "portable/host/analysis.py",
+  "portable/host/test_analysis.py",
+  "docs/portable-next/CHECKPOINTS.md",
+  "docs/portable-next/feature-preservation.json (asr.word.cues row only)",
+  "docs/portable-next/evidence/word-cues-20261202.json (new)"
+ ],
+ "unchanged_paths": [
+  "portable/ui/**",
+  "portable/session/**",
+  "portable/host/server.py",
+  "portable/host/worker_fixture.py",
+  "portable/host/translation_controller.py",
+  "portable/host/*.py (all other)",
+  "portable/bridge/**",
+  "portable/core/**",
+  "portable/preservation/**",
+  "portable/**/*.test.js",
+  "docs/portable-next/* (all other)",
+  "docs/* (all other)",
+  "source/**",
+  "installer/**",
+  "packaging/**",
+  "tools/**"
+ ],
+ "registry": {
+  "status_changed": false,
+  "feature": "asr.word.cues",
+  "from": "MISSING",
+  "to": "MISSING",
+  "row_edits": "candidate.entrypoint, candidate.evidence and candidate.reason ONLY",
+  "promotion_attempt": "PARTIAL was tried and reverted: portable/preservation/test_data_fixtures.py test_one_fixture_per_partial_row_and_no_orphans requires exactly one data fixture per PARTIAL row, and generating one is out of this session's scope (portable/preservation/**) and needs an owner decision / schema evolution per CP83",
+  "data_fixture_verified": false,
+  "baseline_status": "DOC_ONLY (unchanged — the legacy row stays a documentation-only baseline claim)",
+  "guard_command": "python3 -B portable/preservation/guard.py --check",
+  "guard_result": "ok:true with candidate PARTIAL 18 / MISSING 37 (unchanged: the asr.word.cues row stays MISSING); blockers unchanged; release HOLD",
+  "check_py": "python3 -B portable/check.py -> passed:true (no regression)"
+ },
+ "limitations": [
+  "real whisper.cpp inference is NOT exercised here: no owner CLI or GGML model exists in this worktree, the fake native CLI is a real child process writing the pinned -ojf shape, and no accuracy, latency or word-alignment-quality claim is made",
+  "Local whisper-cli --help lists -ojf, --output-json-full. Local whisper.cpp source (4979e04, examples/cli/cli.cpp) enables token timestamps for full JSON and writes per-segment tokens with offsets when available; model-backed acceptance remains untested",
+  "the windowed session protocol (portable/session/supervisor.py) was out of scope and unchanged: it fails closed on an unknown response field, so bounded words are published on the host-owned whole-file route under explicit configuration only",
+  "word grouping / karaoke pacing, speaker labels and Qwen forced alignment are NOT implemented: the frozen legacy surface is wider than the word-level timing source",
+  "the registry row is MISSING, not PARTIAL or PRESERVED: promoting it needs one data fixture per PARTIAL row in portable/preservation/** (out of this session's scope, owner decision per CP83), no data fixture is verified, independent review and CI remain separate gates; installation, merge and release stay HOLD"
+ ],
+ "coordinator_notes": [
+  "The worktree was clean at HEAD f4a91bb on feat/portable-next when this session began (git status --porcelain empty); no preexisting change was overwritten.",
+  "No git add/commit/push was performed; the change is left as uncommitted working-tree edits only.",
+  "The design deliberately stops at what can be proven offline: a strict, bounded, never-invented word-level timing SOURCE plus its host validation and publication. Everything that would need real model output (alignment quality, grouping thresholds, speaker labels) is recorded as an explicit boundary instead of assumed.",
+  "The registry row was tried at PARTIAL and reverted: the locked data-fixture harness requires exactly one fixture per PARTIAL row, and generating one is outside this session's scope. Only candidate.entrypoint, candidate.evidence and candidate.reason were left changed; guard --check and check.py stay green."
+ ]
+}

@@ -279,6 +279,8 @@ class ProtocolTests(unittest.TestCase):
             [(0.0, float("nan"), "nan")],
             [(0.0, float("inf"), "inf")],
             [("x", 1.0, "not a number")],
+            [(0.0, 1.0)],
+            [(0.0, 1.0, "unexpected words", ())],
         ]
         for segments in bad_sets:
             worker = Worker(StubBackend(segments=segments),
@@ -1046,6 +1048,200 @@ class FullFileBoundaryTests(unittest.TestCase):
                          POSITION_MS_MAX // FULLFILE_CHUNK_MS + 1)
         # One full chunk fits the existing bounded decoder output limit.
         self.assertLess(FULLFILE_CHUNK_MS * 32, worker.DECODE_OUTPUT_LIMIT)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main(verbosity=2)
+
+# ---------------------------------------------------------------------------
+# Word-level timing (the additive ``words`` extension beyond the windowed cue)
+# ---------------------------------------------------------------------------
+
+def word_segment(start_s: float, end_s: float, text: str, words=()):
+    """One word-level segment tuple, exactly as the native backend yields."""
+    return (start_s, end_s, text, tuple(words))
+
+
+class WordLevelExtensionTests(unittest.TestCase):
+    """Word-level timing is strictly additive: the cue itself never changes.
+
+    Every word is read from the backend's own reported token offsets, mapped
+    onto the same absolute media clock as its cue, and validated with the
+    same strictness. An ordinary run without ``word_times`` emits the frozen
+    response shape, so the documented cue contract is untouched.
+    """
+
+    BASE_RESPONSE_KEYS = {"ok", "request_id", "identity",
+                          "analyzed_start_ms", "analyzed_end_ms", "cues",
+                          "eof", "error"}
+
+    def segment(self, text=" Hello there.", start=0.0, end=2.78, words=()):
+        return (start, end, text, tuple(words))
+
+    def window(self, position_ms="10000", window_ms=5000):
+        return request(position_ms=position_ms, window_ms=window_ms)
+
+    def words(self, segments, position_ms="10000", window_ms=5000,
+              decoded=3.0, word_times=True):
+        analysis = Worker(StubBackend(segments=list(segments)),
+                          StubDecoder(pcm=pcm_for(decoded)),
+                          word_times=word_times)
+        response = analysis.handle_line(
+            self.window(position_ms, window_ms))
+        self.assertTrue(response["ok"], response)
+        return response
+
+    def test_words_are_additive_and_bounded(self):
+        response = self.words([self.segment(words=[
+            (0.0, 0.4, " Hello"), (0.4, 0.9, " there.")])])
+        cue = response["cues"][0]
+        # The cue's frozen fields are exactly what they were before.
+        self.assertEqual(cue["start_ms"], "10000")
+        self.assertEqual(cue["end_ms"], "12780")
+        self.assertEqual(cue["text"], "Hello there.")
+        self.assertEqual(cue["words"], [
+            {"start_ms": "10000", "end_ms": "10400", "text": "Hello"},
+            {"start_ms": "10400", "end_ms": "10900", "text": "there."},
+        ])
+        # No new top-level key: the frozen response shape is unchanged.
+        self.assertEqual(set(response), self.BASE_RESPONSE_KEYS)
+
+    def test_an_ordinary_run_emits_no_word_extension(self):
+        response = self.words([(0.0, 0.4, " Hello")],
+                              word_times=False)
+        self.assertNotIn("words", response["cues"][0],
+                         "no flag, no word-level data")
+        self.assertEqual(set(response), self.BASE_RESPONSE_KEYS)
+
+    def test_a_plain_segment_carries_an_empty_word_list(self):
+        response = self.words([self.segment()])
+        self.assertEqual(response["cues"][0]["words"], [])
+
+    def test_word_counts_are_bounded_per_segment_and_per_response(self):
+        # Per segment: the per-segment bound, the remainder dropped.
+        many = [(index / 10.0, index / 10.0 + 0.05, "w")
+                for index in range(200)]
+        response = self.words([self.segment(end=20.0, words=many)],
+                              decoded=20.0)
+        self.assertEqual(len(response["cues"][0]["words"]),
+                         worker.MAX_WORDS_PER_SEGMENT)
+        self.assertEqual(response["cues"][0]["words"][0]["start_ms"], "10000")
+        self.assertEqual(response["cues"][0]["words"][-1]["text"], "w")
+        # Per response: the whole-response bound, never unbounded.
+        segments = [self.segment(start=index * 3.0, end=index * 3.0 + 2.0,
+                                 words=[(index * 3.0 + slot * 2.0 / 64,
+                                        index * 3.0 + slot * 2.0 / 64 + 0.01,
+                                        "w") for slot in range(64)])
+                    for index in range(5)]
+        response = self.words(segments, decoded=15.0)
+        counted = [len(cue["words"]) for cue in response["cues"]]
+        self.assertEqual(sum(counted), worker.MAX_WORDS)
+        self.assertEqual(counted, [64, 64, 64, 64, 0])
+
+    def test_a_word_never_leaves_its_own_segment(self):
+        # The reported offsets are never clamped into the segment window: a
+        # word outside its own cue is refused instead.
+        for start, words in [
+                (1.0, [(0.0, 0.5, " before")]),
+                (0.0, [(0.0, 0.5, " inside"), (1.0, 1.5, " after")])]:
+            analysis = Worker(StubBackend(segments=[self.segment(
+                start=start, end=start + 1.0, words=words)]),
+                StubDecoder(pcm=pcm_for(3.0)), word_times=True)
+            response = analysis.handle_line(self.window())
+            self.assertEqual(response["error"], "bad_timestamps",
+                             "a word outside its own cue is refused")
+            self.assertFalse(response["ok"])
+            self.assertEqual(response["cues"], [])
+
+    def test_malformed_word_text_is_refused(self):
+        for words in [[(0.0, 0.4, 5)], [(0.0, 0.4, None)],
+                      [(0.0, 0.0, "\ud800")]]:
+            analysis = Worker(StubBackend(segments=[self.segment(
+                words=words)]), StubDecoder(pcm=pcm_for(3.0)), word_times=True)
+            response = analysis.handle_line(self.window())
+            self.assertEqual(response["error"], "bad_text", words)
+            self.assertFalse(response["ok"])
+            self.assertEqual(response["cues"], [])
+
+    def test_malformed_word_offsets_are_refused(self):
+        # A bool, a numeric string, None or a wrong shape is refused before
+        # any conversion, exactly like the cue offset validation.
+        for words in [[(True, 0.4, " x")], [(0.0, "0.4", " x")],
+                      [(None, None, " x")], [(0.0, 0.4)], [(0.0, 0.4, "x", 2)],
+                      ["not a tuple"], [(0.0, 0.4, " x", 1, 2)]]:
+            analysis = Worker(StubBackend(segments=[self.segment(
+                words=words)]), StubDecoder(pcm=pcm_for(3.0)), word_times=True)
+            response = analysis.handle_line(self.window())
+            self.assertEqual(response["error"], "bad_timestamps", words)
+
+    def test_reordered_words_are_refused_but_order_is_never_repaired(self):
+        analysis = Worker(StubBackend(segments=[self.segment(words=[
+            (0.4, 0.9, " one"), (0.1, 0.5, " two")])]),
+            StubDecoder(pcm=pcm_for(3.0)), word_times=True)
+        response = analysis.handle_line(self.window())
+        self.assertEqual(response["error"], "bad_timestamps")
+        self.assertFalse(response["ok"])
+
+    def test_ordered_overlapping_words_are_refused(self):
+        analysis = Worker(StubBackend(segments=[self.segment(words=[
+            (0.0, 0.1, " one"), (0.05, 0.15, " two")])]),
+            StubDecoder(pcm=pcm_for(3.0)), word_times=True)
+        response = analysis.handle_line(self.window())
+        self.assertEqual(response["error"], "bad_timestamps")
+        self.assertEqual(response["cues"], [])
+
+    def test_overlapping_words_in_separate_segments_are_refused(self):
+        segments = [self.segment(end=1.0, words=[(0.0, 1.0, "one")]),
+                    self.segment(start=0.5, end=1.5, words=[(0.5, 1.5, "two")])]
+        analysis = Worker(StubBackend(segments=segments),
+                          StubDecoder(pcm=pcm_for(3.0)), word_times=True)
+        response = analysis.handle_line(self.window())
+        self.assertFalse(response["ok"])
+        self.assertEqual(response["error"], "bad_timestamps")
+        self.assertEqual(response["cues"], [])
+
+    def test_reported_word_text_is_bounded_like_a_cue(self):
+        long_text = "w" * (MAX_CUE_TEXT_BYTES + 40)
+        response = self.words([self.segment(words=[(0.0, 0.4, long_text),
+                                                    (0.4, 0.9, " tail")])])
+        words = response["cues"][0]["words"]
+        self.assertEqual(len(words), 2)
+        self.assertEqual(len(words[0]["text"].encode("utf-8")),
+                         MAX_CUE_TEXT_BYTES)
+        self.assertEqual(words[1]["text"], "tail")
+
+    def test_zero_duration_and_empty_tokens_are_not_words(self):
+        # The CLI's own special tokens carry no duration or no text: they are
+        # not words, and nothing is invented for them.
+        response = self.words([self.segment(words=[
+            (0.0, 0.0, " [_BEG_]"), (0.1, 0.4, "  "), (0.1, 0.4, " real"),
+            (0.4, 0.9, " [BLANK_AUDIO]"), (0.4, 0.9, " more")])])
+        self.assertEqual(response["cues"][0]["words"], [
+            {"start_ms": "10100", "end_ms": "10400", "text": "real"},
+            {"start_ms": "10400", "end_ms": "10900", "text": "more"},
+        ])
+
+    def test_words_use_the_absolute_media_clock(self):
+        response = self.words([self.segment(start=1.0, end=2.0, words=[
+            (1.0, 1.5, " one"), (1.5, 2.0, " two")])], position_ms="250000")
+        self.assertEqual([word["start_ms"] for word in
+                          response["cues"][0]["words"]],
+                         ["251000", "251500"])
+        self.assertEqual([word["end_ms"] for word in
+                          response["cues"][0]["words"]],
+                         ["251500", "252000"])
+
+    def test_silence_and_a_short_tail_never_claim_word_timing(self):
+        # An empty decode and an exact-zero window report the real coverage
+        # and no word-level data, exactly like the cue path.
+        analysis = Worker(StubBackend(segments=[]), StubDecoder(pcm=b""),
+                          word_times=True)
+        response = analysis.handle_line(self.window())
+        self.assertTrue(response["ok"], response)
+        self.assertEqual(response["cues"], [])
+        self.assertEqual(response["analyzed_start_ms"], "10000")
+        self.assertEqual(response["analyzed_end_ms"], "10000")
+        self.assertTrue(response["eof"])
 
 
 if __name__ == "__main__":  # pragma: no cover

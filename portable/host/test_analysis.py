@@ -1743,13 +1743,14 @@ identity = json.loads(sys.argv[1])
 plan = json.loads(sys.argv[2])          # [[decoded_ms, text], ...]
 mode = sys.argv[3]
 witness = sys.argv[4] if len(sys.argv) > 4 else ""
+words = sys.argv[5] == "1" if len(sys.argv) > 5 else False
 if witness:
     with open(witness, "w", encoding="utf-8") as handle:
         handle.write(json.dumps(sys.argv))
 start = 0
 for index, (decoded, text) in enumerate(plan):
     echoed = dict(identity)
-    if mode == "drift" and index == 1:
+    if mode in ("drift", "drift_words") and index == 1:
         echoed = dict(identity,
                       generation=str(int(identity["generation"]) + 1))
     begin = start
@@ -1761,10 +1762,29 @@ for index, (decoded, text) in enumerate(plan):
         cues = [{"start_ms": str(begin + offset),
                  "end_ms": str(begin + offset + 1),
                  "text": "cue %d" % offset} for offset in range(64)]
+    elif mode == "full_words":
+        for offset in range(0, 256, 64):
+            cues.append({"start_ms": str(offset), "end_ms": str(offset + 64),
+                         "text": "cue", "words": [
+                             {"start_ms": str(i), "end_ms": str(i + 1),
+                              "text": text * 400} for i in range(offset, offset + 64)]})
+    elif mode == "padding":
+        sys.stdout.write(" " * int(text))
     elif text:
-        cues = [{"start_ms": str(begin + 1_000),
-                 "end_ms": str(begin + 2_000),
-                 "text": text}]
+        cue = {"start_ms": str(begin + 1_000),
+               "end_ms": str(begin + 2_000),
+               "text": text}
+        if words:
+            # The additive word-level extension: real reported token offsets,
+            # bounded inside their own cue. ``words`` is absent entirely
+            # without it, so the frozen cue shape is unchanged.
+            cue["words"] = [{"start_ms": str(begin + 1_000),
+                             "end_ms": str(begin + 1_300),
+                             "text": "first"},
+                            {"start_ms": str(begin + 1_300),
+                             "end_ms": str(begin + 2_000),
+                             "text": "second"}]
+        cues = [cue]
     line = {"ok": True, "request_id": str(index + 1), "identity": echoed,
             "analyzed_start_ms": str(begin), "analyzed_end_ms": str(end),
             "cues": cues, "eof": decoded < 20_000, "error": None}
@@ -1799,6 +1819,64 @@ class FullFileConfigTests(unittest.TestCase):
         self.identity = {"media": "18446744073709551615", "epoch": "42",
                          "revision": "7", "generation": "9"}
 
+    def test_word_bounds_fail_closed_at_the_response_boundary(self):
+        for counts, accepted in [([64] * 4, True), ([65], False),
+                                 ([64] * 4 + [1], False)]:
+            with self.subTest(counts=counts):
+                job = analysis.FullFilePass(["worker"], identity=self.identity,
+                                            word_times=True,
+                                            state_provider=lambda: self.identity)
+                cues = []
+                for segment, count in enumerate(counts):
+                    start = segment * 100
+                    words = [{"start_ms": str(start + i),
+                              "end_ms": str(start + i + 1), "text": "w"}
+                             for i in range(count)]
+                    cues.append({"start_ms": str(start), "end_ms": str(start + 100),
+                                 "text": "speech", "words": words})
+                response = dict(ok=True, request_id="1", identity=self.identity,
+                                analyzed_start_ms="0", analyzed_end_ms="500",
+                                cues=cues, eof=False, error=None)
+                self.assertEqual(job._accept(response), accepted)
+                if not accepted:
+                    self.assertEqual(job.snapshot()["error"], "worker_protocol")
+                    self.assertEqual(job.snapshot()["cues"], [])
+
+    def test_overlapping_words_across_cues_publish_neither_word(self):
+        job = analysis.FullFilePass(["worker"], identity=self.identity,
+                                    word_times=True,
+                                    state_provider=lambda: self.identity)
+        cues = [dict(start_ms="0", end_ms="30", text="one",
+                     words=[dict(start_ms="10", end_ms="25", text="one")]),
+                dict(start_ms="15", end_ms="40", text="two",
+                     words=[dict(start_ms="20", end_ms="30", text="two")])]
+        response = dict(ok=True, request_id="1", identity=self.identity,
+                        analyzed_start_ms="0", analyzed_end_ms="40",
+                        cues=cues, eof=False, error=None)
+        self.assertFalse(job._accept(response))
+        snapshot = job.snapshot()
+        self.assertEqual(snapshot["error"], "worker_protocol")
+        self.assertEqual(snapshot["cues"], [])
+        self.assertEqual(snapshot["words"], 0)
+
+    def test_top_level_words_are_rejected(self):
+        job = analysis.FullFilePass(["worker"], identity=self.identity,
+                                    state_provider=lambda: self.identity)
+        response = dict(ok=True, request_id="1", identity=self.identity,
+                        analyzed_start_ms="0", analyzed_end_ms="500",
+                        cues=[], words=[], eof=False, error=None)
+        self.assertFalse(job._accept(response))
+        self.assertEqual(job.snapshot()["error"], "worker_protocol")
+
+    def test_invalid_word_text_order_and_segment_exclusion(self):
+        first = dict(start_ms="10", end_ms="20", text="one")
+        for words in [[dict(first, text=text)] for text in ("", "  ", "\ud800")] + [
+                [first, dict(first, start_ms="15", end_ms="25")],
+                [first, dict(first, start_ms="0", end_ms="5")],
+                [dict(first, end_ms="31")]]:
+            with self.subTest(words=words):
+                self.assertFalse(analysis.valid_words(words, start_ms=0, end_ms=30))
+
     def test_full_file_command_carries_the_documented_flags(self):
         command = analysis.build_worker_command(self.config, full=True,
                                                identity=self.identity)
@@ -1818,6 +1896,53 @@ class FullFileConfigTests(unittest.TestCase):
                                    "--model", str(self.model),
                                    "--device", "cpu"])
         self.assertNotIn("--full", command)
+
+    def test_word_times_configuration_is_native_cpu_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ggml = Path(tmp) / "ggml-model.bin"
+            ggml.write_bytes(b"\x00")
+            # The default backend never silently gains word-level timing.
+            self.assertEqual(analysis.validate_analysis_config(
+                media=str(self.media), model=str(self.model),
+                word_times=True), "bad_word_times")
+            # Native CUDA is refused exactly like the backend itself.
+            self.assertEqual(analysis.validate_analysis_config(
+                media=str(self.media), model=str(ggml),
+                whisper_cli=sys.executable, backend="whisper-cpp",
+                word_times=True, device="cuda"), "bad_device")
+            self.assertIsNone(analysis.validate_analysis_config(
+                media=str(self.media), model=str(ggml),
+                whisper_cli=sys.executable, backend="whisper-cpp",
+                word_times=True))
+
+    def test_word_times_appends_the_worker_flag_on_the_whole_file_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ggml = Path(tmp) / "ggml-model.bin"
+            ggml.write_bytes(b"\x00")
+            native = analysis.AnalysisConfig(
+                media=str(self.media), model=str(ggml),
+                whisper_cli=sys.executable, backend="whisper-cpp",
+                word_times=True)
+            whole = analysis.build_worker_command(native, full=True,
+                                                  identity=self.identity)
+            self.assertIn("--word-times", whole)
+            self.assertIn("--backend", whole)
+            # The WINDOWED line stays byte-for-byte the legacy one even when
+            # word-level timing is configured: the frozen session protocol
+            # fails closed on an unknown response field, so the extension
+            # rides only the whole-file command.
+            windowed = analysis.build_worker_command(native)
+            self.assertNotIn("--word-times", windowed)
+            self.assertNotIn("--full", windowed)
+            # The default configuration keeps the byte-identical lines.
+            default = analysis.AnalysisConfig(media=str(self.media),
+                                              model=str(self.model))
+            self.assertNotIn("--word-times",
+                             analysis.build_worker_command(default))
+            self.assertNotIn(
+                "--word-times",
+                analysis.build_worker_command(default, full=True,
+                                               identity=self.identity))
 
     def test_full_file_command_rejects_a_bad_identity(self):
         for bad in [None, {"media": "1"}, dict(self.identity, extra="1")]:
@@ -1924,11 +2049,11 @@ class FullFileHostTests(unittest.TestCase):
         return {key: state[key] for key in
                 ("media", "epoch", "revision", "generation")}
 
-    def patch_fullfile(self, mode, plan, identity=None):
+    def patch_fullfile(self, mode, plan, identity=None, word_times=False):
         identity = identity or self.current_identity()
         command = [sys.executable, "-u", "-c", FULLFILE_CHILD,
                    json.dumps(identity), json.dumps(plan), mode,
-                   self.witness]
+                   self.witness, "1" if word_times else "0"]
         return patch("analysis.build_worker_command", return_value=command)
 
     def wait_status(self, wanted, timeout=8.0):
@@ -1975,7 +2100,7 @@ class FullFileHostTests(unittest.TestCase):
                              ["1000", "21000", "41000"])
             self.assertEqual(set(ready), {"ok", "enabled", "status", "error",
                                           "identity", "coverage", "cues",
-                                          "eof", "cancelled"})
+                                          "eof", "cancelled", "words"})
             self.assertEqual(ready["identity"]["media"], RESERVED_MEDIA_ID)
             self.assertIs(ready["cancelled"], False)
             # The windowed analysis snapshot is untouched by the pre-pass.
@@ -2113,6 +2238,107 @@ class FullFileHostTests(unittest.TestCase):
                                 for cue in windowed_snapshot["cues"]),
                             windowed_snapshot["cues"])
             self.assertEqual(self.fullfile_status()["status"], "ready")
+
+    # -- the additive word-level extension (worker ``--word-times``) ------
+
+    def test_full_file_word_times_publishes_bounded_words(self):
+        """A whole-file pass with word-level timing, over the real host.
+
+        The real Rust bridge, the real loopback HTTP polling route and the
+        real ``FullFilePass`` parsing run; only the model binary stays
+        synthetic (the injected child-process fixture). The additive
+        ``words`` items arrive on the same absolute media clock as their cue,
+        strictly bounded, and the cue fields themselves are unchanged.
+        """
+        if not BINARY.is_file():
+            self.skipTest("Build portable/bridge first to run actual Rust integration")
+        self.controller._config.word_times = True
+        self.arm_host()
+        with self.patch_fullfile("words", [(20_000, "hello"),
+                                          (5_000, "")], word_times=True):
+            self.act("fullfile_start")
+            ready = self.wait_status("ready")
+        seen = self.fullfile_status()
+        cues = seen["cues"]
+        self.assertEqual([cue["text"] for cue in cues], ["hello"])
+        # The additive words list, bounded inside its own cue.
+        self.assertEqual(cues[0]["words"], [
+            {"start_ms": "1000", "end_ms": "1300", "text": "first"},
+            {"start_ms": "1300", "end_ms": "2000", "text": "second"},
+        ])
+        self.assertEqual(seen["words"], 2)
+        # The cue's frozen fields are unchanged.
+        self.assertEqual(cues[0]["start_ms"], "1000")
+        self.assertEqual(cues[0]["end_ms"], "2000")
+        # The windowed analysis snapshot and its key set stay untouched.
+        windowed = json.loads(self.request(
+            "GET", "/api/analysis", headers=self.headers)[2])
+        self.assertEqual(set(windowed), STATUS_KEYS)
+        self.assertFalse(windowed["enabled"])
+        self.assertNotIn("--word-times", self.spawn_argv())
+
+    def test_word_response_line_accepts_256_full_length_words(self):
+        self.controller._config.word_times = True
+        self.arm_host()
+        for char in ("x", "\x01"):
+            with self.subTest(char=char), self.patch_fullfile(
+                    "full_words", [(5000, char)], word_times=True):
+                self.act("fullfile_start")
+                ready = self.wait_status("ready")
+                self.assertEqual(ready["words"], 256)
+                self.assertEqual(ready["cues"][-1]["words"][-1]["text"], char * 400)
+
+    def test_word_response_rejects_padded_and_oversized_lines(self):
+        self.controller._config.word_times = True
+        self.arm_host()
+        for size in (analysis.FULLFILE_RESPONSE_BYTES, analysis.FULLFILE_WORD_RESPONSE_BYTES):
+            with self.subTest(size=size), self.patch_fullfile("padding", [(5000, str(size))]):
+                self.act("fullfile_start")
+                self.assertEqual(self.wait_status("error")["error"], "worker_oversized")
+
+    def test_full_file_word_times_never_arrive_after_a_stale_identity(self):
+        """A word item never publishes for a superseded session.
+
+        The same identity rule as the cue: a stale chunk is refused, the pass
+        fails closed, and no word-level data is published.
+        """
+        if not BINARY.is_file():
+            self.skipTest("Build portable/bridge first to run actual Rust integration")
+        self.controller._config.word_times = True
+        self.arm_host()
+        with self.patch_fullfile("drift_words", [(20_000, "hello"),
+                                                (5_000, "stale")],
+                                 word_times=True):
+            self.act("fullfile_start")
+            failed = self.wait_status("error", timeout=8.0)
+        self.assertEqual(failed["error"], "stale_response")
+        self.assertEqual(failed["cues"], [])
+        self.assertEqual(failed["words"], 0)
+        self.assertNotIn("--word-times", self.spawn_argv())
+
+    def test_full_file_rejects_unsolicited_words(self):
+        self.arm_host()
+        # The child emits valid words despite the host's default flag-off config.
+        with self.patch_fullfile("words", [(5_000, "hello")], word_times=True):
+            self.act("fullfile_start")
+            failed = self.wait_status("error")
+        self.assertEqual(failed["error"], "worker_protocol")
+        self.assertEqual(failed["cues"], [])
+        self.assertEqual(failed["words"], 0)
+
+    def test_full_file_word_times_without_the_flag_publish_no_words(self):
+        """No flag: the frozen cue shape and an empty word count."""
+        if not BINARY.is_file():
+            self.skipTest("Build portable/bridge first to run actual Rust integration")
+        self.arm_host()
+        with self.patch_fullfile("words", [(20_000, "hello"),
+                                          (5_000, "")], word_times=False):
+            self.act("fullfile_start")
+            ready = self.wait_status("ready")
+        self.assertEqual(ready["words"], 0)
+        for cue in ready["cues"]:
+            self.assertEqual(set(cue), {"start_ms", "end_ms", "text"})
+        self.assertNotIn("--word-times", self.spawn_argv())
 
 
 if __name__ == "__main__":
