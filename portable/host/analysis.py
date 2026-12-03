@@ -160,6 +160,16 @@ CUE_KEYS_WORDS = CUE_KEYS | {"words"}       # the additive word-level shape
 LATENCY_KEYS = ("decode_ms", "infer_ms", "total_ms")
 LATENCY_KEY_SET = frozenset(LATENCY_KEYS)
 LATENCY_RESPONSE_KEYS = RESPONSE_KEYS | LATENCY_KEY_SET
+
+# The READ-ONLY readiness report (the frozen legacy ai_diagnostics contract):
+# a fixed policy sentence, the effective configuration and honest presence,
+# never a detected-hardware claim.
+DIAGNOSTICS_POLICY = ("Read-only: no RF access, downloads, model inference "
+                      "or playback change.")
+DIAGNOSTICS_DETECTED_NONE = []
+DIAGNOSTICS_KEYS = frozenset({
+    "ok", "policy", "asr_enabled", "analysis_status", "backend_requested",
+    "device_requested", "detected_devices", "model_present"})
 PUBLISH_LATENCY_KEY = "publish_ms"
 U32_MAX = 2 ** 32 - 1
 
@@ -1217,6 +1227,43 @@ class AnalysisController:
         if fullfile is not None:
             fullfile.stop()
         return self.fullfile_snapshot()
+
+    def analysis_diagnostics(self) -> dict:
+        """The bounded READ-ONLY readiness report.
+
+        Exactly the frozen legacy contract: the answer to "is ASR usable on
+        this machine right now", never a hardware claim. Detected devices are
+        NOT probed and never reported as working: the candidate detects
+        nothing at all, so the report states the effective configuration and
+        the presence of the ALREADY-validated model, and it refuses to
+        represent a GPU/NPU selection as a working backend. No RF access, no
+        download, no model content read, no inference, no settings write.
+        """
+        with self._condition:
+            snapshot = self._snapshot_locked()
+        return {
+            "ok": True,
+            "policy": DIAGNOSTICS_POLICY,
+            "asr_enabled": snapshot.get("enabled") is True,
+            "analysis_status": snapshot.get("status"),
+            "backend_requested": self._config.backend,
+            "device_requested": self._config.device,
+            "detected_devices": DIAGNOSTICS_DETECTED_NONE,
+            "model_present": self._model_present(),
+        }
+
+    def _model_present(self) -> bool:
+        """Existence and readability of the already-validated local model.
+
+        No content is read, hashed or executed. A transport-level failure to
+        answer reports ``None`` (not probed), never ``False`` (absent): a
+        missing answer is not an absent backend.
+        """
+        try:
+            path = Path(self._config.model)
+            return path.is_file() and os.access(path, os.R_OK)
+        except OSError:
+            return None
 
     def fullfile_snapshot(self) -> dict:
         """The bounded whole-file snapshot; a separate, stable key set."""

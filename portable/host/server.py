@@ -668,6 +668,13 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             self._error(503, "analysis_unavailable")
 
+    def _analysis_diagnostics_handle(self):
+        controller = getattr(self.server, "analysis", None)
+        if controller is None:
+            self._error(409, "analysis_unavailable")
+            return {"ok": False}
+        return controller.analysis_diagnostics()
+
     def _analysis_fullfile_handle(self):
         """Current bounded whole-file pre-pass snapshot, or its default.
 
@@ -777,6 +784,15 @@ class Handler(BaseHTTPRequestHandler):
             # the whole-file snapshot; every other /api path stays a 404.
             if self._client_ok():
                 self._reply(200, self._analysis_profiles_handle())
+            return
+        if path == "/api/analysis/diagnostics":
+            # Origin-protected READ-ONLY AI readiness report: the frozen
+            # legacy ai_diagnostics contract. No RF access, no download, no
+            # inference, no settings write; detected hardware is never
+            # represented as a working backend. Every other /api path stays
+            # a 404.
+            if self._client_ok():
+                self._reply(200, self._analysis_diagnostics_handle())
             return
         if path == "/api/analysis/fullfile":
             # Origin-protected whole-file pre-pass status: the same client

@@ -1,0 +1,21 @@
+{
+ "scope": "Read-only AI readiness report over the shipped HTTP surface; the frozen legacy ai_diagnostics contract, never a hardware claim",
+ "base_commit": "243244c",
+ "coordinator_completion": "The paired session's report arrived truncated; the coordinator completed the surviving WIP (route + controller + HTTP tests) and recorded it in CP90.",
+ "route": "GET /api/analysis/diagnostics (origin-gated; neighbouring paths stay 404)",
+ "report_keys": ["ok", "policy", "asr_enabled", "analysis_status", "backend_requested", "device_requested", "detected_devices", "model_present"],
+ "contract": {
+  "policy": "Read-only: no RF access, downloads, model inference or playback change.",
+  "detected_devices": "always empty: detection is not represented as a working backend",
+  "model_present": "existence and readability of the already-validated local model; None means not answered, False means absent",
+  "privacy": "no model path, media path or settings value is ever returned"
+ },
+ "tests": {
+  "host_module": {"total": 103, "new": 4},
+  "server_module": 33,
+  "local_gate": {"stages": 21, "passed": true, "seconds": 64.37}
+ },
+ "registry": "ai.diagnostics stays UNVERIFIED; a data fixture is required before any promotion (CP83)",
+ "not_verified": ["hardware acceptance", "Qt/native acceptance", "data preservation fixtures", "installation", "real GPU/NPU operation"],
+ "readiness": "HOLD"
+}
