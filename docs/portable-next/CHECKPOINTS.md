@@ -2515,3 +2515,77 @@
   kural). (5) `styles.css` kapsam dışı olduğu için panel mevcut sınıfları
   yeniden kullanır; bağımsız inceleme ve CI ayrı kapılar kalıyor.
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP87 — subtitles.srt.export tarayıcı/SPIKE kabul kapısı + MKV remux seçeneği sözleşmesi, 2026-12-03
+
+- KAPSAM: yalnızca `portable/shell/{qt_spike.py,test_qt_spike.py}` + bu
+  checkpoint + `docs/portable-next/evidence/srt-export-browser-20261203.json`.
+  `portable/ui/**`, `portable/host/**`, bridge, Rust, installer, koruma modülü,
+  `portable/preservation/**` ve registry dosyası (`docs/portable-next/feature-preservation.json`)
+  DEĞİŞMEDİ; git commit/push YOK, model indirilmedi, donmuş `source/**` okundu
+  ama değiştirilmedi.
+- DÜRÜST BAŞLANGIÇ: `subtitles.srt.export` satırı registry'de MISSING kalıyordu
+  (sebep `no SRT sidecar or MKV remux source`, temel DOC_ONLY). CP76 dışa
+  aktarma EYLEMİNİ gönderdi (bellekte SRT + `#export-srt-btn` + `tihulu-subtitles.srt`
+  + `revokeObjectURL`), ama iki boşluk açıkça bekliyordu: TARAYICIDAN uçtan uca
+  indirme kabulü ve MKV remux seçeneği. Bu oturum yalnızca ilk boşluğun KAPISINI
+  kurar; ikinci boşluk hâlâ açıktır ve aşağıda ne olduğu yazılıdır.
+- UYGULAMA — yeni OPT-IN faz `--smoke-export` (FT-1): `--smoke-fullfile`
+  ZORUNLUDUR (`export_needs_fullfile`), o da `--smoke-inference` + gerçek
+  inference config ister; bayrak yoksa hiçbir şey çalışmaz. Sıra tek yönlü:
+  medya probe'u → tam dosya ön geçişi (READY + playback_enabled) → SRT dışa
+  aktarma kabulü → yerel inference → tek seferlik ret probları. BAŞARISIZ ön
+  geçiş dışa aktarma fazını DENEMEZ: koşulun hatası zaten koşunun hatasıdır ve
+  rapor `export` nesnesini ispatlanmamış bırakır (kapı sessizce geçemez).
+- `EXPORT_PROBE` (FIXED sabit, asla çağıran JavaScript'i değil): VAR OLAN
+  `#export-srt-btn`'a bir kez tıklar ve TEK sınırlı bir kaydediciyi (document.createElement
+  'a', URL.createObjectURL/revokeObjectURL, Blob, fetch, XMLHttpRequest,
+  showSaveFilePicker) KURAR, HER SARICI gerçek ilkèles DELEGE eder ve kaydedici
+  karardan sonra KALDIRILIR. Doğrulananlar: tam olarak BİR indirme anchor'u,
+  `blob:` ile başlayan sınırlı href, sınırlı (≤64, yol ayracı ve `..` yok)
+  `.srt` adı, tam olarak BİR nesne URL'si ve aynı URL'nün TEKRAR iptal edilmesi,
+  sınırlı metin blob'u, ve SRT'nin SINIRLI incelenmesi (blok sayısı + zaman
+  sırası, asla metin). Kısa kodlar: `export_not_offered`, `export_no_anchor`,
+  `export_href_not_blob`, `export_filename_unbounded`, `export_url_not_created`,
+  `export_url_not_revoked`, `export_blob_unbounded`, `export_no_cues`,
+  `export_cues_unordered`, `export_cue_arrow`, `export_networked`,
+  `export_remux_default_on`, `export_remux_not_disabled`, `export_remux_silent`,
+  `export_timeout`.
+- DÜRÜST SINIR (headless): dışa aktarma hiçbir yerel yol YAZMAZ, hiçbir kaydetme
+  seçici istemez ve hiçbir istek GÖNDERMEZ (`no_file_written` = bu olumsu
+  kanıtlar). SAHİBİN tarayıcı iletişiminde onaylayacağı/ya da yeniden
+  adlandıracağı hedef, başsız bir probe'un gözlemi DIŞINDADIR — bu sınır
+  yazılır, üstü örtülmedi.
+- MKV REMUX SEÇENEĞİ (FT-4): donmuş temel MKV remux'ı alternatif SRT kaynağı
+  olarak adlandırır ve bunun için hiçbir SUNUCU ROTASI yoktur. Bu yüzden kontrol
+  bir OPT-IN'dir: varsayılan KAPALI, sahibi açtığında DURMUŞ olmalı ve sınırlı,
+  dolu bir gerekçe (aria/title/status) göstermelidir — sessiz ASLA. Probe tam bu
+  sözleşmeyi dayatır (`export_remux_default_on`, `export_remux_not_disabled`,
+  `export_remux_silent`). GÖNDERİLEN yüzeyde kontrol YOK: bu bir hata DEĞİL, bir
+  DURUM olarak raporlanır (`remux_offered: false`) — doğrulanmamış bir rota
+  uydurulmaz, seçenek sessizce "var gibi" davranmaz. Seçenek sunulduğu anda kapı
+  üç gerçeğin hepsini ister.
+- TEST SAYIMLARI (yalnızca birim, `python3 -B -m pytest portable/shell`, gerçek
+  Qt/host/model/YOK): taban 195/195 → final 232/232 (37 yeni, 0 başarısız,
+  0 iptal, 0 atlama). Yeni suite'ler: ExportPhaseTests 5 (FT-1 sırası, nested
+  rapor, başarısız ön geçişte deneme yok, bütçe toplamı), ExportReportContractTests
+  6 (FT-3 fail-closed + remux koşullu sözleşmesi), ExportArgvTests 3,
+  ExportProbeConstantTests 4, ExportProbeJavaScriptTests 19 (FT-2: GERÇEK node
+  süreçlerinde EXPORT_PROBE birebir çalıştırılır — 24 senaryo, sahte DOM ve
+  sanal saat, hiç gerçek ağ yok). `node --check` YOK: probe Python sabitidir ve
+  test süitinde gerçek node ile ÇALIŞTIRILIR. `python3 -B portable/preservation/guard.py --check`
+  → ok:true (aday PARTIAL 18 / UNVERIFIED 4 / MISSING 37, DEĞİŞMEDİ).
+- KAYIT DEĞİŞTİRİLMEDİ: `subtitles.srt.export` MISSING kalır. (a) paylaşılan
+  registry dosyasıdır ve satırı PARTIAL'a terf ettirmek `portable/preservation/**`
+  altında satır başına tam olarak bir data fixture ister (`test_one_fixture_per_partial_row_and_no_orphans`),
+  ki bu modül bu oturumun kapsamı dışındadır; (b) tarayıcı uçtan uca İNDİRME
+  kabulü gerçek Qt koşusuyla doğrulanmadı (aşağıya bakın). Aday giriş, kanıt,
+  sınırlar ve kalan boşluk bu checkpoint ve evidence JSON'unda kayıtlıdır.
+- QT KABULÜ: PENDING. `--smoke-export` Zinciri `--smoke-inference` + gerçek
+  inference config + tam dosya ön geçişi gerektirir; bu oturum model/CIHAZ
+  kullanmadı (sahip onayı yok), dolayısıyla hiçbir gerçek Qt koşusu yapılmadı ve
+  hiçbir Qt PASS iddia edilmez. Koordinatörün çalıştıracağı kapı (sahip config
+  ile): `python3 -B portable/shell/qt_spike.py --python <python> --bridge <tihulu-playback-bridge>
+  --media <fixture> --smoke --smoke-inference --inference-config <config.json>
+  --smoke-fullfile --smoke-export`.
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.

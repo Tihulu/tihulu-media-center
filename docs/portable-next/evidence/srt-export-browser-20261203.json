@@ -1,0 +1,97 @@
+{
+ "schema": "portable-next-evidence/1",
+ "feature": "subtitles.srt.export",
+ "date": "2026-12-03",
+ "worktree": "media-acceptance-fixes/worktrees/portable-next",
+ "branch": "feat/portable-next",
+ "head_at_start": "12b15f673ab7a0bd2da19d5789c8e5d7302f2c6f",
+ "head_at_finish": "12b15f673ab7a0bd2da19d5789c8e5d7302f2c6f",
+ "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no models, no non-loopback traffic, no subagents, no autoplay",
+ "checkpoint": "docs/portable-next/CHECKPOINTS.md CP87",
+ "scope": {
+  "changed_paths": [
+   "portable/shell/qt_spike.py",
+   "portable/shell/test_qt_spike.py",
+   "docs/portable-next/CHECKPOINTS.md",
+   "docs/portable-next/evidence/srt-export-browser-20261203.json"
+  ],
+  "unchanged_paths": [
+   "portable/ui/**",
+   "portable/host/**",
+   "portable/bridge/**",
+   "portable/preservation/**",
+   "docs/portable-next/feature-preservation.json",
+   "portable/shell/pytest_qt_spike.py",
+   "portable/shell/README.md"
+  ],
+  "note": "the flat REPORT_KEYS contract is UNCHANGED: the export facts ride in ONE nested report object (report['export']) with its own fixed key set, so an earlier client sees the same top-level report with or without the phase"
+ },
+ "frozen_legacy_reference": {
+  "repo_snapshot": "7821769eb7aed576dd426ec18ffce3696d93a00d (stable-first-local-2026-11-12, frozen baseline)",
+  "captions_overlay.py": "file_job_export 'SRT only' behind the owner-chosen QFileDialog (getSaveFileName); export availability gated on existing cues",
+  "browser_port_boundary": "a page cannot write a sidecar next to a local file, so the SAME document shape is built in memory from the cues this UI already SHIPS and handed to the browser's own download (CP76, already shipped)"
+ },
+ "phase": {
+  "name": "smoke-export",
+  "flag": "--smoke-export",
+  "requires": "--smoke-fullfile (which requires --smoke-inference and an explicit inference config)",
+  "refusal_code": "export_needs_fullfile",
+  "order": "media probe -> whole-file pre-pass (READY + playback_enabled) -> SRT export acceptance -> native inference -> one-shot denial probes",
+  "not_attempted_when": "the whole-file pre-pass failed: the pre-pass's own failure is the run's failure, and the nested export report then stays unproven so the gate cannot pass silently",
+  "budget_s": 40,
+  "page_deadline_ms": 26000,
+  "step_caps_ms": {"offer": 8000, "remux": 8000, "anchor": 8000}
+ },
+ "report_keys": {
+  "nested": ["button_offered", "clicked", "anchor_created", "href_blob", "filename_bounded", "url_created", "url_revoked", "blob_bounded", "cue_count", "cues_monotonic", "no_file_written", "remux_offered", "remux_default_off", "remux_on_disabled", "remux_reason_present", "error"],
+  "error_codes": ["export_not_offered", "export_no_anchor", "export_href_not_blob", "export_filename_unbounded", "export_url_not_created", "export_url_not_revoked", "export_blob_unbounded", "export_no_cues", "export_cues_unordered", "export_cue_arrow", "export_networked", "export_remux_default_on", "export_remux_not_disabled", "export_remux_silent", "export_timeout"]
+ },
+ "probe_contract": {
+  "constant": "portable/shell/qt_spike.py EXPORT_PROBE (FIXED; never caller JavaScript)",
+  "sampler": "EXPORT_READ reads ONLY window.__tihuluExportProbe",
+  "controls": "the EXISTING #export-srt-btn, #export-srt-status and #export-mkv-remux (the MKV remux opt-in, when offered)",
+  "recorder": "exactly ONE bounded recorder set (document.createElement 'a', URL.createObjectURL, URL.revokeObjectURL, Blob, fetch, XMLHttpRequest, showSaveFilePicker); every wrapper DELEGATES to the real primitive and is removed by teardown() before the verdict",
+  "proven": ["exactly one download anchor", "href is a blob: URL within a bounded length", "download name is a bounded .srt name (<= 64, no path separator, no '..')", "exactly one created object URL, revoked again with the same string", "the exported Blob is a bounded text blob", "the SRT is inspected ONLY within bounds: one cue count and an order flag, never a cue text", "the export wrote no local path, requested no save picker and sent no request"],
+  "headless_limit": "the destination the OWNER confirms or renames in the browser dialog is OUTSIDE a headless probe's observation; that limit is stated, never papered over",
+  "blob_bounds": {"max_bytes": 16777216, "max_href": 512, "max_filename": 64, "max_cues": 4096, "max_reason": 200}
+ },
+ "mkv_remux_option": {
+  "legacy_reason": "no SRT sidecar or MKV remux source (the frozen baseline names MKV remux as the alternative SRT source)",
+  "server_route": "none exists: no host endpoint remuxes a container",
+  "contract": "OPT-IN ONLY: default OFF; when an owner turns it ON it must be DISABLED with a bounded non-empty honest reason (aria/title/status), never silent",
+  "codes": ["export_remux_default_on", "export_remux_not_disabled", "export_remux_silent"],
+  "shipped_surface_today": "the control does NOT exist in the shipped UI, and the probe records that as a stated fact (remux_offered false) rather than fabricating a route",
+  "gate": "absent is accepted as a stated fact; OFFERED requires all three remux facts (remux_default_off, remux_on_disabled, remux_reason_present) each individually",
+  "status": "REMAINING GAP — the option itself is not implemented in this session (portable/ui out of scope) and no server route exists; the probe enforces the contract the moment the control lands"
+ },
+ "tests": {
+  "runner": "python3 -B -m pytest portable/shell (unit only; no Qt, host, model, home or network)",
+  "baseline": {"tests": 195, "failed": 0, "skipped": 0},
+  "final": {"tests": 232, "failed": 0, "skipped": 0, "new_tests": 37, "seconds": 2.6},
+  "new_suites": {
+   "ExportPhaseTests": 5,
+   "ExportReportContractTests": 6,
+   "ExportArgvTests": 3,
+   "ExportProbeConstantTests": 4,
+   "ExportProbeJavaScriptTests": 19
+  },
+  "js_execution": "the SHIPPED EXPORT_PROBE is executed VERBATIM in ONE node process per scenario (24 scenarios) against a fake DOM with a virtual clock; the fetch is faked and never dials anything",
+  "per_module_syntax": "python3 -m py_compile for qt_spike.py, test_qt_spike.py and pytest_qt_spike.py: all OK",
+  "preservation_guard": "python3 -B portable/preservation/guard.py --check -> ok:true (candidate PARTIAL 18 / UNVERIFIED 4 / MISSING 37, UNCHANGED)"
+ },
+ "qt_acceptance": {
+  "status": "PENDING",
+  "reason": "the export phase rides on the explicit native path (--smoke-inference) and a real whole-file pre-pass, which need an operator inference config and real models; this session used no models and no hardware, so NO real Qt run was performed and no Qt PASS is claimed",
+  "coordinator_command": "python3 -B portable/shell/qt_spike.py --python <python> --bridge <tihulu-playback-bridge> --media <fixture> --smoke --smoke-inference --inference-config <config.json> --smoke-fullfile --smoke-export",
+  "expected_facts": "the nested export report must prove button_offered, clicked, anchor_created, href_blob, filename_bounded, url_created, url_revoked, blob_bounded, cue_count > 0, cues_monotonic, no_file_written and error null, with remux_offered false on today's shipped surface"
+ },
+ "registry": {
+  "row": "subtitles.srt.export",
+  "changed": false,
+  "status": "MISSING",
+  "reason_recorded": "no SRT sidecar or MKV remux source",
+  "why_not_promoted": "promoting a row to PARTIAL requires exactly one data fixture per row inside portable/preservation/** (test_one_fixture_per_partial_row_and_no_orphans), which is outside this session's scope, and the browser end-to-end download acceptance is not yet proven by a real Qt run",
+  "candidate_evidence": "recorded in this file and in CHECKPOINTS.md CP87"
+ },
+ "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

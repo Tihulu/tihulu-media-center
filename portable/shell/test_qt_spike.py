@@ -4583,6 +4583,12 @@ class _StubPage:
             self.bridge.inference_started = True
             self.bridge.order.append("inference")
             return None
+        if script == qt_spike.EXPORT_PROBE:
+            # The FIXED SRT-export acceptance probe, started ONCE by the
+            # shipped phase machine and only when the flag asked for it.
+            self.bridge.export_started = True
+            self.bridge.order.append("export")
+            return None
         if script == qt_spike.NAV_PROBE:
             # A top-window remote navigation: the page subclass is asked first
             # and the refused navigation is never loaded.
@@ -4612,6 +4618,18 @@ class _StubPage:
                 # once the native phase has really started.
                 self.bridge.sampled_scripts.append(qt_spike.INFERENCE_READ)
                 samples = self.bridge.inference_samples
+                if samples:
+                    index = min(self.bridge.sample_ticks - 1,
+                                len(samples) - 1)
+                    callback(samples[index])
+                else:
+                    callback(None)
+                return None
+            if script == qt_spike.EXPORT_READ:
+                # The FIXED export sampler: the export object only appears
+                # once the export phase has really started.
+                self.bridge.sampled_scripts.append(qt_spike.EXPORT_READ)
+                samples = self.bridge.export_samples
                 if samples:
                     index = min(self.bridge.sample_ticks - 1,
                                 len(samples) - 1)
@@ -4798,6 +4816,8 @@ class _StubBridge:
         self.media_never_ready = False
         self.sampled_scripts = []
         self.inference_started = False
+        self.export_started = False
+        self.export_samples = None
         self.gesture_queries = 0
         self.gesture_clicks = []
         self.focus_proxy = None
@@ -4923,6 +4943,7 @@ def _fake_qt_test(bridge):
 
 def _run_window_with_stubs(bridge, core=None, qt_test="default",
                            smoke=True, smoke_inference=False,
+                           smoke_fullfile=False, smoke_export=False,
                            metrics=None):
     """Run the SHIPPED `_run_window` against stub Qt objects.
 
@@ -4957,6 +4978,10 @@ def _run_window_with_stubs(bridge, core=None, qt_test="default",
     app = _StubApp(bridge)
     args = make_args(smoke=smoke)
     args.smoke_inference = smoke_inference
+    args.smoke_fullfile = smoke_fullfile
+    args.smoke_export = smoke_export
+    args.smoke_fullfile = smoke_fullfile
+    args.smoke_export = smoke_export
     root = tempfile.mkdtemp()
     helper = _fake_qt_test(bridge) if qt_test == "default" else qt_test
     try:
@@ -5357,6 +5382,1081 @@ class TransportStopPhaseTests(unittest.TestCase):
                      "stop_analysis_busy"):
             self.assertIn(code, qt_spike.INFERENCE_ERRORS)
             self.assertRegex(code, r"^[a-z_]{1,24}$")
+
+
+# --- the SRT-export acceptance phase (CP87) --------------------------------
+#
+# The export phase runs AFTER the whole-file pre-pass reports READY and drives
+# the EXISTING `#export-srt-btn`. Everything below is UNIT-probe scope: the
+# SHIPPED phase machine, the nested report contract, the argv gate, and the
+# SHIPPED `EXPORT_PROBE` JavaScript EXECUTED verbatim in a fake DOM. No Qt
+# window, host, model, home directory, display or network is ever touched, and
+# no browser end-to-end download acceptance is claimed here: that is the
+# coordinator's real-Qt gate.
+
+FULLFILE_PASS_RESULT = json.dumps({
+    "no_auto": True, "clicked": True, "analysis_seen": True,
+    "transport_stop_clicked": True, "cancelled": True, "reaped": True,
+    "stopped_at_origin": True, "restarted": True, "ready": True,
+    "cpu_real": True, "cues_full": True, "cue_count": 3,
+    "timestamps_monotonic": True, "playback_enabled": True, "error": None})
+FULLFILE_FAIL_RESULT = json.dumps({
+    "no_auto": True, "clicked": True, "analysis_seen": True,
+    "transport_stop_clicked": True, "cancelled": False, "reaped": False,
+    "stopped_at_origin": True, "restarted": False, "ready": False,
+    "cpu_real": False, "cues_full": False, "cue_count": 0,
+    "timestamps_monotonic": False, "playback_enabled": False,
+    "error": "fullfile_ready_timeout"})
+EXPORT_READY_RESULT = json.dumps({
+    "button_offered": True, "clicked": True, "anchor_created": True,
+    "href_blob": True, "filename_bounded": True, "url_created": True,
+    "url_revoked": True, "blob_bounded": True, "cue_count": 3,
+    "cues_monotonic": True, "no_file_written": True,
+    "remux_offered": False, "remux_default_off": False,
+    "remux_on_disabled": False, "remux_reason_present": False,
+    "error": None})
+EXPORT_ERROR_RESULT = json.dumps({
+    "button_offered": True, "clicked": True, "anchor_created": False,
+    "href_blob": False, "filename_bounded": False, "url_created": False,
+    "url_revoked": False, "blob_bounded": False, "cue_count": 0,
+    "cues_monotonic": False, "no_file_written": False,
+    "remux_offered": False, "remux_default_off": False,
+    "remux_on_disabled": False, "remux_reason_present": False,
+    "error": "export_no_anchor"})
+
+
+class _ExportStubPage(_StubPage):
+    """The shipped stub page plus the FIXED whole-file sampler answers.
+
+    Only the two whole-file constants are added (the export ones are already
+    answered by the shipped `_StubPage`), every other script keeps the shipped
+    stub behaviour, so an unrequested phase can never be simulated into
+    existence here.
+    """
+
+    def runJavaScript(self, script, callback=None):
+        if script == qt_spike.FULLFILE_PROBE:
+            self.bridge.fullfile_started = True
+            self.bridge.order.append("fullfile")
+            return None
+        if script == qt_spike.FULLFILE_READ:
+            self.bridge.fullfile_reads += 1
+            self.bridge.sampled_scripts.append(qt_spike.FULLFILE_READ)
+            if callback is not None:
+                samples = self.bridge.fullfile_samples or [None]
+                index = min(self.bridge.fullfile_reads - 1, len(samples) - 1)
+                callback(samples[index])
+            return None
+        return super().runJavaScript(script, callback)
+
+
+class ExportPhaseTests(unittest.TestCase):
+    """Execute the SHIPPED `_run_window` phase machine with the export phase.
+
+    The order is one-way and explicit: media probe -> whole-file pre-pass ->
+    SRT-export acceptance -> native inference -> one-shot denial probes, and
+    the export phase exists only with its own explicit flag. No Qt, host,
+    model, home or network.
+    """
+
+    def _bridge_for(self, media_samples, fullfile_samples, export_samples,
+                    native_samples):
+        bridge = _StubBridge()
+        bridge.probe_samples = [None] + list(media_samples)
+        bridge.fullfile_samples = [None] + list(fullfile_samples)
+        bridge.export_samples = [None] + list(export_samples)
+        bridge.inference_samples = [None] + list(native_samples)
+        bridge.fullfile_started = False
+        bridge.fullfile_reads = 0
+        return bridge
+
+    def _run(self, bridge, **kwargs):
+        import types
+        profile = _StubProfile(bridge)
+
+        class FakeProfileClass:
+            NoPersistentCookies = 1
+            MemoryHttpCache = 2
+
+            def __new__(cls, *_a, **_k):
+                return profile
+
+        class _InterceptorBase:
+            def interceptRequest(self, info):
+                info.block(True)
+
+        fake_webengine = types.SimpleNamespace(
+            QWebEngineProfile=FakeProfileClass,
+            QWebEnginePage=_ExportStubPage,
+            QWebEngineUrlRequestInterceptor=_InterceptorBase,
+        )
+        view = _StubView(bridge)
+        fake_widgets = types.SimpleNamespace(QWebEngineView=lambda: view)
+        app = _StubApp(bridge)
+        args = make_args(smoke=True, **kwargs)
+        root = tempfile.mkdtemp()
+        try:
+            with patch.object(qt_spike, "_qt_test_import",
+                              return_value=None):
+                return qt_spike._run_window(_fake_core(bridge), fake_webengine,
+                                            fake_widgets, app, args,
+                                            TEST_ORIGIN, root)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_the_export_phase_runs_between_the_prepass_and_the_native_phase(
+            self):
+        bridge = self._bridge_for([PROBE_RESULT], [FULLFILE_PASS_RESULT],
+                                  [EXPORT_READY_RESULT],
+                                  [NATIVE_READY_RESULT] * 2)
+        report = self._run(bridge, smoke_inference=True, smoke_fullfile=True,
+                           smoke_export=True)
+        order = bridge.order
+        self.assertIn("fullfile", order)
+        self.assertIn("export", order)
+        self.assertEqual(order.count("export"), 1,
+                         "the export probe was started exactly once")
+        self.assertLess(order.index("fullfile"), order.index("export"),
+                        "the export acceptance follows the READY pre-pass")
+        self.assertLess(order.index("export"), order.index("inference"),
+                        "the export acceptance precedes the native phase")
+        self.assertLess(order.index("export"), order.index("nav-probe"),
+                        "the denial probes never run before it is over")
+        # The flat report stays exactly as frozen; the export facts ride in
+        # ONE nested object with its own fixed key set.
+        self.assertEqual(set(report),
+                         set(qt_spike.REPORT_KEYS) | {"fullfile", "export"})
+        self.assertEqual(set(report["export"]),
+                         set(qt_spike.EXPORT_REPORT_KEYS))
+        self.assertTrue(report["export"]["clicked"])
+        self.assertTrue(report["export"]["url_revoked"])
+        self.assertIsNone(report["export"]["error"])
+        # The shipped opt-in truth: no MKV remux control exists, and the
+        # report says so plainly instead of fabricating the option.
+        self.assertFalse(report["export"]["remux_offered"])
+        # The existing native facts still hold beside the new phase.
+        self.assertTrue(report["asr_ready"] and report["translated_ready"])
+        self.assertTrue(report["navigation_denied"] and report["network_denied"])
+        self.assertIn(qt_spike.EXPORT_READ, bridge.sampled_scripts)
+        self.assertIn(qt_spike.FULLFILE_READ, bridge.sampled_scripts)
+
+    def test_no_export_phase_without_the_explicit_flag(self):
+        bridge = self._bridge_for([PROBE_RESULT], [FULLFILE_PASS_RESULT],
+                                  [EXPORT_READY_RESULT],
+                                  [NATIVE_READY_RESULT])
+        report = self._run(bridge, smoke_inference=True, smoke_fullfile=True)
+        self.assertNotIn("export", bridge.order)
+        self.assertFalse(bridge.export_started)
+        self.assertNotIn("export", report)
+        self.assertEqual(set(report),
+                         set(qt_spike.REPORT_KEYS) | {"fullfile"})
+        self.assertTrue(report["asr_ready"] and report["translated_ready"])
+
+    def test_a_short_export_error_still_reaches_the_native_phase(self):
+        bridge = self._bridge_for([PROBE_RESULT], [FULLFILE_PASS_RESULT],
+                                  [EXPORT_ERROR_RESULT],
+                                  [NATIVE_READY_RESULT])
+        report = self._run(bridge, smoke_inference=True, smoke_fullfile=True,
+                           smoke_export=True)
+        self.assertEqual(bridge.order.count("export"), 1)
+        self.assertEqual(report["export"]["error"], "export_no_anchor")
+        self.assertFalse(report["export"]["anchor_created"])
+        # A failed export phase never blocks the native phase or the denial
+        # probes: the run continues, and the report keeps the code.
+        self.assertLess(bridge.order.index("export"),
+                        bridge.order.index("inference"))
+        self.assertIn("nav-probe", bridge.order)
+        self.assertTrue(report["navigation_denied"])
+
+    def test_a_not_ready_prepass_never_reaches_the_export_phase(self):
+        # The export control only exists after a READY, non-empty pass: a
+        # failed pre-pass goes straight on, never into the export acceptance.
+        bridge = self._bridge_for([PROBE_RESULT], [FULLFILE_FAIL_RESULT],
+                                  [EXPORT_READY_RESULT],
+                                  [NATIVE_READY_RESULT])
+        report = self._run(bridge, smoke_inference=True, smoke_fullfile=True,
+                           smoke_export=True)
+        self.assertEqual(bridge.order.count("fullfile"), 1)
+        self.assertNotIn("export", bridge.order)
+        self.assertEqual(bridge.order.count("inference"), 1)
+        self.assertIn("nav-probe", bridge.order)
+        # The requested-but-unattempted phase stays UNPROVEN, so the gate
+        # cannot pass on it: a failed pre-pass is already the run's failure.
+        self.assertTrue(all(value is False for key, value in
+                            report["export"].items()
+                            if key not in ("cue_count", "error")))
+        # The run already fails on the failed pre-pass alone: the unproven
+        # export phase adds no new pass and hides nothing.
+        self.assertEqual(qt_spike._required(report, inference=True,
+                                            fullfile=True, export=True),
+                         qt_spike._required(report, inference=True,
+                                            fullfile=True))
+        self.assertFalse(qt_spike._required(report, inference=True,
+                                           fullfile=True))
+
+    def test_the_deadline_sums_only_the_explicit_budgets(self):
+        bridge = self._bridge_for([PROBE_RESULT], [FULLFILE_PASS_RESULT],
+                                  [EXPORT_READY_RESULT],
+                                  [NATIVE_READY_RESULT])
+        self._run(bridge, smoke_inference=True, smoke_fullfile=True,
+                  smoke_export=True)
+        _sampler, deadline = bridge.classify()
+        expected = int(round((qt_spike.SMOKE_BUDGET_S
+                              + qt_spike.FULLFILE_BUDGET_S
+                              + qt_spike.EXPORT_BUDGET_S
+                              + qt_spike.INFERENCE_BUDGET_S) * 1000))
+        self.assertEqual(deadline.interval, expected)
+        self.assertTrue(deadline.single_shot)
+        # Without the export flag the window is unchanged: the export budget
+        # is never borrowed by another path.
+        plain = self._bridge_for([PROBE_RESULT], [FULLFILE_PASS_RESULT],
+                                 [EXPORT_READY_RESULT], [NATIVE_READY_RESULT])
+        self._run(plain, smoke_inference=True, smoke_fullfile=True)
+        _s, plain_deadline = plain.classify()
+        self.assertEqual(plain_deadline.interval,
+                         int(round((qt_spike.SMOKE_BUDGET_S
+                                    + qt_spike.FULLFILE_BUDGET_S
+                                    + qt_spike.INFERENCE_BUDGET_S) * 1000)))
+
+
+class ExportReportContractTests(unittest.TestCase):
+    """The nested SRT-export report contract, without any Qt, node or browser."""
+
+    @staticmethod
+    def _empty_report():
+        report = {key: False for key in qt_spike.REPORT_KEYS}
+        report["wall_seconds"] = 0.0
+        report["media_duration"] = 0.0
+        for key in ("probe_error", "gesture_error", "inference_error",
+                    "seek_error", "appearance_error", "eof_error",
+                    "recovery_error", "audio_error", "transport_stop_error",
+                    "translation_restart_error", "metrics_error"):
+            report[key] = None
+        report["identity_fields"] = 0
+        return report
+
+    def _complete(self):
+        """A fully proven native + pre-pass + export report."""
+        report = self._empty_report()
+        report.update({
+            "loaded": True, "play": True, "seek": True, "paused": True,
+            "closed_owned_host": True, "navigation_denied": True,
+            "network_denied": True, "asr_ready": True,
+            "translated_ready": True, "identity_ok": True,
+            "overlays_cleared": True, "asr_stopped": True,
+            "asr_clicked": True, "caption_original": True,
+            "stop_analysis_disabled": True,
+            "stop_translation_disabled": True, "seek_clicked": True,
+            "seek_cleared": True, "seek_translated": True,
+            "seek_identity_ok": True, "appearance_open_clicked": True,
+            "appearance_changed": True, "appearance_cancel_clicked": True,
+            "appearance_restored": True, "appearance_identity_ok": True,
+            "audio_slider_changed": True, "audio_mute_toggled": True,
+            "audio_level_retained": True, "audio_restored": True,
+            "audio_identity_pause_ok": True, "audio_mute_clicked": True,
+            "audio_restore_mute_clicked": True,
+            "audio_restore_level_clicked": True,
+            "transport_stop_clicked": True, "transport_stopped": True,
+            "transport_stopped_at_origin": True,
+            "transport_status_stopped": True,
+            "transport_overlays_cleared": True,
+            "transport_asr_restart_ready": True,
+            "transport_analysis_idle": True,
+            "translation_stop_clicked": True, "translation_stopped": True,
+            "translation_stop_analysis_enabled": True,
+            "translation_stop_translation_disabled": True,
+            "translation_restart_clicked": True,
+            "translation_restarted": True, "eof_seek_clicked": True,
+            "eof_reached": True, "eof_overlays_cleared": True,
+            "eof_identity_ok": True, "eof_controller_eof": True,
+            "eof_html_ended": True, "eof_after_end_snapshot": True,
+            "eof_asr_control_match": True,
+            "eof_translation_identity_null": True,
+            "eof_tid_agrees_with_asr": True,
+            "eof_tid_matches_24_prior": True, "eof_sections_enabled": True,
+            "recovery_seek_clicked": True, "recovery_cleared": True,
+            "recovery_captions": True, "recovery_identity_ok": True,
+            "recovery_paused": True})
+        fullfile = qt_spike._initial_fullfile_report()
+        for key in fullfile:
+            if key not in ("error", "cue_count"):
+                fullfile[key] = True
+        fullfile["cue_count"] = 3
+        export = qt_spike._initial_export_report()
+        for key in export:
+            if key not in ("error", "cue_count"):
+                export[key] = True
+        export["cue_count"] = 3
+        # The MKV remux contract is proven OFFERED here, so every remux fact is
+        # individually demanded by the gate.
+        export["remux_offered"] = True
+        export["remux_default_off"] = True
+        export["remux_on_disabled"] = True
+        export["remux_reason_present"] = True
+        report["fullfile"] = fullfile
+        report["export"] = export
+        return report
+
+    def test_the_nested_key_set_is_fixed_and_starts_unproven(self):
+        report = qt_spike._initial_export_report()
+        self.assertEqual(set(report), set(qt_spike.EXPORT_REPORT_KEYS))
+        for key, value in report.items():
+            if key == "cue_count":
+                self.assertEqual(value, 0)
+            elif key == "error":
+                self.assertIsNone(value)
+            else:
+                self.assertIs(value, False,
+                              "an unproven fact can never start true")
+
+    def test_apply_export_applies_only_fixed_facts(self):
+        target = qt_spike._initial_export_report()
+        qt_spike._apply_export(target, EXPORT_READY_RESULT)
+        # Every SRT download fact the shipped surface really proves latches.
+        for key in qt_spike.EXPORT_REPORT_KEYS:
+            if key in ("error", "cue_count", "remux_offered",
+                       "remux_default_off", "remux_on_disabled",
+                       "remux_reason_present"):
+                continue
+            self.assertIs(target[key], True, key)
+        self.assertEqual(target["cue_count"], 3)
+        self.assertIsNone(target["error"])
+        # The remux group is NOT silently flipped on: the shipped surface does
+        # not offer the control, so only its stated absence reaches the report.
+        self.assertFalse(target["remux_offered"])
+        for key in ("remux_default_off", "remux_on_disabled",
+                    "remux_reason_present"):
+            self.assertFalse(target[key], key)
+
+    def test_apply_export_bounds_every_field(self):
+        target = qt_spike._initial_export_report()
+        hostiles = (
+            '{"clicked":1,"cue_count":"many","error":'
+            '"a raw /private/model/path never passes",'
+            '"download_path":"/home/owner/private.srt"}',
+            '{"clicked":true,"cue_count":99999,'
+            '"error":"export_failed","unknown_fact":true}',
+            '{"clicked":{"nested":true},"url_revoked":[],"error":42}',
+        )
+        for payload in hostiles:
+            qt_spike._apply_export(target, payload)
+        # Nothing hostile survived: booleans stayed False, the count bounded.
+        self.assertIs(target["clicked"], False)
+        self.assertIs(target["url_revoked"], False)
+        self.assertEqual(target["cue_count"], 0)
+        self.assertIsNone(target["error"])
+        for broken in ("", "not json", "[]", "42", "null"):
+            qt_spike._apply_export(target, broken)
+        body = json.dumps(target)
+        for forbidden in ("/private/", "/home/", "download_path"):
+            self.assertNotIn(forbidden, body, forbidden)
+
+    def test_the_gate_demands_every_nested_fact(self):
+        report = self._complete()
+        self.assertTrue(qt_spike._required(report, inference=True,
+                                           fullfile=True, export=True))
+        # Without the explicit flag the export report is simply not required.
+        self.assertTrue(qt_spike._required(report, inference=True,
+                                           fullfile=True))
+        # Without the native/pre-pass phases the earlier gates decide, exactly
+        # as before: the export facts never move them.
+        self.assertEqual(qt_spike._required(report, export=True),
+                         qt_spike._required(report))
+        for key in qt_spike.EXPORT_REPORT_KEYS:
+            if key in ("error", "cue_count", "remux_offered"):
+                # An ABSENT remux control is a stated fact, not a failure.
+                continue
+            self.assertFalse(
+                qt_spike._required(dict(report, export=dict(
+                    report["export"], **{key: False})),
+                    inference=True, fullfile=True, export=True), key)
+        for error in ("export_no_anchor", None):
+            variant = dict(report, export=dict(report["export"],
+                                               error=error))
+            self.assertEqual(
+                qt_spike._required(variant, inference=True, fullfile=True,
+                                   export=True),
+                error is None, error)
+        self.assertFalse(qt_spike._required(
+            dict(report, export=dict(report["export"], cue_count=0)),
+            inference=True, fullfile=True, export=True))
+
+    def test_the_remux_contract_is_conditional_and_fail_closed(self):
+        report = self._complete()
+        # The shipped truth: no MKV remux control is offered, and the gate
+        # accepts that STATED fact rather than demanding a fabricated option.
+        absent = dict(report, export=dict(report["export"],
+                                          remux_offered=False))
+        self.assertTrue(qt_spike._required(absent, inference=True,
+                                           fullfile=True, export=True))
+        # Offered means the full contract: OFF by default, disabled when ON,
+        # and a bounded non-empty reason - each one individually required.
+        for key in ("remux_default_off", "remux_on_disabled",
+                    "remux_reason_present"):
+            broken = dict(report, export=dict(
+                report["export"], remux_offered=True, **{key: False}))
+            self.assertFalse(qt_spike._required(broken, inference=True,
+                                                fullfile=True, export=True),
+                             key)
+        offered = dict(report, export=dict(report["export"],
+                                           remux_offered=True))
+        self.assertTrue(qt_spike._required(offered, inference=True,
+                                           fullfile=True, export=True))
+        # A short code next to a satisfied remux contract still fails closed.
+        self.assertFalse(qt_spike._required(
+            dict(report, export=dict(report["export"], remux_offered=True,
+                                     error="export_remux_silent")),
+            inference=True, fullfile=True, export=True))
+
+    def test_the_baseline_gate_is_untouched(self):
+        baseline = {key: True for key in
+                    ("loaded", "play", "seek", "paused",
+                     "closed_owned_host", "navigation_denied",
+                     "network_denied")}
+        self.assertTrue(qt_spike._required(baseline))
+        self.assertTrue(qt_spike._required(baseline, export=False))
+        self.assertTrue(qt_spike._required(baseline, export=True))
+        self.assertFalse(qt_spike._required(dict(baseline, play=False)))
+
+
+class ExportArgvTests(unittest.TestCase):
+    """The explicit flag and its fail-closed requirement."""
+
+    def test_the_flag_requires_the_explicit_prepass_path(self):
+        parser = qt_spike.build_parser()
+        argv = ["--python", sys.executable, "--bridge", EXECUTABLE,
+                "--media", __file__]
+        args = parser.parse_args(argv + ["--smoke", "--smoke-export"])
+        self.assertEqual(qt_spike.validate_args(args), "export_needs_fullfile")
+        # The whole-file pre-pass itself still needs the native path, so an
+        # export run without it is refused for THAT reason first.
+        args = parser.parse_args(argv + ["--smoke", "--smoke-fullfile",
+                                         "--smoke-export"])
+        self.assertEqual(qt_spike.validate_args(args),
+                         "fullfile_needs_inference")
+
+    def test_the_flag_is_absent_by_default(self):
+        self.assertFalse(getattr(make_args(), "smoke_export", False))
+
+    def test_the_flag_is_accepted_on_the_full_native_path(self):
+        args = make_args(smoke=True, smoke_inference=True,
+                         smoke_fullfile=True, smoke_export=True)
+        args.inference_config = "operator-config.json"
+        with patch.object(qt_spike, "load_inference_config",
+                          return_value=({"model": "m", "backend":
+                                         "faster-whisper", "device": "cpu",
+                                         "translation_python": "p",
+                                         "package_dir": "d", "source": "en",
+                                         "target": "tr"}, None)):
+            self.assertIsNone(qt_spike.validate_args(args))
+
+
+class ExportProbeConstantTests(unittest.TestCase):
+    """The FIXED export probe: a constant, bounded, code-only."""
+
+    def test_the_probe_is_a_fixed_constant_with_the_shipped_controls(self):
+        source = qt_spike.EXPORT_PROBE
+        for anchor in ("document.getElementById('export-srt-btn')",
+                       "document.getElementById('export-srt-status')",
+                       "document.getElementById('export-mkv-remux')",
+                       "btn.click()",
+                       "'blob:'",
+                       "parseSrt(record.blobText)",
+                       "record.restore = function"):
+            self.assertIn(anchor, source)
+        # No arbitrary code execution, no storage, no console, no download
+        # picker, and no timers other than the bounded waits.
+        for forbidden in ("eval(", "Function(", "localStorage",
+                          "sessionStorage", "importScripts", "require(",
+                          "console.", "document.write", "innerHTML",
+                          "showDirectoryPicker", "showSaveFilePicker("):
+            self.assertNotIn(forbidden, source)
+        # The recorder is installed at exactly ONE site and REMOVED again.
+        self.assertEqual(source.count("recorder = installRecorder()"), 1)
+        self.assertIn("teardown()", source)
+        # Exactly ONE click site, on the EXISTING owner control.
+        self.assertEqual(source.count("btn.click()"), 1)
+
+    def test_the_probe_never_reads_a_cue_text_or_a_reason_text(self):
+        source = qt_spike.EXPORT_PROBE
+        # The blob text and the honest reason are only ever measured: nothing
+        # is stored, so no cue, path or reason text can reach the report.
+        for forbidden in ("out.text", "out.cue", "out.reason", "out.blob",
+                          "out.href", "out.name", "out.path"):
+            self.assertNotIn(forbidden + " =", source)
+        # The published object carries booleans and ONE bounded count only.
+        for key in qt_spike.EXPORT_REPORT_KEYS:
+            self.assertIn(key, source)
+
+    def test_every_reported_code_is_allowlisted(self):
+        self.assertEqual(len(set(qt_spike.EXPORT_ERRORS)),
+                         len(qt_spike.EXPORT_ERRORS))
+        for code in qt_spike.EXPORT_ERRORS:
+            self.assertRegex(code, r"^[a-z][a-z0-9_]{0,39}$")
+
+    def test_the_page_deadline_matches_the_python_budgets(self):
+        source = qt_spike.EXPORT_PROBE
+        for bound in (qt_spike.EXPORT_OFFER_TIMEOUT_MS,
+                      qt_spike.EXPORT_REMUX_TIMEOUT_MS,
+                      qt_spike.EXPORT_ANCHOR_TIMEOUT_MS,
+                      qt_spike.EXPORT_PROBE_TIMEOUT_MS):
+            self.assertIn(str(bound), source, str(bound))
+        steps = (qt_spike.EXPORT_OFFER_TIMEOUT_MS
+                 + qt_spike.EXPORT_REMUX_TIMEOUT_MS
+                 + qt_spike.EXPORT_ANCHOR_TIMEOUT_MS)
+        self.assertGreaterEqual(qt_spike.EXPORT_PROBE_TIMEOUT_MS, steps)
+        self.assertLessEqual(qt_spike.EXPORT_PROBE_TIMEOUT_MS,
+                             steps + 10000)
+        # The window budget covers the page deadline: the window can never
+        # close before the probe has written its own verdict.
+        self.assertGreaterEqual(qt_spike.EXPORT_BUDGET_S * 1000,
+                                qt_spike.EXPORT_PROBE_TIMEOUT_MS + 5000)
+
+
+# --- the SHIPPED EXPORT_PROBE, EXECUTED verbatim in a fake DOM --------------
+#
+# The fake world mirrors only what the shipped probe (and the SHIPPED
+# handleExportSrt/buildSrtExport contract it drives) really touches: the
+# existing controls, the media element, the blob/URL/anchor primitives and ONE
+# fake fetch that never dials anything. The virtual clock makes every bounded
+# wait finish without real time. The probe source is injected UNMODIFIED as a
+# JSON string literal, so only the harness is written here - never a copy of
+# the constant.
+_JS_EXPORT_WORLD = r"""
+'use strict';
+const PROBE = __PROBE_JSON__;
+
+// A virtual clock: no real time, and no callback after the scenario ends.
+// It is installed on globalThis so the INDIRECTLY evaluated probe constant
+// (which runs in the global scope) uses it, exactly like the other harnesses.
+const timers = [];
+let now = 0;
+globalThis.setTimeout = function (fn, ms) {
+  timers.push({at: now + (Number(ms) || 0), fn: fn, seq: timers.length});
+  return timers.length;
+};
+async function flushMicro() {
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+}
+async function advance(ms) {
+  const limit = now + ms;
+  for (;;) {
+    await flushMicro();
+    let due = null;
+    for (const item of timers) {
+      if (item.at > limit) { continue; }
+      if (due === null || item.at < due.at ||
+          (item.at === due.at && item.seq < due.seq)) { due = item; }
+    }
+    if (due === null) { break; }
+    timers.splice(timers.indexOf(due), 1);
+    now = Math.max(now, due.at);
+    due.fn();
+  }
+  now = limit;
+}
+
+function pad(value, width) { return String(value).padStart(width, '0'); }
+function formatSrtTimestamp(ms) {
+  const clamped = Math.max(0, Math.floor(ms));
+  return pad(Math.floor(clamped / 3600000), 2) + ':' +
+         pad(Math.floor((clamped % 3600000) / 60000), 2) + ':' +
+         pad(Math.floor((clamped % 60000) / 1000), 2) + ',' +
+         pad(clamped % 1000, 3);
+}
+
+function makeExportWorld(options) {
+  const log = [];
+  const urlLog = [];
+  const revokedLog = [];
+  const fetchLog = [];
+  const saverLog = [];
+  const created = [];
+
+  // The SHIPPED buildSrtExport() contract, bounded: sequential in-memory
+  // numbering, HH:MM:SS,ms, blank lines collapsed, a malformed, inverted or
+  // empty-text cue dropped, and an embedded arrow escaped so cue text can
+  // never forge block structure. `noEscape` models a serializer that forgets.
+  function buildSrtExport(cues) {
+    const blocks = [];
+    for (const cue of cues) {
+      const startMs = Number(cue.start_ms);
+      const endMs = Number(cue.end_ms);
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) continue;
+      if (!(startMs >= 0) || !(endMs >= 0) || !(startMs < endMs)) continue;
+      const text = String(cue.text === undefined ? '' : cue.text)
+        .replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '')
+        .split('\n').filter((line) => line.trim() !== '')
+        .map((line) => options.noEscape ? line
+          : (line.includes('-->') ? line.split('-->').join('--\u200B>') : line))
+        .join('\n');
+      if (!text) continue;
+      blocks.push(blocks.length + 1 + '\n' +
+                  formatSrtTimestamp(startMs) + ' --> ' +
+                  formatSrtTimestamp(endMs) + '\n' + text);
+    }
+    if (blocks.length === 0) { return {ok: false, error: 'no_cues'}; }
+    return {ok: true, format: 'srt', cues: blocks.length,
+            text: blocks.join('\n\n') + '\n'};
+  }
+  const cues = options.cues === undefined ? [
+    {start_ms: 0, end_ms: 2400, text: 'first spoken words'},
+    {start_ms: 2400, end_ms: 5200, text: 'second spoken words'},
+    {start_ms: 5200, end_ms: 8000, text: 'third spoken words'}
+  ] : options.cues;
+
+  class FakeBlob {
+    constructor(parts, opts) {
+      const source = (parts || []).join('');
+      this.size = options.fakeHugeSize ? 20000000 : source.length;
+      this.type = (opts && opts.type) || '';
+      this.parts = parts;
+    }
+  }
+  const fakeUrl = {
+    createObjectURL(blob) {
+      const url = 'blob:opaque-' + (urlLog.length + 1);
+      urlLog.push(url);
+      return url;
+    },
+    revokeObjectURL(url) { revokedLog.push(url); },
+  };
+  class FakeEvent {
+    constructor(type, init) {
+      this.type = type;
+      this.bubbles = !!(init && init.bubbles);
+    }
+  }
+  globalThis.Blob = FakeBlob;
+  globalThis.URL = fakeUrl;
+  globalThis.Event = FakeEvent;
+  globalThis.window = globalThis;      // the page's own window object
+  globalThis.fetch = function (url, init) {
+    fetchLog.push({path: String(url), method: init && init.method});
+    return Promise.resolve({ok: true, status: 200,
+                            json() { return Promise.resolve({}); }});
+  };
+  if (options.savePicker === true) {
+    globalThis.showSaveFilePicker = function () {
+      saverLog.push('called');
+      return Promise.resolve(null);
+    };
+  }
+
+  const exportStatus = {hidden: true, disabled: false, textContent: ''};
+  const exportBtn = {
+    hidden: options.buttonHidden === true,
+    disabled: options.buttonDisabled === true,
+    title: 'Export captions as an SRT file',
+    clickCalls: 0, earlyCalls: 0, textContent: 'Export SRT',
+    click() {
+      if (exportBtn.hidden || exportBtn.disabled) {
+        exportBtn.earlyCalls += 1;
+        return;
+      }
+      exportBtn.clickCalls += 1;
+      log.push('export-click');
+      // The SHIPPED handleExportSrt(): guarded on a READY pass with a
+      // NON-EMPTY queue, the SRT built in memory, one blob, one anchor with a
+      // bounded name, ONE browser download primitive, and the URL revoked in
+      // the same transaction.
+      const built = (options.passReady !== false && cues.length > 0)
+                    ? buildSrtExport(cues) : null;
+      if (!built || !built.ok || options.noAnchor === true) {
+        exportStatus.textContent = 'Nothing to export';
+        exportStatus.hidden = false;
+        return;
+      }
+      const blob = options.emptyBlob === true
+        ? new Blob([], {type: 'text/plain;charset=utf-8'})
+        : (options.noBlobText === true
+          ? new Blob([new Uint8Array(64)], {type: 'text/plain'})
+          : new Blob([built.text],
+                     {type: options.blobType || 'text/plain;charset=utf-8'}));
+      let url = null;
+      if (options.noCreateUrl !== true) { url = fakeUrl.createObjectURL(blob); }
+      const anchor = document.createElement('a');
+      anchor.href = options.hrefFile === true
+        ? 'file:///home/owner/private.srt'
+        : (options.noCreateUrl === true ? 'blob:opaque-fabricated' : url);
+      anchor.download = options.filenameLong === true ? 't'.repeat(80) + '.srt'
+        : (options.filenameSlash === true
+           ? '../../tihulu-subtitles.srt' : 'tihulu-subtitles.srt');
+      anchor.click();
+      if (options.noRevoke !== true && url !== null) {
+        fakeUrl.revokeObjectURL(url);
+      }
+      if (options.networked === true) {
+        globalThis.fetch('/api/state', {method: 'POST',
+                                        body: 'the whole srt text'});
+      }
+      if (options.savePicker === true && window.showSaveFilePicker) {
+        window.showSaveFilePicker({suggestedName: 'tihulu-subtitles.srt'});
+      }
+      exportStatus.textContent = 'Exported';
+      exportStatus.hidden = false;
+    },
+  };
+  let remux = null;
+  if (options.remuxMode) {
+    remux = {
+      hidden: false, disabled: false,
+      checked: options.remuxMode === 'default-on',
+      attrs: {},
+      title: options.remuxMode === 'silent' ? '' : 'MKV remux needs a host route',
+      getAttribute(key) {
+        return Object.prototype.hasOwnProperty.call(this.attrs, key)
+               ? this.attrs[key] : (key === 'title' ? this.title : null);
+      },
+      dispatchEvent(event) {
+        if (!event || event.type !== 'change') { return true; }
+        log.push('remux-change');
+        if (remux.checked && options.remuxMode !== 'not-disabled') {
+          // The honest refusal: disabled, and it SAYS why. `silent` models the
+          // silent variant the contract forbids.
+          remux.disabled = true;
+          if (options.remuxMode === 'silent') {
+            remux.title = '';
+            remux.attrs.title = '';
+            remux.attrs['aria-description'] = '';
+          }
+        }
+        return true;
+      },
+    };
+  }
+  const elements = {'export-srt-btn': exportBtn,
+                    'export-srt-status': exportStatus};
+  if (remux) { elements['export-mkv-remux'] = remux; }
+  globalThis.document = {
+    getElementById(id) {
+      if (id === 'export-srt-btn' && options.lateButtonMs !== undefined) {
+        return now >= options.lateButtonMs ? exportBtn : null;
+      }
+      return Object.prototype.hasOwnProperty.call(elements, id)
+             ? elements[id] : null;
+    },
+    createElement(tag) {
+      const el = {
+        tagName: String(tag).toUpperCase(),
+        href: '', download: '', clickCalls: 0,
+        click() { el.clickCalls += 1; log.push('anchor-click'); },
+      };
+      created.push(el);
+      return el;
+    },
+  };
+  return {log: log, exportBtn: exportBtn, exportStatus: exportStatus,
+          remux: remux, urlLog: urlLog, revokedLog: revokedLog,
+          fetchLog: fetchLog, saverLog: saverLog, created: created};
+}
+
+function exportSnap() {
+  return JSON.parse(JSON.stringify(globalThis.__tihuluExportProbe || null));
+}
+
+async function runExport(options) {
+  const world = makeExportWorld(options);
+  timers.length = 0;
+  (0, eval)(PROBE);
+  const immediate = exportSnap();
+  await advance(options.advanceMs === undefined ? 30000 : options.advanceMs);
+  for (let i = 0; i < 6; i++) { await flushMicro(); }
+  return {
+    final: exportSnap(),
+    immediate: immediate,
+    clickCalls: world.exportBtn.clickCalls,
+    earlyCalls: world.exportBtn.earlyCalls,
+    anchors: world.created.filter((el) => el.tagName === 'A').length,
+    anchorClicks: world.created.filter((el) => el.tagName === 'A')
+                             .reduce((sum, el) => sum + el.clickCalls, 0),
+    urls: world.urlLog.slice(),
+    revoked: world.revokedLog.slice(),
+    fetches: world.fetchLog.slice(),
+    savers: world.saverLog.slice(),
+    status: world.exportStatus.textContent,
+    remuxChecked: world.remux ? world.remux.checked : null,
+    remuxDisabled: world.remux ? world.remux.disabled : null,
+    log: world.log,
+  };
+}
+"""
+
+_JS_EXPORT_ONE = r"""
+(async () => {
+  const results = await runExport(__OPTIONS__);
+  console.log('RESULTS ' + JSON.stringify(results));
+})().catch((error) => {
+  console.log('HARNESS_ERROR ' + String(error));
+  process.exit(1);
+});
+"""
+
+
+class ExportProbeJavaScriptTests(unittest.TestCase):
+    """EXECUTE the SHIPPED `EXPORT_PROBE` in a fake DOM.
+
+    The regressions are real, not textual: the offered control, ONE explicit
+    click, exactly ONE blob anchor whose href is a `blob:` URL and whose
+    download name is a bounded `.srt` name, the ONE object URL created and
+    revoked again, the bounded blob inspection (count + order, never a text),
+    the honest headless boundary, and the MKV remux opt-in contract. One node
+    process per scenario: no shared event loop, no real network.
+    """
+
+    SCENARIOS = {
+        "full_export": {},
+        "remux_offered": {"remuxMode": "offered"},
+        "remux_default_on": {"remuxMode": "default-on"},
+        "remux_not_disabled": {"remuxMode": "not-disabled"},
+        "remux_silent": {"remuxMode": "silent"},
+        "button_hidden": {"buttonHidden": True},
+        "button_disabled": {"buttonDisabled": True},
+        "late_button": {"lateButtonMs": 9000},
+        "pass_not_ready": {"passReady": False},
+        "no_anchor": {"noAnchor": True},
+        "href_file": {"hrefFile": True},
+        "filename_long": {"filenameLong": True},
+        "filename_slash": {"filenameSlash": True},
+        "no_create_url": {"noCreateUrl": True},
+        "no_revoke": {"noRevoke": True},
+        "empty_blob": {"emptyBlob": True},
+        "blob_type": {"blobType": "application/octet-stream"},
+        "huge_blob": {"fakeHugeSize": True},
+        "no_blob_text": {"noBlobText": True},
+        "no_cues": {"cues": []},
+        "unordered_cues": {"cues": [
+            {"start_ms": 0, "end_ms": 4000, "text": 'first spoken words'},
+            {"start_ms": 2000, "end_ms": 6000,
+             "text": 'overlapping words'}]},
+        "cue_arrow": {"noEscape": True, "cues": [
+            {"start_ms": 0, "end_ms": 4000,
+             "text": 'arrow --> inside text'}]},
+        "networked": {"networked": True},
+        "save_picker": {"savePicker": True},
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.node = shutil.which("node")
+        if cls.node is None:
+            raise unittest.SkipTest("node is unavailable: JS execution skipped")
+
+    def _run(self, name, **overrides):
+        options = dict(self.SCENARIOS[name])
+        options.update(overrides)
+        world = _JS_EXPORT_WORLD.replace("__PROBE_JSON__",
+                                         json.dumps(qt_spike.EXPORT_PROBE))
+        harness = world + _JS_EXPORT_ONE.replace("__OPTIONS__",
+                                                 json.dumps(options))
+        root = tempfile.mkdtemp(prefix="tihulu-qt-spike-export-")
+        script = os.path.join(root, "harness.js")
+        try:
+            with open(script, "w", encoding="utf-8") as handle:
+                handle.write(harness)
+            done = subprocess.run([self.node, script], capture_output=True,
+                                  text=True, timeout=120)
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            lines = [ln for ln in done.stdout.splitlines()
+                     if ln.startswith("RESULTS ")]
+            self.assertTrue(lines, done.stdout[-2000:])
+            return json.loads(lines[-1][len("RESULTS "):])
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_a_full_export_run_proves_the_shipped_download_contract(self):
+        result = self._run("full_export")
+        probe = result["final"]
+        self.assertTrue(probe["button_offered"])
+        self.assertTrue(probe["clicked"])
+        self.assertEqual(result["clickCalls"], 1)
+        self.assertEqual(result["earlyCalls"], 0)
+        self.assertTrue(probe["anchor_created"])
+        self.assertEqual(result["anchors"], 1)
+        self.assertTrue(probe["href_blob"])
+        self.assertTrue(probe["filename_bounded"])
+        self.assertTrue(probe["url_created"])
+        self.assertTrue(probe["url_revoked"])
+        self.assertTrue(probe["blob_bounded"])
+        self.assertEqual(probe["cue_count"], 3)
+        self.assertTrue(probe["cues_monotonic"])
+        self.assertTrue(probe["no_file_written"])
+        self.assertIsNone(probe["error"])
+        # Exactly ONE anchor click: the browser's own download primitive.
+        self.assertEqual(result["anchorClicks"], 1)
+        # ONE object URL, revoked again - the leak bound really holds.
+        self.assertEqual(len(result["urls"]), 1)
+        self.assertEqual(result["revoked"], result["urls"])
+        # Nothing was sent anywhere: no wire traffic at all.
+        self.assertEqual(result["fetches"], [])
+        self.assertEqual(result["savers"], [])
+        # The shipped opt-in truth: the option is not offered, and the report
+        # states that instead of fabricating a route.
+        self.assertFalse(probe["remux_offered"])
+        # The fixed object is published BEFORE any click, in source order.
+        self.assertIsNotNone(result["immediate"])
+        self.assertLess(qt_spike.EXPORT_PROBE.index("finish();"),
+                        qt_spike.EXPORT_PROBE.index("btn.click()"))
+
+    def test_the_offered_remux_option_refuses_honestly_when_on(self):
+        result = self._run("remux_offered")
+        probe = result["final"]
+        self.assertTrue(probe["remux_offered"])
+        self.assertTrue(probe["remux_default_off"])
+        self.assertTrue(probe["remux_on_disabled"])
+        self.assertTrue(probe["remux_reason_present"])
+        self.assertIsNone(probe["error"])
+        # The probe restored what it touched: the opt-in is OFF again.
+        self.assertEqual(result["remuxChecked"], False)
+
+    def test_a_remux_option_that_defaults_on_is_rejected(self):
+        result = self._run("remux_default_on")
+        probe = result["final"]
+        self.assertEqual(probe["error"], "export_remux_default_on")
+        self.assertTrue(probe["remux_offered"])
+        self.assertFalse(probe["remux_default_off"])
+
+    def test_a_remux_option_that_stays_enabled_is_rejected(self):
+        result = self._run("remux_not_disabled")
+        probe = result["final"]
+        self.assertEqual(probe["error"], "export_remux_not_disabled")
+        self.assertFalse(probe["remux_on_disabled"])
+
+    def test_a_silent_remux_refusal_is_rejected(self):
+        result = self._run("remux_silent")
+        probe = result["final"]
+        self.assertEqual(probe["error"], "export_remux_silent")
+        self.assertTrue(probe["remux_on_disabled"])
+        self.assertFalse(probe["remux_reason_present"])
+
+    def test_a_hidden_or_disabled_control_is_never_clicked(self):
+        for scenario in ("button_hidden", "button_disabled"):
+            result = self._run(scenario)
+            probe = result["final"]
+            self.assertEqual(probe["error"], "export_not_offered", scenario)
+            self.assertFalse(probe["button_offered"], scenario)
+            self.assertFalse(probe["clicked"], scenario)
+            self.assertEqual(result["clickCalls"], 0, scenario)
+            self.assertEqual(result["earlyCalls"], 0, scenario)
+
+    def test_a_control_offered_after_the_deadline_is_not_clicked(self):
+        result = self._run("late_button")
+        probe = result["final"]
+        self.assertEqual(probe["error"], "export_not_offered")
+        self.assertEqual(result["clickCalls"], 0)
+        # The control did not exist yet, so the FIRST publication is unproven.
+        self.assertFalse(result["immediate"]["clicked"])
+        self.assertFalse(result["immediate"]["button_offered"])
+
+    def test_a_not_ready_pass_exports_nothing(self):
+        # The shipped guard: a pass that is not READY exports nothing, and the
+        # probe reports that instead of inventing a download.
+        result = self._run("pass_not_ready")
+        probe = result["final"]
+        self.assertEqual(probe["error"], "export_no_anchor")
+        self.assertFalse(probe["anchor_created"])
+        self.assertEqual(result["anchors"], 0)
+        self.assertEqual(result["status"], "Nothing to export")
+        self.assertEqual(result["clickCalls"], 1)
+
+    def test_an_export_without_an_anchor_is_a_short_code(self):
+        for scenario in ("no_anchor", "no_cues"):
+            result = self._run(scenario)
+            probe = result["final"]
+            self.assertEqual(probe["error"], "export_no_anchor", scenario)
+            self.assertEqual(result["anchors"], 0, scenario)
+
+    def test_a_non_blob_href_is_rejected(self):
+        result = self._run("href_file")
+        probe = result["final"]
+        self.assertEqual(probe["error"], "export_href_not_blob")
+        self.assertFalse(probe["href_blob"])
+
+    def test_an_unbounded_download_name_is_rejected(self):
+        for scenario in ("filename_long", "filename_slash"):
+            result = self._run(scenario)
+            probe = result["final"]
+            self.assertEqual(probe["error"], "export_filename_unbounded",
+                             scenario)
+            self.assertFalse(probe["filename_bounded"])
+
+    def test_a_fabricated_object_url_is_rejected(self):
+        result = self._run("no_create_url")
+        probe = result["final"]
+        self.assertEqual(probe["error"], "export_url_not_created")
+        self.assertTrue(probe["href_blob"])
+        self.assertEqual(result["urls"], [])
+
+    def test_an_unrevoked_object_url_is_rejected(self):
+        result = self._run("no_revoke")
+        probe = result["final"]
+        self.assertEqual(probe["error"], "export_url_not_revoked")
+        self.assertTrue(probe["url_created"])
+        self.assertEqual(result["revoked"], [])
+
+    def test_an_unbounded_blob_is_rejected(self):
+        for scenario in ("empty_blob", "blob_type", "huge_blob",
+                         "no_blob_text"):
+            result = self._run(scenario)
+            probe = result["final"]
+            self.assertEqual(probe["error"], "export_blob_unbounded",
+                             scenario)
+            self.assertFalse(probe["blob_bounded"], scenario)
+
+    def test_an_empty_or_unordered_queue_is_never_a_complete_export(self):
+        empty = self._run("no_cues")["final"]
+        self.assertEqual(empty["error"], "export_no_anchor")
+        unordered = self._run("unordered_cues")["final"]
+        self.assertEqual(unordered["error"], "export_cues_unordered")
+        self.assertIs(unordered["cues_monotonic"], False)
+
+    def test_a_cue_text_that_forges_block_structure_is_rejected(self):
+        result = self._run("cue_arrow")
+        probe = result["final"]
+        self.assertEqual(probe["error"], "export_cue_arrow")
+        # The SHIPPED serializer escapes the arrow, so the honest case passes:
+        # only the un-escaped model is rejected here.
+        honest = self._run("cue_arrow", noEscape=False)["final"]
+        self.assertIsNone(honest["error"])
+        self.assertEqual(honest["cue_count"], 1)
+
+    def test_an_export_that_sends_anything_is_rejected(self):
+        for scenario in ("networked", "save_picker"):
+            result = self._run(scenario)
+            probe = result["final"]
+            self.assertEqual(probe["error"], "export_networked", scenario)
+            self.assertFalse(probe["no_file_written"], scenario)
+
+    def test_every_reported_value_is_a_boolean_a_count_or_null(self):
+        for name in self.SCENARIOS:
+            probe = self._run(name)["final"]
+            self.assertIsNotNone(probe, name)
+            for key, value in probe.items():
+                if key == "cue_count":
+                    self.assertIsInstance(value, int, f"{name}:{key}")
+                    self.assertNotIsInstance(value, bool, f"{name}:{key}")
+                elif key == "error":
+                    self.assertIn(value,
+                                  [None] + list(qt_spike.EXPORT_ERRORS),
+                                  f"{name}:{key}")
+                else:
+                    self.assertIsInstance(value, bool, f"{name}:{key}")
+            body = json.dumps(probe)
+            for forbidden in ("spoken words", "tihulu-subtitles", "/home/",
+                              "model", "opaque"):
+                self.assertNotIn(forbidden, body, f"{name}:{forbidden}")
+
+    def test_the_wait_is_bounded_and_no_arbitrary_code_is_injected(self):
+        source = qt_spike.EXPORT_PROBE
+        for forbidden in ("eval(", "Function(", "String(error)",
+                          "innerHTML", "console.", "setInterval"):
+            self.assertNotIn(forbidden, source)
+        # EVERY wrapper delegates to the real primitive and is removed again.
+        self.assertEqual(source.count("record.realCreate = document.createElement"), 1)
+        self.assertIn("record.realCreate.apply(document, arguments)", source)
+        self.assertEqual(source.count("record.restore = function"), 1)
+        self.assertIn("teardown();", source)
 
 
 if __name__ == "__main__":
