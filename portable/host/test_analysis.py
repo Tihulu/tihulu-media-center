@@ -2098,9 +2098,12 @@ class FullFileHostTests(unittest.TestCase):
                              ["one", "two", "three"])
             self.assertEqual([cue["start_ms"] for cue in ready["cues"]],
                              ["1000", "21000", "41000"])
+            # The additive measurement is one more section beside the frozen
+            # keys (the same precedent as ``words``).
             self.assertEqual(set(ready), {"ok", "enabled", "status", "error",
                                           "identity", "coverage", "cues",
-                                          "eof", "cancelled", "words"})
+                                          "eof", "cancelled", "words",
+                                          "latency"})
             self.assertEqual(ready["identity"]["media"], RESERVED_MEDIA_ID)
             self.assertIs(ready["cancelled"], False)
             # The windowed analysis snapshot is untouched by the pre-pass.
@@ -2535,3 +2538,89 @@ class NamedProfileTests(unittest.TestCase):
     def test_unknown_profile_route_is_404(self):
         status, _ = self._get("/api/analysis/profiless")
         self.assertEqual(status, 404)
+
+
+class LatencyMeasurementHostTests(unittest.TestCase):
+    """The bounded per-response latency measurement, at contract level.
+
+    Everything here is a measured duration inside an owned process on the
+    monotonic clock: the worker's decode/inference/total and the host's own
+    publish duration, published as bounded u32 decimal strings. No wall
+    clock, no sum, no estimate, and never on the windowed route whose frozen
+    response schema fails closed on an unknown field.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media = Path(self.tmp.name) / "generated.wav"
+        write_wav(self.media)
+        self.model = Path(self.tmp.name) / "model"
+        self.model.mkdir()
+        self.config = analysis.AnalysisConfig(media=str(self.media),
+                                             model=str(self.model))
+
+    # -- the command lines ------------------------------------------------
+
+    def test_the_whole_file_command_asks_for_the_measurement_on_request(self):
+        command = analysis.build_worker_command(
+            self.config, full=True, identity={
+                "media": "1", "epoch": "2", "revision": "3", "generation": "4"},
+            latency=True)
+        self.assertIn("--latency", command)
+
+    def test_the_ordinary_whole_file_command_is_unchanged(self):
+        command = analysis.build_worker_command(
+            self.config, full=True, identity={
+                "media": "1", "epoch": "2", "revision": "3", "generation": "4"})
+        self.assertNotIn("--latency", command)
+
+    def test_the_windowed_command_never_asks_for_it(self):
+        command = analysis.build_worker_command(self.config, latency=True)
+        self.assertNotIn("--latency", command)
+        self.assertEqual(command, [sys.executable, analysis.worker_path(),
+                                   "--media", str(self.media),
+                                   "--model", str(self.model),
+                                   "--device", "cpu"])
+
+    # -- the validator ------------------------------------------------------
+
+    def whole_chunk(self, latency=None):
+        line = {"ok": True, "request_id": "1",
+                "identity": {"media": "1", "epoch": "2", "revision": "3",
+                             "generation": "4"},
+                "analyzed_start_ms": "0", "analyzed_end_ms": "20000",
+                "cues": [], "eof": False, "error": None}
+        if latency is not None:
+            line.update(latency)
+        return line
+
+    def test_the_triple_is_bounded_decimal_strings(self):
+        self.assertTrue(analysis.valid_latency_fields(self.whole_chunk()))
+        self.assertTrue(analysis.valid_latency_fields(self.whole_chunk(
+            {"decode_ms": "12", "infer_ms": "340", "total_ms": "352"})))
+        self.assertTrue(analysis.valid_latency_fields(self.whole_chunk(
+            {"decode_ms": "0", "infer_ms": "0", "total_ms": "0"})))
+
+    def test_a_broken_triple_fails_closed(self):
+        for broken in ({"decode_ms": "x", "infer_ms": "1", "total_ms": "1"},
+                       {"decode_ms": "-1", "infer_ms": "1", "total_ms": "1"},
+                       {"decode_ms": "4294967296", "infer_ms": "1",
+                        "total_ms": "1"},
+                       {"decode_ms": "1", "infer_ms": "1"},
+                       {"decode_ms": "1", "infer_ms": "1", "total_ms": "1",
+                        "extra": "0"},
+                       {"decode_ms": 1, "infer_ms": "1", "total_ms": "1"}):
+            with self.subTest(broken=broken):
+                self.assertFalse(analysis.valid_latency_fields(
+                    self.whole_chunk(broken)))
+
+    # -- the snapshot -------------------------------------------------------
+
+    def test_the_idle_snapshot_carries_an_empty_measurement(self):
+        controller = analysis.AnalysisController(
+            bridge=None, media=None, config=self.config)
+        controller.start()
+        self.addCleanup(controller.shutdown)
+        snapshot = controller.fullfile_snapshot()
+        self.assertEqual(snapshot["latency"], {})

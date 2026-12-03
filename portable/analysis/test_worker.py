@@ -1246,3 +1246,307 @@ class WordLevelExtensionTests(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main(verbosity=2)
+
+# ---------------------------------------------------------------------------
+# Latency measurement (the additive ``--latency`` extension beyond the frozen
+# response schema): bounded monotonic duration fields per response, measured
+# inside the worker process, never a wall clock and never invented
+# ---------------------------------------------------------------------------
+
+LATENCY_FIELDS = {"decode_ms", "infer_ms", "total_ms"}
+
+
+class SlowDecoder(StubDecoder):
+    """Decoder double that really spends time inside decode()."""
+
+    def __init__(self, sleep_s: float, pcm: bytes = b"") -> None:
+        super().__init__(pcm=pcm)
+        self.sleep_s = sleep_s
+
+    def decode(self, position_ms: int, window_ms: int) -> bytes:
+        self.calls.append((position_ms, window_ms))
+        time.sleep(self.sleep_s)
+        return self._pcm
+
+
+class SlowBackend(StubBackend):
+    """Backend double that really spends time inside transcribe()."""
+
+    def __init__(self, segments=(), sleep_s: float = 0.0) -> None:
+        super().__init__(segments=segments)
+        self.sleep_s = sleep_s
+
+    def transcribe(self, wav_path: str, language: str | None):
+        self.calls.append((wav_path, language))
+        if self.sleep_s:
+            time.sleep(self.sleep_s)
+        return list(self._segments)
+
+
+class LatencyMeasurementTests(unittest.TestCase):
+    """Latency measurement is strictly additive: no other field changes.
+
+    Every reading is a real monotonic duration measured inside the worker
+    process and bounded into the u32 range; an ordinary run without the flag
+    emits the frozen response shape byte for byte.
+    """
+
+    BASE_RESPONSE_KEYS = {"ok", "request_id", "identity",
+                          "analyzed_start_ms", "analyzed_end_ms", "cues",
+                          "eof", "error"}
+
+    def assert_bounded_latency(self, response):
+        for key in LATENCY_FIELDS:
+            self.assertIn(key, response)
+            self.assertTrue(u32_str(response[key]),
+                            "%s is not a bounded u32 decimal string" % key)
+            self.assertLessEqual(int(response[key]), worker.U32_MAX)
+
+    def windowed(self, decode_sleep_s=0.0, infer_sleep_s=0.0):
+        decoder = SlowDecoder(decode_sleep_s, pcm=pcm_for(3.0))
+        backend = SlowBackend(segments=[(1.0, 2.0, " hallo ")],
+                              sleep_s=infer_sleep_s)
+        analysis = Worker(backend, decoder, latency=True)
+        return analysis.handle_line(request())
+
+    def test_windowed_response_carries_the_bounded_latency_fields(self):
+        response = self.windowed(decode_sleep_s=0.05, infer_sleep_s=0.05)
+        self.assertTrue(response["ok"], response)
+        self.assert_bounded_latency(response)
+        # Exactly the frozen shape plus the three additive fields.
+        self.assertEqual(set(response),
+                         self.BASE_RESPONSE_KEYS | LATENCY_FIELDS)
+        # Every reading is a measured duration: the slow stages really ran.
+        self.assertGreaterEqual(int(response["decode_ms"]), 40)
+        self.assertGreaterEqual(int(response["infer_ms"]), 40)
+        # total_ms covers the whole handling, so it never under-reports.
+        self.assertGreaterEqual(int(response["total_ms"]),
+                                int(response["decode_ms"]))
+        self.assertGreaterEqual(int(response["total_ms"]),
+                                int(response["infer_ms"]))
+        # The cue and the coverage are untouched by the measurement.
+        self.assertEqual(response["cues"],
+                         [{"start_ms": "11000", "end_ms": "12000",
+                           "text": "hallo"}])
+
+    def test_an_ordinary_run_emits_no_latency_fields(self):
+        analysis = Worker(StubBackend(segments=[(1.0, 2.0, " hallo ")]),
+                          StubDecoder(pcm=pcm_for(3.0)))
+        response = analysis.handle_line(request())
+        self.assertEqual(set(response), self.BASE_RESPONSE_KEYS)
+        self.assertNotIn("decode_ms", response)
+        self.assertNotIn("infer_ms", response)
+        self.assertNotIn("total_ms", response)
+
+    def test_error_responses_carry_latency_too(self):
+        # A decoder failure: the decode ran, the inference never did.
+        analysis = Worker(StubBackend(),
+                          StubDecoder(pcm=pcm_for(3.0),
+                                      error_code="decoder_timeout"),
+                          latency=True)
+        response = analysis.handle_line(request())
+        self.assertEqual(response["error"], "decoder_timeout")
+        self.assert_bounded_latency(response)
+        self.assertEqual(response["infer_ms"], "0", "no inference ran")
+        # A malformed request: neither stage ran, and every reading is a
+        # real zero instead of an invented number.
+        response = analysis.handle_line("not json")
+        self.assertEqual(response["error"], "bad_json")
+        self.assertEqual(set(response),
+                         self.BASE_RESPONSE_KEYS | LATENCY_FIELDS)
+        self.assertEqual(response["decode_ms"], "0")
+        self.assertEqual(response["infer_ms"], "0")
+        self.assertLessEqual(int(response["total_ms"]), 5)
+
+    def test_latency_values_are_bounded_into_the_u32_range(self):
+        # The clamp is proven without sleeping for weeks: an absurd reading
+        # saturates at the published bound instead of wrapping or growing.
+        self.assertEqual(worker.U32_MAX, 2 ** 32 - 1)
+        self.assertEqual(worker.bounded_ms(-1), 0)
+        self.assertEqual(worker.bounded_ms(0), 0)
+        self.assertEqual(worker.bounded_ms(41), 41)
+        self.assertEqual(worker.bounded_ms(worker.U32_MAX + 1), worker.U32_MAX)
+        self.assertEqual(worker.elapsed_ms(time.monotonic() - 10 ** 9),
+                         worker.U32_MAX)
+        self.assertEqual(worker.elapsed_ms(time.monotonic() + 10 ** 9), 0)
+        # And the emitted fields never exceed it, whatever the real work took.
+        response = self.windowed()
+        for key in LATENCY_FIELDS:
+            self.assertLessEqual(int(response[key]), int("4294967295"))
+
+    def test_silence_and_a_short_tail_measure_real_zeroes(self):
+        # Exact digital silence: no inference ran, so infer_ms is a real "0"
+        # while decode_ms still measures the decode that did happen.
+        analysis = Worker(StubBackend(segments=[]),
+                          SlowDecoder(0.05, pcm=b"\x00\x00" * 16000),
+                          latency=True)
+        response = analysis.handle_line(request(position_ms="0",
+                                                window_ms=2000))
+        self.assertTrue(response["ok"], response)
+        self.assert_bounded_latency(response)
+        self.assertEqual(response["infer_ms"], "0", "silence never infers")
+        self.assertEqual(response["cues"], [])
+
+    def test_whole_file_chunks_carry_latency_on_every_line(self):
+        decoder = PlanDecoder([FULLFILE_CHUNK_MS, 5_000])
+        backend = StubBackend(segments=[(1.0, 2.0, " hallo ")])
+        session = FullFileSession(backend, decoder,
+                                  identity=dict(FULLFILE_IDENTITY),
+                                  stop=threading.Event(), latency=True)
+        lines = self.run(session)
+        self.assertEqual([line["eof"] for line in lines], [False, True])
+        for line in lines:
+            self.assert_bounded_latency(line)
+            self.assertEqual(set(line),
+                             FULLFILE_RESPONSE_KEYS | LATENCY_FIELDS)
+            # The additive measurement never changes the frozen chunk data.
+            self.assertEqual(line["identity"], FULLFILE_IDENTITY)
+        self.assertGreaterEqual(int(lines[0]["total_ms"]),
+                                int(lines[0]["decode_ms"]))
+
+    def test_whole_file_terminal_error_line_measures_its_own_zeroes(self):
+        decoder = PlanDecoder([FULLFILE_CHUNK_MS] * 8, error_at=1,
+                              error_code="decoder_timeout")
+        session = FullFileSession(StubBackend(), decoder,
+                                  identity=dict(FULLFILE_IDENTITY),
+                                  stop=threading.Event(), latency=True)
+        lines = self.run(session)
+        self.assertEqual(len(lines), 2)
+        self.assert_bounded_latency(lines[1])
+        self.assertEqual(lines[1]["error"], "decoder_timeout")
+        self.assertGreaterEqual(int(lines[1]["decode_ms"]), 0)
+        self.assertEqual(lines[1]["infer_ms"], "0")
+
+    def test_whole_file_without_the_flag_keeps_the_frozen_shape(self):
+        session = FullFileSession(StubBackend(segments=[(1.0, 2.0, " hallo ")]),
+                                  PlanDecoder([FULLFILE_CHUNK_MS, 5_000]),
+                                  identity=dict(FULLFILE_IDENTITY),
+                                  stop=threading.Event())
+        lines = self.run(session)
+        for line in lines:
+            self.assertEqual(set(line), FULLFILE_RESPONSE_KEYS)
+
+    def run(self, session):
+        out = io.StringIO()
+        session.run(out)
+        return [json.loads(line) for line in out.getvalue().splitlines()]
+
+
+class LatencyCliTests(unittest.TestCase):
+    """The explicit ``--latency`` CLI flag: selection only, never implicit."""
+
+    def build(self, tmp):
+        media = os.path.join(tmp, "clip.wav")
+        _write_wav(pcm_for(1.0), media)
+        model = os.path.join(tmp, "model")
+        os.mkdir(model)
+        return media, model
+
+    def run_main(self, argv, seen):
+        real_init = worker.Worker.__init__
+
+        def spy_init(self, backend, decoder, word_times=False,
+                     latency=False):
+            seen["latency"] = latency
+            real_init(self, backend, decoder, word_times=word_times,
+                      latency=latency)
+
+        with mock.patch.object(worker.Worker, "__init__", spy_init), \
+                mock.patch.object(worker.Worker, "serve", return_value=None), \
+                mock.patch.object(worker, "load_backend",
+                                  return_value=StubBackend()), \
+                mock.patch.object(worker, "resolve_decoder",
+                                  return_value="ffmpeg"):
+            return main(argv)
+
+    def test_latency_flag_reaches_the_worker_construction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            media, model = self.build(tmp)
+            seen = {}
+            code = self.run_main(["--media", media, "--model", model,
+                                  "--latency"], seen)
+            self.assertEqual(code, 0)
+            self.assertIs(seen["latency"], True)
+            # Without the flag the construction is the legacy one.
+            code = self.run_main(["--media", media, "--model", model], seen)
+            self.assertEqual(code, 0)
+            self.assertIs(seen["latency"], False)
+
+
+class LatencyMeasurementTests(unittest.TestCase):
+    """The explicit additive latency extension: bounded, honest, opt-in.
+
+    In-process, like the rest of the protocol suite: the shipped Worker and
+    FullFileSession with the stub backend/decoder. No inference runs and no
+    wall-clock claim is made — the fields are measured inside the owned
+    process on ``time.monotonic``.
+    """
+
+    def setUp(self):
+        self.backend = StubBackend(segments=[(2.5, 4.0, "  hallo Welt  ")])
+        self.plain = Worker(self.backend, StubDecoder(pcm=pcm_for(5.0)))
+        self.marked = Worker(self.backend, StubDecoder(pcm=pcm_for(5.0)),
+                             latency=True)
+
+    def test_without_the_flag_the_response_shape_is_unchanged(self):
+        response = self.plain.handle_line(request())
+        self.assertEqual(set(response), {
+            "ok", "request_id", "identity", "analyzed_start_ms",
+            "analyzed_end_ms", "cues", "eof", "error"})
+
+    def test_with_the_flag_three_bounded_additive_fields_arrive(self):
+        response = self.marked.handle_line(request())
+        for key in ("decode_ms", "infer_ms", "total_ms"):
+            self.assertIn(key, response)
+            self.assertRegex(response[key], r"^(0|[1-9][0-9]*)$")
+            self.assertLessEqual(int(response[key]), worker.U32_MAX)
+        self.assertGreaterEqual(int(response["total_ms"]),
+                                int(response["decode_ms"]))
+        # Every other field keeps its exact frozen meaning.
+        self.assertEqual(response["cues"], self.plain.handle_line(
+            request())["cues"])
+
+    def test_a_graceful_error_also_carries_the_fields(self):
+        # A position past the end of the stub media is still a successful
+        # honest empty answer; a really malformed line is the graceful error.
+        response = self.marked.handle_line("{")
+        self.assertIs(response.get("ok"), False)
+        self.assertIn("total_ms", response)
+        self.assertLessEqual(int(response["total_ms"]), worker.U32_MAX)
+
+    def test_no_decode_and_no_inference_report_real_zero(self):
+        # A silent chunk runs neither stage: the honest reading is zero, and
+        # it is never replaced by the total of the response.
+        backend = StubBackend()
+        decoder = StubDecoder(pcm=b"")
+        marked = Worker(backend, decoder, latency=True)
+        response = marked.handle_line(request())
+        self.assertEqual(response["decode_ms"], "0")
+        self.assertEqual(response["infer_ms"], "0")
+        self.assertIn("total_ms", response)
+
+    def test_the_whole_file_stream_stamps_every_chunk_line(self):
+        decoder = PlanDecoder([FULLFILE_CHUNK_MS, 5_000])
+        session = FullFileSession(self.backend, decoder,
+                                  identity=dict(FULLFILE_IDENTITY),
+                                  stop=threading.Event(), latency=True)
+        out = io.StringIO()
+        session.run(out)
+        lines = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertTrue(lines)
+        for line in lines:
+            for key in ("decode_ms", "infer_ms", "total_ms"):
+                self.assertIn(key, line)
+                self.assertLessEqual(int(line[key]), worker.U32_MAX)
+
+    def test_the_whole_file_stream_without_the_flag_is_the_frozen_shape(self):
+        decoder = PlanDecoder([FULLFILE_CHUNK_MS, 5_000])
+        session = FullFileSession(self.backend, decoder,
+                                  identity=dict(FULLFILE_IDENTITY),
+                                  stop=threading.Event())
+        out = io.StringIO()
+        session.run(out)
+        lines = [json.loads(line) for line in out.getvalue().splitlines()]
+        for line in lines:
+            for key in ("decode_ms", "infer_ms", "total_ms"):
+                self.assertNotIn(key, line)

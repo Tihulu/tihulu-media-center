@@ -57,6 +57,21 @@ timing: it lies inside its own segment, it never overlaps an earlier word of
 that segment, and anything malformed fails the whole request closed with the
 existing ``bad_timestamps``/``bad_text`` codes instead of being repaired.
 
+The third optional extension is *latency measurement* (``--latency``, valid
+for BOTH backends, BOTH modes and BOTH devices, never a download and never
+the default): every response of the windowed protocol and every chunk line of
+the whole-file pass additionally carries three additive fields —
+``decode_ms``/``infer_ms``/``total_ms``, decimal strings bounded to the u32
+range. They are DURATIONS in whole milliseconds measured inside THIS owned
+process against the absolute monotonic clock (``time.monotonic``), never a
+wall clock and never a media position: ``decode_ms`` is the bounded decode,
+``infer_ms`` the bounded inference, ``total_ms`` the whole handling of that
+one response. Nothing is estimated, averaged, extrapolated or invented, and
+no value is ever clamped upward into a claim: a response that ran no decode
+reports a real ``decode_ms`` of ``"0"``. An ordinary run without the flag
+emits the frozen response shape above byte for byte, and the flag never
+changes the whisper.cpp argv, the cue mapping or any other field.
+
 Cancellation: one worker process per analysis generation. The host terminates
 its own worker to cancel; stdin cannot cancel an in-flight inference.
 """
@@ -118,6 +133,75 @@ NON_SPEECH_MARKER = "[BLANK_AUDIO]"     # whisper.cpp padding, never spoken text
 FULLFILE_CHUNK_MS = WINDOW_MS_MAX
 MAX_FULL_CHUNKS = POSITION_MS_MAX // FULLFILE_CHUNK_MS + 1
 CANCELLED_CODE = "cancelled"             # Owner cancellation: never a failure
+U32_MAX = 2 ** 32 - 1
+# The additive latency-measurement extension (the explicit ``--latency`` CLI
+# flag, default OFF): three bounded DURATION fields per response, measured
+# inside this owned process on the absolute monotonic clock, never a wall
+# clock and never a media position. They are additive top-level keys, so an
+# ordinary run keeps the frozen response shape byte for byte.
+LATENCY_KEYS = ("decode_ms", "infer_ms", "total_ms")
+LATENCY_KEY_SET = frozenset(LATENCY_KEYS)
+
+
+def elapsed_ms(started: float) -> int:
+    """Whole monotonic milliseconds since an absolute clock reading.
+
+    The reading itself is ``time.monotonic()`` taken by the owner of the work,
+    so the duration is measured inside ONE owned process and never against a
+    wall clock. The result is bounded into the u32 range: a duration that
+    would exceed it saturates at ``U32_MAX`` instead of wrapping or growing
+    without bound.
+    """
+    value = int(round((time.monotonic() - started) * 1000))
+    if value <= 0:
+        return 0
+    if value > U32_MAX:
+        return U32_MAX
+    return value
+
+
+def bounded_ms(value: int) -> int:
+    """One already-measured duration, bounded into the u32 range.
+
+    A negative reading is impossible on a monotonic clock and an over-long one
+    saturates at ``U32_MAX``: the published field is always a plain u32 decimal
+    string, never a wrapped, negative or unbounded number.
+    """
+    if value <= 0:
+        return 0
+    if value > U32_MAX:
+        return U32_MAX
+    return int(value)
+
+
+def latency_fields(decode_ms: int, infer_ms: int, started: float) -> dict:
+    """The three bounded latency fields of ONE response, as decimal strings.
+
+    ``decode_ms``/``infer_ms`` are the measured decode and inference durations
+    (a real ``"0"`` when that stage never ran) and ``total_ms`` the elapsed
+    handling of the whole response on the same absolute clock. Every value is
+    bounded into the u32 range before it is emitted, so the published shape is
+    fixed regardless of how long the work actually took.
+    """
+    return {
+        "decode_ms": str(bounded_ms(decode_ms)),
+        "infer_ms": str(bounded_ms(infer_ms)),
+        "total_ms": str(elapsed_ms(started)),
+    }
+
+
+def with_latency(response: dict, measure: dict | None, started: float) -> dict:
+    """Attach the bounded latency fields when explicitly enabled.
+
+    ``measure`` carries this response's own ``decode_ms``/``infer_ms`` readings
+    and is ``None`` on an ordinary run, which returns the response untouched —
+    so the frozen shape is preserved byte for byte without the flag.
+    """
+    if measure is None:
+        return response
+    response.update(latency_fields(measure["decode_ms"], measure["infer_ms"],
+                                   started))
+    return response
 
 
 class WorkerError(Exception):
@@ -1015,15 +1099,35 @@ class Worker:
     """One worker process serves one explicit media file for its lifetime."""
 
     def __init__(self, backend, decoder: FfmpegDecoder,
-                 word_times: bool = False) -> None:
+                 word_times: bool = False,
+                 latency: bool = False) -> None:
         self.backend = backend
         self.decoder = decoder
         # The explicit additive word-level extension: it is set only by the
         # ``--word-times`` CLI flag, and an ordinary worker keeps the frozen
         # response shape byte for byte.
         self.word_times = bool(word_times)
+        # The explicit additive latency-measurement extension: it is set only
+        # by the ``--latency`` CLI flag. It measures what really happened and
+        # never changes any other field of the response.
+        self.latency = bool(latency)
 
     def handle_line(self, line: str) -> dict:
+        """Answer one request line, stamped with latency fields when enabled.
+
+        With ``--latency`` every response — a result and every graceful error
+        alike — carries the three bounded duration fields measured on the
+        absolute monotonic clock inside THIS process. Without the flag the
+        response is the frozen shape byte for byte.
+        """
+        if not self.latency:
+            return self._handle(line, None)
+        started = time.monotonic()
+        measure = {"decode_ms": 0, "infer_ms": 0}
+        response = self._handle(line, measure)
+        return with_latency(response, measure, started)
+
+    def _handle(self, line: str, measure: dict | None) -> dict:
         try:
             payload = json.loads(line)
         except (ValueError, TypeError):
@@ -1057,7 +1161,12 @@ class Worker:
         identity = _identity_echo(identity_in)
         # Decode only now: malformed requests never reach ffmpeg or the model.
         try:
-            pcm = self.decoder.decode(position_ms, window)
+            if measure is None:
+                pcm = self.decoder.decode(position_ms, window)
+            else:
+                decode_started = time.monotonic()
+                pcm = self.decoder.decode(position_ms, window)
+                measure["decode_ms"] = elapsed_ms(decode_started)
         except DecoderError as exc:
             return error_response(exc.code, request_id, identity)
         if not pcm:
@@ -1077,8 +1186,14 @@ class Worker:
             with tempfile.TemporaryDirectory(prefix="tihulu-asr-") as tmp:
                 wav_path = os.path.join(tmp, "window.wav")
                 _write_wav(pcm, wav_path)
-                segments = list(self.backend.transcribe(
-                    wav_path, None if source == "auto" else source))
+                if measure is None:
+                    segments = list(self.backend.transcribe(
+                        wav_path, None if source == "auto" else source))
+                else:
+                    infer_started = time.monotonic()
+                    segments = list(self.backend.transcribe(
+                        wav_path, None if source == "auto" else source))
+                    measure["infer_ms"] = elapsed_ms(infer_started)
                 if isinstance(self.backend, WhisperCppBackend):
                     for segment in segments:
                         validate_segment_shape(segment, self.word_times)
@@ -1180,6 +1295,13 @@ class FullFileSession:
       chunks and, through the decoder and backend, reaps the in-flight child;
       a cancelled pass exits without emitting anything.
 
+    With the explicit ``--latency`` flag every emitted chunk line additionally
+    carries the three bounded additive duration fields (``decode_ms`` /
+    ``infer_ms`` / ``total_ms``), measured on the absolute monotonic clock
+    inside this process — a fixed-shape measurement, never a timing claim
+    about the file, the player or the screen. Without the flag the streamed
+    lines keep the frozen schema byte for byte.
+
     The session never reads settings, HOME, Qt, receiver services or the
     network, and it is only ever constructed by the explicit ``--full`` CLI.
     """
@@ -1188,6 +1310,7 @@ class FullFileSession:
                  chunk_ms: int = FULLFILE_CHUNK_MS,
                  max_chunks: int = MAX_FULL_CHUNKS,
                  word_times: bool = False,
+                 latency: bool = False,
                  stop: threading.Event | None = None) -> None:
         self.backend = backend
         self.decoder = decoder
@@ -1197,6 +1320,11 @@ class FullFileSession:
         self.max_chunks = max_chunks
         # The explicit additive word-level extension (see Worker.word_times).
         self.word_times = bool(word_times)
+        # The explicit additive latency-measurement extension: set only by the
+        # ``--latency`` CLI flag, it stamps every emitted chunk line with the
+        # same three bounded duration fields, measured on the absolute
+        # monotonic clock inside THIS process.
+        self.latency = bool(latency)
         self.stop = stop
 
     @property
@@ -1218,19 +1346,33 @@ class FullFileSession:
             if self._stopped():
                 return                       # owner cancellation: silent exit
             request_id = str(_index + 1)
+            # Latency measurement, when explicitly enabled: one bounded
+            # decode/infer reading per chunk plus the total elapsed handling
+            # of that chunk on the same absolute monotonic clock.
+            measure = ({"decode_ms": 0, "infer_ms": 0}
+                       if self.latency else None)
+            chunk_started = time.monotonic() if self.latency else 0.0
             try:
-                pcm = self.decoder.decode(cursor_ms, self.chunk_ms)
+                if measure is None:
+                    pcm = self.decoder.decode(cursor_ms, self.chunk_ms)
+                else:
+                    decode_started = time.monotonic()
+                    pcm = self.decoder.decode(cursor_ms, self.chunk_ms)
+                    measure["decode_ms"] = elapsed_ms(decode_started)
             except DecoderError as exc:
                 if exc.code == CANCELLED_CODE and self._stopped():
                     return
-                self._emit(stream_out, error_response(exc.code, request_id,
-                                                      self.identity))
+                self._emit(stream_out, with_latency(
+                    error_response(exc.code, request_id, self.identity),
+                    measure, chunk_started))
                 return
             if not pcm:
                 # The file is exhausted at the cursor: honest empty coverage.
-                self._emit(stream_out, cue_response(
-                    request_id, self.identity, cursor_ms, b"", self.chunk_ms,
-                    (), word_times=self.word_times))
+                self._emit(stream_out, with_latency(
+                    cue_response(request_id, self.identity, cursor_ms, b"",
+                                 self.chunk_ms, (),
+                                 word_times=self.word_times),
+                    measure, chunk_started))
                 return
             if not any(pcm):
                 # Exact digital silence across the whole chunk: no inference,
@@ -1238,23 +1380,33 @@ class FullFileSession:
                 response = cue_response(request_id, self.identity, cursor_ms,
                                         pcm, self.chunk_ms, (),
                                         word_times=self.word_times)
-                self._emit(stream_out, response)
+                self._emit(stream_out, with_latency(response, measure,
+                                                    chunk_started))
             else:
                 try:
                     with tempfile.TemporaryDirectory(prefix="tihulu-asr-full-") as tmp:
                         wav_path = os.path.join(tmp, "chunk.wav")
                         _write_wav(pcm, wav_path)
-                        segments = list(self.backend.transcribe(
-                            wav_path, self.language))
+                        if measure is None:
+                            segments = list(self.backend.transcribe(
+                                wav_path, self.language))
+                        else:
+                            infer_started = time.monotonic()
+                            segments = list(self.backend.transcribe(
+                                wav_path, self.language))
+                            measure["infer_ms"] = elapsed_ms(infer_started)
                 except WorkerError as exc:
                     if exc.code == CANCELLED_CODE and self._stopped():
                         return
-                    self._emit(stream_out, error_response(
-                        exc.code, request_id, self.identity))
+                    self._emit(stream_out, with_latency(
+                        error_response(exc.code, request_id, self.identity),
+                        measure, chunk_started))
                     return
                 except Exception:
-                    self._emit(stream_out, error_response(
-                        "backend_error", request_id, self.identity))
+                    self._emit(stream_out, with_latency(
+                        error_response("backend_error", request_id,
+                                       self.identity),
+                        measure, chunk_started))
                     return
                 try:
                     response = cue_response(request_id, self.identity,
@@ -1264,17 +1416,22 @@ class FullFileSession:
                 except WorkerError as exc:
                     # No retry and no hint in whole-file mode: the chunk is
                     # already the maximum window, so the first error is final.
-                    self._emit(stream_out, error_response(
-                        exc.code, request_id, self.identity))
+                    self._emit(stream_out, with_latency(
+                        error_response(exc.code, request_id, self.identity),
+                        measure, chunk_started))
                     return
-                self._emit(stream_out, response)
+                self._emit(stream_out, with_latency(response, measure,
+                                                    chunk_started))
             if response["eof"]:
                 return                       # the last chunk: pass complete
             cursor_ms += self.chunk_ms
         # The bounded chunk cap was reached without a real EOF: fail closed
-        # instead of claiming a complete pass.
-        self._emit(stream_out, error_response("too_long", request_id,
-                                              self.identity))
+        # instead of claiming a complete pass. The terminal line itself ran no
+        # decode and no inference, so its latency readings are a real zero.
+        self._emit(stream_out, with_latency(
+            error_response("too_long", request_id, self.identity),
+            {"decode_ms": 0, "infer_ms": 0} if self.latency else None,
+            time.monotonic() if self.latency else 0.0))
 
 
 def _decode(raw: bytes) -> str:
@@ -1347,6 +1504,15 @@ def main(argv: list[str] | None = None) -> int:
                              "full JSON (-ojf) and each cue additionally carries "
                              "the bounded additive words[] read from its own "
                              "token offsets; an ordinary run is unchanged")
+    parser.add_argument("--latency", dest="latency",
+                        action="store_true",
+                        help="explicit latency measurement (both backends, "
+                             "both modes, no download): every response gains "
+                             "the bounded additive decode_ms/infer_ms/total_ms "
+                             "durations measured on the absolute monotonic "
+                             "clock inside this process; an ordinary run is "
+                             "unchanged and no other field, argv or cue "
+                             "changes")
     parser.add_argument("--source", default="auto",
                         help="whole-file pass language (default: auto)")
     args = parser.parse_args(argv)
@@ -1399,7 +1565,7 @@ def main(argv: list[str] | None = None) -> int:
         return startup_error(exc.code)
 
     worker = Worker(backend, FfmpegDecoder(args.media, ffmpeg),
-                    word_times=args.word_times)
+                    word_times=args.word_times, latency=args.latency)
     try:
         worker.serve(sys.stdin.buffer, sys.stdout)
     except WorkerStop:
@@ -1484,7 +1650,8 @@ def _main_full_file(args) -> int:
     session = FullFileSession(backend,
                               FfmpegDecoder(args.filepath, ffmpeg, stop=stop),
                               identity=identity, source=args.source,
-                              word_times=args.word_times, stop=stop)
+                              word_times=args.word_times,
+                              latency=args.latency, stop=stop)
     session.run(sys.stdout)
     return 0
 
