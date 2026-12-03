@@ -2768,3 +2768,20 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   olarak duruyor (silinmedi); satırın evidence listesinden silinen test
   dosyası çıkarıldı.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP94 — Windows CI: CRLF'e duyarlı kaynak sözleşmesi onarımı (audio-track)
+
+- BULGU: CP93 push'undan sonra Windows x64 CI kırmızı (Linux/macOS yeşil):
+  `ui-tests` 752/753 — `audio-track.test.js` "the collect and the apply are
+  BOUNDED at MAX_AUDIO_TRACKS" iddiası düştü. Yerelde CRLF simülasyonuyla
+  (worktree'e dokunmadan /tmp kopyada) aynı tek hata üretildi.
+- KÖK NEDEN: depoda `.gitattributes` yok; Windows checkout (git autocrlf)
+  kaynakları CRLF'a çevirir. Testin `/\n\s+MAX_AUDIO_TRACKS,\n/` deseni
+  virgülden hemen sonra `\n` arıyor; CRLF'de orada `\r\n` bulunuyor.
+  Bu CP77 (7b66140) çalışmasından gelen latent hata — CP93 değişikliği değil.
+- ONARIM: desen CRLF-tolerant yapıldı (`\r?\n\s+MAX_AUDIO_TRACKS,\r?\n`).
+  Tüm test dosyaları tarandı: diğer tüm desenler (`\s*\n\s*` veya `\n`
+  alt-dizge arayanlar) CRLF'de de uyuşuyor; tekil kırık nokta buydu.
+- DOĞRULAMA: CRLF simülasyonu 753/753 PASS, gerçek süit (LF) 753/753 PASS.
+  registry/guard/check.py kapsamı bu commit ile değişmedi (yalnız test
+  dayanıklılığı); HOLD/120 engel/kurulu uygulama ve sahip verisi korunuyor.
