@@ -2759,8 +2759,10 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   nötrelendi, liste numaralandırması kaldırıldı).
 - KAPSAM DIŞI: hiçbir dosya açılmaz/yoklanmaz/dönüştürülmez; kurulum/merge/
   release/donanım/HOME verisi dokunulmadı; registry bayrakları çevrilmedi.
-- Testler: tam UI süiti (CP91'in 2 testi çıkarıldı), `node --check` her modül,
-  koruma suite, guard — sonuçlar aşağıda raporlanır.
+- Test sonuçları (koordinatör, `ead5597`): tam UI süiti 753/753 PASS
+  (755 − CP91'in 2 testi), `node --check` her UI modülü OK, koruma suite
+  40/40 PASS, guard `--check` ok:true exit 0 / `--require-ready` exit 3
+  (120 engel), `portable/check.py` tüm aşamalar PASS.
 - Kayıt defteri: `media.codecs` reason alanı CP93 birleşimini yansıtıyor;
   statü UNVERIFIED KORUNDU (CP83 fixture kuralı). CP91 kanıt JSON'u TARİH
   olarak duruyor (silinmedi); satırın evidence listesinden silinen test
