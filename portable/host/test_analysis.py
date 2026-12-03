@@ -2343,3 +2343,195 @@ class FullFileHostTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NamedProfileTests(unittest.TestCase):
+    """Explicit named AI profiles: CPU slots only, shipped validators only."""
+
+    def setUp(self):
+        if not BINARY.is_file():
+            self.skipTest("Build portable/bridge first to run actual Rust integration")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media = Path(self.tmp.name) / "generated.wav"
+        write_wav(self.media)
+        self.model = Path(self.tmp.name) / "model"
+        self.model.mkdir()
+        self.bridge = host.Bridge([str(BINARY)])
+        self.addCleanup(self.bridge.close)
+        self.media_source = host.MediaSource(self.media)
+        self.addCleanup(self.media_source.close)
+        self.config = analysis.AnalysisConfig(media=str(self.media),
+                                             model=str(self.model))
+        self.controller = analysis.AnalysisController(
+            bridge=self.bridge, media=self.media_source, config=self.config,
+            poll_s=TEST_POLL_S, idle_poll_s=TEST_POLL_S)
+        self.controller.start()
+        self.addCleanup(self.controller.shutdown)
+        self.server = host.LoopbackHTTPServer(("127.0.0.1", 0), host.Handler)
+        self.server.bridge = self.bridge
+        self.server.media = self.media_source
+        self.server.analysis = self.controller
+        self.addCleanup(self._stop_server)
+        self.thread = threading.Thread(
+            target=lambda: self.server.serve_forever(poll_interval=TEST_POLL_S),
+            daemon=True)
+        self.thread.start()
+        self.port = self.server.server_port
+        self.origin = f"http://127.0.0.1:{self.port}"
+        self.headers = {"X-Tihulu-Client": "1", "Origin": self.origin}
+
+    def _stop_server(self):
+        self.server.shutdown()
+        self.thread.join(timeout=2)
+        self.server.server_close()
+
+    def _post(self, body):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            connection.request("POST", "/api/analysis/profiles", json.dumps(body),
+                               {"Content-Type": "application/json",
+                                **self.headers})
+            response = connection.getresponse()
+            return response.status, json.loads(response.read() or b"{}")
+        finally:
+            connection.close()
+
+    def _get(self, path):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            connection.request("GET", path, headers=self.headers)
+            response = connection.getresponse()
+            return response.status, json.loads(response.read() or b"{}")
+        finally:
+            connection.close()
+
+    def base_profile(self):
+        """A valid profile payload: the shipped config fields, nothing else."""
+        return {"media": str(self.media), "model": str(self.model),
+                "device": "cpu", "ffmpeg": None, "whisper_cli": None,
+                "python": None, "window_ms": analysis.DEFAULT_WINDOW_MS,
+                "backend": "faster-whisper", "word_times": False}
+
+    # -- CRUD over the shipped HTTP surface ---------------------------------
+
+    def test_create_select_and_default_round_trip(self):
+        status, snapshot = self._get("/api/analysis/profiles")
+        self.assertEqual(status, 200)
+        self.assertEqual(set(snapshot), {"ok", "profiles", "active", "default", "max"})
+        self.assertEqual(snapshot["default"], "default")
+        self.assertEqual(snapshot["profiles"], [{"name": "default", "active": True}])
+
+        status, created = self._post(
+            {"command": "profile_create", "name": "fast", "profile": self.base_profile()})
+        self.assertEqual(status, 200, created)
+        self.assertIn({"name": "fast", "active": False}, created["profiles"])
+        self.assertEqual(created["active"], "default")
+
+        status, selected = self._post({"command": "profile_select", "name": "fast"})
+        self.assertEqual(status, 200, selected)
+        self.assertEqual(selected["active"], "fast")
+
+        status, restored = self._post(
+            {"command": "profile_select", "name": "default"})
+        self.assertEqual(status, 200, restored)
+        self.assertEqual(restored["active"], "default")
+        self.assertEqual(self.controller._config.__slots__,
+                         self.config.__slots__)
+        # The restored config equals the host-configured one value by value.
+        for key in self.config.__slots__:
+            self.assertEqual(getattr(self.controller._config, key),
+                             getattr(self.config, key),
+                             f"default profile must restore {key}")
+
+    def test_profile_payload_never_returns_over_http(self):
+        status, created = self._post(
+            {"command": "profile_create", "name": "safe", "profile": self.base_profile()})
+        self.assertEqual(status, 200, created)
+        body = json.dumps(created)
+        self.assertNotIn(str(self.model), body)
+        self.assertNotIn(str(self.media), body)
+
+    def test_create_update_delete_bounds(self):
+        self._post({"command": "profile_create", "name": "p1",
+                    "profile": self.base_profile()})
+        duplicate = dict(self.base_profile(), window_ms=analysis.DEFAULT_WINDOW_MS)
+        status, updated = self._post(
+            {"command": "profile_update", "name": "p1", "profile": duplicate})
+        self.assertEqual(status, 200, updated)
+
+        status, deleted = self._post({"command": "profile_delete", "name": "p1"})
+        self.assertEqual(status, 200, deleted)
+        self.assertNotIn("p1", [entry["name"] for entry in deleted["profiles"]])
+
+        # The default profile is never deletable.
+        status, refused = self._post({"command": "profile_delete", "name": "default"})
+        self.assertEqual(status, 409)
+        self.assertEqual(refused["error"], "default_profile")
+
+    def test_bound_and_bad_payloads_are_short_codes(self):
+        for index in range(analysis.MAX_PROFILES):
+            name = f"p{index}"
+            status, _ = self._post(
+                {"command": "profile_create", "name": name,
+                 "profile": self.base_profile()})
+            self.assertEqual(status, 200, name)
+        status, capped = self._post(
+            {"command": "profile_create", "name": "over",
+             "profile": self.base_profile()})
+        self.assertEqual(status, 409)
+        self.assertEqual(capped["error"], "too_many_profiles")
+
+        bad_names = ["", "P1", "a" * 33, "../etc", "with space", "dot."]
+        for name in bad_names:
+            status, refused = self._post(
+                {"command": "profile_create", "name": name,
+                 "profile": self.base_profile()})
+            self.assertEqual(status, 409, name)
+            self.assertEqual(refused["error"], "bad_profile_name")
+
+        # A profile for another media file re-points nothing.
+        other = dict(self.base_profile(), media="/tmp/other-generated-file")
+        status, refused = self._post(
+            {"command": "profile_create", "name": "other", "profile": other})
+        self.assertEqual(status, 409)
+        self.assertEqual(refused["error"], "bad_media")
+
+        # A GPU selection is never accepted on the CPU-only surface.
+        gpu = dict(self.base_profile(), device="cuda")
+        status, refused = self._post(
+            {"command": "profile_create", "name": "gpu", "profile": gpu})
+        self.assertEqual(status, 409)
+        self.assertEqual(refused["error"], "bad_device")
+
+        # An unknown key is a protocol error, never ignored.
+        extra = dict(self.base_profile(), surprising=True)
+        status, refused = self._post(
+            {"command": "profile_create", "name": "extra", "profile": extra})
+        self.assertEqual(status, 409)
+        self.assertEqual(refused["error"], "bad_profile")
+
+    def test_strict_body_shapes(self):
+        status, _ = self._post({"command": "profile_select", "name": "nope"})
+        self.assertEqual(status, 409)
+        # The frozen commands stay argument-free.
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            connection.request("POST", "/api/analysis", json.dumps(
+                {"command": "start", "name": "x"}),
+                {"Content-Type": "application/json", **self.headers})
+            response = connection.getresponse()
+            status, refused = response.status, json.loads(response.read() or b"{}")
+        finally:
+            connection.close()
+        self.assertEqual(status, 400)
+        self.assertEqual(refused["error"], "invalid_command")
+        # The profile commands refuse unknown keys.
+        status, refused = self._post(
+            {"command": "profile_select", "name": "a", "extra": 1})
+        self.assertEqual(status, 400)
+        self.assertEqual(refused["error"], "invalid_command")
+
+    def test_unknown_profile_route_is_404(self):
+        status, _ = self._get("/api/analysis/profiless")
+        self.assertEqual(status, 404)

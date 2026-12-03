@@ -2589,3 +2589,37 @@
   --media <fixture> --smoke --smoke-inference --inference-config <config.json>
   --smoke-fullfile --smoke-export`.
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP88 — adlandırılmış AI yapılandırma profilleri (ai.profiles) sunucu tarafı
+
+- Donmuş tabanda AI profilleri DOC_ONLY'dir (uygulama yok); aday tarafında
+  profil YÜZEYİ mevcut doğrulanmış alanlarla sınırlı olarak eklendi.
+- Uygulama notu: ilgili iki ajan oturumu (Nemotron 550B) sağlayıcı hız
+  sınırına (HTTP 429) takıldı; host WIP'i (doğrulayıcılar + profil deposu)
+  koordinatör tarafından incelenip TAMAMLANDI (rota + testler + belge).
+  Bu koordinatör tamamlaması şeffaf biçimde kayda geçti.
+- Sözleşme: profil payload'ı TAM olarak gönderilmiş `AnalysisConfig` alan
+  kümesidir (ikinci şema yok); `validate_profile` gönderilmiş
+  `validate_analysis_config` çağrısına devreder — profil, eşdeğer doğrudan
+  yapılandırma kabul edilirse kabul edilir. Kimlik medyayı yeniden
+  yönlendiremez (`bad_media`), GPU/NPU seçimi reddedilir (`bad_device`),
+  ad sınırlı (`bad_profile_name`, başta/sonda ayırıcı yok), en fazla 8
+  profil (`too_many_profiles`), varsayılan profil silinemez
+  (`default_profile`).
+- Profil SEÇİMİ hiçbir şeyi başlatmaz/devredmez: gelecek spawn'ları
+  etkiler, canlı oturum kimliği ve kuyrukları değişmez; varsayılana dönüş
+  host yapılandırmasını değer değer geri yükler (testle kanıtlandı).
+- Taşıma: `POST /api/analysis/profiles` (kendi 2048 bayt gövde sınırı;
+  çerçeveleme disiplini AYNI) + `GET /api/analysis/profiles` (yalnız ad
+  listesi ve etkin seçim — payload/model/yol asla dönmez). Payload 256
+  baytlık analiz komut gövdesine sığmadığı için AYNI uç noktaya
+  zorlanmadı; küresel sınır yükseltilmedi.
+- Testler: 6 yeni NamedProfileTests (gerçek bridge + gerçek HTTP + fixture):
+  create/select/default round-trip, payload'nin HTTP'ye dönmemesi,
+  update/delete sınırları, 8 profil + kötü ad/başka medya/GPU/fazla anahtar
+  reddi, katı gövde şekli, bilinmeyen alt yol 404. Host süiti 193/193,
+  21 aşamalı kapı PASS, guard exit 3 / 120 engel değişmedi.
+- Kayıt defteri: `ai.profiles` satırı hâlâ MISSING — PARTIAL'e geçiş için
+  kilitli fixture harness'i (PARTIAL başına bir fixture) aynı CP83 kuralı
+  gerektirir; bu tur yalnızca sunucu tarafı + HTTP kabulü kanıtlandı.
+  Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
