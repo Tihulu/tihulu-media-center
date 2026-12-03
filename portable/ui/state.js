@@ -185,6 +185,13 @@ const defaultState = {
     tracks: [],
     activeTrack: null
   },
+  // The codec/container capability report (media.codecs): the SHIPPED video
+  // element's OWN canPlayType answers over the fixed bounded probe suite,
+  // published here only. An empty list is the honest "no probe has run (or
+  // the element could not answer at all)" state — never a fabricated matrix.
+  codecs: {
+    rows: []
+  },
   pendingCaptionAppearance: { ...defaultCaptionAppearance },
   ui: {
     captionOptionsOpen: false,
@@ -1115,6 +1122,122 @@ export function setAudioTrack(trackId) {
 }
 
 // ---------------------------------------------------------------------------
+// Media codec / container capabilities (media.codecs) — the HONEST tri-state
+//
+// The frozen baseline asks for the codec matrix the owner relies on
+// (MKV/HEVC/audio formats). The browser candidate NEVER opens a file, NEVER
+// probes a file, NEVER transcodes and NEVER guesses: the ONLY source of
+// truth is the SHIPPED HTMLMediaElement's own canPlayType() answer for a
+// FIXED, BOUNDED list of well-known container/codec pairs. canPlayType is
+// advisory by specification ("" / "maybe" / "probably"), so the report keeps
+// that three-valued answer AS-IS — plus an explicit "unknown" for an
+// environment (or element) that cannot answer at all, so no platform ever
+// produces a claimed certainty and no launch is ever guaranteed here.
+// ---------------------------------------------------------------------------
+
+/** The bounded probe suite: the fixed set of well-known container/codec
+ * pairs the owner's matrix names (MP4/H.264, MP4/HEVC, WebM/VP8+VP9, MKV,
+ * QuickTime, Ogg/Theora, AAC, MP3, WAV, FLAC, Ogg/Vorbis, WebM/Opus). The
+ * list NEVER grows at runtime: a new pair is a reviewed change HERE, never
+ * a caller's input. */
+export const CODEC_PROBE_SUITE = Object.freeze([
+  Object.freeze({ id: 'video/mp4+h264', media: 'video/mp4', codecs: 'avc1.42E01E' }),
+  Object.freeze({ id: 'video/mp4+hevc', media: 'video/mp4', codecs: 'hvc1.1.6.L93.B0' }),
+  Object.freeze({ id: 'video/webm+vp9', media: 'video/webm', codecs: 'vp9' }),
+  Object.freeze({ id: 'video/webm+vp8', media: 'video/webm', codecs: 'vp8' }),
+  Object.freeze({ id: 'video/x-matroska', media: 'video/x-matroska', codecs: '' }),
+  Object.freeze({ id: 'video/quicktime', media: 'video/quicktime', codecs: '' }),
+  Object.freeze({ id: 'video/ogg+theora', media: 'video/ogg', codecs: 'theora' }),
+  Object.freeze({ id: 'audio/mp4+aac', media: 'audio/mp4', codecs: 'mp4a.40.2' }),
+  Object.freeze({ id: 'audio/mpeg', media: 'audio/mpeg', codecs: '' }),
+  Object.freeze({ id: 'audio/wav', media: 'audio/wav', codecs: '' }),
+  Object.freeze({ id: 'audio/flac', media: 'audio/flac', codecs: '' }),
+  Object.freeze({ id: 'audio/ogg+vorbis', media: 'audio/ogg', codecs: 'vorbis' }),
+  Object.freeze({ id: 'audio/webm+opus', media: 'audio/webm', codecs: 'opus' })
+]);
+
+/** Report-row bound: a longer published list is truncated to its FIRST
+ * entries, never unbounded. */
+export const MAX_CODEC_REPORT_ROWS = 24;
+/** Raw canPlayType answer bound: the specification's own three strings are
+ * short; a longer answer is refused rather than stored. */
+export const MAX_CODEC_ANSWER_CHARS = 16;
+
+/** The honest tri-state (+ the explicit no-answer). NOTHING here maps an
+ * answer to a LAUNCH guarantee: canPlayType stays advisory by contract. */
+export const CODEC_SUPPORT = Object.freeze({
+  CAN: 'can',
+  MAYBE: 'maybe',
+  CANNOT: 'cannot',
+  UNKNOWN: 'unknown'
+});
+
+/**
+ * Map ONE canPlayType answer to the honest report state. The specification
+ * answers exactly "" (no), "maybe" or "probably": "probably" is reported as
+ * `can` and "maybe" as `maybe` — but a value the specification does not
+ * define (null, undefined, a non-string, any other string, any other casing,
+ * a padded string) is `unknown`: the report never upgrades a non-answer.
+ */
+export function canPlayTypeToSupport(answer) {
+  if (answer === '') return CODEC_SUPPORT.CANNOT;
+  if (answer === 'maybe') return CODEC_SUPPORT.MAYBE;
+  if (answer === 'probably') return CODEC_SUPPORT.CAN;
+  return CODEC_SUPPORT.UNKNOWN;
+}
+
+/** The exact probe string for one suite entry: `media`, plus the codecs
+ * parameter when the pair names codecs — that is the ONLY string ever passed
+ * to the shipped element. A missing or malformed entry returns null so the
+ * caller can skip it instead of inventing a media type. */
+export function codecProbeTarget(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const media = typeof entry.media === 'string' ? entry.media : '';
+  const codecs = typeof entry.codecs === 'string' ? entry.codecs : '';
+  if (!/^[a-z]+\/[a-z0-9.+-]+$/i.test(media)) return null;
+  return codecs ? `${media}; codecs="${codecs}"` : media;
+}
+
+/** Sanitize ONE published report row. A malformed row is DROPPED (never
+ * repaired): the row must name a REAL suite entry, carry the element's own
+ * answer within the bound and map to one of the four honest states. An
+ * answer the element refused to give (a thrown setter) is reported UNKNOWN
+ * with the empty answer — never re-mapped into "cannot". */
+function normalizeCodecRow(row) {
+  if (!row || typeof row !== 'object') return null;
+  const entry = CODEC_PROBE_SUITE.find(e => e.id === row.id);
+  if (!entry) return null;
+  // A row the element answered: the literal, bounded answer is KEPT and the
+  // honest state follows it. A row the element did NOT answer (absent, non-
+  // string or oversized answer) is UNKNOWN — never re-mapped into "cannot".
+  const answered = typeof row.answer === 'string' && row.answer.length <= MAX_CODEC_ANSWER_CHARS;
+  const answer = answered ? row.answer : '';
+  const support = Object.values(CODEC_SUPPORT).includes(row.support)
+    ? row.support
+    : (answered ? canPlayTypeToSupport(answer) : CODEC_SUPPORT.UNKNOWN);
+  return { id: entry.id, media: entry.media, codecs: entry.codecs, answer, support };
+}
+
+/**
+ * Publish the element's own answers for the CURRENT browser. BOUNDED
+ * (MAX_CODEC_REPORT_ROWS first rows), sanitized per row, JSON-safe: state
+ * readers get a deep clone, so a caller can never reach the live list. An
+ * empty/absent list is the honest "no probe ran" state — never a fabricated
+ * matrix. This slice is SOURCE-INDEPENDENT (the element's own capability,
+ * not the loaded file): a source change never retires it.
+ */
+export function setCodecReport(rows) {
+  const list = Array.isArray(rows)
+    ? rows.map(normalizeCodecRow).filter(r => r !== null).slice(0, MAX_CODEC_REPORT_ROWS)
+    : [];
+  state = {
+    ...state,
+    codecs: { rows: list }
+  };
+  notify();
+}
+
+// ---------------------------------------------------------------------------
 // External subtitle tracks (browser File input — owner file only)
 //
 // The frozen legacy picker (acceptance_fixes.py:126-141 + patch_upstream.py):
@@ -1849,6 +1972,7 @@ export function deriveAiSettings(snapshot) {
 const LANGUAGE_STRINGS = {
   en: {
     'doc.title': 'TIHULU Portable — Media Player Prototype',
+    
     'nav.aria': 'Primary navigation',
     'nav.media': 'Media',
     'nav.tv': 'TV',
@@ -2059,6 +2183,19 @@ const LANGUAGE_STRINGS = {
     'settings.change.rows.aria': 'Mutable UI preference rows',
     'settings.locked.rows.aria': 'Locked setting rows',
     'settings.notice': 'Read-only: every value above is read from the existing host endpoints through the same client as the caption readiness panel. This panel issues no request of its own, adds no route and stores nothing.',
+    // The codec capability report (media.codecs): the answers come ONLY from
+    // the shipped media element's own canPlayType over a fixed bounded list.
+    'codecs.panel.aria': 'Format support report',
+    'codecs.heading': 'Format support',
+    'codecs.rows.aria': 'Format support rows',
+    'codecs.note': 'Answers come from this browser\'s own media element (canPlayType) over a fixed, bounded list of well-known container/codec pairs: can is a probably answer, maybe is a maybe answer and cannot is an empty answer. They are advisory — no file is opened, probed or converted here, and playback is never guaranteed.',
+    'codecs.empty': 'No media element is available to answer the format query.',
+    'codecs.can': 'can',
+    'codecs.maybe': 'maybe',
+    'codecs.cannot': 'cannot',
+    'codecs.unknown': 'not answered',
+    'codecs.recheck': 'Recheck',
+    'codecs.recheck.aria': 'Recheck the format support answers',
     'settings.row.asrEnabled': 'ASR captions enabled',
     'settings.row.asrAvailable': 'ASR runtime available',
     'settings.row.asrStatus': 'ASR status',
@@ -2095,6 +2232,7 @@ const LANGUAGE_STRINGS = {
   },
   tr: {
     'doc.title': 'TIHULU Portable — Medya Oynatıcı Prototipi',
+    
     'nav.aria': 'Birincil gezinme',
     'nav.media': 'Medya',
     'nav.tv': 'TV',
@@ -2305,6 +2443,17 @@ const LANGUAGE_STRINGS = {
     'settings.change.rows.aria': 'Değiştirilebilir arayüz tercihi satırları',
     'settings.locked.rows.aria': 'Kilitli ayar satırları',
     'settings.notice': 'Salt okunur: yukarıdaki her değer, altyazı hazırlık paneliyle AYNI istemci üzerinden var olan sunucu uç noktalarından okunur. Bu panel kendi başına hiçbir istek yapmaz, hiçbir yol eklemez ve hiçbir şey saklamaz.',
+    'codecs.panel.aria': 'Biçim desteği raporu',
+    'codecs.heading': 'Biçim desteği',
+    'codecs.rows.aria': 'Biçim desteği satırları',
+    'codecs.note': 'Yanıtlar sabit ve sınırlı bir kap/kodek çifti listesi için bu tarayıcının kendi medya öğesinden (canPlayType) gelir: can bir probably yanıtı, maybe bir maybe yanıtı, cannot boş bir yanıttır. Bunlar yalnızca bilgilendirmedir — burada hiçbir dosya açılmaz, yoklanmaz veya dönüştürülmez ve oynatma asla garanti edilmez.',
+    'codecs.empty': 'Biçim sorgusunu yanıtlayacak bir medya öğesi yok.',
+    'codecs.can': 'oynatabilir',
+    'codecs.maybe': 'belki',
+    'codecs.cannot': 'oynatamaz',
+    'codecs.unknown': 'yanıtlanmadı',
+    'codecs.recheck': 'Yeniden kontrol',
+    'codecs.recheck.aria': 'Biçim desteği yanıtlarını yeniden kontrol et',
     'settings.row.asrEnabled': 'ASR altyazıları etkin',
     'settings.row.asrAvailable': 'ASR çalışma zamanı kullanılabilir',
     'settings.row.asrStatus': 'ASR durumu',
@@ -2341,6 +2490,7 @@ const LANGUAGE_STRINGS = {
   },
   de: {
     'doc.title': 'TIHULU Portable — Mediaplayer-Prototyp',
+    
     'nav.aria': 'Primäre Navigation',
     'nav.media': 'Medien',
     'nav.tv': 'TV',
@@ -2551,6 +2701,17 @@ const LANGUAGE_STRINGS = {
     'settings.change.rows.aria': 'Zeilen der änderbaren Oberflächen-Einstellungen',
     'settings.locked.rows.aria': 'Zeilen der gesperrten Einstellungen',
     'settings.notice': 'Nur lesend: jeder Wert oben wird über denselben Client wie das Untertitel-Bereitschaftsfeld von den vorhandenen Host-Endpunkten gelesen. Dieses Feld stellt selbst keine Anfrage, fügt keine Route hinzu und speichert nichts.',
+    'codecs.panel.aria': 'Formatunterstützungsbericht',
+    'codecs.heading': 'Formatunterstützung',
+    'codecs.rows.aria': 'Zeilen der Formatunterstützung',
+    'codecs.note': 'Die Antworten stammen vom Media-Element dieses Browsers (canPlayType) über eine feste, begrenzte Liste bekannter Container/Codec-Paare: can ist eine probably-Antwort, maybe eine maybe-Antwort, cannot eine leere Antwort. Sie sind hinweisend — hier wird keine Datei geöffnet, geprüft oder konvertiert, und Wiedergabe wird nie zugesichert.',
+    'codecs.empty': 'Es ist kein Medienelement verfügbar, um die Formatanfrage zu beantworten.',
+    'codecs.can': 'kann',
+    'codecs.maybe': 'vielleicht',
+    'codecs.cannot': 'kann nicht',
+    'codecs.unknown': 'unbeantwortet',
+    'codecs.recheck': 'Erneut prüfen',
+    'codecs.recheck.aria': 'Formatunterstützungs-Antworten erneut prüfen',
     'settings.row.asrEnabled': 'ASR-Untertitel aktiviert',
     'settings.row.asrAvailable': 'ASR-Laufzeit verfügbar',
     'settings.row.asrStatus': 'ASR-Status',

@@ -169,6 +169,8 @@
         <p class="limitation-notice" id="internet-source-notice">Session-only: an added source is never stored, and no station catalog is downloaded; loading never starts playback.</p>
       </div>
 
+      
+
       <!-- The offline-AI companion READINESS panel (ai.provision): an honest
            view of what the EXISTING host endpoints publish about provisioning
            — the whisper-cpp runtime (binary + model) present vs absent, and
@@ -185,6 +187,23 @@
         <button id="readiness-recheck-btn" class="secondary-btn" disabled></button>
         <span id="readiness-status" class="asr-status" hidden></span>
         <p class="limitation-notice" id="readiness-notice">Optional configured-media ASR and offline translation require explicitly configured workers — TV, Radio and native codecs: not implemented in this prototype</p>
+      </div>
+
+      <!-- The codec capability report (media.codecs): an HONEST tri-state
+           surface over the browser's OWN answer. A FIXED, bounded list of
+           well-known container/codec pairs is asked of the SHIPPED video
+           element's own canPlayType - no file is opened, probed, remuxed or
+           transcoded, nothing plays and no network request is made. Each row
+           states can / maybe / cannot, plus "not answered" when the element
+           could not answer at all; nothing here guarantees playback. The
+           explicit Recheck asks the same bounded list again. -->
+      <div class="playlist-panel" id="codec-report" role="region" aria-label="Format support report">
+        <div class="playlist-header">
+          <span class="playlist-title" id="codec-report-heading">Format support</span>
+          <button id="codec-recheck-btn" class="secondary-btn" aria-label="Recheck the format support answers">Recheck</button>
+        </div>
+        <ul class="playlist-items" id="codec-report-rows" aria-label="Format support rows" hidden></ul>
+        <p class="limitation-notice" id="codec-report-note">Answers come from this browser's own media element (canPlayType) over a fixed, bounded list of well-known container/codec pairs: can is a probably answer, maybe is a maybe answer and cannot is an empty answer. They are advisory — no file is opened, probed or converted here, and playback is never guaranteed.</p>
       </div>
 
       <!-- The read-only AI SETTINGS surface (ai.settings): the browser port

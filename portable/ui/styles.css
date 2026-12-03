@@ -805,6 +805,53 @@ body {
   font-weight: 600;
 }
 
+/* The format/codec capability report (media.codecs): ADVISORY answers from
+   the shipped element's own canPlayType over a fixed, bounded list. The rows
+   are a REPORT, never a selector: no pointer cursor, no activation, and the
+   playlist hover highlight is neutralised so nothing looks clickable. */
+#codec-report-rows {
+  list-style: none;
+}
+
+.playlist-items li.codec-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  cursor: default;
+}
+
+.playlist-items li.codec-row:hover {
+  background: transparent;
+}
+
+.playlist-items li.codec-row-empty {
+  cursor: default;
+  color: var(--text-muted);
+}
+
+.codec-row-name {
+  font-variant-numeric: tabular-nums;
+}
+
+.codec-row-state {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+/* One honest state, one color. The four states are never merged. */
+.codec-can { color: var(--status-ok); }
+.codec-maybe { color: var(--status-warn); }
+.codec-cannot { color: var(--error-text); }
+.codec-unknown { color: var(--text-muted); }
+
+@media (prefers-color-scheme: dark) {
+  /* The two status colors the dark theme does not carry would stay unreadable
+     on the dark surface; the dark theme carries its own readable pair. */
+  .codec-can { color: #66bb6a; }
+  .codec-maybe { color: #ffb74d; }
+}
+
 /* The session-only UI language selector (bounded en/tr/de catalog). */
 .language-select {
   width: min(8rem, 30vw);

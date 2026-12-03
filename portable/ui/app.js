@@ -27,6 +27,12 @@ import {
   setAudioTracks,
   setAudioTrack,
   MAX_AUDIO_TRACKS,
+  CODEC_PROBE_SUITE,
+  CODEC_SUPPORT,
+  MAX_CODEC_ANSWER_CHARS,
+  canPlayTypeToSupport,
+  codecProbeTarget,
+  setCodecReport,
   parseSubtitleFile,
   buildSrtExport,
   MAX_SUBTITLE_FILE_BYTES,
@@ -112,6 +118,14 @@ const elements = {
   // The audio-track selector (media.audio.track) — hidden until the element
   // exposes the real audioTracks API with real tracks.
   audioTrack: document.getElementById('audio-track'),
+  // The codec capability report (media.codecs): the report region, its rows
+  // and the explicit Recheck. Filled ONLY from the SHIPPED element's own
+  // canPlayType answers over the bounded probe suite.
+  codecReport: document.getElementById('codec-report'),
+  codecReportHeading: document.getElementById('codec-report-heading'),
+  codecReportRows: document.getElementById('codec-report-rows'),
+  codecRecheckBtn: document.getElementById('codec-recheck-btn'),
+  codecReportNote: document.getElementById('codec-report-note'),
 
   // Captions
   captionEnabled: document.getElementById('caption-enabled'),
@@ -197,6 +211,7 @@ const elements = {
   // paused, the row's Remove button drops it from the session list.
   internetSources: document.getElementById('internet-sources'),
   internetNotice: document.getElementById('internet-source-notice'),
+  
 
   // Playlist queue (visible panel; frozen legacy semantics)
   playlistItems: document.getElementById('playlist-items'),
@@ -291,6 +306,7 @@ const STATIC_LABELS = [
   ['internetAddBtn', 'internet.add.aria', 'aria-label'],
   ['internetSources', 'internet.list.aria', 'aria-label'],
   ['internetNotice', 'internet.notice'],
+  
   ['navMain', 'nav.aria', 'aria-label'],
   ['transportControls', 'transport.aria', 'aria-label'],
   ['timeDisplay', 'transport.time.aria', 'aria-label'],
@@ -341,6 +357,12 @@ const STATIC_LABELS = [
   ['fullfileBtn', 'fullfile.start.aria', 'aria-label'],
   ['exportSrtBtn', 'export.label'],
   ['exportSrtBtn', 'export.aria', 'aria-label'],
+  ['codecReport', 'codecs.panel.aria', 'aria-label'],
+  ['codecReportHeading', 'codecs.heading'],
+  ['codecReportRows', 'codecs.rows.aria', 'aria-label'],
+  ['codecReportNote', 'codecs.note'],
+  ['codecRecheckBtn', 'codecs.recheck'],
+  ['codecRecheckBtn', 'codecs.recheck.aria', 'aria-label'],
   ['translationBtn', 'translation.start'],
   ['translationBtn', 'translation.aria', 'aria-label'],
   ['captionOptionsPanel', 'options.aria', 'aria-label'],
@@ -492,6 +514,7 @@ function applyEmptyHint() {
  * highlighted hint, and the buffering note if it is visible at the moment
  * of the change. Visibility rules of every control are UNTOUCHED. */
 function applyLanguage(language) {
+  
   document.documentElement.lang = language;
   document.title = translate('doc.title', language);
   applyStaticLabels();
@@ -681,6 +704,9 @@ function init() {
   holdController.attach();
   bindEvents();
   subscribe(render);
+  // The codec capability report is asked ONCE here: a bounded canPlayType
+  // pass needs no source. The explicit Recheck is the only other ask.
+  probeCodecCapabilities();
   detectReducedMotion();
   // The UI language is applied BEFORE the first render so every static and
   // dynamic label starts from the same catalog (English at first start).
@@ -1251,6 +1277,13 @@ function bindEvents() {
   // UI language (ai.languages): one explicit selection, session-only.
   if (elements.languageSelect) {
     elements.languageSelect.addEventListener('change', handleLanguageChange);
+  }
+
+  // Codec capability report (media.codecs): the EXPLICIT Recheck re-asks the
+  // same bounded list. It is the ONLY other ask; nothing polls, and no
+  // source, play or network event ever triggers a probe.
+  if (elements.codecRecheckBtn) {
+    elements.codecRecheckBtn.addEventListener('click', probeCodecCapabilities);
   }
 
   // Playback surface mode (playback.surface, CP84): the three real buttons
@@ -1825,6 +1858,100 @@ function updateAudioTrackOptions(tracks) {
     option.textContent = translate('audio.track.empty', currentLanguage());
     select.appendChild(option);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Codec / container capability report (media.codecs) — the HONEST tri-state
+//
+// ONE bounded pass over the SHIPPED probe suite, asked of the SHIPPED video
+// element's own canPlayType — no source is loaded, assigned or opened, no
+// file is probed, nothing plays, nothing is fetched and NO transcoding or
+// remux exists here. Each row keeps the element's literal answer plus the
+// honest mapped state (can / maybe / cannot); an answer the element refused
+// to give (a thrown setter) is reported UNKNOWN, never guessed. The report
+// is SOURCE-INDEPENDENT: a source change never retires it.
+// ---------------------------------------------------------------------------
+
+function collectCodecCapabilities() {
+  const media = elements.videoPlayer;
+  if (!media || typeof media.canPlayType !== 'function') return [];
+  const rows = [];
+  for (const entry of CODEC_PROBE_SUITE) {
+    const target = codecProbeTarget(entry);
+    if (target === null) continue;
+    let answer = null;
+    try {
+      const raw = media.canPlayType(target);
+      if (typeof raw === 'string' && raw.length <= MAX_CODEC_ANSWER_CHARS) {
+        answer = raw;
+      }
+    } catch {
+      // A refused setter leaves the answer absent: UNKNOWN, not "cannot".
+    }
+    rows.push({
+      id: entry.id,
+      answer,
+      support: answer === null ? CODEC_SUPPORT.UNKNOWN : canPlayTypeToSupport(answer)
+    });
+  }
+  return rows;
+}
+
+/** Publish the element's own answers through the SHIPPED state setter (the
+ *  only write path: the DOM only mirrors state, never invents a row) and
+ *  mirror the same bounded slice back into the panel. */
+function probeCodecCapabilities() {
+  setCodecReport(collectCodecCapabilities());
+  updateCodecReport(getState().codecs);
+}
+
+/** Mirror the bounded report into the panel: one <li> per published row,
+ *  rebuilt from STATE only (textContent; no innerHTML anywhere). With no
+ *  answer at all the list states the honest empty line instead — a row is
+ *  never fabricated. The answer stays ADVISORY in every state. */
+function updateCodecReport(codecs) {
+  const list = elements.codecReportRows;
+  if (!list) return;
+  const rows = codecs && Array.isArray(codecs.rows) ? codecs.rows : [];
+  const lang = currentLanguage();
+  list.textContent = '';
+  if (rows.length === 0) {
+    const item = document.createElement('li');
+    item.className = 'codec-row codec-row-empty';
+    item.textContent = translate('codecs.empty', lang);
+    list.appendChild(item);
+    list.hidden = false;
+    return;
+  }
+  for (const row of rows) {
+    const item = document.createElement('li');
+    item.className = 'codec-row';
+    const name = document.createElement('span');
+    name.className = 'codec-row-name';
+    name.textContent = row.codecs ? `${row.media} — ${row.codecs}` : row.media;
+    const stateLabel = document.createElement('span');
+    stateLabel.className = `codec-row-state codec-${row.support}`;
+    // Each honest state has its OWN catalog label: no answer is ever merged
+    // into another, and "unknown" is stated, never guessed.
+    switch (row.support) {
+      case 'can':
+        stateLabel.textContent = translate('codecs.can', lang);
+        break;
+      case 'maybe':
+        stateLabel.textContent = translate('codecs.maybe', lang);
+        break;
+      case 'cannot':
+        stateLabel.textContent = translate('codecs.cannot', lang);
+        break;
+      default:
+        stateLabel.textContent = translate('codecs.unknown', lang);
+        break;
+    }
+    item.appendChild(name);
+    item.appendChild(stateLabel);
+    list.appendChild(item);
+  }
+  list.hidden = false;
 }
 
 /**
@@ -2796,6 +2923,11 @@ function render(state) {
     elements.audioTrack.value = state.audio.activeTrack?.id || '';
     updateAudioTrackOptions(audioTracks);
   }
+
+  // Codec capability report (media.codecs): mirrors the bounded state slice
+  // ONLY. The element is never asked here — the probe runs once at init and
+  // on the explicit Recheck alone, so a render can never disturb playback.
+  updateCodecReport(state.codecs);
 
   // Caption options panel
   elements.captionOptionsPanel.hidden = !state.ui.captionOptionsOpen;

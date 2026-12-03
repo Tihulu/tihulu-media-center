@@ -1,0 +1,24 @@
+{
+  "checkpoint": "CP91",
+  "feature": "media.codecs",
+  "base_commit": "39c5ff3bc11444f0c53dcad10e5a404e3f972858",
+  "test_directory": "portable/ui",
+  "command": "node --test *.test.js",
+  "tests": 725,
+  "passed": 725,
+  "failed": 0,
+  "cancelled": 0,
+  "skipped": 0,
+  "todo": 0,
+  "new_tests": 2,
+  "experimental_mock_timers_warnings": 3,
+  "resource_warnings": 0,
+  "verified": "Fixed four-query bound, MIME/codec pairs and verdict mapping using the shipped function with controlled element responses.",
+  "limits": "No browser playback or decoding tested in CP91. Prior playback evidence covers only generated WAV. No native codec parity or registry promotion.",
+  "coordinator_repeats": 5,
+  "independent_review": {
+    "verdict": "ACCEPT with coordinator corrections",
+    "finding_flakiness": "The reviewer's first two full-suite runs reported 724/725 (one failure) while later runs were 725/725. The coordinator ran the full suite five consecutive times: 725/725 every time, exit 0, no reproduction. Both facts are recorded instead of only the green runs.",
+    "finding_dead_code": "The reviewer reported the state helpers as unwired dead code. Verified false: app.js imports and drives them (the probe loop over CODEC_PROBE_SUITE, codecProbeTarget/canPlayTypeToSupport mapping, setCodecReport rendering and the Recheck action). The only true nit was one unused import (MAX_CODEC_REPORT_ROWS) in app.js, removed by the coordinator."
+  }
+}
