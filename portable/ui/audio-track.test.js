@@ -238,7 +238,9 @@ describe('app.js / index.html wiring (shipped sources)', () => {
   });
 
   test('the collect and the apply are BOUNDED at MAX_AUDIO_TRACKS', () => {
-    assert.match(appSource, /\n\s+MAX_AUDIO_TRACKS,\n/);       // imported from state.js
+    // Import-line contract: CRLF-tolerant so a Windows checkout (git autocrlf)
+    // tests the same shipped source as Linux/macOS.
+    assert.match(appSource, /\r?\n\s+MAX_AUDIO_TRACKS,\r?\n/);  // imported from state.js
     assert.equal((app.match(/MAX_AUDIO_TRACKS/g) || []).length, 3);
     // collect loop bound
     assert.match(app, /for \(let i = 0; i < list\.length && i < MAX_AUDIO_TRACKS; i\+\+\) \{/);
