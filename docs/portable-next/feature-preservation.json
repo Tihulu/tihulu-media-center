@@ -204,9 +204,17 @@
     "status": "UNKNOWN"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no codec matrix; only a generated WAV was exercised",
+    "entrypoint": [
+     "portable/ui/state.js",
+     "portable/ui/app.js",
+     "portable/ui/index.html"
+    ],
+    "evidence": [
+     "portable/ui/media-codecs.test.js",
+     "docs/portable-next/evidence/media-codecs-capability-20261203.json",
+     "docs/portable-next/evidence/format-capabilities-20261203.json"
+    ],
+    "reason": "CP92+CP93: ONE surface since CP93 — 13-pair canPlayType report via the registry on the SHIPPED element; can/maybe/cannot, no API = unknown; CP91 retired; no file probe; UNVERIFIED (CP83 fixture rule)",
     "status": "UNVERIFIED"
    },
    "data_fixture_verified": false,

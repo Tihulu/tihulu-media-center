@@ -2678,3 +2678,91 @@
 - Kayıt defteri: `ai.diagnostics` satırı bu turda UNVERIFIED olarak
   KORUNDU — CP83 kuralı gereği fixture gerektirir; kurulum/merge/release
   HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP91 — browser format estimates (`media.codecs`)
+
+The shipped player queries its media element once at startup for each of four
+fixed MIME/codec combinations. The panel qualifies “can” as probable and
+distinguishes a reported negative from an unavailable estimate. Switching UI
+language reuses the answers. No file is opened or played by this panel.
+
+The full Node UI suite passed (725/725), including two new capability tests.
+These exercise the query contract, not decoding. Only generated WAV playback
+had prior evidence. Baseline remains UNKNOWN (`no_source_evidence`); registry
+candidate remains UNVERIFIED under the CP83 fixture rule.
+Evidence: `evidence/format-capabilities-20261203.json`.
+
+## CP92 — dürüst codec/biçim yetenek raporu (media.codecs): canPlayType üç durumu, kesinlik yok
+
+- Donmuş tabandaki `media.codecs` satırı "sahibin güvendiği codec matrisi"
+  (MKV/HEVC/audio biçimleri) ister; baseline UNKNOWN, aday öncesinde
+  "no codec matrix; only a generated WAV was exercised".
+- KAPSAM: yalnızca `portable/ui/{state.js,app.js,index.html}` + yeni
+  `portable/ui/media-codecs.test.js` + bu checkpoint + kanıt JSON'u +
+  kayıt defterinin TEK `media.codecs` satırı. ASR/çeviri, altyazı,
+  görünüm, oynatma listesi ve ses/sessiz (CP62/CP77) yolları
+  DEĞİŞMEDİ; `media-audio.js` bu turda ELLE SÜRÜLMEDİ.
+- SÖZLEŞME: FİXED ve SINIRLI bir kap/kodek çifti listesi (13 çift: MP4/H.264,
+  MP4/HEVC, WebM/VP9+VP8, MKV, QuickTime, Ogg/Theora, MP4/AAC, MP3, WAV,
+  FLAC, Ogg/Vorbis, WebM/Opus) YALNIZCA gönderilen `<video>` öğesinin kendi
+  `canPlayType` yanıtına sorulur: 'probably' → can, 'maybe' → maybe, '' →
+  cannot. API yok / hata atan setter / spesifikasyon dışı yanıt → UNKNOWN — hiçbir
+  durum kesinlik veya oynatma garantisine çevrilmez. Dosya ASLA
+  açılmaz/yoklanmaz/dönüştürülmez (remux yok); öğe başlangıçta BİR kez
+  sorulur, tekrar sorma yalnızca açık Recheck ile olur (zamanlayıcı/kaynak
+  olayı tetiklemez). Rapor KAYNAĞDAN BAĞIMSIZDIR: kaynak değişimi onu
+  silmez; durum dili JSON-güvenli ve sınırlıdır (satır/yanıt üst sınırları).
+- ARAYÜZ: `#codec-report` paneli — satır listesi gizli/boş başlar, her satır
+  `textContent` ile kurulur (innerHTML yok), her etiket gönderilen en/tr/de
+  kataloğundan okunur; hiç yanıt yoksa dürüst boş satır yazılır.
+- Testler: yeni gerçek suite `media-codecs.test.js` 30 test (0 fail / 0 skip):
+  canPlayTypeToSupport üç durum + spesifikasyon dışı yanıt UNKNOWN, donmuş
+  sınırlı suite, probe dizgileri, setCodecReport sınır/sağlama/derin klon/tam
+  tur, app.js kaynak sözleşmesi (tek canPlayType çağrı, try/catch, fetch/oynatma/
+  transcode YOK), index.html panel sözleşmesi, komşu yolların dokunulmazlığı.
+  Tüm UI suite: 723 → 755 PASS (0 fail, 0 cancelled, 0 skipped);
+  `node --check` her modül için ayrı OK; koruma suite 40/40 PASS.
+- EŞ ZAMANLI ÇALIŞMA (şeffaf not): AYNI worktree'ta paralel bir oturum
+  aynı `media.codecs` özelliği için CP91'alt başka bir yüzey gönderdi
+  (`media-audio.js` içinde `formatCapabilityReport` — 4 sorgu,
+  can/maybe/cannot/unavailable + `format.*` katalog + `<details>` panel +
+  `format-capabilities.test.js` + `format-capabilities-20261203.json`).
+  O çalışma SİLİNMEDİ ve değiştirilmedi; bu CP92 yüzeyi koordinatörün
+  bana atadığı uygulamanın tamamıdır. İki yüzey birlikte duruyor ve 755/755 geçiyor;
+  TEK bir yüzeyde birleştirme KOORDİNATÖRE aittir (bu kayıtta ve kanıt
+  JSON'ında şeffaf biçimde duruyor).
+- Kayıt defteri: `media.codecs` aday satırında entrypoint + evidence alanları
+  bu turda DOLDURULDU (iki yüzeyin kanıtları birlikte); statü UNVERIFIED
+  olarak KORUNDU — PARTIAL CP83 kuralı gereği `portable/preservation/
+  data_fixtures/` altında tam olarak bir fixture ister (bu turun kapsamı
+  dışında) ve gerçek tarayıcı kabulı da yapılmadı. guard `--check` ok:true,
+  koruma suite 40/40 PASS, 18 PARTIAL / 4 UNVERIFIED / 37 MISSING değişmedi.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP93 — media.codecs TEK yüzey birleşimi (koordinatör)
+
+- DURUM: CP91 (4 sorguluk `formatCapabilityReport` helper'ı — `media-audio.js`
+  içinde — + `<details>` panel + `format.*` katalog + 2 test) ve CP92 (durum
+  kayıtlı 13 çiftli canPlayType raporu + `#codec-report` paneli + 30 test)
+  aynı özelliğe ait İKİ yüzey olarak yan yana duruyordu; ikisi de 755/755
+  süitede geçiyordu. Koordinatör ataması: TEK yüzey.
+- KARAR: CP92 yüzeyi tutuldu — sahibin codec matrisine uyan 13 çift, state.js
+  kaydı (satır/yanıt üst sınırları, sağlama, derin klon), kaynaktan bağımsız
+  rapor, açık Recheck, dürüst dört durum (can/maybe/cannot/unknown).
+  CP91 yüzeyi GERİ ÇEKİLDİ: helper + 4 sorgu, `<details>` panel, `format.*`
+  kataloğu (en/tr/de), app.js kablosu (import/element/STATIC_LABELS/applyLanguage/
+  init) ve `format-capabilities.test.js` kaldırıldı; `media-audio.js` CP91
+  öncesi haline döndü — ses denetimleri (CP62/CP77) ETKİLENMEDİ.
+- CSS BOŞLUĞU KAPANDI (CP91 incelemesinin bulgusu): `codec-row*` ve
+  `codec-can/maybe/cannot/unknown` sınıfları gönderilen styles.css'ye eklendi
+  (açık + koyu tema); rapor satırları tıklanabilir GÖRÜNMÜYOR (cursor/hover
+  nötrelendi, liste numaralandırması kaldırıldı).
+- KAPSAM DIŞI: hiçbir dosya açılmaz/yoklanmaz/dönüştürülmez; kurulum/merge/
+  release/donanım/HOME verisi dokunulmadı; registry bayrakları çevrilmedi.
+- Testler: tam UI süiti (CP91'in 2 testi çıkarıldı), `node --check` her modül,
+  koruma suite, guard — sonuçlar aşağıda raporlanır.
+- Kayıt defteri: `media.codecs` reason alanı CP93 birleşimini yansıtıyor;
+  statü UNVERIFIED KORUNDU (CP83 fixture kuralı). CP91 kanıt JSON'u TARİH
+  olarak duruyor (silinmedi); satırın evidence listesinden silinen test
+  dosyası çıkarıldı.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
