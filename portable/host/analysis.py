@@ -297,6 +297,58 @@ def valid_text_size(text, limit: int) -> bool:
         return False
 
 
+# --------------------------------------------------------------------------
+# Named AI configuration profiles — the EXISTING CPU analysis slot only
+# --------------------------------------------------------------------------
+
+# ONE profile definition: the strict key set is EXACTLY the existing
+# validated analysis-configuration field list (``AnalysisConfig``), in its
+# own order. There is no second schema, no new key, no new file format and
+# no private settings path anywhere: a profile is a plain in-memory plan
+# whose every field the shipped validator already decides.
+PROFILE_KEYS = AnalysisConfig.__slots__
+PROFILE_KEY_SET = frozenset(PROFILE_KEYS)
+DEFAULT_PROFILE_NAME = "default"
+# Bounded names: lowercase, starting with a digit or letter, at most 32
+# characters (no path separator, no whitespace, no dotfile).
+# A name starts and ends with an alphanumeric character; separators are
+# allowed only BETWEEN them, so a trailing dot or dash is refused too.
+PROFILE_NAME = re.compile(r"[a-z0-9](?:[a-z0-9_.-]{0,30}[a-z0-9])?")
+MAX_PROFILES = 8                         # bounded stored profiles (excl. default)
+
+
+def validate_profile_name(name: object) -> str | None:
+    """One bounded profile name, or a short code; never a raw echo."""
+    if not isinstance(name, str) or PROFILE_NAME.fullmatch(name) is None:
+        return "bad_profile_name"
+    return None
+
+
+def validate_profile(profile: object, *, media: str | None) -> str | None:
+    """Strict keys, then the SHIPPED validator — unchanged, no second opinion.
+
+    A profile is a plan for the host's EXISTING configured media slot on
+    CPU: it may never re-point the session identity (media stays the
+    host-configured file) and it never selects a GPU/NPU slot. Every other
+    decision — model existence and readability, backend, window, decoder,
+    native CLI, interpreter, the native word-times rules — is delegated to
+    ``validate_analysis_config`` with exactly the same arguments, so a
+    profile is accepted precisely when the equivalent direct configuration
+    would be, and it fails with the same short code.
+    """
+    if not isinstance(profile, dict) or set(profile) != PROFILE_KEY_SET:
+        return "bad_profile"
+    if not isinstance(media, str) or profile["media"] != media:
+        # Identity owns the configured media: a profile for another file is
+        # refused here instead of silently re-pointing a live session.
+        return "bad_media"
+    if profile["device"] != "cpu":
+        # Existing CPU slots only: a GPU/NPU selection is refused explicitly
+        # instead of being accepted and later switched by anything else.
+        return "bad_device"
+    return validate_analysis_config(**profile)
+
+
 def valid_word(word, *, start_ms=None, end_ms=None) -> bool:
     """One strictly bounded word-level item on the absolute media clock.
 
@@ -835,6 +887,13 @@ class AnalysisController:
         self._media = media
         self._config = config
         self._window_ms = int(config.window_ms)
+        # Named profiles of the EXISTING configurable fields: bounded,
+        # in-memory only (no new file format). The default profile is the
+        # host-configured config itself; it is never stored, mutated or
+        # deleted, and selecting it restores that exact configuration.
+        self._base_config = config
+        self._profiles: dict[str, dict] = {}
+        self._active_profile = DEFAULT_PROFILE_NAME
         self._poll_s = max(0.02, float(poll_s))
         self._idle_poll_s = max(0.02, float(idle_poll_s))
         self._startup_deadline_s = float(startup_deadline_s)
@@ -1055,6 +1114,128 @@ class AnalysisController:
                 "words": 0,
             }
         return fullfile.snapshot()
+
+    # -- named configuration profiles (explicit CRUD) -----------------------
+
+    def profile_snapshot(self) -> dict:
+        """The bounded profile surface: names and the active selection only.
+
+        No model path, model name, backend token, decoder/CLI path or
+        interpreter is ever surfaced here — exactly like the analysis
+        snapshot below — so a profile's payload travels in and never back
+        out. The always-available default profile is listed like any other.
+        """
+        with self._condition:
+            names = sorted(self._profiles) + [DEFAULT_PROFILE_NAME]
+            active = self._active_profile
+        return {
+            "ok": True,
+            "active": active,
+            "default": DEFAULT_PROFILE_NAME,
+            "max": MAX_PROFILES,
+            "profiles": [{"name": name, "active": name == active}
+                         for name in names],
+        }
+
+    def profile_create(self, name, profile) -> dict:
+        """Create ONE named profile; the payload is validated before storage."""
+        error = self._profile_writable(name)
+        if error:
+            raise AnalysisConfigError(error)
+        error = validate_profile(profile, media=self._base_config.media)
+        if error:
+            raise AnalysisConfigError(error)
+        with self._condition:
+            if name in self._profiles:
+                raise AnalysisConfigError("profile_exists")
+            if len(self._profiles) >= MAX_PROFILES:
+                raise AnalysisConfigError("too_many_profiles")
+            self._profiles[name] = self._profile_copy(profile)
+        return self.profile_snapshot()
+
+    def profile_update(self, name, profile) -> dict:
+        """Replace ONE existing profile; the default is never overwritten."""
+        error = self._profile_writable(name)
+        if error:
+            raise AnalysisConfigError(error)
+        error = validate_profile(profile, media=self._base_config.media)
+        if error:
+            raise AnalysisConfigError(error)
+        with self._condition:
+            if name not in self._profiles:
+                raise AnalysisConfigError("profile_unknown")
+            self._profiles[name] = self._profile_copy(profile)
+        return self.profile_snapshot()
+
+    def profile_delete(self, name) -> dict:
+        """Delete ONE stored profile; the default and the active one stay."""
+        error = validate_profile_name(name)
+        if error:
+            raise AnalysisConfigError(error)
+        with self._condition:
+            if name == DEFAULT_PROFILE_NAME:
+                raise AnalysisConfigError("default_profile")
+            if name not in self._profiles:
+                raise AnalysisConfigError("profile_unknown")
+            if name == self._active_profile:
+                # Deleting the ACTIVE profile would silently change the
+                # configuration: the default is selected explicitly instead.
+                raise AnalysisConfigError("profile_active")
+            del self._profiles[name]
+        return self.profile_snapshot()
+
+    def profile_select(self, name) -> dict:
+        """Apply ONE stored profile to the CPU slot for FUTURE spawns only.
+
+        Selecting never starts, stops, arms, ACKs or releases anything: an
+        in-flight worker keeps the command line it was spawned with, the
+        session identity is untouched (a profile may not re-point media) and
+        the published cues/coverage stay owned by that unchanged identity.
+        The next explicit Start — windowed or whole-file — spawns the worker
+        from the selected profile. Selecting the default profile restores the
+        host-configured configuration byte for byte.
+        """
+        error = validate_profile_name(name)
+        if error:
+            raise AnalysisConfigError(error)
+        with self._condition:
+            stored = self._profiles.get(name)
+        if name != DEFAULT_PROFILE_NAME:
+            if stored is None:
+                raise AnalysisConfigError("profile_unknown")
+            # Re-validated with the SHIPPED validator at selection time: a
+            # profile whose model, decoder or native CLI disappeared after
+            # it was stored is refused, never spawn-failed later.
+            error = validate_profile(stored, media=self._base_config.media)
+            if error:
+                raise AnalysisConfigError(error)
+        with self._condition:
+            self._config = (AnalysisConfig(**stored) if stored is not None
+                            else self._base_profile_config())
+            self._window_ms = int(self._config.window_ms)
+            self._active_profile = name
+        return self.profile_snapshot()
+
+    def _base_profile_config(self) -> AnalysisConfig:
+        """A FRESH config object carrying the exact host-configured values."""
+        base = self._base_config
+        return AnalysisConfig(**{key: getattr(base, key)
+                                 for key in PROFILE_KEYS})
+
+    @staticmethod
+    def _profile_copy(profile: dict) -> dict:
+        """A bounded defensive copy of a validated profile payload."""
+        return {key: profile[key] for key in PROFILE_KEYS}
+
+    @staticmethod
+    def _profile_writable(name) -> str | None:
+        """Create/Update target: a bounded name that is never the default."""
+        error = validate_profile_name(name)
+        if error:
+            return error
+        if name == DEFAULT_PROFILE_NAME:
+            return "default_profile"
+        return None
 
     def snapshot(self) -> dict:
         with self._condition:

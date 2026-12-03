@@ -36,6 +36,7 @@ MAX_CONCURRENT_CLIENTS = 8          # bounded clients; never an unbounded queue
 REQUEST_QUEUE_SIZE = 16             # bounded listen backlog
 CLIENT_GATE_TIMEOUT_S = 1.0         # bounded wait before refusing a client
 MAX_ANALYSIS_BODY_BYTES = 256       # bounded JSON body for analysis actions
+MAX_PROFILE_BODY_BYTES = 2048       # bounded JSON body for named-profile CRUD
 
 
 class LoopbackHTTPServer(ThreadingMixIn, TCPServer):
@@ -602,6 +603,71 @@ class Handler(BaseHTTPRequestHandler):
         # frozen analysis snapshot key set therefore stays untouched.
         return controller.snapshot()
 
+    def _analysis_profiles_handle(self):
+        controller = getattr(self.server, "analysis", None)
+        if controller is None:
+            self._error(409, "analysis_unavailable")
+            return {"ok": False}
+        return controller.profile_snapshot()
+
+    def _analysis_profiles_post(self):
+        """Explicit bounded CRUD on the named-profile surface.
+
+        Its own route because a profile payload is larger than the frozen
+        256-byte command body; the framing discipline is IDENTICAL (one
+        content type, one single declared Content-Length, chunked refused)
+        and the body limit is its own constant, never a raised global one.
+        """
+        if (self.headers.get("Content-Type", "").split(";")[0].strip() !=
+                "application/json" or self.headers.get("Transfer-Encoding")):
+            self._error(415, "invalid_content_type")
+            return
+        lengths = self.headers.get_all("Content-Length") or []
+        if len(lengths) > 1:
+            self._error(400, "invalid_body_size")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "-1"))
+            if not 0 < length <= MAX_PROFILE_BODY_BYTES:
+                self._error(413, "invalid_body_size")
+                return
+            raw = self.rfile.read(length)
+            if len(raw) != length:
+                raise ValueError
+            body = json.loads(raw)
+        except (ValueError, OSError):
+            self._error(400, "invalid_json")
+            return
+        if not isinstance(body, dict) or not isinstance(body.get("command"), str):
+            self._error(400, "invalid_command")
+            return
+        if set(body) - {"command", "name", "profile"}:
+            self._error(400, "invalid_command")
+            return
+        command = body["command"]
+        name = body.get("name")
+        profile = body.get("profile")
+        controller = getattr(self.server, "analysis", None)
+        if controller is None:
+            self._error(409, "analysis_unavailable")
+            return
+        actions = {
+            "profile_create": lambda: controller.profile_create(name, profile),
+            "profile_update": lambda: controller.profile_update(name, profile),
+            "profile_delete": lambda: controller.profile_delete(name),
+            "profile_select": lambda: controller.profile_select(name),
+        }
+        action = actions.get(command)
+        if action is None:
+            self._error(400, "unsupported_command")
+            return
+        try:
+            self._reply(200, action())
+        except AnalysisConfigError as error:
+            self._error(409, str(error))
+        except Exception:
+            self._error(503, "analysis_unavailable")
+
     def _analysis_fullfile_handle(self):
         """Current bounded whole-file pre-pass snapshot, or its default.
 
@@ -640,10 +706,16 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError):
             self._error(400, "invalid_json")
             return
-        if not isinstance(body, dict) or set(body) != {"command"}:
+        if not isinstance(body, dict):
             self._error(400, "invalid_command")
             return
-        command = body["command"]
+        command = body.get("command")
+        if not isinstance(command, str):
+            self._error(400, "invalid_command")
+            return
+        if set(body) != {"command"}:
+            self._error(400, "invalid_command")
+            return
         controller = getattr(self.server, "analysis", None)
         if command == "start":
             action = controller.start_analysis if controller else None
@@ -698,6 +770,13 @@ class Handler(BaseHTTPRequestHandler):
             # Origin-protected status: same-origin custom header, bounded JSON.
             if self._client_ok():
                 self._reply(200, self._analysis_handle())
+            return
+        if path == "/api/analysis/profiles":
+            # Origin-protected named-profile surface: names and the active
+            # selection only, never a payload, model or path. Same shape as
+            # the whole-file snapshot; every other /api path stays a 404.
+            if self._client_ok():
+                self._reply(200, self._analysis_profiles_handle())
             return
         if path == "/api/analysis/fullfile":
             # Origin-protected whole-file pre-pass status: the same client
@@ -805,6 +884,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/analysis":
             # Origin-protected start/stop only; strict body, no argument or path.
             self._analysis_command()
+            return
+        if path == "/api/analysis/profiles":
+            # Origin-protected explicit named-profile CRUD: one bounded body,
+            # the same framing discipline, its own constant (never a raised
+            # global bound). Nothing implicit and nothing auto-selected.
+            self._analysis_profiles_post()
             return
         if path != "/api/command":
             # Drain a bounded, fully framed body before 404 to avoid an
