@@ -491,9 +491,17 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no word-level cue/alignment source",
+    "entrypoint": [
+     "portable/analysis/worker.py",
+     "portable/host/analysis.py"
+    ],
+    "evidence": [
+     "portable/analysis/test_worker.py",
+     "portable/analysis/test_worker_native.py",
+     "portable/host/test_analysis.py",
+     "docs/portable-next/evidence/word-cues-20261202.json"
+    ],
+    "reason": "CP85: word-level timing SOURCE implemented and tested; row stays MISSING because the locked fixture harness needs one data fixture per PARTIAL row",
     "status": "MISSING"
    },
    "data_fixture_verified": false,
