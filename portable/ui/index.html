@@ -187,6 +187,43 @@
         <p class="limitation-notice" id="readiness-notice">Optional configured-media ASR and offline translation require explicitly configured workers — TV, Radio and native codecs: not implemented in this prototype</p>
       </div>
 
+      <!-- The read-only AI SETTINGS surface (ai.settings): the browser port
+           of the frozen legacy settings screen, reduced to what the EXISTING
+           host endpoints can actually prove. ONE panel, THREE parts:
+           (1) the EFFECTIVE analysis/translation configuration the shipped
+               discovery/snapshot ports already publish (ASR enabled, ASR
+               runtime available, ASR status, translation configured, the
+               translation pair, translation status, whole-file pre-pass
+               published) — each row carries the endpoint that backs it;
+           (2) the CHANGE surface: the mutable UI preferences that already
+               exist (interface language, caption appearance/reading comfort,
+               volume and mute, the session playlist), each named with the
+               shipped control that owns it;
+           (3) the LOCKS: the private legacy settings (channels and station
+               lists, models, companion paths, credentials) and the host
+               device/worker flags, which no endpoint publishes.
+           It is READ-ONLY by construction: there is no input, select,
+           textarea, button, password, token or path field anywhere in this
+           markup, no value is ever written, no route is added, and every
+           value is re-rendered from the same snapshots the caption readiness
+           panel already observes (the rows here issue no request of their
+           own). No shipped control above is hidden, moved or re-created. -->
+      <div class="playlist-panel" id="ai-settings-panel" role="region" aria-label="Settings (read-only)">
+        <div class="playlist-header">
+          <span class="playlist-title" id="ai-settings-title">Settings — read-only view</span>
+          <span class="demo-badge" id="ai-settings-badge">READ ONLY</span>
+        </div>
+        <p class="playlist-title" id="ai-settings-effective-head">Effective analysis and translation configuration</p>
+        <ul class="playlist-items" id="ai-settings-rows" aria-label="Effective configuration rows"></ul>
+        <p class="playlist-title" id="ai-settings-change-head">Change surface — UI preferences only</p>
+        <ul class="playlist-items" id="ai-settings-change-rows" aria-label="Mutable UI preference rows"></ul>
+        <p class="limitation-notice" id="ai-settings-change-notice">These are the only mutable settings on this surface: UI preferences, session-only. They never change the analysis or translation configuration above.</p>
+        <p class="playlist-title" id="ai-settings-locked-head">Not available on this surface (locked)</p>
+        <ul class="playlist-items" id="ai-settings-locked-rows" aria-label="Locked setting rows"></ul>
+        <p class="limitation-notice" id="ai-settings-locked-notice">This surface has no password, token or path field, and it adds no route.</p>
+        <p class="limitation-notice" id="ai-settings-notice">Read-only: every value above is read from the existing host endpoints through the same client as the caption readiness panel. This panel issues no request of its own, adds no route and stores nothing.</p>
+      </div>
+
       <div class="caption-controls" role="group" aria-label="Caption controls">
         <fieldset class="caption-fieldset">
           <legend>Captions</legend>
