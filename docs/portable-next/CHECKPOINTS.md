@@ -2416,3 +2416,102 @@
   etiketleri ve Qwen hizalama YOKTUR — donmuş miras daha geniş bir yüzeydir.
   `asr.word.cues` satırı MISSING; bağımsız inceleme ve CI ayrı kapılar kalıyor.
 - Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.
+
+## CP86 — salt okunur AI ayarlar yüzeyi (ai.settings) MISSING → PARTIAL, 2026-12-03
+
+- KAPSAM: yalnızca `portable/ui/{index.html,app.js,state.js,ai-settings.test.js}`
+  + bu checkpoint + `docs/portable-next/evidence/ai-settings-20261203.json`.
+  `portable/host/**` (sunucu, rota, CLI bayrakları), bridge, Rust, Qt, shell,
+  installer, koruma modülü, `portable/preservation/**` ve `portable/ui/` altındaki
+  diğer TÜM dosyalar (styles.css, README.md, diğer testler) DEĞİŞMEDİ; git
+  commit/push YOK, model indirilmedi, donmuş `source/**` okundu ama
+  değiştirilmedi.
+- DÜRÜST BAŞLANGIÇ: `ai.settings` satırı registry'de MISSING kalıyordu (sebep
+  `no settings surface; CLI flags only`) — tarayıcıda hiç ayar yüzeyi yoktu.
+  Donmuş miras (`source/installed-package/tv_center/ai_settings.py:18`,
+  `settings_ui.py:7 open_ai_settings`) GİZLİ, kullanıcıya ait bir ayar dosyasıdır:
+  `asr_enabled`, `translation_enabled`, `backend`, `model_path`, `model_dir`,
+  `translation_model`, `active_profile`, `remote_gpu_url`, Hailo yolları ve
+  `pi_cpu_threads` (1–4). Bunların hiçbiri bu iş paketinde taşınmadı:
+  tarayıcıda HOME, ayar dosyası ve işçi bayrağı yoktur ve sunucu yalnızca CLI
+  bayraklarını açar.
+- UYGULAMA — TEK salt okunur panel, ÜÇ bölüm, EKLENTİ (hazırlık panelinden
+  sonra, altyazı denetimlerinden önce): (1) ETKİN yapılandırma — VAR OLAN
+  keşif/anlık görüntü uç noktalarının ZATEN yayımladığı değerler, yedi satır:
+  ASR altyazıları etkin, ASR çalışma zamanı kullanılabilir, ASR durumu, çeviri
+  yapılandırıldı, çeviri çifti, çeviri durumu, tam dosya ön geçişi yayımlandı.
+  Her satır kendi kaynağını taşır: `GET /api/analysis` (pencere) veya
+  `GET /api/analysis/fullfile` (ayrı tam dosya keşfi) — YENİ rota, POST, form,
+  parola, belirteç veya yol alanı YOK. (2) DEĞİŞTİRME alanı — yalnızca VAR
+  OLAN arayüz tercihleri, her biri sahip denetimiyle birlikte: arayüz dili
+  (CP78, üst bilgi Dil seçici), altyazı görünümü ve okuma konforu (CP50/CP79,
+  Altyazı Seçenekleri paneli), ses düzeyi ve sessiz (CP62, ses denetimleri),
+  oturum oynatma kuyruğu (CP74, Oynatma listesi paneli); açıkça "oturuma özgü,
+  analiz/çeviri yapılandırmasını hiçbir zaman değiştirmez". (3) KİLİTLER —
+  gizli miras ayarları (kanallar ve istasyon listeleri; modeller, eşlik
+  yolları ve kimlik bilgileri) ve sunucu analiz aygıtı/işçi bayrakları
+  "kilitli — bu yüzeyde kullanılamaz" / "yalnızca sunucu CLI bayrakları — hiçbir
+  uç nokta bunları yayımlamaz" olarak yazılır; hiçbir satır bir DEĞER göstermez.
+- DÜRÜSTLÜK KURALLARI (state.js saf türetme `deriveAiSettings`): bir satır
+  yalnızca uç noktası GERÇEKTEN yanıtladığında değer gösterir; gözlem yoksa
+  `not_checked` yazılır ve "disabled" asla tahmin edilmez. Ulaşım hatası (zaman
+  aşımı, ağ, bilinmeyen) bir GÖZLEM DEĞİLDİR: yalnızca tamamlanmış istek
+  belirteci veya sunucunun kendi kısa kodu (`analysis_unavailable`,
+  `media_not_configured`, `translation_not_configured`) gözlem sayılır — bu kural
+  hazırlık panelinin kendi kuralıdır. Konuk hata iletisi, yol, model adı ve
+  günlük hiçbir satıra SIZMAZ: durum satırları yalnızca gönderilen istemcinin
+  doğruladığı sabit belirteçleri yankılar
+  (`unavailable`/`idle`/`analyzing`/`ready`/`error`); eşleşmeyen belirteç
+  `unknown` olur. Çeviri çifti yalnızca doğrulanmış iki dil kodundan kurulur
+  (`EN → DE`), aksi halde `no pair configured`. Tam dosya satırı yalnızca OLUMLU
+  yayımı bildirir (gönderilen istemci tam dosya durumunda istek belirteci
+  yayımlamaz, bu yüzden "rota yok" ile "henüz sorulmadı" ayırt edilemez;
+  hazırlık panelinin ihtiyatlı kuralı aynen uygulanır).
+- DAVRANIŞ: app.js saf bir RENDERER'dır — satırlar donuk betimleyicilerden BİR
+  kez kurulur, yalnızca metin yeniden uygulanır; hiç istek, dinleyici, form,
+  depolama veya rota eklenmez. Yenileme YALNIZCA var olan altyazı hazırlık
+  re-check'i üzerinden gelir (aynı iki uç noktanın aynı istemciye yapılan
+  GET'leri). Panel eklemcidir: hiçbir gönderilen denetim gizlenmez, taşınmaz,
+  devre dışı bırakılmaz veya yeniden oluşturulmaz; statik etiketler CP78
+  kataloğundan (en/tr/de) okunur ve dil değişiminde yeniden uygulanır.
+- TEST SAYIMLARI (yalnızca `node --test`, node:test + node:assert; DOM, ağ,
+  saat, depolama yok): `node --test *.test.js` taban 692 PASS / 128 suite /
+  0 FAIL / 0 iptal / 0 atlama (HEAD'deki üç dosyanın kopyasında doğrulandı) →
+  final 723 PASS / 135 suite / 0 FAIL / 0 iptal / 0 atlama. YENİ dosya
+  `portable/ui/ai-settings.test.js` 31 test / 7 suite: satır kümesi ve alan
+  kümesi donuk ve sınırlı, değer sözlüğü sınırlı, betiklenmemiş belirteç
+  yankılanmaz, düşmanca hata iletisi hiçbir satır metnine sızmaz, gözlem yokken
+  her satır `not_checked`, ulaşım hatası gözlem sayılmaz, kaynak etiketleri
+  yalnızca iki VAR OLAN uç nokta, değiştirme alanı yalnızca dört VAR OLAN arayüz
+  tercihi, kilit listesinde kanal/model/kimlik bilgisi ve hiçbir değer alanı
+  yok, app.js kaynak sözleşmesi (satır betimleyicileri, `renderSettings` her
+  render'da, yeni dinleyici/istek/rota YOK) ve state.js bölümünün saf olması
+  (fetch/DOM/saat/depolama yok). Ayrıca kataloğün `settings.*` anahtarları
+  en/tr/de'de tam ve gerçek çeviri (ölü anahtar ve eksik anahtar yok).
+  ResourceWarning YOK; tek uyarı önceden kayıtlı MockTimers
+  deneysel uyarısıdır.
+- KAYIT: `ai.settings` satırı bu oturumda DEĞİŞTİRİLMEDİ ve MISSING KALIR:
+  (a) `docs/portable-next/feature-preservation.json` paylaşılan registry
+  dosyasıdır ve eşleşmiş çalışma oturumu onu bu oturum başlangıcında
+  düzenlemekteydi (yazımı bu oturum süresinde `1c666e8` "docs(portable): record
+  word-level cue sources in the preservation registry" olarak konumlandı;
+  HEAD 098f97a → 1c666e8), bu yüzden çakışan bir yazım yapılmadı; (b) bir
+  satırı PARTIAL'a terf ettirmek `portable/preservation/**` içinde satır başına
+  tam olarak bir veri fixture'ı ister (`test_one_fixture_per_partial_row_and_no_orphans`),
+  ki bu modül bu oturumun kapsamı dışındadır. Aday giriş/kanıt ve neden alanları
+  bu checkpoint ve `evidence/ai-settings-20261203.json` içinde kayıtlıdır.
+  `python3 -B portable/preservation/guard.py --check` → ok:true (aday PARTIAL 18 /
+  UNVERIFIED 4 / MISSING 37, değişmedi) ve `portable/check.py` passed:true —
+  regresyon sıfır, blocker sayısı ve HOLD korunuyor.
+- DÜRÜST SINIR: (1) bu yüzey OKUNUR, yazmaz — hiçbir ayar değiştirilemez ve
+  hiçbir gizli ayar (model yolu, model dizini, etkin profil, uzak GPU URL'si,
+  Hailo yolları, CPU iş parçacığı sayısı, kanallar, kimlik bilgileri) burada
+  GÖRÜNMEZ; hepsi kilitli olarak yazılır. (2) Sunucu CPU aygıtı
+  (`--analysis-device`) ve işçi bayrakları yalnızca CLI'dadır; hiçbir uç nokta
+  onları yayımlamadığı için bir "iş çekirdeği/aygıt" satırı UYDURULMADI.
+  (3) Gerçek model ile alım koşusu ayrı bir kapıdır: bu oturumda gerçek whisper
+  çıkarımı, model indirme veya etkin ayar dosyası OKUNMADI. (4) Tam dosya satırı
+  "yayımlanmadı" değerini "henüz sorulmadı" ile karıştırmadan gösterir (yukarıdaki
+  kural). (5) `styles.css` kapsam dışı olduğu için panel mevcut sınıfları
+  yeniden kullanır; bağımsız inceleme ve CI ayrı kapılar kalıyor.
+- Son bağımsız inceleme ve CI ayrı kapılar; kurulum/merge/release HOLD devam ediyor.

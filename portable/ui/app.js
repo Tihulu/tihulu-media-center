@@ -53,6 +53,11 @@ import {
   SURFACE_MODES,
   SurfaceMode,
   surfaceModeClass,
+  deriveAiSettings,
+  aiSettingsValueKey,
+  AI_SETTINGS_ROWS,
+  AI_SETTINGS_CHANGE_SURFACE,
+  AI_SETTINGS_LOCKED,
   translate,
   translateWithParams,
   PlaybackState,
@@ -123,6 +128,20 @@ const elements = {
   readinessArgosRow: document.getElementById('readiness-argos-row'),
   readinessRecheckBtn: document.getElementById('readiness-recheck-btn'),
   readinessStatus: document.getElementById('readiness-status'),
+  // The read-only AI settings surface (ai.settings): static chrome plus the
+  // three lists the shipped descriptors fill. No input, no button.
+  aiSettingsPanel: document.getElementById('ai-settings-panel'),
+  aiSettingsTitle: document.getElementById('ai-settings-title'),
+  aiSettingsBadge: document.getElementById('ai-settings-badge'),
+  aiSettingsEffectiveHead: document.getElementById('ai-settings-effective-head'),
+  aiSettingsRows: document.getElementById('ai-settings-rows'),
+  aiSettingsChangeHead: document.getElementById('ai-settings-change-head'),
+  aiSettingsChangeRows: document.getElementById('ai-settings-change-rows'),
+  aiSettingsChangeNotice: document.getElementById('ai-settings-change-notice'),
+  aiSettingsLockedHead: document.getElementById('ai-settings-locked-head'),
+  aiSettingsLockedRows: document.getElementById('ai-settings-locked-rows'),
+  aiSettingsLockedNotice: document.getElementById('ai-settings-locked-notice'),
+  aiSettingsNotice: document.getElementById('ai-settings-notice'),
 
   // Caption Appearance
   captionSize: document.getElementById('caption-size'),
@@ -359,7 +378,19 @@ const STATIC_LABELS = [
   ['radioNotice', 'radio.notice'],
   ['radioLimitation', 'device.limitation'],
   ['footerVersion', 'footer.version'],
-  ['footerNotice', 'footer.notice']
+  ['footerNotice', 'footer.notice'],
+  ['aiSettingsPanel', 'settings.panel.aria', 'aria-label'],
+  ['aiSettingsTitle', 'settings.title'],
+  ['aiSettingsBadge', 'settings.readonly.badge'],
+  ['aiSettingsEffectiveHead', 'settings.section.effective'],
+  ['aiSettingsRows', 'settings.rows.aria', 'aria-label'],
+  ['aiSettingsChangeHead', 'settings.section.changes'],
+  ['aiSettingsChangeRows', 'settings.change.rows.aria', 'aria-label'],
+  ['aiSettingsChangeNotice', 'settings.change.notice'],
+  ['aiSettingsLockedHead', 'settings.section.locked'],
+  ['aiSettingsLockedRows', 'settings.locked.rows.aria', 'aria-label'],
+  ['aiSettingsLockedNotice', 'settings.locked.notice'],
+  ['aiSettingsNotice', 'settings.notice']
 ];
 
 /** Static <select> options: rebuilt text only, values untouched. */
@@ -703,6 +734,10 @@ function initAnalysis() {
 function onReadinessChange(state) {
   readinessState = state;
   renderReadiness();
+  // The read-only settings surface mirrors the SAME snapshots: an explicit
+  // re-check is the only thing that refreshes them, so the mirror follows the
+  // readiness publication instead of asking the host again.
+  renderSettings();
 }
 
 /** Readiness row text: the frozen states plus the honest short code, never a
@@ -789,6 +824,135 @@ async function recheckReadiness() {
   if (readinessPanel) {
     await readinessPanel.recheck();
   }
+}
+
+// ---------------------------------------------------------------------------
+// AI settings surface (ai.settings) — READ-ONLY, ENDPOINT-BACKED
+//
+// One panel that MIRRORS what the two EXISTING host endpoints already
+// publish, plus the honest statement of what this surface cannot show or
+// change. It is a pure renderer over the SHIPPED client's own snapshots: no
+// fetch, no request, no route, no field, no storage and no listener of its
+// own. The rows are built ONCE from the frozen descriptors in state.js and
+// only their TEXT is re-applied, so a language change or a new host snapshot
+// can never add, drop or reorder a row.
+// ---------------------------------------------------------------------------
+
+let settingsRows = null;
+let settingsChangeRows = null;
+let settingsLockedRows = null;
+
+/** The existing snapshots this surface reads: the SHIPPED client's own
+ *  published state of the two existing endpoints — never a new request. When
+ *  the client could not be constructed there is nothing to mirror, and every
+ *  row stays at its honest "not checked" value. */
+function aiSettingsSnapshots() {
+  if (analysis) {
+    return { analysis: analysis.getState(), fullfile: analysis.getFullFileState() };
+  }
+  return { analysis: null, fullfile: null };
+}
+
+/** The effective-configuration rows: label, value and the endpoint that
+ *  backs the value (the honest source label of every row). */
+function buildSettingsRows() {
+  if (settingsRows || !elements.aiSettingsRows) return;
+  settingsRows = AI_SETTINGS_ROWS.map(([key, labelKey]) => {
+    const li = document.createElement('li');
+    li.className = 'playlist-item';
+    const label = document.createElement('span');
+    label.className = 'settings-row-label';
+    const value = document.createElement('span');
+    value.className = 'settings-row-value';
+    const source = document.createElement('span');
+    source.className = 'asr-status settings-row-source';
+    li.appendChild(label);
+    li.appendChild(value);
+    li.appendChild(source);
+    elements.aiSettingsRows.appendChild(li);
+    return { key, labelKey, label, value, source };
+  });
+}
+
+/** The change surface: existing UI preferences, each with its shipped control. */
+function buildSettingsChangeRows() {
+  if (settingsChangeRows || !elements.aiSettingsChangeRows) return;
+  settingsChangeRows = AI_SETTINGS_CHANGE_SURFACE.map(([key, labelKey, detailKey]) => {
+    const li = document.createElement('li');
+    li.className = 'playlist-item';
+    const label = document.createElement('span');
+    label.className = 'settings-row-label';
+    const detail = document.createElement('span');
+    detail.className = 'settings-row-value';
+    li.appendChild(label);
+    li.appendChild(detail);
+    elements.aiSettingsChangeRows.appendChild(li);
+    return { key, labelKey, detailKey, label, detail };
+  });
+}
+
+/** The locks: the private legacy settings no endpoint publishes. */
+function buildSettingsLockedRows() {
+  if (settingsLockedRows || !elements.aiSettingsLockedRows) return;
+  settingsLockedRows = AI_SETTINGS_LOCKED.map(([key, labelKey, detailKey]) => {
+    const li = document.createElement('li');
+    li.className = 'playlist-item';
+    const label = document.createElement('span');
+    label.className = 'settings-row-label';
+    const reason = document.createElement('span');
+    reason.className = 'settings-row-value';
+    li.appendChild(label);
+    li.appendChild(reason);
+    elements.aiSettingsLockedRows.appendChild(li);
+    return { key, labelKey, detailKey, label, reason };
+  });
+}
+
+/** The honest text of one derived value: a bounded vocabulary label, the
+ *  translated pair, or an ALLOWLISTED host status token echoed as a token.
+ *  A host error message, path, model name or log never reaches this function
+ *  (state.js drops everything its validators do not accept). */
+function aiSettingsValueText(row, lang) {
+  if (row.statusToken) {
+    return translateWithParams('settings.value.rawStatus', lang, { status: row.statusToken });
+  }
+  if (row.pair) return row.pair;
+  return translate(aiSettingsValueKey(row.value), lang);
+}
+
+function renderSettingsRows(derived) {
+  if (!settingsRows) return;
+  const lang = currentLanguage();
+  for (const built of settingsRows) {
+    const row = derived.rows.find((candidate) => candidate.key === built.key);
+    // A row the descriptor no longer ships renders nothing: an unknown key is
+    // never fabricated into a line.
+    if (!row) continue;
+    built.label.textContent = translate(row.labelKey, lang);
+    built.value.textContent = aiSettingsValueText(row, lang);
+    built.source.textContent = row.source;
+  }
+}
+
+function renderSettingsDetailRows(built) {
+  if (!built) return;
+  const lang = currentLanguage();
+  for (const row of built) {
+    row.label.textContent = translate(row.labelKey, lang);
+    if (row.detail) row.detail.textContent = translate(row.detailKey, lang);
+    if (row.reason) row.reason.textContent = translate(row.detailKey, lang);
+  }
+}
+
+/** Re-render the whole read-only surface from the CURRENT published
+ *  snapshots. Issues no request and writes no value anywhere. */
+function renderSettings() {
+  buildSettingsRows();
+  buildSettingsChangeRows();
+  buildSettingsLockedRows();
+  renderSettingsRows(deriveAiSettings(aiSettingsSnapshots()));
+  renderSettingsDetailRows(settingsChangeRows);
+  renderSettingsDetailRows(settingsLockedRows);
 }
 
 function onFullFileStatusChange(ffState) {
@@ -2705,6 +2869,11 @@ function render(state) {
   // state text; the catalog labels are re-applied here as the LAST step of
   // the render, so the mute button always shows the current language.
   applyMuteLabels();
+
+  // The read-only AI settings surface (ai.settings): re-rendered from the
+  // snapshots the shipped client already published, on every render, so it
+  // can never show a stale value. It issues no request of its own.
+  renderSettings();
 }
 
 async function toggleASR() {

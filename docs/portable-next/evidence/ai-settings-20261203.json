@@ -1,0 +1,237 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "ai.settings",
+  "date": "2026-12-03",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "098f97a45361b7ee927b629e8aaf7c9d4374bc2e",
+  "head_at_finish": "1c666e8ebdcff41170fe3c782129b1a57a91f0e2",
+  "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no non-loopback traffic, no subagents, no model download",
+  "frozen_legacy_reference": {
+    "repo_snapshot": "7821769eb7aed576dd426ec18ffce3696d93a00d (stable-first-local-2026-11-12, frozen baseline)",
+    "ai_settings.py:18": "AISettings: a per-user PRIVATE settings file (DEFAULTS: version, asr_enabled, translation_enabled, backend, model_path, model_dir, translation_model, active_profile, remote_gpu_enabled, remote_gpu_url, remote_gpu_fallback, hailo_encoder_hef, hailo_decoder_hef, hailo_npy_dir, hailo_cpu_fallback, pi_cpu_threads), loaded from ~/.config/tihulu-tv-center/ai-settings.json with a 16384-byte cap, update() rejecting unknown keys",
+    "settings_ui.py:7": "open_ai_settings: the legacy dialog that edited those private values",
+    "baseline_row_status": "DOC_ONLY (documentation_only_not_implementation)",
+    "browser_port_boundary": "a browser has no HOME, no settings file and no worker flags, and the host server exposes ONLY its CLI flags (portable/host/server.py --analysis-device cpu|cuda), so the port ships NONE of the private keys: the surface is a READ-ONLY mirror of what the existing endpoints already publish, and every private key is stated as LOCKED"
+  },
+  "endpoints": {
+    "new_server_route": false,
+    "used": [
+      "GET /api/analysis (AnalysisClient.getState — the windowed snapshot the shipped client already publishes)",
+      "GET /api/analysis/fullfile (AnalysisClient.getFullFileState — the separate whole-file discovery pattern already shipped in analysis-client.js)"
+    ],
+    "request_path": "NONE of this surface's own: the requests are the shipped client's own discover/fullfileDiscover and the EXISTING explicit caption-readiness Re-check. The settings panel is a pure renderer over those published snapshots: no fetch, no poll, no POST, no route, no field, no storage",
+    "portable_host_unchanged": "portable/host/** (server.py, analysis.py, worker_fixture.py, translation_controller.py) was NOT touched; no route, flag or schema was added"
+  },
+  "implementation": {
+    "state.js": "the AI SETTINGS section: frozen AI_SETTINGS_SOURCES (the two existing endpoints with their method), AI_SETTINGS_ROWS (7 row keys + catalog label keys, rowKeys carry no dot), AI_SETTINGS_ROW_FIELDS (key/labelKey/source/value/statusToken/pair — a row can never grow a field), the bounded AI_SETTINGS_VALUE vocabulary and its [token, catalogLabelKey] table, the host token allowlists (windowed unavailable/idle/analyzing/ready/error; translation idle/analyzing/ready/error), AI_SETTINGS_PAIR_PATTERN, the AI_SETTINGS_CHANGE_SURFACE (language, appearance, volume, playlist — each with the shipped control that owns it), the AI_SETTINGS_LOCKED list (channels, models/companion paths/credentials, host device and worker flags) and the PURE deriveAiSettings(snapshot) + aiSettingsValueKey(value): no fetch, no DOM, no clock, no storage",
+    "app.js": "one additive panel bound through getElementById; the static chrome labels join the shipped STATIC_LABELS table (so CP78's language catalog re-applies them); buildSettingsRows/buildSettingsChangeRows/buildSettingsLockedRows build each row ONCE from the frozen descriptors with document.createElement (no innerHTML, no field); renderSettingsRows/aiSettingsValueText apply text only; renderSettings() runs on every render and after the readiness publication; aiSettingsSnapshots() reads the shipped client's own getState()/getFullFileState() and never issues a request; no listener, no form and no route were added",
+    "index.html": "one additive <div class=\"playlist-panel\" id=\"ai-settings-panel\"> placed AFTER the shipped readiness panel and BEFORE the caption controls, with a READ ONLY badge, the three section heads, the three empty lists and the three honest notices; every shipped control above keeps its place, visibility and id (no control is hidden, moved, disabled or re-created); the markup carries NO input, select, textarea, button or link",
+    "catalog": "43 new 'settings.*' keys in the shipped en/tr/de maps (panel chrome, 7 row labels, the bounded value vocabulary + the raw host-token echo, the 4 change-surface rows with their locations and notices, the 3 locked rows with their reasons); every one is a real tr/de translation, none is a dead key and none is missing"
+  },
+  "rows": {
+    "endpoint_backed": [
+      {
+        "key": "asrEnabled",
+        "label": "ASR captions enabled",
+        "source": "GET /api/analysis",
+        "value_from": "analysis.enabled"
+      },
+      {
+        "key": "asrAvailable",
+        "label": "ASR runtime available",
+        "source": "GET /api/analysis",
+        "value_from": "analysis.available"
+      },
+      {
+        "key": "asrStatus",
+        "label": "ASR status",
+        "source": "GET /api/analysis",
+        "value_from": "analysis.status, echoed only inside the shipped token allowlist"
+      },
+      {
+        "key": "translationConfigured",
+        "label": "Translation configured",
+        "source": "GET /api/analysis",
+        "value_from": "analysis.translation.configured"
+      },
+      {
+        "key": "translationPair",
+        "label": "Translation pair",
+        "source": "GET /api/analysis",
+        "value_from": "analysis.translation.source + .target, upper-cased exactly like the shipped translation button (EN → DE)"
+      },
+      {
+        "key": "translationStatus",
+        "label": "Translation status",
+        "source": "GET /api/analysis",
+        "value_from": "analysis.translation.status, echoed only inside the shipped translation token allowlist"
+      },
+      {
+        "key": "fullfileAvailable",
+        "label": "Whole-file pre-pass published",
+        "source": "GET /api/analysis/fullfile",
+        "value_from": "fullfile.available, only a positive publication is reported"
+      }
+    ],
+    "change_surface": [
+      {
+        "key": "language",
+        "label": "Interface language",
+        "existing_control": "header Language selector (CP78 ai.languages)"
+      },
+      {
+        "key": "appearance",
+        "label": "Caption appearance and reading comfort",
+        "existing_control": "Caption Options panel (CP50 native Appearance / CP79 reading comfort)"
+      },
+      {
+        "key": "volume",
+        "label": "Volume and mute",
+        "existing_control": "audio controls (CP62 media-audio.js)"
+      },
+      {
+        "key": "playlist",
+        "label": "Playlist queue (session)",
+        "existing_control": "Playlist panel (CP74 playback.playlist)"
+      }
+    ],
+    "locked": [
+      {
+        "key": "channels",
+        "label": "Channels and station lists",
+        "reason": "locked — not available on this surface"
+      },
+      {
+        "key": "models",
+        "label": "Models, companion paths and credentials",
+        "reason": "locked — not available on this surface"
+      },
+      {
+        "key": "device",
+        "label": "Host analysis device and worker flags",
+        "reason": "host CLI flags only — no endpoint publishes them"
+      }
+    ]
+  },
+  "bounds_invalid_value_safe": {
+    "examples": [
+      "no observation (the client's never-used initial snapshot: no completed request token, no error) -> every row not_checked, never a guessed 'disabled'",
+      "a TRANSPORT failure (timeout / network / unknown, whose message carries no host short code) is NOT an observation -> every row stays not_checked (the same rule the shipped readiness panel applies)",
+      "a host short code (analysis_unavailable / media_not_configured / translation_not_configured) IS an observation -> the host's own verdict is shown",
+      "a status outside the shipped allowlist -> statusToken null and value 'unknown — not observed'; the token is never echoed",
+      "a translation pair whose codes are not two validated 2-3 letter codes -> 'no pair configured', never a half-built pair",
+      "fullfile.available false or absent -> 'not published (not observed)': the shipped full-file state publishes no request token, so 'no route' and 'not asked yet' cannot be told apart and the conservative rule applies",
+      "a hostile error string containing a path, a model name, a token or a log line never reaches a row: the row texts are only frozen catalog labels, an allowlisted host token, or a validated pair"
+    ],
+    "no_field": "the shipped panel markup has no input, select, textarea, button or link, and no attribute names a password, token, model_path, model_dir, remote_gpu, hailo, pi_cpu_threads, active_profile or backend field (test-enforced)"
+  },
+  "tests": {
+    "runner": "node --test (browser-less contract/state tests only, node:test + node:assert)",
+    "baseline": {
+      "command": "node --test *.test.js",
+      "tests": 692,
+      "suites": 128,
+      "pass": 692,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "note": "measured on a COPY of portable/ui with the three HEAD versions of index.html/app.js/state.js restored (git show HEAD:...) so the baseline is the shipped head, not this session's files"
+    },
+    "final": {
+      "command": "node --test *.test.js",
+      "tests": 723,
+      "suites": 135,
+      "pass": 723,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "warnings": "the pre-existing MockTimers ExperimentalWarning only; no ResourceWarning, no new warning"
+    },
+    "new_module": {
+      "command": "node --test ai-settings.test.js",
+      "tests": 31,
+      "suites": 7,
+      "pass": 31,
+      "fail": 0,
+      "note": "the pure deriveAiSettings layer driven by the SHIPPED AnalysisClient against stub hosts (no monkey-patched copy), the shipped catalog keys in en/tr/de, and the shipped app.js/index.html wiring by source contract"
+    },
+    "syntax": "node --check run independently on app.js, state.js and ai-settings.test.js"
+  },
+  "new_tests_added": 31,
+  "new_tests": [
+    "the shipped row set is the seven effective rows, unique, in order",
+    "every derived row carries exactly the frozen field set and is frozen",
+    "every row value is one bounded token, never an invented one",
+    "the derivation is pure: same input, same output, input untouched",
+    "unknown, extra or hostile snapshot fields add nothing",
+    "every row claims one of the two existing endpoints",
+    "no route other than the two existing ones appears in the feature",
+    "the SHIPPED client drives the rows (windowed + whole-file GETs only, both GET)",
+    "the translation pair is the host pair, shaped like the shipped label",
+    "a host that reports unavailable is reported, not faked",
+    "a TRANSPORT failure is not an observation: nothing is claimed",
+    "with no observation every row stays not checked (never a guess)",
+    "a hostile error message never appears in any row text",
+    "an unusable pair degrades to the honest no-pair value",
+    "every rendered label and value resolves in all three shipped languages",
+    "the shipped settings keys are complete in en/tr/de with real translations",
+    "exactly the four shipped UI preferences, each with its control",
+    "the change surface names the shipped controls and states its boundary",
+    "the private legacy settings are stated as locked, with no value",
+    "the host device/worker flags are stated as CLI-only, never observed",
+    "the shipped notices state the three boundaries in English",
+    "the panel and its three lists ship exactly once",
+    "the panel is ADDITIVE: it sits after the readiness panel, before the captions",
+    "every shipped control it neighbours is still shipped (visibility-preserving)",
+    "the panel markup has NO input, select, textarea, button or link",
+    "every shipped static label of the panel is a catalog value",
+    "every panel element is bound once through getElementById",
+    "the settings rows come from the frozen state.js descriptors",
+    "the settings wiring issues no request, adds no listener and no field",
+    "renderSettings runs on every render, so no stale value can survive",
+    "the state.js settings section stays pure: no network, no DOM, no clock"
+  ],
+  "changed_paths": [
+    "portable/ui/index.html",
+    "portable/ui/app.js",
+    "portable/ui/state.js",
+    "portable/ui/ai-settings.test.js",
+    "docs/portable-next/CHECKPOINTS.md",
+    "docs/portable-next/evidence/ai-settings-20261203.json"
+  ],
+  "unchanged_paths": [
+    "portable/ui/styles.css (out of scope: the panel reuses the shipped classes)",
+    "portable/ui/README.md",
+    "portable/ui/analysis-client.js, portable/ui/bridge-client.js, portable/ui/media-audio.js and every other shipped UI module",
+    "portable/ui/*.test.js other than the new ai-settings.test.js",
+    "portable/host/** (no route, flag or schema added)",
+    "portable/bridge/** (Rust), portable/session/**, portable/translation/**, portable/analysis/**, portable/preservation/**",
+    "installer/**, packaging/**, shell/**, Qt/**, tools/**, source/** (read-only reference)"
+  ],
+  "registry": {
+    "status_changed": false,
+    "feature": "ai.settings",
+    "from": "MISSING",
+    "to": "MISSING",
+    "data_fixture_verified": false,
+    "blocker_count_unchanged": true,
+    "release_hold": true,
+    "reason": "the ai.settings row stays MISSING: (a) docs/portable-next/feature-preservation.json is the shared registry file and the paired session had an in-flight edit of it at this session's start (they committed it as 1c666e8 during the run), so this session wrote no competing edit; (b) promoting a row to PARTIAL requires exactly one preservation data fixture per row (portable/preservation/**), which is outside this session's scope. The candidate entrypoint/evidence/reason are recorded in CHECKPOINTS.md CP86 and here for the coordinator",
+    "guard_command": "python3 -B portable/preservation/guard.py --check",
+    "guard_result": "ok:true (candidate PARTIAL 18 / UNVERIFIED 4 / MISSING 37, unchanged; portable/check.py passed:true)"
+  },
+  "limitations": [
+    "READ-ONLY: no setting can be changed here and NO private legacy setting (model_path, model_dir, active_profile, remote_gpu_url, Hailo paths, pi_cpu_threads, channels, credentials) is ever shown as a value — each is stated as locked",
+    "the host analysis device (--analysis-device cpu|cuda) and worker flags are CLI-only and no endpoint publishes them, so no CPU-device/cores row was invented; the panel says so explicitly",
+    "the whole-file row cannot separate 'the host published no whole-file route' from 'it has not been asked yet' (the shipped client publishes no request token for that route), so it reports only a positive publication",
+    "browser-less node:test only: the panel's DOM render was additionally smoke-run outside the test suite against a scratch DOM stub (visible rows for both a transport failure and a configured host, plus a Turkish re-render); that smoke run is not a shipped test and is not committed",
+    "styles.css is out of scope, so the panel reuses the shipped playlist/limitation/demo-badge/asr-status classes instead of adding new CSS"
+  ],
+  "coordinator_observations": [
+    "The paired session committed 1c666e8 'docs(portable): record word-level cue sources in the preservation registry' during this run; HEAD moved from 098f97a to 1c666e8 and only docs/portable-next/feature-preservation.json (their asr.word.cues/CP85 row) changed. This session's files were left on top of that commit, no rebase and no conflicting edit.",
+    "No git commit, push, merge, install, hardware start, model download or non-loopback traffic in this session; the working tree holds only this session's changes (4 modified, 2 new)."
+  ]
+}

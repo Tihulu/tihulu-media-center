@@ -1555,6 +1555,277 @@ export function getTimeFromPercentage(percentage, duration) {
 }
 
 // ---------------------------------------------------------------------------
+// AI SETTINGS SURFACE (ai.settings) — READ-ONLY, ENDPOINT-BACKED
+//
+// The frozen legacy feature (ai_settings.py / settings_ui.py:open_ai_settings)
+// is a per-user PRIVATE settings file: ASR/translation toggles, backend,
+// model_path, model_dir, translation_model, active_profile, remote GPU URL,
+// Hailo paths and pi_cpu_threads. The browser port ships NONE of that: a
+// browser has no HOME, no settings file and no worker flags, and the host
+// server in this worktree exposes ONLY its CLI flags. So this surface is a
+// READ-ONLY MIRROR of what the EXISTING host endpoints already publish, and
+// every private key stays explicitly LOCKED.
+//
+// Existing host endpoints ONLY (no new server route):
+//   GET /api/analysis           AnalysisClient.getState()      (windowed)
+//   GET /api/analysis/fullfile  AnalysisClient.getFullFileState()
+// Both are issued by the SHIPPED client (its own discover / fullfileDiscover,
+// its own explicit re-check). This module and the app wiring NEVER fetch,
+// never poll, never store and never write a value: there is no form here.
+//
+// Honesty rules enforced by the derivation below:
+//   - a row shows a value ONLY when its endpoint actually ANSWERED; with no
+//     observation the value is not_checked (never a guessed "disabled");
+//   - a host error message, path, model name or log NEVER reaches a row: the
+//     status rows echo ONLY the fixed tokens the shipped client validates;
+//   - a row that the host does not publish (there is no endpoint for the
+//     legacy private keys) is NOT invented: it is listed as locked instead.
+// ---------------------------------------------------------------------------
+
+/** The two EXISTING endpoints this surface may read, with the method that
+ * reads them. Frozen: adding a source would mean adding a route. */
+export const AI_SETTINGS_SOURCES = Object.freeze({
+  windowed: 'GET /api/analysis',
+  fullfile: 'GET /api/analysis/fullfile'
+});
+
+/** Every source a row may claim. */
+export const AI_SETTINGS_SOURCE_VALUES = Object.freeze([
+  AI_SETTINGS_SOURCES.windowed,
+  AI_SETTINGS_SOURCES.fullfile
+]);
+
+/** The row set, in display order: [rowKey, catalogLabelKey].
+ * rowKeys carry NO dot (they are identifiers, not catalog keys). */
+export const AI_SETTINGS_ROWS = Object.freeze([
+  ['asrEnabled', 'settings.row.asrEnabled'],
+  ['asrAvailable', 'settings.row.asrAvailable'],
+  ['asrStatus', 'settings.row.asrStatus'],
+  ['translationConfigured', 'settings.row.translationConfigured'],
+  ['translationPair', 'settings.row.translationPair'],
+  ['translationStatus', 'settings.row.translationStatus'],
+  ['fullfileAvailable', 'settings.row.fullfileAvailable']
+]);
+
+/** The exact field set of one derived row: a row can never grow a field. */
+export const AI_SETTINGS_ROW_FIELDS = Object.freeze([
+  'key', 'labelKey', 'source', 'value', 'statusToken', 'pair'
+]);
+
+/** The bounded value vocabulary. Every rendered value is one of these tokens
+ * (mapped to a catalog label), an allowlisted host status token, or a pair
+ * built from two validated language codes — nothing else can reach a row. */
+export const AI_SETTINGS_VALUE = Object.freeze({
+  NOT_CHECKED: 'not_checked',
+  UNKNOWN: 'unknown',
+  ENABLED: 'enabled',
+  DISABLED: 'disabled',
+  AVAILABLE: 'available',
+  UNAVAILABLE: 'unavailable',
+  CONFIGURED: 'configured',
+  UNCONFIGURED: 'unconfigured',
+  NOT_PUBLISHED: 'not_published',
+  NO_PAIR: 'no_pair'
+});
+
+/** [valueToken, catalogLabelKey] — the shipped vocabulary of row values. */
+export const AI_SETTINGS_VALUE_KEYS = Object.freeze([
+  ['not_checked', 'settings.value.notChecked'],
+  ['unknown', 'settings.value.unknown'],
+  ['enabled', 'settings.value.enabled'],
+  ['disabled', 'settings.value.disabled'],
+  ['available', 'settings.value.available'],
+  ['unavailable', 'settings.value.unavailable'],
+  ['configured', 'settings.value.configured'],
+  ['unconfigured', 'settings.value.unconfigured'],
+  ['not_published', 'settings.value.notPublished'],
+  ['no_pair', 'settings.value.noPair']
+]);
+
+/** The host status tokens the SHIPPED client validates for the windowed
+ * route (ANALYSIS_STATUS). An unmapped token is never echoed. */
+export const AI_SETTINGS_STATUS_TOKENS = Object.freeze([
+  'unavailable', 'idle', 'analyzing', 'ready', 'error'
+]);
+
+/** The host status tokens the SHIPPED client validates for a configured
+ * translation (idle / analyzing / ready / error). */
+export const AI_SETTINGS_TRANSLATION_TOKENS = Object.freeze([
+  'idle', 'analyzing', 'ready', 'error'
+]);
+
+/** A rendered pair: two validated language codes, upper-cased exactly like
+ * the shipped translation button label ("EN → DE"). */
+export const AI_SETTINGS_PAIR_PATTERN = /^[A-Z]{2,3} → [A-Z]{2,3}$/;
+
+/** The language-code shape the host contract validates for a pair. */
+const LANGUAGE_CODE_PATTERN = /^[a-z]{2,3}$/;
+
+/** The ONLY mutable settings on this surface: existing UI preferences, each
+ * with the SHIPPED control that owns it. [key, catalogLabelKey,
+ * catalogLocationKey] — no row is added here without a real control. */
+export const AI_SETTINGS_CHANGE_SURFACE = Object.freeze([
+  ['language', 'settings.change.language', 'settings.change.language.location'],
+  ['appearance', 'settings.change.appearance', 'settings.change.appearance.location'],
+  ['volume', 'settings.change.volume', 'settings.change.volume.location'],
+  ['playlist', 'settings.change.playlist', 'settings.change.playlist.location']
+]);
+
+/** The PRIVATE legacy settings: no endpoint publishes them and none can be
+ * changed here. [key, catalogLabelKey, catalogReasonKey] — channels, models
+ * and credentials stay locked, and the host device/worker flags are stated as
+ * CLI-only instead of being faked as an observed value. */
+export const AI_SETTINGS_LOCKED = Object.freeze([
+  ['channels', 'settings.locked.channels', 'settings.locked.reason'],
+  ['models', 'settings.locked.models', 'settings.locked.reason'],
+  ['device', 'settings.locked.device', 'settings.locked.deviceReason']
+]);
+
+/** The catalog label key of one value token. An unmapped token degrades to
+ * the honest unknown label, never to an empty string. */
+export function aiSettingsValueKey(value) {
+  for (const [token, key] of AI_SETTINGS_VALUE_KEYS) {
+    if (token === value) return key;
+  }
+  return 'settings.value.unknown';
+}
+
+/** The host short codes the shipped endpoints may publish as a reason. A
+ * transport failure (timeout, network, unknown) is NOT in this list: it says
+ * the host could not be spoken to, never what the host is configured for. */
+const AI_SETTINGS_HOST_SHORT_CODES = Object.freeze([
+  'analysis_unavailable', 'media_not_configured', 'translation_not_configured'
+]);
+
+/** Did the windowed endpoint actually ANSWER? The shipped client's initial
+ * snapshot (available:false, enabled:false, status:'unavailable', no error,
+ * no completed request) is indistinguishable from a host "no", so claiming a
+ * value from it would be fabrication. This is the same observation rule the
+ * shipped readiness panel uses: a completed request token, or an observed
+ * failure that carries a HOST short code. */
+function isObservedAnalysisSnapshot(analysis) {
+  if (!analysis || typeof analysis !== 'object') return false;
+  if (analysis.requestToken !== null && analysis.requestToken !== undefined) return true;
+  if (typeof analysis.error !== 'string' || !analysis.error) return false;
+  return AI_SETTINGS_HOST_SHORT_CODES.some((code) => analysis.error.includes(code));
+}
+
+/** A bounded host token, or null when the host published something else. */
+function boundedToken(value, allowlist) {
+  return typeof value === 'string' && allowlist.includes(value) ? value : null;
+}
+
+/** A bounded pair from two validated language codes, or null. */
+function boundedPair(source, target) {
+  if (typeof source !== 'string' || typeof target !== 'string') return null;
+  if (!LANGUAGE_CODE_PATTERN.test(source) || !LANGUAGE_CODE_PATTERN.test(target)) return null;
+  if (source === target) return null;
+  return `${source.toUpperCase()} → ${target.toUpperCase()}`;
+}
+
+/** One row from the bounded field set. */
+function settingsRow(key, labelKey, source, fields) {
+  const row = {
+    key,
+    labelKey,
+    source,
+    value: AI_SETTINGS_VALUE.UNKNOWN,
+    statusToken: null,
+    pair: null
+  };
+  const allowed = fields && typeof fields === 'object' ? fields : {};
+  if (allowed.statusToken !== undefined) row.statusToken = allowed.statusToken;
+  if (allowed.pair !== undefined) row.pair = allowed.pair;
+  if (allowed.value !== undefined && allowed.value !== null) row.value = allowed.value;
+  return Object.freeze(row);
+}
+
+/**
+ * PURE derivation of the read-only settings view from ONE bounded pair of
+ * EXISTING host snapshots. No fetch, no clock, no DOM, no storage: the
+ * caller (app.js) hands over what the shipped client already published.
+ *
+ * Input  { analysis, fullfile } — AnalysisClient.getState() and
+ *        AnalysisClient.getFullFileState(), either may be null/absent.
+ * Output { observed, sources, rows } where rows is a frozen array of frozen
+ *        rows in AI_SETTINGS_ROWS order.
+ */
+export function deriveAiSettings(snapshot) {
+  const input = snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)
+    ? snapshot : {};
+  const analysis = input.analysis && typeof input.analysis === 'object'
+    && !Array.isArray(input.analysis) ? input.analysis : null;
+  const fullfile = input.fullfile && typeof input.fullfile === 'object'
+    && !Array.isArray(input.fullfile) ? input.fullfile : null;
+  const observed = isObservedAnalysisSnapshot(analysis);
+  const translation = observed && analysis.translation
+    && typeof analysis.translation === 'object' && !Array.isArray(analysis.translation)
+    ? analysis.translation : null;
+  const translationConfigured = !!translation && translation.configured === true;
+  // A pair exists ONLY from two validated host language codes; a configured
+  // translation whose pair the host did not publish honestly degrades to the
+  // fixed no-pair value instead of showing a half-built pair.
+  const translationPair = observed && translationConfigured
+    ? boundedPair(translation.source, translation.target)
+    : null;
+
+  const byKey = {
+    asrEnabled: settingsRow('asrEnabled', 'settings.row.asrEnabled',
+      AI_SETTINGS_SOURCES.windowed, {
+        value: observed
+          ? (analysis.enabled === true ? AI_SETTINGS_VALUE.ENABLED : AI_SETTINGS_VALUE.DISABLED)
+          : AI_SETTINGS_VALUE.NOT_CHECKED
+      }),
+    asrAvailable: settingsRow('asrAvailable', 'settings.row.asrAvailable',
+      AI_SETTINGS_SOURCES.windowed, {
+        value: observed
+          ? (analysis.available === true ? AI_SETTINGS_VALUE.AVAILABLE : AI_SETTINGS_VALUE.UNAVAILABLE)
+          : AI_SETTINGS_VALUE.NOT_CHECKED
+      }),
+    asrStatus: settingsRow('asrStatus', 'settings.row.asrStatus',
+      AI_SETTINGS_SOURCES.windowed, observed
+        ? { statusToken: boundedToken(analysis.status, AI_SETTINGS_STATUS_TOKENS) }
+        : { value: AI_SETTINGS_VALUE.NOT_CHECKED }),
+    translationConfigured: settingsRow('translationConfigured',
+      'settings.row.translationConfigured', AI_SETTINGS_SOURCES.windowed, {
+        value: observed
+          ? (translationConfigured ? AI_SETTINGS_VALUE.CONFIGURED : AI_SETTINGS_VALUE.UNCONFIGURED)
+          : AI_SETTINGS_VALUE.NOT_CHECKED
+      }),
+    translationPair: settingsRow('translationPair', 'settings.row.translationPair',
+      AI_SETTINGS_SOURCES.windowed, translationPair
+        ? { pair: translationPair }
+        : { value: observed ? AI_SETTINGS_VALUE.NO_PAIR : AI_SETTINGS_VALUE.NOT_CHECKED }),
+    translationStatus: settingsRow('translationStatus', 'settings.row.translationStatus',
+      AI_SETTINGS_SOURCES.windowed, observed && translationConfigured
+        ? { statusToken: boundedToken(translation.status, AI_SETTINGS_TRANSLATION_TOKENS) }
+        : {
+            value: observed
+              ? AI_SETTINGS_VALUE.UNCONFIGURED
+              : AI_SETTINGS_VALUE.NOT_CHECKED
+          }),
+    // The shipped whole-file state publishes no request token, so the client
+    // cannot separate "the host published no whole-file route" from "it has
+    // not been asked yet"; the same conservative rule the readiness panel
+    // uses applies — only a positive publication is reported.
+    fullfileAvailable: settingsRow('fullfileAvailable', 'settings.row.fullfileAvailable',
+      AI_SETTINGS_SOURCES.fullfile, fullfile && fullfile.available === true
+        ? { value: AI_SETTINGS_VALUE.AVAILABLE }
+        : { value: AI_SETTINGS_VALUE.NOT_PUBLISHED })
+  };
+
+  return Object.freeze({
+    observed,
+    sources: AI_SETTINGS_SOURCES,
+    rows: Object.freeze(AI_SETTINGS_ROWS.map(([key, labelKey]) => {
+      const row = byKey[key];
+      return row && row.key === key ? row : settingsRow(key, labelKey,
+        AI_SETTINGS_SOURCES.windowed, { value: AI_SETTINGS_VALUE.UNKNOWN });
+    }))
+  });
+}
+
+// ---------------------------------------------------------------------------
 // UI LANGUAGE CATALOG (ai.languages) — BOUNDED en/tr/de, FULL STRING MAP
 //
 // The frozen legacy feature (installed_languages.py / language_codes.py) is an
@@ -1777,7 +2048,50 @@ const LANGUAGE_STRINGS = {
     'radio.notice': 'Radio backend (FM/DAB+) is not implemented in this prototype.',
     'device.limitation': 'This capability requires platform-specific hardware integration and is not available in the browser-based UX prototype.',
     'footer.version': 'TIHULU Portable — UX Prototype v0.3.0-alpha.1',
-    'footer.notice': 'Optional configured-media ASR and offline translation require explicitly configured workers — TV, Radio and native codecs: not implemented in this prototype'
+    'footer.notice': 'Optional configured-media ASR and offline translation require explicitly configured workers — TV, Radio and native codecs: not implemented in this prototype',
+    'settings.panel.aria': 'Settings (read-only)',
+    'settings.title': 'Settings — read-only view',
+    'settings.readonly.badge': 'READ ONLY',
+    'settings.section.effective': 'Effective analysis and translation configuration',
+    'settings.section.changes': 'Change surface — UI preferences only',
+    'settings.section.locked': 'Not available on this surface (locked)',
+    'settings.rows.aria': 'Effective configuration rows',
+    'settings.change.rows.aria': 'Mutable UI preference rows',
+    'settings.locked.rows.aria': 'Locked setting rows',
+    'settings.notice': 'Read-only: every value above is read from the existing host endpoints through the same client as the caption readiness panel. This panel issues no request of its own, adds no route and stores nothing.',
+    'settings.row.asrEnabled': 'ASR captions enabled',
+    'settings.row.asrAvailable': 'ASR runtime available',
+    'settings.row.asrStatus': 'ASR status',
+    'settings.row.translationConfigured': 'Translation configured',
+    'settings.row.translationPair': 'Translation pair',
+    'settings.row.translationStatus': 'Translation status',
+    'settings.row.fullfileAvailable': 'Whole-file pre-pass published',
+    'settings.value.notChecked': 'not checked yet',
+    'settings.value.unknown': 'unknown — not observed',
+    'settings.value.enabled': 'enabled',
+    'settings.value.disabled': 'disabled',
+    'settings.value.available': 'available',
+    'settings.value.unavailable': 'unavailable',
+    'settings.value.configured': 'configured',
+    'settings.value.unconfigured': 'unconfigured',
+    'settings.value.notPublished': 'not published (not observed)',
+    'settings.value.noPair': 'no pair configured',
+    'settings.value.rawStatus': '{status} (host token)',
+    'settings.change.language': 'Interface language',
+    'settings.change.language.location': 'existing control — header Language selector',
+    'settings.change.appearance': 'Caption appearance and reading comfort',
+    'settings.change.appearance.location': 'existing control — Caption Options panel',
+    'settings.change.volume': 'Volume and mute',
+    'settings.change.volume.location': 'existing control — audio controls',
+    'settings.change.playlist': 'Playlist queue (session)',
+    'settings.change.playlist.location': 'existing control — Playlist panel',
+    'settings.change.notice': 'These are the only mutable settings on this surface: UI preferences, session-only. They never change the analysis or translation configuration above.',
+    'settings.locked.channels': 'Channels and station lists',
+    'settings.locked.models': 'Models, companion paths and credentials',
+    'settings.locked.device': 'Host analysis device and worker flags',
+    'settings.locked.reason': 'locked — not available on this surface',
+    'settings.locked.deviceReason': 'host CLI flags only — no endpoint publishes them',
+    'settings.locked.notice': 'This surface has no password, token or path field, and it adds no route.'
   },
   tr: {
     'doc.title': 'TIHULU Portable — Medya Oynatıcı Prototipi',
@@ -1980,7 +2294,50 @@ const LANGUAGE_STRINGS = {
     'radio.notice': 'Radyo arka ucu (FM/DAB+) bu prototipte uygulanmadı.',
     'device.limitation': 'Bu yetenek platforma özgü donanım tümleştirmesi gerektirir ve tarayıcı tabanlı UX prototipinde kullanılamaz.',
     'footer.version': 'TIHULU Portable — UX Prototipi v0.3.0-alpha.1',
-    'footer.notice': 'İsteğe bağlı yapılandırılmış medya ASR ve çevrimdışı çeviri, açıkça yapılandırılmış çalışanlar gerektirir — TV, Radyo ve yerel codec\'ler: bu prototipte uygulanmadı'
+    'footer.notice': 'İsteğe bağlı yapılandırılmış medya ASR ve çevrimdışı çeviri, açıkça yapılandırılmış çalışanlar gerektirir — TV, Radyo ve yerel codec\'ler: bu prototipte uygulanmadı',
+    'settings.panel.aria': 'Ayarlar (salt okunur)',
+    'settings.title': 'Ayarlar — salt okunur görünüm',
+    'settings.readonly.badge': 'SALT OKUNUR',
+    'settings.section.effective': 'Geçerli analiz ve çeviri yapılandırması',
+    'settings.section.changes': 'Değiştirme alanı — yalnızca arayüz tercihleri',
+    'settings.section.locked': 'Bu yüzeyde kullanılamaz (kilitli)',
+    'settings.rows.aria': 'Geçerli yapılandırma satırları',
+    'settings.change.rows.aria': 'Değiştirilebilir arayüz tercihi satırları',
+    'settings.locked.rows.aria': 'Kilitli ayar satırları',
+    'settings.notice': 'Salt okunur: yukarıdaki her değer, altyazı hazırlık paneliyle AYNI istemci üzerinden var olan sunucu uç noktalarından okunur. Bu panel kendi başına hiçbir istek yapmaz, hiçbir yol eklemez ve hiçbir şey saklamaz.',
+    'settings.row.asrEnabled': 'ASR altyazıları etkin',
+    'settings.row.asrAvailable': 'ASR çalışma zamanı kullanılabilir',
+    'settings.row.asrStatus': 'ASR durumu',
+    'settings.row.translationConfigured': 'Çeviri yapılandırıldı',
+    'settings.row.translationPair': 'Çeviri çifti',
+    'settings.row.translationStatus': 'Çeviri durumu',
+    'settings.row.fullfileAvailable': 'Tam dosya ön geçişi yayımlandı',
+    'settings.value.notChecked': 'henüz denetlenmedi',
+    'settings.value.unknown': 'bilinmiyor — gözlemlenmedi',
+    'settings.value.enabled': 'etkin',
+    'settings.value.disabled': 'devre dışı',
+    'settings.value.available': 'kullanılabilir',
+    'settings.value.unavailable': 'kullanılamaz',
+    'settings.value.configured': 'yapılandırıldı',
+    'settings.value.unconfigured': 'yapılandırılmadı',
+    'settings.value.notPublished': 'yayımlanmadı (gözlemlenmedi)',
+    'settings.value.noPair': 'yapılandırılmış çift yok',
+    'settings.value.rawStatus': '{status} (sunucu belirteci)',
+    'settings.change.language': 'Arayüz dili',
+    'settings.change.language.location': 'var olan denetim — üst bilgi Dil seçici',
+    'settings.change.appearance': 'Altyazı görünümü ve okuma konforu',
+    'settings.change.appearance.location': 'var olan denetim — Altyazı Seçenekleri paneli',
+    'settings.change.volume': 'Ses düzeyi ve sessiz',
+    'settings.change.volume.location': 'var olan denetim — ses denetimleri',
+    'settings.change.playlist': 'Oynatma kuyruğu (oturum)',
+    'settings.change.playlist.location': 'var olan denetim — Oynatma listesi paneli',
+    'settings.change.notice': 'Bu yüzeydeki tek değiştirilebilir ayarlar bunlardır: yalnızca arayüz tercihleri, oturuma özgüdür. Yukarıdaki analiz veya çeviri yapılandırmasını hiçbir zaman değiştirmez.',
+    'settings.locked.channels': 'Kanallar ve istasyon listeleri',
+    'settings.locked.models': 'Modeller, eşlik yolları ve kimlik bilgileri',
+    'settings.locked.device': 'Sunucu analiz aygıtı ve çalışan bayrakları',
+    'settings.locked.reason': 'kilitli — bu yüzeyde kullanılamaz',
+    'settings.locked.deviceReason': 'yalnızca sunucu CLI bayrakları — hiçbir uç nokta bunları yayımlamaz',
+    'settings.locked.notice': 'Bu yüzeyde parola, belirteç veya yol alanı yoktur ve hiçbir yol eklenmez.'
   },
   de: {
     'doc.title': 'TIHULU Portable — Mediaplayer-Prototyp',
@@ -2183,7 +2540,50 @@ const LANGUAGE_STRINGS = {
     'radio.notice': 'Radio-Backend (FM/DAB+) ist in diesem Prototyp nicht implementiert.',
     'device.limitation': 'Diese Fähigkeit erfordert eine plattformspezifische Hardware-Integration und ist im browserbasierten UX-Prototyp nicht verfügbar.',
     'footer.version': 'TIHULU Portable — UX-Prototyp v0.3.0-alpha.1',
-    'footer.notice': 'Optionale ASR und Offline-Übersetzung für konfigurierte Medien erfordern explizit konfigurierte Worker — TV, Radio und native Codecs: in diesem Prototyp nicht implementiert'
+    'footer.notice': 'Optionale ASR und Offline-Übersetzung für konfigurierte Medien erfordern explizit konfigurierte Worker — TV, Radio und native Codecs: in diesem Prototyp nicht implementiert',
+    'settings.panel.aria': 'Einstellungen (nur lesend)',
+    'settings.title': 'Einstellungen — nur lesende Ansicht',
+    'settings.readonly.badge': 'NUR LESEND',
+    'settings.section.effective': 'Wirksame Analyse- und Übersetzungskonfiguration',
+    'settings.section.changes': 'Änderungsfläche — nur Oberflächen-Einstellungen',
+    'settings.section.locked': 'Auf dieser Fläche nicht verfügbar (gesperrt)',
+    'settings.rows.aria': 'Zeilen der wirksamen Konfiguration',
+    'settings.change.rows.aria': 'Zeilen der änderbaren Oberflächen-Einstellungen',
+    'settings.locked.rows.aria': 'Zeilen der gesperrten Einstellungen',
+    'settings.notice': 'Nur lesend: jeder Wert oben wird über denselben Client wie das Untertitel-Bereitschaftsfeld von den vorhandenen Host-Endpunkten gelesen. Dieses Feld stellt selbst keine Anfrage, fügt keine Route hinzu und speichert nichts.',
+    'settings.row.asrEnabled': 'ASR-Untertitel aktiviert',
+    'settings.row.asrAvailable': 'ASR-Laufzeit verfügbar',
+    'settings.row.asrStatus': 'ASR-Status',
+    'settings.row.translationConfigured': 'Übersetzung konfiguriert',
+    'settings.row.translationPair': 'Übersetzungspaar',
+    'settings.row.translationStatus': 'Übersetzungsstatus',
+    'settings.row.fullfileAvailable': 'Gesamtdatei-Vorlauf veröffentlicht',
+    'settings.value.notChecked': 'noch nicht geprüft',
+    'settings.value.unknown': 'unbekannt — nicht beobachtet',
+    'settings.value.enabled': 'aktiviert',
+    'settings.value.disabled': 'deaktiviert',
+    'settings.value.available': 'verfügbar',
+    'settings.value.unavailable': 'nicht verfügbar',
+    'settings.value.configured': 'konfiguriert',
+    'settings.value.unconfigured': 'nicht konfiguriert',
+    'settings.value.notPublished': 'nicht veröffentlicht (nicht beobachtet)',
+    'settings.value.noPair': 'kein Paar konfiguriert',
+    'settings.value.rawStatus': '{status} (Host-Token)',
+    'settings.change.language': 'Oberflächensprache',
+    'settings.change.language.location': 'vorhandenes Bedienelement — Sprachauswahl in der Kopfzeile',
+    'settings.change.appearance': 'Untertitel-Darstellung und Lesekomfort',
+    'settings.change.appearance.location': 'vorhandenes Bedienelement — Feld Untertitel-Optionen',
+    'settings.change.volume': 'Lautstärke und Stummschaltung',
+    'settings.change.volume.location': 'vorhandenes Bedienelement — Audio-Bedienelemente',
+    'settings.change.playlist': 'Wiedergabeliste (Sitzung)',
+    'settings.change.playlist.location': 'vorhandenes Bedienelement — Feld Wiedergabeliste',
+    'settings.change.notice': 'Das sind die einzigen änderbaren Einstellungen dieser Fläche: Oberflächen-Einstellungen, nur für die Sitzung. Sie ändern nie die Analyse- oder Übersetzungskonfiguration oben.',
+    'settings.locked.channels': 'Kanäle und Senderlisten',
+    'settings.locked.models': 'Modelle, Begleiter-Pfade und Zugangsdaten',
+    'settings.locked.device': 'Host-Analysegerät und Worker-Schalter',
+    'settings.locked.reason': 'gesperrt — auf dieser Fläche nicht verfügbar',
+    'settings.locked.deviceReason': 'nur Host-CLI-Schalter — kein Endpunkt veröffentlicht sie',
+    'settings.locked.notice': 'Diese Fläche hat kein Passwort-, Token- oder Pfadfeld und fügt keine Route hinzu.'
   }
 };
 
