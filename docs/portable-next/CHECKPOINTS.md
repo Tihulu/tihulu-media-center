@@ -2785,3 +2785,24 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - DOĞRULAMA: CRLF simülasyonu 753/753 PASS, gerçek süit (LF) 753/753 PASS.
   registry/guard/check.py kapsamı bu commit ile değişmedi (yalnız test
   dayanıklılığı); HOLD/120 engel/kurulu uygulama ve sahip verisi korunuyor.
+
+## CP95 — Windows CI: host full-file test bekleme sabrı (worktree kapsamı notu)
+
+- BULGU: CP94 (CRLF) ile Windows ui-tests geçildikten sonra check.py
+  (fail-fast) bir sonraki aşamada düştü: `host-real-rust-tests` — 203 test,
+  2 hata: `test_word_response_line_accepts_256_full_length_words`
+  "fullfile status ready not reached". Bu hata daha önce ui-tests arkasında
+  GİZLİYDİ (CP93 push'una kadar Windows hiç bu aşamaya ulaşmıyordu).
+- KÖK NEDEN: test GERÇEK Rust worker'ı 256 tam uzunlukta kelimeyle (~100 KB
+  yanıt satırı) çalıştırır; varsayılan 8 sn bekleme Linux üzerinde ayarlı,
+  Windows'ta süreç/pipe daha yavaş. Protokol hatası DEĞİL (aşırsız/eskimiş
+  satır yine "error" ile kapalı başarısız oluyor) — yalnızca zaman aşımı.
+- ONARIM: yalnız bu iddianın bekleme süresi 30 sn'ye çıkarıldı (aynı dosyada
+  önseli var: satır 2181 timeout=30.0). Ürün/worker zaman aşıımları DEĞİŞMEDİ.
+- DOĞRULAMA: test yerelde OK; host suite 150 test OK; `check.py` tüm aşamalar
+  PASS. UI süiti, guard (exit 3 / 120 engel), koruma suite etkilenmedi.
+- Not: worktree yolu `/home/horseman/tihulu apps open code/media stable first/
+  media-acceptance-fixes/worktrees/portable-next`; shell aracının `workdir`
+  parametresi kesintili iletildiğinden komutlar `cd A || cd B` fallback'iyle
+  koşuldu. Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi
+  değişmedi.

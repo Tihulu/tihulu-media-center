@@ -2287,7 +2287,12 @@ class FullFileHostTests(unittest.TestCase):
             with self.subTest(char=char), self.patch_fullfile(
                     "full_words", [(5000, char)], word_times=True):
                 self.act("fullfile_start")
-                ready = self.wait_status("ready")
+                # The pass runs the REAL Rust worker over 256 full-length words
+                # (~100 KB response line). The 8 s default was tuned on Linux;
+                # a Windows spawn/pipe is slower, so the wait is patient (the
+                # protocol itself stays strict: an oversized or stale line
+                # still fails closed with "error").
+                ready = self.wait_status("ready", timeout=30.0)
                 self.assertEqual(ready["words"], 256)
                 self.assertEqual(ready["cues"][-1]["words"][-1]["text"], char * 400)
 
