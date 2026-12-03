@@ -106,6 +106,8 @@ SHORT_CODE = re.compile(r"[a-z][a-z0-9_]{0,39}")
 # thread, accumulates monotonic cues under a fixed cap, and reaps its child
 # on EVERY exit path, including cancellation and shutdown.
 FULLFILE_MAX_CUES = 4096                    # bounded accumulated cue queue
+FULLFILE_MAX_WORDS = 32768                  # bounded accumulated word queue
+FULLFILE_TOO_MANY_WORDS_CODE = "too_many_words"
 FULLFILE_RESPONSE_BYTES = MAX_RESPONSE_BYTES   # one bounded chunk line
 FULLFILE_REAP_WAIT_S = 2.0                  # bounded terminate -> kill wait
 FULLFILE_KILL_WAIT_S = 10.0                 # bounded wait after the kill
@@ -116,6 +118,24 @@ FULLFILE_STATUS_READY = "ready"
 FULLFILE_STATUS_ERROR = "error"
 FULLFILE_STATUS_CANCELLED = "cancelled"
 FULLFILE_STOPPED_CODE = "fullfile_cancelled"
+# The additive word-level extension (worker ``--word-times``): bounded, per
+# segment, native whisper-cpp CPU mode only. It never replaces the cue and
+# never changes the windowed snapshot shape.
+MAX_WORD_TEXT_BYTES = 400                 # same bounded text as a cue
+MAX_WORDS = 256                             # bounded words per worker response
+MAX_WORDS_PER_SEGMENT = 64
+# Pinned json.dumps + LF: 294 envelope bytes (four 20-digit identity
+# values, four request digits, eight position digits). Empty-text objects
+# cost 71 bytes/cue with words:[] and 58/word. A control byte can expand
+# to six ASCII bytes. Each ", " separates two items in the same list.
+_FULL_WORD_LISTS = (MAX_WORDS + MAX_WORDS_PER_SEGMENT - 1) // MAX_WORDS_PER_SEGMENT
+FULLFILE_WORD_RESPONSE_BYTES = (
+    294 + MAX_CUES * (71 + 6 * MAX_CUE_TEXT_BYTES) + 2 * (MAX_CUES - 1)
+    + MAX_WORDS * (58 + 6 * MAX_WORD_TEXT_BYTES) + 2 * (MAX_WORDS - _FULL_WORD_LISTS)
+)
+WORD_KEYS = {"start_ms", "end_ms", "text"}
+CUE_KEYS = {"start_ms", "end_ms", "text"}
+CUE_KEYS_WORDS = CUE_KEYS | {"words"}       # the additive word-level shape
 
 
 from translation_controller import TranslationController
@@ -137,7 +157,8 @@ def worker_path() -> str:
 def validate_analysis_config(*, media, model, device="cpu", ffmpeg=None,
                              whisper_cli=None, python=None,
                              window_ms=DEFAULT_WINDOW_MS,
-                             backend="faster-whisper") -> str | None:
+                             backend="faster-whisper",
+                             word_times=False) -> str | None:
     """Strict validation of the optional analysis config, before any spawn.
 
     Only local existence is checked. No model content is read, hashed or
@@ -178,11 +199,19 @@ def validate_analysis_config(*, media, model, device="cpu", ffmpeg=None,
     if backend not in IMPLEMENTED_BACKENDS:
         # Never start a worker for an unimplemented backend.
         return "backend_unsupported"
+    if word_times and backend != "whisper-cpp":
+        # The additive word-level extension is native-only: the default
+        # backend is never silently asked for word timing it cannot produce.
+        return "bad_word_times"
+    if word_times and device != "cpu":
+        # Native CPU mode only, exactly like the backend itself.
+        return "bad_device"
     return None
 
 
 def build_worker_command(config, *, full: bool = False,
-                         identity: dict | None = None) -> list[str]:
+                         identity: dict | None = None,
+                         word_times: bool | None = None) -> list[str]:
     """The production worker command line.
 
     This is also the documented test injection point: tests substitute a
@@ -196,7 +225,20 @@ def build_worker_command(config, *, full: bool = False,
     --filepath`` plus the host-captured ``--identity``); the default windowed
     command line is byte-for-byte the previous one. The whole-file pass is
     never selected implicitly: only the explicit full-file Start builds it.
+
+    ``word_times`` (default: the configured value) appends the worker's
+    explicit ``--word-times`` flag for the native CPU backend, which turns on
+    the additive word-level extension. Without it the line is unchanged.
+
+    The additive extension rides ONLY the explicit whole-file command. The
+    windowed command line is byte-for-byte the previous one: the windowed
+    request protocol (`portable/session/supervisor.py`'s frozen response
+    schema) fails closed on an unknown response field, so asking a windowed
+    worker for word-level timing would fail the whole session instead of
+    extending it.
     """
+    if word_times is None:
+        word_times = getattr(config, "word_times", False)
     if full:
         if (not isinstance(identity, dict)
                 or set(identity) != set(IDENTITY_KEYS)):
@@ -214,6 +256,12 @@ def build_worker_command(config, *, full: bool = False,
         command += ["--ffmpeg", config.ffmpeg]
     if config.backend == "whisper-cpp":
         command += ["--backend", "whisper-cpp", "--whisper-cli", config.whisper_cli]
+    if (full and word_times and config.backend == "whisper-cpp"
+            and config.device == "cpu"):
+        # The additive word-level extension is native CPU mode only, and it is
+        # added only when explicitly configured: an ordinary host command line
+        # stays byte-for-byte what it was.
+        command += ["--word-times"]
     return command
 
 
@@ -221,11 +269,11 @@ class AnalysisConfig:
     """Validated optional analysis configuration (no model content is read)."""
 
     __slots__ = ("media", "model", "device", "ffmpeg", "whisper_cli", "python",
-                 "window_ms", "backend")
+                 "window_ms", "backend", "word_times")
 
     def __init__(self, *, media, model, device="cpu", ffmpeg=None,
                  whisper_cli=None, python=None, window_ms=DEFAULT_WINDOW_MS,
-                 backend="faster-whisper") -> None:
+                 backend="faster-whisper", word_times=False) -> None:
         self.media = media
         self.model = model
         self.device = device
@@ -234,6 +282,64 @@ class AnalysisConfig:
         self.python = python
         self.window_ms = int(window_ms)
         self.backend = backend
+        # The native-only additive word-level extension (see
+        # ``validate_analysis_config``): False by default, so an ordinary
+        # host builds exactly the previous command line.
+        self.word_times = bool(word_times)
+
+
+def valid_text_size(text, limit: int) -> bool:
+    if not isinstance(text, str) or len(text) > limit:
+        return False
+    try:
+        return len(text.encode("utf-8")) <= limit
+    except UnicodeEncodeError:
+        return False
+
+
+def valid_word(word, *, start_ms=None, end_ms=None) -> bool:
+    """One strictly bounded word-level item on the absolute media clock.
+
+    The additive extension beside the frozen cue contract: a word is a tiny
+    cue with the SAME strictness (decimal ``start_ms``/``end_ms`` strings,
+    ``end_ms > start_ms``, real ``text`` bounded to the cue text limit) plus
+    one word-level rule — it lies inside the cue it belongs to. Nothing is
+    invented, clamped, reordered or interpolated here: an invalid item simply
+    fails its own bounded validation exactly like an invalid cue.
+    """
+    if not isinstance(word, dict) or set(word) != WORD_KEYS:
+        return False
+    if not (position_str(word["start_ms"]) and position_str(word["end_ms"])):
+        return False
+    word_start, word_end = int(word["start_ms"]), int(word["end_ms"])
+    if word_end <= word_start:
+        return False
+    if start_ms is not None and word_start < start_ms:
+        return False
+    if end_ms is not None and word_end > end_ms:
+        return False
+    return (valid_text_size(word["text"], MAX_WORD_TEXT_BYTES)
+            and bool(word["text"].strip()))
+
+
+def valid_words(words, *, start_ms=None, end_ms=None) -> bool:
+    """A bounded, non-overlapping word list, or nothing at all.
+
+    Ordering and non-overlap are checked on the absolute media clock, so a
+    reordered or overlapping word list is refused instead of silently
+    reordered. The absence of word-level data is not an error: an empty list
+    is simply no word-level extension.
+    """
+    if not isinstance(words, list) or len(words) > MAX_WORDS_PER_SEGMENT:
+        return False
+    previous = None
+    for word in words:
+        if not valid_word(word, start_ms=start_ms, end_ms=end_ms):
+            return False
+        if previous is not None and int(word["start_ms"]) < previous:
+            return False
+        previous = int(word["end_ms"])
+    return True
 
 
 def _short_code(error: BaseException) -> str:
@@ -276,6 +382,17 @@ def retry_plan(*, code, hint, window_ms, position, clock, base_window_ms,
     return hint, None
 
 
+def _word_count(cues) -> int:
+    """The bounded word-level item count of the published cue list."""
+    total = 0
+    for cue in cues:
+        if isinstance(cue, dict):
+            words = cue.get("words")
+            if isinstance(words, list):
+                total += len(words)
+    return total
+
+
 class FullFilePass:
     """One explicitly started whole-file offline pass over configured media.
 
@@ -306,6 +423,7 @@ class FullFilePass:
     """
 
     def __init__(self, command, *, identity, state_provider,
+                 word_times: bool = False,
                  max_cues: int = FULLFILE_MAX_CUES,
                  max_response_bytes: int = FULLFILE_RESPONSE_BYTES) -> None:
         if (not isinstance(command, list) or not command
@@ -319,6 +437,7 @@ class FullFilePass:
         self._condition = threading.Condition(threading.RLock())
         self._identity = dict(identity)
         self._state_provider = state_provider
+        self._word_times = word_times
         self._max_cues = max_cues
         self._max_response_bytes = max_response_bytes
         self._enabled = True
@@ -327,6 +446,7 @@ class FullFilePass:
         self._coverage = None            # {"start_ms","end_ms"} union
         self._covered_end = None         # monotonic analyzed end, ms
         self._cues: list[dict] = []      # monotonic, bounded queue
+        self._word_count = 0             # bounded additive word queue
         self._eof = False
         self._cancelled = False
         self._terminal = False           # ready/error/cancelled: final
@@ -409,6 +529,7 @@ class FullFilePass:
                 "cues": [dict(cue) for cue in self._cues],
                 "eof": self._eof,
                 "cancelled": self._cancelled,
+                "words": _word_count(self._cues),
             }
 
     # -- owned child -------------------------------------------------------
@@ -480,7 +601,11 @@ class FullFilePass:
                     return
                 try:
                     response = json.loads(line.decode("utf-8"))
-                except (UnicodeDecodeError, ValueError):
+                    if (len(line) > FULLFILE_RESPONSE_BYTES
+                            and line != (json.dumps(response) + "\n").encode("ascii")):
+                        self._fail("worker_oversized")
+                        return
+                except (UnicodeDecodeError, ValueError, RecursionError):
                     self._fail("worker_protocol")
                     return
                 if not self._accept(response):
@@ -553,9 +678,14 @@ class FullFilePass:
             self._fail("worker_protocol")
             return False
         validated = []
+        words_added = 0
+        previous_word_end = start_ms
         for cue in cues:
-            if not isinstance(cue, dict) or set(cue) != {
-                    "start_ms", "end_ms", "text"}:
+            # The additive word-level extension rides ONLY on a cue whose
+            # frozen three fields validate exactly as before: a cue with an
+            # unexpected field is still a protocol violation.
+            if not isinstance(cue, dict) or set(cue) not in (
+                    CUE_KEYS, CUE_KEYS_WORDS):
                 self._fail("worker_protocol")
                 return False
             if not (position_str(cue["start_ms"])
@@ -567,13 +697,31 @@ class FullFilePass:
                     or cue_end <= cue_start):
                 self._fail("worker_protocol")
                 return False
-            if (not isinstance(cue["text"], str)
-                    or len(cue["text"].encode("utf-8")) > MAX_CUE_TEXT_BYTES):
+            if not valid_text_size(cue["text"], MAX_CUE_TEXT_BYTES):
                 self._fail("worker_protocol")
                 return False
-            validated.append({"start_ms": cue["start_ms"],
-                              "end_ms": cue["end_ms"],
-                              "text": cue["text"]})
+            entry = {"start_ms": cue["start_ms"],
+                     "end_ms": cue["end_ms"],
+                     "text": cue["text"]}
+            if "words" in cue:
+                if not self._word_times:
+                    self._fail("worker_protocol")
+                    return False
+                # Strictly bounded word-level timing inside this cue: it is
+                # validated with the same strictness as the cue itself and
+                # never reordered, clamped or invented.
+                if not valid_words(cue["words"], start_ms=max(cue_start, previous_word_end),
+                                   end_ms=cue_end):
+                    self._fail("worker_protocol")
+                    return False
+                if cue["words"]:
+                    previous_word_end = int(cue["words"][-1]["end_ms"])
+                words_added += len(cue["words"])
+                if words_added > MAX_WORDS:
+                    self._fail("worker_protocol")
+                    return False
+                entry["words"] = list(cue["words"])
+            validated.append(entry)
         if type(response["eof"]) is not bool:
             self._fail("worker_protocol")
             return False
@@ -582,6 +730,7 @@ class FullFilePass:
             if self._terminal:
                 return False             # cancelled meanwhile: never publish
             self._cues.extend(validated)
+            self._word_count += words_added
             if len(self._cues) > self._max_cues:
                 # Overflow is refused, never silently truncated: a partial
                 # queue must never look like a complete pass.
@@ -590,6 +739,21 @@ class FullFilePass:
                 self._enabled = False
                 self._terminal = True
                 self._cues = []
+                self._word_count = 0
+                self._coverage = None
+                self._covered_end = None
+                self._eof = False
+                self._condition.notify_all()
+                terminal_here = True
+            elif self._word_count > FULLFILE_MAX_WORDS:
+                # The additive word queue is bounded exactly like the cue
+                # queue: an overflow is refused, never truncated.
+                self._error = FULLFILE_TOO_MANY_WORDS_CODE
+                self._status = FULLFILE_STATUS_ERROR
+                self._enabled = False
+                self._terminal = True
+                self._cues = []
+                self._word_count = 0
                 self._coverage = None
                 self._covered_end = None
                 self._eof = False
@@ -629,6 +793,7 @@ class FullFilePass:
             # windowed path drops its work: stale or unverifiable cues must
             # never stay published.
             self._cues = []
+            self._word_count = 0
             self._coverage = None
             self._covered_end = None
             self._eof = False
@@ -845,8 +1010,12 @@ class AnalysisController:
             raise AnalysisConfigError("media_not_configured")
         command = build_worker_command(self._config, full=True,
                                        identity=identity)
+        line_limit = (FULLFILE_WORD_RESPONSE_BYTES if self._config.word_times
+                      else FULLFILE_RESPONSE_BYTES)
         fullfile = FullFilePass(command, identity=identity,
-                                state_provider=self.fresh_identity)
+                                word_times=self._config.word_times,
+                                state_provider=self.fresh_identity,
+                                max_response_bytes=line_limit)
         with self._condition:
             current = self._fullfile
             if current is not None and current.running:
@@ -883,6 +1052,7 @@ class AnalysisController:
                 "cues": [],
                 "eof": False,
                 "cancelled": False,
+                "words": 0,
             }
         return fullfile.snapshot()
 

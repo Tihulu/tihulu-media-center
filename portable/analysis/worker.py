@@ -46,6 +46,17 @@ with ``retry_window_ms`` (bounded 2000..20000, strictly above the requested
 window) instead of a cue, a clamped time or a fake coverage claim. The host
 may re-request with that window; every other error keeps the fixed schema.
 
+The second optional extension is *word-level timing* (``--word-times``,
+native whisper-cpp CPU mode only, never a download and never the default
+backend): the CLI's own per-segment tokens become a bounded, strictly
+validated ``words`` list inside each cue, on the same absolute media clock as
+that cue. It is purely additive — the cue's ``start_ms``/``end_ms``/``text``
+keep their exact previous meaning, and an ordinary run without the flag emits
+the frozen response shape above byte for byte. A word never invents or clamps
+timing: it lies inside its own segment, it never overlaps an earlier word of
+that segment, and anything malformed fails the whole request closed with the
+existing ``bad_timestamps``/``bad_text`` codes instead of being repaired.
+
 Cancellation: one worker process per analysis generation. The host terminates
 its own worker to cancel; stdin cannot cancel an in-flight inference.
 """
@@ -78,6 +89,14 @@ MAX_COUNTER_DIGITS = 20                  # Length guard before any int parse
 U64_MAX = 2 ** 64 - 1
 MAX_CUES = 64                            # Bounded cue count per response
 MAX_CUE_TEXT_BYTES = 400                 # Bounded text per cue
+# Word-level timing is an ADDITIVE, explicitly selected extension of the
+# existing cue: one bounded ``words`` list per segment, bounded both per
+# segment and across the whole response. It appears only when the worker
+# starts with the explicit ``--word-times`` flag, so every response of an
+# ordinary run keeps the exact frozen shape above.
+MAX_WORDS = 256                          # Bounded word count per response
+MAX_WORDS_PER_SEGMENT = 64               # Bounded word count per segment
+WORD_KEYS = {"start_ms", "end_ms", "text"}   # one word-level cue item
 DECIMALS = re.compile(r"[0-9]+")
 LANGUAGE = re.compile(r"[a-z]{2,3}")
 DEVICES = ("cpu", "cuda")
@@ -151,6 +170,10 @@ class DecoderError(WorkerError):
 
 
 class BackendError(WorkerError):
+    pass
+
+
+class AudioWindowExceeded(BackendError):
     pass
 
 
@@ -319,6 +342,52 @@ def is_non_speech_marker(text: str) -> bool:
     spoken text for the worker.
     """
     return text.strip() == NON_SPEECH_MARKER
+
+
+# The real whisper.cpp token shape (``--output-json-full``) adds the CLI's own
+# display metadata (``id``, ``p``, ``t_dtw``) to the pinned numeric offsets.
+# Those metadata fields never replace or widen the numeric timing source.
+TOKEN_FIELDS = {"offsets", "text", "timestamps", "id", "p", "t_dtw"}
+
+
+def whisper_word(token: object) -> tuple[float, float, str]:
+    """One pinned whisper.cpp token entry, strictly typed.
+
+    A word-level ``--output-json-full`` run reports
+    ``{"offsets": {"from": <ms>, "to": <ms>}, "text": <str>, ...}`` per token,
+    exactly like a segment entry. The reported offsets are used exactly as
+    they are, converted to the seconds tuples the worker's window validation
+    expects: no offset or duration is invented, and strict integer typing
+    rejects booleans, floats and numeric strings before any conversion. A
+    boolean is not an int here, and a token without the pinned offsets shape
+    is rejected instead of guessed at.
+    """
+    if not isinstance(token, dict) or not {"offsets", "text"}.issubset(token):
+        raise BackendError("bad_timestamps")
+    if not set(token).issubset(TOKEN_FIELDS):
+        raise BackendError("bad_timestamps")
+    offsets = token["offsets"]
+    if not isinstance(offsets, dict) or set(offsets) != {"from", "to"}:
+        raise BackendError("bad_timestamps")
+    start_ms = offsets["from"]
+    end_ms = offsets["to"]
+    for value in (start_ms, end_ms):
+        if type(value) is not int or not 0 <= value <= U64_MAX:
+            raise BackendError("bad_timestamps")
+    if end_ms < start_ms:
+        raise BackendError("bad_timestamps")
+    text = token["text"]
+    if not isinstance(text, str):
+        raise BackendError("bad_text")
+    return start_ms / 1000.0, end_ms / 1000.0, text
+
+
+def whisper_words(entry: dict) -> tuple:
+    """Require a bounded token list for each full-JSON segment."""
+    tokens = entry.get("tokens")
+    if not isinstance(tokens, list) or len(tokens) > NATIVE_MAX_ENTRIES:
+        raise BackendError("bad_timestamps")
+    return tuple(whisper_word(token) for token in tokens)
 
 
 # --------------------------------------------------------------------------
@@ -553,6 +622,7 @@ class WhisperCppBackend:
                  timeout_s: float = NATIVE_TIMEOUT_S,
                  output_limit: int = NATIVE_OUTPUT_LIMIT,
                  exit_wait_s: float = NATIVE_EXIT_WAIT_S,
+                 word_times: bool = False,
                  stop: threading.Event | None = None) -> None:
         error = validate_whisper_cli(cli)
         if error:
@@ -565,6 +635,10 @@ class WhisperCppBackend:
         self.timeout_s = timeout_s
         self.output_limit = output_limit
         self.exit_wait_s = exit_wait_s
+        # Explicit word-level timing: the CLI is asked for full JSON and
+        # its own per-segment tokens become the ONLY source of word-level
+        # cues. Nothing is aligned, interpolated or invented anywhere.
+        self.word_times = bool(word_times)
         # Optional owner cancellation: an in-flight CLI child is terminated
         # and reaped exactly like any other failure path.
         self.stop = stop
@@ -573,11 +647,16 @@ class WhisperCppBackend:
         return self.stop is not None and self.stop.is_set()
 
     def transcribe(self, wav_path: str, language: str | None):
-        """Yield ``(start_s, end_s, text)`` parsed from one pinned CLI run."""
+        """Yield pinned segments from one owned CLI run.
+
+        Yields ``(start_s, end_s, text)``; when word-level timing is explicitly
+        selected each segment additionally carries its own validated word
+        tokens ``(word_start_s, word_end_s, word_text)``.
+        """
         tree = tempfile.mkdtemp(prefix="tihulu-asr-native-")
         base = os.path.join(tree, "whisper")   # the CLI's own -of output base
         argv = [self.cli, "-m", self.model, "-f", wav_path,
-                "-oj", "-of", base, "-ng"]
+                "-ojf" if self.word_times else "-oj", "-of", base, "-ng"]
         if language is not None:
             argv += ["-l", language]
         try:
@@ -679,7 +758,7 @@ class WhisperCppBackend:
                     pass
 
     def _parse(self, json_path: str):
-        """Strictly parse the pinned ``-oj`` output; never invent anything."""
+        """Strictly parse the selected JSON output; never invent anything."""
         try:
             size = os.path.getsize(json_path)
         except OSError as exc:
@@ -700,6 +779,7 @@ class WhisperCppBackend:
             if index >= NATIVE_MAX_ENTRIES:
                 raise BackendError("whisper_output")
             start_s, end_s, text = whisper_entry(entry)
+            words = whisper_words(entry) if self.word_times else ()
             if is_non_speech_marker(text):
                 # Padding, not spoken text. Strict shape/type/order validation
                 # already ran above, so an invalid marker entry still fails;
@@ -707,7 +787,10 @@ class WhisperCppBackend:
                 # padding window may exceed the decoded length), and no
                 # timestamp is clamped or invented here.
                 continue
-            yield start_s, end_s, text
+            if words:
+                yield start_s, end_s, text, words
+            else:
+                yield start_s, end_s, text
 
 
 def load_backend(model: str, device: str):  # pragma: no cover - real path
@@ -760,41 +843,157 @@ def error_response(code: str, request_id: str | None = None,
     return response
 
 
+def bounded_text(text: str) -> str:
+    try:
+        encoded = text.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise BackendError("bad_text") from exc
+    return encoded[:MAX_CUE_TEXT_BYTES].decode("utf-8", "ignore")
+
+
+def _segment_words(raw_words, position_ms: int, start_s: float, end_s: float,
+                   start_ms: int, end_ms: int, words_total: int,
+                   previous_end_ms: int | None) -> list[dict]:
+    """The bounded word-level items of ONE segment, strictly validated.
+
+    This is the additive extension beside the frozen cue contract: it reads
+    only the CLI's own reported token offsets, maps them onto the same
+    absolute media clock as the cue, and refuses — never repairs — anything
+    else. A token that carries no duration (the CLI's own special tokens such
+    as ``[_BEG_]``), no text after trimming, or exactly the whisper.cpp
+    non-speech marker is not a word and yields none; every other token must be
+    strictly typed, inside its own segment and non-overlapping, or the whole
+    request fails closed with the existing cue error codes.
+    """
+    words: list[dict] = []
+    for word in raw_words:
+        if (len(words) >= MAX_WORDS_PER_SEGMENT
+                or words_total + len(words) >= MAX_WORDS):
+            break  # bounded; the remainder is dropped, never unbounded
+        # One word is exactly one typed triple, like a segment: strict int or
+        # float typing (so a bool, None or numeric string is refused before
+        # any conversion) and a real text field.
+        if (not isinstance(word, (list, tuple)) or len(word) != 3):
+            raise BackendError("bad_timestamps")
+        if (type(word[0]) not in (int, float)
+                or type(word[1]) not in (int, float)):
+            raise BackendError("bad_timestamps")
+        try:
+            word_start_s = float(word[0])
+            word_end_s = float(word[1])
+        except (TypeError, ValueError) as exc:
+            raise BackendError("bad_timestamps") from exc
+        word_text = word[2]
+        if not (math.isfinite(word_start_s) and math.isfinite(word_end_s)):
+            raise BackendError("bad_timestamps")
+        if word_start_s < 0.0 or word_end_s < word_start_s:
+            raise BackendError("bad_timestamps")
+        # The reported offsets are never clamped into the segment window: a
+        # token outside its own segment is a malformed word-level report.
+        if (word_start_s < start_s - 0.001 or word_end_s > end_s + 0.001):
+            raise BackendError("bad_timestamps")
+        word_start_ms = position_ms + int(round(word_start_s * 1000))
+        word_end_ms = position_ms + int(round(word_end_s * 1000))
+        if not isinstance(word_text, str):
+            raise BackendError("bad_text")
+        word_text = word_text.strip()
+        output_text = bounded_text(word_text)
+        if word_end_ms <= word_start_ms:
+            # No duration: not a word. Nothing is invented for it.
+            continue
+        if word_start_ms < start_ms or word_end_ms > end_ms:
+            raise BackendError("bad_timestamps")
+        if not word_text or is_non_speech_marker(word_text):
+            continue  # no text, or the CLI's padding: not a word
+        if previous_end_ms is not None and word_start_ms < previous_end_ms:
+            raise BackendError("bad_timestamps")
+        previous_end_ms = word_end_ms
+        words.append({
+            "start_ms": str(word_start_ms),
+            "end_ms": str(word_end_ms),
+            "text": output_text,
+        })
+    return words
+
+
+def validate_segment_shape(segment, word_times: bool) -> None:
+    allowed_lengths = (3, 4) if word_times else (3,)
+    if not isinstance(segment, (tuple, list)) or len(segment) not in allowed_lengths:
+        raise BackendError("bad_timestamps")
+
+
 def cue_response(request_id: str, identity: dict, position_ms: int,
-                 decoded_pcm: bytes, window_ms: int, segments) -> dict:
-    """Map backend segments onto absolute media time; reject bad timestamps."""
+                 decoded_pcm: bytes, window_ms: int, segments, *,
+                 word_times: bool = False) -> dict:
+    """Map backend segments onto absolute media time; reject bad timestamps.
+
+    ``word_times`` is the explicit, additive word-level extension: when it is
+    set each cue additionally carries a strictly bounded ``words`` list read
+    from the CLI's own per-segment token offsets, on the same absolute media
+    clock as the cue it belongs to. The cue's ``start_ms``/``end_ms``/``text``
+    fields keep their exact previous meaning, and every word keeps the same
+    strictness as the cue: it lies inside that cue, it never overlaps a
+    previously reported word of the same response, it carries real text and it
+    is bounded (per segment and across the response). A malformed word never
+    invents, clamps or reorders timing: the whole request fails closed with
+    the existing ``bad_timestamps``/``bad_text`` codes.
+    """
     decoded_frames = len(decoded_pcm) // 2
     decoded_seconds = decoded_frames / SAMPLE_RATE
     tolerance_s = 0.001  # segment rounding may sit one sample past the audio
     cues: list[dict] = []
+    words_total = 0
+    previous_word_end_ms = None
+    exceeds_audio = False
     for segment in segments:
         if len(cues) >= MAX_CUES:
             break  # bounded; the remainder is dropped, never unbounded
+        validate_segment_shape(segment, word_times)
         try:
-            start_s, end_s, text = segment
-            start_s = float(start_s)
-            end_s = float(end_s)
-        except (TypeError, ValueError) as exc:
+            start_s = float(segment[0])
+            end_s = float(segment[1])
+        except (TypeError, ValueError, IndexError, KeyError) as exc:
             raise BackendError("bad_timestamps") from exc
+        # The word tokens are the optional fourth element of a word-level
+        # segment; an ordinary 3-tuple segment simply carries none.
+        if word_times:
+            raw_words = segment[3] if len(segment) > 3 else ()
+            if not isinstance(raw_words, (list, tuple)):
+                raise BackendError("bad_timestamps")
         if not (math.isfinite(start_s) and math.isfinite(end_s)):
             raise BackendError("bad_timestamps")
-        if start_s < 0.0 or end_s < start_s or end_s > decoded_seconds + tolerance_s:
+        if start_s < 0.0 or end_s < start_s:
             raise BackendError("bad_timestamps")
+        if end_s > decoded_seconds + tolerance_s:
+            if end_s > WINDOW_MS_MAX / 1000:
+                raise BackendError("bad_timestamps")
+            # Validate the cue and its words before considering a larger window.
+            exceeds_audio = True
         start_ms = position_ms + int(round(start_s * 1000))
         end_ms = position_ms + int(round(end_s * 1000))
         if end_ms <= start_ms:
             raise BackendError("bad_timestamps")
+        text = segment[2]
         if not isinstance(text, str):
             raise BackendError("bad_text")
         text = text.strip()
         if not text:
             continue  # silence/empty segment: no cue, not an error
-        encoded = text.encode("utf-8")[:MAX_CUE_TEXT_BYTES]
-        cues.append({
+        cue = {
             "start_ms": str(start_ms),
             "end_ms": str(end_ms),
-            "text": encoded.decode("utf-8", "ignore"),
-        })
+            "text": bounded_text(text),
+        }
+        if word_times:
+            cue["words"] = _segment_words(raw_words, position_ms, start_s,
+                                          end_s, start_ms, end_ms,
+                                          words_total, previous_word_end_ms)
+            if cue["words"]:
+                previous_word_end_ms = int(cue["words"][-1]["end_ms"])
+            words_total += len(cue["words"])
+        cues.append(cue)
+    if exceeds_audio:
+        raise AudioWindowExceeded("bad_timestamps")
     decoded_ms = int(round(decoded_seconds * 1000))
     return {
         "ok": True,
@@ -815,9 +1014,14 @@ def cue_response(request_id: str, identity: dict, position_ms: int,
 class Worker:
     """One worker process serves one explicit media file for its lifetime."""
 
-    def __init__(self, backend, decoder: FfmpegDecoder) -> None:
+    def __init__(self, backend, decoder: FfmpegDecoder,
+                 word_times: bool = False) -> None:
         self.backend = backend
         self.decoder = decoder
+        # The explicit additive word-level extension: it is set only by the
+        # ``--word-times`` CLI flag, and an ordinary worker keeps the frozen
+        # response shape byte for byte.
+        self.word_times = bool(word_times)
 
     def handle_line(self, line: str) -> dict:
         try:
@@ -857,7 +1061,8 @@ class Worker:
         except DecoderError as exc:
             return error_response(exc.code, request_id, identity)
         if not pcm:
-            return cue_response(request_id, identity, position_ms, b"", window, ())
+            return cue_response(request_id, identity, position_ms, b"", window,
+                                (), word_times=self.word_times)
         if not any(pcm):
             # Exact digital zero across the whole decoded window: skip inference
             # outright. Proven cause: real CPU runs on inter-chapter silence
@@ -866,21 +1071,27 @@ class Worker:
             # amplitude threshold, VAD heuristic or quiet-speech drop — and the
             # coverage/EOF below stay the actual decoded values, so a fully
             # decoded window never claims EOF.
-            return cue_response(request_id, identity, position_ms, pcm, window, ())
+            return cue_response(request_id, identity, position_ms, pcm, window,
+                                (), word_times=self.word_times)
         try:
             with tempfile.TemporaryDirectory(prefix="tihulu-asr-") as tmp:
                 wav_path = os.path.join(tmp, "window.wav")
                 _write_wav(pcm, wav_path)
                 segments = list(self.backend.transcribe(
                     wav_path, None if source == "auto" else source))
+                if isinstance(self.backend, WhisperCppBackend):
+                    for segment in segments:
+                        validate_segment_shape(segment, self.word_times)
         except WorkerError as exc:
             return error_response(exc.code, request_id, identity)
         except Exception:
             return error_response("backend_error", request_id, identity)
         try:
-            return cue_response(request_id, identity, position_ms, pcm, window, segments)
+            return cue_response(request_id, identity, position_ms, pcm, window,
+                                segments, word_times=self.word_times)
         except WorkerError as exc:
-            hint = self._native_retry_hint(segments, window, pcm)
+            hint = (self._native_retry_hint(segments, window, pcm)
+                    if isinstance(exc, AudioWindowExceeded) else None)
             if hint is not None:
                 try:
                     return error_response("native_context_required",
@@ -907,7 +1118,7 @@ class Worker:
             return None              # short EOF: no further audio exists
         needed_ms = 0
         for segment in segments:
-            start_s, end_s, text = segment
+            start_s, end_s, text = segment[0], segment[1], segment[2]
             if (not isinstance(text, str) or is_non_speech_marker(text)
                     or not text.strip()):
                 continue              # padding/empty entries never become cues
@@ -976,6 +1187,7 @@ class FullFileSession:
     def __init__(self, backend, decoder, *, identity: dict, source: str = "auto",
                  chunk_ms: int = FULLFILE_CHUNK_MS,
                  max_chunks: int = MAX_FULL_CHUNKS,
+                 word_times: bool = False,
                  stop: threading.Event | None = None) -> None:
         self.backend = backend
         self.decoder = decoder
@@ -983,6 +1195,8 @@ class FullFileSession:
         self.source = source
         self.chunk_ms = chunk_ms
         self.max_chunks = max_chunks
+        # The explicit additive word-level extension (see Worker.word_times).
+        self.word_times = bool(word_times)
         self.stop = stop
 
     @property
@@ -1016,13 +1230,14 @@ class FullFileSession:
                 # The file is exhausted at the cursor: honest empty coverage.
                 self._emit(stream_out, cue_response(
                     request_id, self.identity, cursor_ms, b"", self.chunk_ms,
-                    ()))
+                    (), word_times=self.word_times))
                 return
             if not any(pcm):
                 # Exact digital silence across the whole chunk: no inference,
                 # the real decoded coverage and EOF stay honest.
                 response = cue_response(request_id, self.identity, cursor_ms,
-                                        pcm, self.chunk_ms, ())
+                                        pcm, self.chunk_ms, (),
+                                        word_times=self.word_times)
                 self._emit(stream_out, response)
             else:
                 try:
@@ -1044,7 +1259,8 @@ class FullFileSession:
                 try:
                     response = cue_response(request_id, self.identity,
                                             cursor_ms, pcm, self.chunk_ms,
-                                            segments)
+                                            segments,
+                                            word_times=self.word_times)
                 except WorkerError as exc:
                     # No retry and no hint in whole-file mode: the chunk is
                     # already the maximum window, so the first error is final.
@@ -1124,9 +1340,22 @@ def main(argv: list[str] | None = None) -> int:
                         help="required with --full: the host-captured session "
                              "identity as media,epoch,revision,generation "
                              "(four u64 decimal strings)")
+    parser.add_argument("--word-times", dest="word_times",
+                        action="store_true",
+                        help="explicit word-level timing (native whisper-cpp, "
+                             "CPU only, no download): the CLI is asked for "
+                             "full JSON (-ojf) and each cue additionally carries "
+                             "the bounded additive words[] read from its own "
+                             "token offsets; an ordinary run is unchanged")
     parser.add_argument("--source", default="auto",
                         help="whole-file pass language (default: auto)")
     args = parser.parse_args(argv)
+
+    if args.word_times and args.backend != "whisper-cpp":
+        # The word-level extension is native-only: the default backend is
+        # never silently switched to it and never claims word timing it
+        # cannot produce.
+        return startup_error("bad_word_times")
 
     if args.full:
         return _main_full_file(args)
@@ -1149,7 +1378,8 @@ def main(argv: list[str] | None = None) -> int:
         if error:
             return startup_error(error)
         try:
-            backend = WhisperCppBackend(args.whisper_cli, args.model)
+            backend = WhisperCppBackend(args.whisper_cli, args.model,
+                                        word_times=args.word_times)
         except WorkerError as exc:
             return startup_error(exc.code)
     else:
@@ -1168,7 +1398,8 @@ def main(argv: list[str] | None = None) -> int:
     except DecoderError as exc:
         return startup_error(exc.code)
 
-    worker = Worker(backend, FfmpegDecoder(args.media, ffmpeg))
+    worker = Worker(backend, FfmpegDecoder(args.media, ffmpeg),
+                    word_times=args.word_times)
     try:
         worker.serve(sys.stdin.buffer, sys.stdout)
     except WorkerStop:
@@ -1193,7 +1424,8 @@ def _startup_backend(args, *, stop: threading.Event | None = None):
         error = validate_model_file(args.model)
         if error:
             raise WorkerError(error)
-        return WhisperCppBackend(args.whisper_cli, args.model, stop=stop)
+        return WhisperCppBackend(args.whisper_cli, args.model,
+                                  word_times=args.word_times, stop=stop)
     error = validate_model_dir(args.model)
     if error:
         raise WorkerError(error)
@@ -1251,7 +1483,8 @@ def _main_full_file(args) -> int:
     _install_full_file_cancel(stop)
     session = FullFileSession(backend,
                               FfmpegDecoder(args.filepath, ffmpeg, stop=stop),
-                              identity=identity, source=args.source, stop=stop)
+                              identity=identity, source=args.source,
+                              word_times=args.word_times, stop=stop)
     session.run(sys.stdout)
     return 0
 
