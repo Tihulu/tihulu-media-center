@@ -54,6 +54,21 @@ rules as above, and Stop/shutdown always reaps the child and proves its
 reader thread dead. It never arms, ACKs or releases a Rust hold, never runs
 implicitly and never changes the windowed behaviour above.
 
+The additive latency-measurement extension rides that whole-file route: the
+host spawns its worker with the explicit ``--latency`` flag, so every chunk
+line carries the worker's own bounded ``decode_ms``/``infer_ms``/``total_ms``
+durations measured on the absolute monotonic clock inside the worker process.
+The host records them BESIDE its own bounded ``publish_ms`` — the elapsed
+time of verifying that chunk against a FRESH actual Rust state and publishing
+it, measured on the absolute monotonic clock inside this host process. The two
+are recorded separately and never summed, averaged or extrapolated: there is
+no end-to-end number, no wall clock and no screen, player or buffer claim
+anywhere. A terminal failure, an overflow or a stale chunk publishes nothing,
+including latency. The frozen windowed snapshot key set (validated by the
+shipped JavaScript consumer) and the frozen windowed session protocol stay
+untouched, so this measurement has exactly one observable surface: the
+bounded ``latency`` object of the whole-file snapshot.
+
 The controller owns no HTTP endpoint: ``portable/host/server.py`` publishes
 its bounded snapshot. Failures are short codes; no path, model name, backend,
 log or worker output is ever surfaced.
@@ -67,6 +82,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -136,6 +152,51 @@ FULLFILE_WORD_RESPONSE_BYTES = (
 WORD_KEYS = {"start_ms", "end_ms", "text"}
 CUE_KEYS = {"start_ms", "end_ms", "text"}
 CUE_KEYS_WORDS = CUE_KEYS | {"words"}       # the additive word-level shape
+# The additive latency-measurement extension (worker ``--latency``): the
+# worker's OWN bounded per-chunk durations, accepted beside the frozen
+# response schema, plus the host's own bounded publish duration. All of them
+# are monotonic millisecond durations measured inside an owned process and
+# published as u32 decimal strings — never a wall clock, never a sum.
+LATENCY_KEYS = ("decode_ms", "infer_ms", "total_ms")
+LATENCY_KEY_SET = frozenset(LATENCY_KEYS)
+LATENCY_RESPONSE_KEYS = RESPONSE_KEYS | LATENCY_KEY_SET
+PUBLISH_LATENCY_KEY = "publish_ms"
+U32_MAX = 2 ** 32 - 1
+
+
+def elapsed_ms(started: float) -> int:
+    """Whole monotonic milliseconds since an absolute clock reading.
+
+    The same rule as the worker: a monotonic clock inside THIS owned process,
+    bounded into the u32 range the snapshot publishes, never a wall clock and
+    never a media position.
+    """
+    value = int(round((time.monotonic() - started) * 1000))
+    if value <= 0:
+        return 0
+    if value > U32_MAX:
+        return U32_MAX
+    return value
+
+
+def valid_latency_fields(response: dict) -> bool:
+    """The optional latency triple, strictly bounded or absent.
+
+    Present only as the COMPLETE frozen triple, every value a plain u32
+    decimal string. A partial, negative, over-long or mistyped field fails
+    closed exactly like any other protocol violation: a latency reading is
+    never repaired, rounded into range or dropped silently.
+    """
+    keys = set(response)
+    # The measurement rides the OWNED whole-file line, whose key set is the
+    # frozen response set (absent) or that set plus the COMPLETE triple: a
+    # partial triple or any other neighbour key fails closed here, exactly
+    # like every other protocol shape in this host.
+    if keys not in (RESPONSE_KEYS, LATENCY_RESPONSE_KEYS):
+        return False
+    if LATENCY_KEY_SET <= keys:
+        return all(u32_str(response[key]) for key in LATENCY_KEYS)
+    return True
 
 
 from translation_controller import TranslationController
@@ -211,7 +272,8 @@ def validate_analysis_config(*, media, model, device="cpu", ffmpeg=None,
 
 def build_worker_command(config, *, full: bool = False,
                          identity: dict | None = None,
-                         word_times: bool | None = None) -> list[str]:
+                         word_times: bool | None = None,
+                          latency: bool = False) -> list[str]:
     """The production worker command line.
 
     This is also the documented test injection point: tests substitute a
@@ -236,6 +298,12 @@ def build_worker_command(config, *, full: bool = False,
     schema) fails closed on an unknown response field, so asking a windowed
     worker for word-level timing would fail the whole session instead of
     extending it.
+
+    ``latency`` (default False) appends the worker's explicit ``--latency``
+    flag, which turns on the bounded per-response latency measurement. The
+    SAME frozen-schema reason keeps it off the windowed command line: the
+    windowed protocol rejects an unknown response field, so the host asks for
+    the measurement only on the whole-file route it parses itself.
     """
     if word_times is None:
         word_times = getattr(config, "word_times", False)
@@ -262,6 +330,12 @@ def build_worker_command(config, *, full: bool = False,
         # added only when explicitly configured: an ordinary host command line
         # stays byte-for-byte what it was.
         command += ["--word-times"]
+    if full and latency:
+        # The additive latency measurement: bounded per-chunk duration fields
+        # on the whole-file route the host itself parses. The windowed command
+        # line never carries it, because the frozen windowed session protocol
+        # fails closed on an unknown response field.
+        command += ["--latency"]
     return command
 
 
@@ -466,6 +540,14 @@ class FullFilePass:
       actual Rust state, with the same full four-field identity comparison as
       the windowed path — a superseded session (seek/open/Apply) can never
       publish a cue, and a bridge read failure fails the pass closed;
+    * **latency measurement, additive**: when the spawned worker carries the
+      explicit ``--latency`` flag, every chunk line additionally carries its
+      own bounded ``decode_ms``/``infer_ms``/``total_ms`` durations (strictly
+      validated as a complete u32 triple beside the frozen schema). The host
+      records them next to its own bounded ``publish_ms`` — the elapsed fresh
+      Rust state read plus publication of that chunk — in the snapshot's
+      additive ``latency`` object: measured separately, never summed, and
+      dropped by every terminal transition exactly like the cues;
     * **cancel always reaps**: ``stop`` terminates, kills and closes the owned
       child on every exit path and joins the reader thread bounded, so the
       thread is provably dead afterwards;
@@ -499,6 +581,12 @@ class FullFilePass:
         self._covered_end = None         # monotonic analyzed end, ms
         self._cues: list[dict] = []      # monotonic, bounded queue
         self._word_count = 0             # bounded additive word queue
+        # The additive latency measurement: the last published chunk's own
+        # worker-measured durations beside the host's own publish duration,
+        # plus the count of measured chunks. None until the first measured
+        # chunk, and reset on every terminal transition.
+        self._latency: dict | None = None
+        self._measured_chunks = 0
         self._eof = False
         self._cancelled = False
         self._terminal = False           # ready/error/cancelled: final
@@ -582,6 +670,7 @@ class FullFilePass:
                 "eof": self._eof,
                 "cancelled": self._cancelled,
                 "words": _word_count(self._cues),
+                "latency": dict(self._latency) if self._latency else None,
             }
 
     # -- owned child -------------------------------------------------------
@@ -678,9 +767,19 @@ class FullFilePass:
 
     def _accept(self, response) -> bool:
         """Validate one chunk line; publish or fail closed. Never partial."""
-        if not isinstance(response, dict) or set(response) != RESPONSE_KEYS:
+        if not isinstance(response, dict) or set(response) not in (
+                RESPONSE_KEYS, LATENCY_RESPONSE_KEYS):
             self._fail("worker_protocol")
             return False
+        if not valid_latency_fields(response):
+            # A partial, negative, over-long or mistyped latency field is a
+            # protocol violation: the reading is never repaired or dropped.
+            self._fail("worker_protocol")
+            return False
+        # The host's own bounded publish duration starts at the fresh Rust
+        # state read that authorizes this chunk, on the absolute monotonic
+        # clock inside THIS process.
+        publish_started = time.monotonic()
         if type(response["ok"]) is not bool:
             self._fail("worker_protocol")
             return False
@@ -777,6 +876,11 @@ class FullFilePass:
         if type(response["eof"]) is not bool:
             self._fail("worker_protocol")
             return False
+        # The worker's own bounded latency readings, when this chunk carried
+        # the complete additive triple (an older worker reports none, and the
+        # host then records no measurement at all instead of inventing one).
+        latency = ({key: response[key] for key in LATENCY_KEYS}
+                   if LATENCY_KEY_SET <= set(response) else None)
         terminal_here = False
         with self._condition:
             if self._terminal:
@@ -792,6 +896,8 @@ class FullFilePass:
                 self._terminal = True
                 self._cues = []
                 self._word_count = 0
+                self._latency = None
+                self._measured_chunks = 0
                 self._coverage = None
                 self._covered_end = None
                 self._eof = False
@@ -806,6 +912,8 @@ class FullFilePass:
                 self._terminal = True
                 self._cues = []
                 self._word_count = 0
+                self._latency = None
+                self._measured_chunks = 0
                 self._coverage = None
                 self._covered_end = None
                 self._eof = False
@@ -817,6 +925,18 @@ class FullFilePass:
                 self._coverage = {"start_ms": "0",
                                   "end_ms": str(self._covered_end)}
                 self._eof = bool(response["eof"])
+                if latency is not None:
+                    # The worker's own readings, published exactly as
+                    # reported, beside the host's own publish duration: two
+                    # separately measured fields, never summed or averaged.
+                    self._measured_chunks += 1
+                    self._latency = {
+                        "decode_ms": latency["decode_ms"],
+                        "infer_ms": latency["infer_ms"],
+                        "total_ms": latency["total_ms"],
+                        PUBLISH_LATENCY_KEY: str(elapsed_ms(publish_started)),
+                        "chunks": self._measured_chunks,
+                    }
                 self._condition.notify_all()
                 if self._eof:
                     self._status = FULLFILE_STATUS_READY
@@ -846,6 +966,8 @@ class FullFilePass:
             # never stay published.
             self._cues = []
             self._word_count = 0
+            self._latency = None
+            self._measured_chunks = 0
             self._coverage = None
             self._covered_end = None
             self._eof = False
@@ -1068,7 +1190,7 @@ class AnalysisController:
                 or identity["media"] != str(self._media_id)):
             raise AnalysisConfigError("media_not_configured")
         command = build_worker_command(self._config, full=True,
-                                       identity=identity)
+                                       identity=identity, latency=True)
         line_limit = (FULLFILE_WORD_RESPONSE_BYTES if self._config.word_times
                       else FULLFILE_RESPONSE_BYTES)
         fullfile = FullFilePass(command, identity=identity,
@@ -1112,6 +1234,7 @@ class AnalysisController:
                 "eof": False,
                 "cancelled": False,
                 "words": 0,
+                "latency": {},
             }
         return fullfile.snapshot()
 

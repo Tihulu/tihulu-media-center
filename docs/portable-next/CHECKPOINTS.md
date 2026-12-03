@@ -2623,3 +2623,34 @@
   kilitli fixture harness'i (PARTIAL başına bir fixture) aynı CP83 kuralı
   gerektirir; bu tur yalnızca sunucu tarafı + HTTP kabulü kanıtlandı.
   Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP89 — ölçülebilir altyazı gecikmesi (captions.latency): isteğe bağlı, sınırlı, sahip proseslerinde
+
+- Donmuş tabandaki `performance_lab.py` bir YEREL dosyada açık kıyaslama
+  yapar, engel önerisi üretir ve mevcut tamponu ASLA düşürmez. Aday taraf
+  bu turda ÖLÇÜM altyapısını ekledi; kıyaslama/tampon önerisi ayrı bir
+  kapsamdır (kayıtta belirtildi).
+- Uygulama notu: ilgili ajan oturumları sağlayıcı hız sınırına (HTTP 429 /
+  kota) takıldı; hayatta kalan worker+host WIP'i koordinatör tarafından
+  incelenip TAMAMLANDI (eksik testler, iki gerçek boşluk: ekstra anahtar
+  kabulü ve boş ölçüm bölümünde None) — bu şeffaf biçimde kayda geçti.
+- Sözleşme: `--latency` açık seçimli (her iki backend, her iki mod; indirme
+  yok). HER yanıta/parça satırına üç eklemeli alan gelir: `decode_ms`,
+  `infer_ms`, `total_ms` — hepsi bu sahip prosesinde `time.monotonic` ile
+  ÖLÇÜLEN tam milisaniye süreleri, u32 ondalık dizgileri; hiçbiri duvar
+  saati, toplamı veya tahmini değildir. Hiç çalışmayan aşama gerçek "0"
+  rapor eder. Bayrak olmadan yanıtlar donmuş şemayla BAYT BAYT aynıdır.
+- Host: `valid_latency_fields` yanıt anahtar kümesini donmuş veya
+  donmuş+üçlü olarak zorunlu kılar (kısmi/hatalı/taşan/komşu anahtar =
+  `worker_protocol`, onarım yok); tam-dosya anlık görüntüsüne eklemeli
+  `latency` bölümü eklendi (worker'ın kendi üçlüsü + host'un yayın
+  gecikmesi `publish_ms` + bounded örnek sayısı). Pencere modu ASLA istemez:
+  donmuş pencere yanıt şeması bilinmeyen alanı kapalı reddeder.
+- Eksik bulgular kapatıldı: (1) doğrulayıcı ekstra komşu anahtarı
+  geçiriyordu — artık tam küme zorunlu; (2) boş ölçüm bölümü `None`
+  dönüyordu — artık `{}`. Testler: worker 88 (6 yeni), host 99 (6 yeni),
+  21 aşamalı kapı PASS, guard exit 3 / 120 engel değişmedi.
+- Kayıt defteri: `captions.latency` satırı bu turda UNVERIFIED olarak
+  KORUNDU — PARTIAL'e geçiş CP83 kuralı gereği fixture gerektirir; ölçüm
+  altyapısı kanıtlandı, tampon önerisi/donanım kabulü hayır.
+  Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
