@@ -2624,3 +2624,125 @@ class LatencyMeasurementHostTests(unittest.TestCase):
         self.addCleanup(controller.shutdown)
         snapshot = controller.fullfile_snapshot()
         self.assertEqual(snapshot["latency"], {})
+
+
+class ReadinessDiagnosticsTests(unittest.TestCase):
+    """The READ-ONLY AI readiness report over the shipped HTTP surface.
+
+    The frozen legacy contract: an answer about USABILITY, never a detected
+    hardware claim. No inference, no download, no settings write.
+    """
+
+    def setUp(self):
+        if not BINARY.is_file():
+            self.skipTest("Build portable/bridge first to run actual Rust integration")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media = Path(self.tmp.name) / "generated.wav"
+        write_wav(self.media)
+        self.model = Path(self.tmp.name) / "model"
+        self.model.mkdir()
+        self.bridge = host.Bridge([str(BINARY)])
+        self.addCleanup(self.bridge.close)
+        self.media_source = host.MediaSource(self.media)
+        self.addCleanup(self.media_source.close)
+        self.config = analysis.AnalysisConfig(media=str(self.media),
+                                             model=str(self.model))
+        self.controller = analysis.AnalysisController(
+            bridge=self.bridge, media=self.media_source, config=self.config,
+            poll_s=TEST_POLL_S, idle_poll_s=TEST_POLL_S)
+        self.controller.start()
+        self.addCleanup(self.controller.shutdown)
+        self.server = host.LoopbackHTTPServer(("127.0.0.1", 0), host.Handler)
+        self.server.bridge = self.bridge
+        self.server.media = self.media_source
+        self.server.analysis = self.controller
+        self.addCleanup(self._stop_server)
+        self.thread = threading.Thread(
+            target=lambda: self.server.serve_forever(poll_interval=TEST_POLL_S),
+            daemon=True)
+        self.thread.start()
+        self.port = self.server.server_port
+        self.origin = f"http://127.0.0.1:{self.port}"
+        self.headers = {"X-Tihulu-Client": "1", "Origin": self.origin}
+
+    def _stop_server(self):
+        self.server.shutdown()
+        self.thread.join(timeout=2)
+        self.server.server_close()
+
+    def diagnostics(self):
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            connection.request("GET", "/api/analysis/diagnostics",
+                               headers=self.headers)
+            response = connection.getresponse()
+            return response.status, json.loads(response.read() or b"{}")
+        finally:
+            connection.close()
+
+    def test_the_report_is_bounded_and_policy_first(self):
+        status, body = self.diagnostics()
+        self.assertEqual(status, 200)
+        self.assertEqual(set(body), {
+            "ok", "policy", "asr_enabled", "analysis_status",
+            "backend_requested", "device_requested", "detected_devices",
+            "model_present"})
+        self.assertIn("Read-only", body["policy"])
+        # No detected hardware is ever represented as a working backend.
+        self.assertEqual(body["detected_devices"], [])
+        self.assertEqual(body["backend_requested"], "faster-whisper")
+        self.assertEqual(body["device_requested"], "cpu")
+        self.assertIs(body["model_present"], False)
+
+    def test_the_report_never_leaks_a_private_path(self):
+        status, body = self.diagnostics()
+        self.assertEqual(status, 200)
+        rendered = json.dumps(body)
+        self.assertNotIn(str(self.model), rendered)
+        self.assertNotIn(str(self.media), rendered)
+
+    def test_a_real_model_is_present_but_still_no_hardware_claim(self):
+        real = Path(self.tmp.name) / "model.bin"
+        real.write_bytes(b"not a model, only a readable file")
+        config = analysis.AnalysisConfig(media=str(self.media),
+                                        model=str(real))
+        controller = analysis.AnalysisController(
+            bridge=self.bridge, media=self.media_source, config=config)
+        controller.start()
+        self.addCleanup(controller.shutdown)
+        report = controller.analysis_diagnostics()
+        self.assertIs(report["model_present"], True)
+        self.assertEqual(report["detected_devices"], [])
+
+    def test_the_route_is_origin_gated_and_neighbours_are_404(self):
+        # A wrong origin is refused on the shipped client gate.
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            connection.request("GET", "/api/analysis/diagnostics",
+                               headers={"X-Tihulu-Client": "1",
+                                        "Origin": "http://127.0.0.1:9"})
+            response = connection.getresponse()
+            response.read()
+            self.assertEqual(response.status, 403)
+        finally:
+            connection.close()
+        # A missing client header is refused too.
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            connection.request("GET", "/api/analysis/diagnostics",
+                               headers={"Origin": self.origin})
+            response = connection.getresponse()
+            response.read()
+            self.assertEqual(response.status, 403)
+        finally:
+            connection.close()
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            connection.request("GET", "/api/analysis/diagnostic",
+                               headers=self.headers)
+            response = connection.getresponse()
+            response.read()
+            self.assertEqual(response.status, 404)
+        finally:
+            connection.close()

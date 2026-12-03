@@ -2654,3 +2654,27 @@
   KORUNDU — PARTIAL'e geçiş CP83 kuralı gereği fixture gerektirir; ölçüm
   altyapısı kanıtlandı, tampon önerisi/donanım kabulü hayır.
   Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP90 — salt-okunur AI hazırlık raporu (ai.diagnostics)
+
+- Donmuş tabandaki `ai_diagnostics.py` "şu an TV kullanıcısı için ASR
+  donanım/model hazırlığı" raporudur; açıkça RF erişimi, model indirme,
+  ağırlık yükleme veya çıkarım YAPMAZ ve ALGILANAN donanımı çalışan bir
+  backend olarak SUNMAZ. Aday taraf aynı sözleşmeyi taşır.
+- Uygulama notu: ilgili ajan oturumu raporu kesilmiş biçimde bitti; WIP
+  koordinatörce incelenip tamamlandı (rota + kontrolör + gerçek HTTP
+  testleri) — şeffaf kayıt.
+- Sözleşme: `GET /api/analysis/diagnostics` (mevcut origin kapısı; komşu
+  yollar 404). Rapor sabit bir politika cümlesi + ETKİN yapılandırma +
+  DÜRÜST varlık bilgisi içerir: `backend_requested`, `device_requested`,
+  `asr_enabled`, `analysis_status`, `model_present`, `detected_devices: []`.
+  Algılanan donanım ASLA çalışan backend olarak rapor edilmez; model içeriği
+  okunmaz/hashlenmez; özel yol ASLA dönmez (testle kanıtlandı). Erişilemeyen
+  model yokluğu (`False`) ile erişilemeyen yanıt (`None`) ayrıdır.
+- Testler: 4 yeni gerçek HTTP testi (bounded anahtar kümesi, politika,
+  özel yol sızıntısı yok, gerçek model varlığı + donanım iddiası yok,
+  yanlış köken/eksik başlık reddi, komşu yol 404). Host 103/103, server
+  33/33, 21 aşamalı kapı PASS, guard exit 3 / 120 engel değişmedi.
+- Kayıt defteri: `ai.diagnostics` satırı bu turda UNVERIFIED olarak
+  KORUNDU — CP83 kuralı gereği fixture gerektirir; kurulum/merge/release
+  HOLD; kurulu uygulama ve sahip verisi değişmedi.
