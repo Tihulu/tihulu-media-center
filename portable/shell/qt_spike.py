@@ -20,8 +20,14 @@ the fixed smoke probe once; a periodic FIXED sampler watches the private probe
 window var (never caller JavaScript) and only a REAL play+seek+paused advances
 - into the OPTIONAL whole-file captions pre-pass phase when it was explicitly
 requested (`--smoke-fullfile`, which requires `--smoke-inference`), then into
-the optional native inference phase, otherwise straight to the one-shot denial
-probes. The pre-pass phase realizes the frozen legacy order: no pass exists
+the OPTIONAL SRT-export acceptance phase when it was explicitly requested
+(`--smoke-export`, which requires `--smoke-fullfile`), then into the optional
+native inference phase, otherwise straight to the one-shot denial probes. The
+export phase drives the EXISTING `#export-srt-btn` after the pre-pass reports
+READY and proves the in-memory blob anchor, the bounded `.srt` name and the
+object-URL revoke, all through ONE bounded recorder that is removed again; its
+facts ride in ONE nested report object with its own fixed key set, so the flat
+report contract above stays exactly as it was. The pre-pass phase realizes the frozen legacy order: no pass exists
 before its explicit click, the EXISTING transport Stop cancels and reaps it,
 an explicit restart completes on the real CPU host, and only then does
 playback start. Its facts ride in ONE nested report object with its own fixed
@@ -121,6 +127,17 @@ FULLFILE_STOP_TIMEOUT_MS = 20000        # the transport-stop cancellation
 FULLFILE_READY_TIMEOUT_MS = 180000      # the complete CPU pass (ready)
 FULLFILE_PLAYBACK_TIMEOUT_MS = 8000     # playback after the complete pass
 FULLFILE_PROBE_TIMEOUT_MS = 310000      # the sum of every step, plus margin
+# The OPTIONAL SRT-export acceptance phase (--smoke-export, which requires
+# --smoke-fullfile) owns its own short, still bounded window: the export is an
+# in-page transaction over the ALREADY completed pre-pass, so it needs no model
+# load and no transcription. One bounded wait per step, in page milliseconds;
+# the steps run SEQUENTIALLY, so the page-level deadline is the sum of every
+# step cap plus a small margin.
+EXPORT_OFFER_TIMEOUT_MS = 8000          # the control really became offered
+EXPORT_REMUX_TIMEOUT_MS = 8000          # the opt-in's honest refusal
+EXPORT_ANCHOR_TIMEOUT_MS = 8000         # the export really produced an anchor
+EXPORT_PROBE_TIMEOUT_MS = 26000         # the sum of every step, plus margin
+EXPORT_BUDGET_S = 40.0                  # the window bound for that path
 POLL_INTERVAL_MS = 250
 PREFERRED_TEMP_ROOT = "/tmp/opencode"
 TITLE = "TIHULU Portable Next - Qt WebEngine spike (Linux feasibility only)"
@@ -224,6 +241,37 @@ FULLFILE_ERRORS = (
     "fullfile_identity_invalid", "fullfile_no_cues",
     "fullfile_coverage_short", "fullfile_timestamps_unordered",
     "fullfile_transport_unavailable", "fullfile_playback_blocked")
+# The OPTIONAL SRT-export acceptance phase (--smoke-export) adds ONE more
+# nested report object with its own fixed key set. The flat REPORT_KEYS above
+# and the full-file keys beside them stay EXACTLY as frozen, so an earlier
+# client (and the frozen contract tests) see the same top-level report with or
+# without this phase. Every fact is a boolean or ONE bounded count: no cue
+# text, no blob bytes, no download path, no reason text and no model
+# identifier can ever reach the report.
+EXPORT_REPORT_KEYS = ("button_offered", "clicked", "anchor_created",
+                      "href_blob", "filename_bounded", "url_created",
+                      "url_revoked", "blob_bounded", "cue_count",
+                      "cues_monotonic", "no_file_written",
+                      "remux_offered", "remux_default_off",
+                      "remux_on_disabled", "remux_reason_present", "error")
+# Short STATIC export error codes: booleans and codes only, never a message, a
+# cue, a blob byte, a URL, a private path or a response body.
+EXPORT_ERRORS = (
+    "export_not_offered", "export_no_anchor",
+    "export_href_not_blob", "export_filename_unbounded",
+    "export_url_not_created", "export_url_not_revoked",
+    "export_blob_unbounded", "export_no_cues", "export_cues_unordered",
+    "export_cue_arrow", "export_networked", "export_remux_default_on",
+    "export_remux_not_disabled", "export_remux_silent", "export_timeout")
+# The MKV remux opt-in: the frozen baseline names it as the alternative SRT
+# source ("no SRT sidecar or MKV remux source"), and there is NO host server
+# route for a container remux. The control is therefore an OPT-IN that defaults
+# OFF and, when an owner turns it ON, must refuse HONESTLY - disabled with a
+# bounded non-empty reason - never silently. The FIXED probe below enforces
+# exactly that contract the moment the control exists, and records its plain
+# absence as a fact instead of pretending the option is there.
+EXPORT_REMUX_ID = "export-mkv-remux"
+EXPORT_REMUX_REASON_MAX = 200        # a bounded honest reason, never its text
 INFERENCE_ERRORS = ("missing_elements", "transport_unavailable",
                     "play_blocked", "asr_not_available", "caption_timeout",
                     "pause_timeout", "translation_not_configured",
@@ -2104,6 +2152,401 @@ FULLFILE_PROBE = r"""
 # exactly like the other samplers, and never caller JavaScript.
 FULLFILE_READ = ("JSON.stringify(window.__tihuluFullfileProbe || null)")
 
+# The FIXED SRT-export acceptance probe: a constant, never arbitrary caller
+# JavaScript, and only reachable through `--smoke-export` (which requires
+# `--smoke-fullfile`, i.e. a real completed pre-pass whose cue queue is
+# non-empty). It runs AFTER the pre-pass reports READY and drives the SHIPPED
+# UI through its own EXISTING controls only - `#export-srt-btn` and the MKV
+# remux opt-in `#export-mkv-remux` when (and only when) the shipped surface
+# offers it. It installs exactly ONE bounded recorder around the export's own
+# primitives (document.createElement for 'a', URL.createObjectURL,
+# URL.revokeObjectURL, Blob, fetch, XMLHttpRequest, showSaveFilePicker), reads
+# back a bounded fact set, and REMOVES every wrapper again. Nothing is
+# injected, nothing is evaluated, no cue text, no blob byte, no path and no
+# reason text is ever stored: the published object carries booleans and ONE
+# bounded count only.
+EXPORT_PROBE = r"""
+(function () {
+  var out = {button_offered:false, clicked:false, anchor_created:false,
+             href_blob:false, filename_bounded:false, url_created:false,
+             url_revoked:false, blob_bounded:false, cue_count:0,
+             cues_monotonic:false, no_file_written:false,
+             remux_offered:false, remux_default_off:false,
+             remux_on_disabled:false, remux_reason_present:false,
+             error:null};
+  function finish() { window.__tihuluExportProbe = out; }
+  finish();                                  // the fixed object exists FIRST
+  var done = false;                          // nothing runs after the deadline
+  var POLL_MS = 250;                         // bounded poll, never a busy loop
+  var MAX_BYTES = 16777216;                  // the client's own queue ceiling
+  var MAX_HREF = 512;                        // a bounded href read
+  var MAX_FILENAME = 64;                     // a bounded download name
+  var MAX_CUES = 4096;                       // the shipped client bound
+  var MAX_REASON = 200;                      // a bounded honest reason
+  var phase_seq = 0;                         // retires superseded wait loops
+  var btn = document.getElementById('export-srt-btn');
+  var status = document.getElementById('export-srt-status');
+  var remux = document.getElementById('export-mkv-remux');
+  var recorder = null;                       // the ONE bounded recorder
+  // The shipped control is added ASYNCHRONOUSLY (the same bridge-client
+  // discovery the smoke probe waits for), so nothing is refused early: the
+  // bounded wait below is the only judge of "offered".
+  function usable(el) { return !!(el && !el.hidden && !el.disabled); }
+  function textOf(el) {
+    return (el && el.textContent) ? String(el.textContent) : '';
+  }
+  function reasonText(el) {
+    // The HONEST reason is only ever measured: a bounded non-empty value from
+    // the control's own attributes, or the shipped status line beside it. The
+    // text itself is never stored and never reported.
+    if (!el) { return ''; }
+    if (typeof el.getAttribute === 'function') {
+      var keys = ['title', 'aria-description', 'aria-label'];
+      for (var i = 0; i < keys.length; i++) {
+        var value = el.getAttribute(keys[i]);
+        if (typeof value === 'string' && value.trim() !== '') {
+          return value.slice(0, MAX_REASON);
+        }
+      }
+    }
+    if (el === remux) { return textOf(status).trim().slice(0, MAX_REASON); }
+    return '';
+  }
+  function parseSrt(text) {
+    // A bounded SRT read: at most MAX_CUES blocks, and ONLY order facts are
+    // kept. A cue text is never stored, never compared, never reported.
+    var blocks = String(text).replace(/\r\n?/g, '\n').split('\n\n');
+    var count = 0;
+    var previousEnd = -1;
+    var unordered = false;
+    var arrow = false;
+    for (var i = 0; i < blocks.length && count <= MAX_CUES; i++) {
+      var lines = blocks[i].split('\n');
+      while (lines.length && lines[0].trim() === '') { lines.shift(); }
+      if (!lines.length) { continue; }
+      var timing = /^(\d{2,}):(\d{2}):(\d{2})[,.](\d{1,3}) --> (\d{2,}):(\d{2}):(\d{2})[,.](\d{1,3})$/
+                   .exec((lines[1] || '').trim());
+      if (!/^[0-9]+$/.test(lines[0].trim()) || !timing) { continue; }
+      var start = (+timing[1]) * 3600000 + (+timing[2]) * 60000 +
+                  (+timing[3]) * 1000 + (+timing[4]);
+      var end = (+timing[5]) * 3600000 + (+timing[6]) * 60000 +
+                (+timing[7]) * 1000 + (+timing[8]);
+      for (var t = 2; t < lines.length; t++) {
+        // The serializer escapes an embedded arrow, so ONLY the timing line
+        // may carry one: a cue text that forges block structure is a defect.
+        if (lines[t].indexOf('-->') >= 0) { arrow = true; }
+      }
+      if (!(start < end)) { continue; }       // a malformed block exports none
+      if (previousEnd >= 0 && start < previousEnd) { unordered = true; }
+      previousEnd = end;
+      count += 1;
+    }
+    return {count: count, monotonic: (count > 0 && !unordered),
+            arrow: arrow};
+  }
+  function installRecorder() {
+    // ONE bounded recorder set: every wrapper DELEGATES to the real one, so
+    // the shipped export runs exactly as it always does. Removed again by
+    // teardown(), and never installed twice.
+    var record = {anchors: 0, anchor: null, anchorClicks: 0, urls: [],
+                  revoked: [], blob: null, blobText: null, fetches: 0,
+                  wires: 0, savers: 0};
+    record.restore = function () {
+      document.createElement = record.realCreate;
+      if (record.realCreateURL) { URL.createObjectURL = record.realCreateURL; }
+      if (record.realRevokeURL) { URL.revokeObjectURL = record.realRevokeURL; }
+      if (record.realBlob) { window.Blob = record.realBlob; }
+      if (record.realFetch) { window.fetch = record.realFetch; }
+      if (record.realXhr) { window.XMLHttpRequest = record.realXhr; }
+      if (record.realSaver) { window.showSaveFilePicker = record.realSaver; }
+    };
+    record.realCreate = document.createElement;
+    document.createElement = function (tag) {
+      var el = record.realCreate.apply(document, arguments);
+      if (String(tag).toLowerCase() === 'a') {
+        record.anchors += 1;
+        if (record.anchor === null) { record.anchor = el; }
+        var realClick = el.click;
+        el.click = function () {
+          record.anchorClicks += 1;
+          return realClick.apply(el, arguments);
+        };
+      }
+      return el;
+    };
+    record.realCreateURL = (typeof URL !== 'undefined' &&
+                            typeof URL.createObjectURL === 'function')
+                           ? URL.createObjectURL : null;
+    record.realRevokeURL = (typeof URL !== 'undefined' &&
+                            typeof URL.revokeObjectURL === 'function')
+                           ? URL.revokeObjectURL : null;
+    if (record.realCreateURL) {
+      URL.createObjectURL = function (blob) {
+        var url = record.realCreateURL.call(URL, blob);
+        if (typeof url === 'string') { record.urls.push(url); }
+        return url;
+      };
+    }
+    if (record.realRevokeURL) {
+      URL.revokeObjectURL = function (url) {
+        if (typeof url === 'string') { record.revoked.push(url); }
+        return record.realRevokeURL.call(URL, url);
+      };
+    }
+    record.realBlob = (typeof window.Blob === 'function') ? window.Blob : null;
+    if (record.realBlob) {
+      var RealBlob = record.realBlob;
+      var WrappedBlob = function (parts, options) {
+        var blob = new RealBlob(parts, options);
+        if (record.blob === null) {
+          record.blob = blob;
+          // The exported bytes are inspected ONLY within the blob's own size
+          // bound, and only to count blocks and check their order.
+          if (parts && parts.length === 1 && typeof parts[0] === 'string' &&
+              parts[0].length <= MAX_BYTES) {
+            record.blobText = parts[0];
+          }
+        }
+        return blob;
+      };
+      WrappedBlob.prototype = RealBlob.prototype;
+      window.Blob = WrappedBlob;
+    }
+    record.realFetch = (typeof window.fetch === 'function') ? window.fetch
+                                                            : null;
+    if (record.realFetch) {
+      window.fetch = function () {
+        record.fetches += 1;
+        return record.realFetch.apply(window, arguments);
+      };
+    }
+    record.realXhr = (typeof window.XMLHttpRequest === 'function')
+                     ? window.XMLHttpRequest : null;
+    if (record.realXhr) {
+      var RealXhr = record.realXhr;
+      var WrappedXhr = function () {
+        record.wires += 1;
+        return new RealXhr();
+      };
+      WrappedXhr.prototype = RealXhr.prototype;
+      window.XMLHttpRequest = WrappedXhr;
+    }
+    record.realSaver = (typeof window.showSaveFilePicker === 'function')
+                       ? window.showSaveFilePicker : null;
+    if (record.realSaver) {
+      window.showSaveFilePicker = function () {
+        record.savers += 1;
+        return record.realSaver.apply(window, arguments);
+      };
+    }
+    return record;
+  }
+  function teardown() {
+    // No wrapper survives the verdict: the page keeps its own primitives.
+    if (recorder !== null) { recorder.restore(); recorder = null; }
+  }
+  function waitFor(predicate, cap_ms, onOk, onFail) {
+    var waited = 0;
+    var seq = phase_seq;                      // this poll belongs to one step
+    function tick() {
+      if (done || seq !== phase_seq) { return; }
+      if (predicate()) { onOk(); return; }
+      waited += POLL_MS;
+      if (waited >= cap_ms) { onFail(); return; }
+      setTimeout(tick, POLL_MS);
+    }
+    tick();
+  }
+  function fail(code) { out.error = code; done = true; teardown(); finish(); }
+  function stepOffer() {
+    // The shipped control appears only when configured media AND a READY,
+    // non-empty pre-pass exist: it is never merely enabled early.
+    waitFor(function () {
+      var found = document.getElementById('export-srt-btn');
+      if (found) { btn = found; }
+      if (usable(btn)) { out.button_offered = true; }
+      return out.button_offered;
+    }, 8000, stepRemux, function () { fail('export_not_offered'); });
+  }
+  function stepRemux() {
+    phase_seq += 1;               // retire the previous poll
+    var found = document.getElementById('export-mkv-remux');
+    if (found) { remux = found; }
+    if (!remux) {
+      // The option is NOT offered by the shipped surface, and the report says
+      // so plainly: no silent remux, no fabricated route. A page that DOES
+      // offer it is held to the full contract below.
+      out.remux_offered = false;
+      finish();
+      stepClick();
+      return;
+    }
+    out.remux_offered = true;
+    out.remux_default_off = (remux.checked === false);
+    if (!out.remux_default_off) { fail('export_remux_default_on'); return; }
+    // The owner's EXPLICIT opt-in: the probe turns it ON and demands the
+    // honest refusal - disabled, with a bounded non-empty reason, never
+    // silent, because there is NO server route for a container remux.
+    remux.checked = true;
+    if (typeof remux.dispatchEvent === 'function' &&
+        typeof window.Event === 'function') {
+      remux.dispatchEvent(new window.Event('change', {bubbles: true}));
+    }
+    finish();
+    waitFor(function () {
+      out.remux_on_disabled = (remux.disabled === true ||
+          (typeof remux.getAttribute === 'function' &&
+           remux.getAttribute('aria-disabled') === 'true'));
+      out.remux_reason_present = (reasonText(remux) !== '');
+      return out.remux_on_disabled && out.remux_reason_present;
+    }, 8000, stepRestoreRemux, function () {
+      if (!out.remux_on_disabled) { fail('export_remux_not_disabled'); return; }
+      fail('export_remux_silent');
+    });
+  }
+  function stepRestoreRemux() {
+    phase_seq += 1;               // retire the previous poll
+    // Restore exactly what the probe touched: the opt-in goes back OFF. No
+    // route is ever requested and nothing is persisted.
+    remux.checked = false;
+    if (typeof remux.dispatchEvent === 'function' &&
+        typeof window.Event === 'function') {
+      remux.dispatchEvent(new window.Event('change', {bubbles: true}));
+    }
+    finish();
+    stepClick();
+  }
+  function stepClick() {
+    phase_seq += 1;               // retire the previous poll
+    recorder = installRecorder();
+    out.clicked = true;
+    btn.click();                  // the EXPLICIT owner export, once
+    finish();
+    waitFor(function () { return recorder.anchor !== null; }, 8000,
+            function () { verify(recorder); },
+            function () { fail('export_no_anchor'); });
+  }
+  function verify(record) {
+    phase_seq += 1;               // retire the previous poll
+    out.anchor_created = (record.anchors === 1);
+    if (!out.anchor_created) { fail('export_no_anchor'); return; }
+    var anchor = record.anchor;
+    var href = (anchor && typeof anchor.href === 'string') ? anchor.href : '';
+    out.href_blob = (href.indexOf('blob:') === 0 &&
+                     href.length > 5 && href.length <= MAX_HREF);
+    if (!out.href_blob) { fail('export_href_not_blob'); return; }
+    var name = (anchor && typeof anchor.download === 'string')
+               ? anchor.download : '';
+    out.filename_bounded = (name.length > 0 && name.length <= MAX_FILENAME &&
+                            name.indexOf('/') < 0 && name.indexOf('\\') < 0 &&
+                            name.indexOf('..') < 0);
+    if (!out.filename_bounded) { fail('export_filename_unbounded'); return; }
+    out.url_created = (record.urls.length === 1);
+    if (!out.url_created) { fail('export_url_not_created'); return; }
+    out.url_revoked = (record.revoked.length === 1 &&
+                       record.revoked[0] === record.urls[0]);
+    if (!out.url_revoked) { fail('export_url_not_revoked'); return; }
+    var blob = record.blob;
+    var size = (blob && typeof blob.size === 'number') ? blob.size : NaN;
+    var type = (blob && typeof blob.type === 'string') ? blob.type : '';
+    out.blob_bounded = (blob !== null && isFinite(size) && size > 0 &&
+                        size <= MAX_BYTES && type.length > 0 &&
+                        type.length <= 64 && type.indexOf('text/') === 0 &&
+                        record.blobText !== null);
+    if (!out.blob_bounded) { fail('export_blob_unbounded'); return; }
+    var parsed = parseSrt(record.blobText);
+    out.cue_count = parsed.count;
+    out.cues_monotonic = parsed.monotonic;
+    if (parsed.arrow) { fail('export_cue_arrow'); return; }
+    if (out.cue_count === 0) { fail('export_no_cues'); return; }
+    if (!out.cues_monotonic) { fail('export_cues_unordered'); return; }
+    // The export wrote NO local path of its own, requested NO save picker and
+    // sent NO request: the in-memory blob anchor is its whole effect. The
+    // destination the OWNER later confirms in the browser dialog is outside a
+    // headless probe's observation, and that limit is stated, never papered
+    // over.
+    out.no_file_written = (record.fetches === 0 && record.wires === 0 &&
+                           record.savers === 0);
+    if (!out.no_file_written) { fail('export_networked'); return; }
+    done = true;
+    teardown();
+    finish();
+  }
+  stepOffer();
+  // ONE bounded timer (26 s) inside the export window: a short code, always,
+  // and no further read is started once it has fired.
+  setTimeout(function () {
+    if (done) { return; }
+    done = true;
+    if (!out.error) {
+      if (!out.button_offered) { out.error = 'export_not_offered'; }
+      else if (!out.anchor_created) { out.error = 'export_no_anchor'; }
+      else if (!out.href_blob) { out.error = 'export_href_not_blob'; }
+      else if (!out.filename_bounded) {
+        out.error = 'export_filename_unbounded';
+      }
+      else if (!out.url_created) { out.error = 'export_url_not_created'; }
+      else if (!out.url_revoked) { out.error = 'export_url_not_revoked'; }
+      else if (!out.blob_bounded) { out.error = 'export_blob_unbounded'; }
+      else if (out.cue_count === 0) { out.error = 'export_no_cues'; }
+      else if (!out.cues_monotonic) { out.error = 'export_cues_unordered'; }
+      else if (!out.no_file_written) { out.error = 'export_networked'; }
+      else if (out.remux_offered && !out.remux_default_off) {
+        out.error = 'export_remux_default_on';
+      }
+      else if (out.remux_offered && !out.remux_on_disabled) {
+        out.error = 'export_remux_not_disabled';
+      }
+      else if (out.remux_offered && !out.remux_reason_present) {
+        out.error = 'export_remux_silent';
+      }
+      else { out.error = 'export_timeout'; }
+    }
+    teardown();
+    finish();
+  }, 26000);
+})();
+"""
+# The FIXED export sampler: it reads ONLY the private export probe var,
+# exactly like the other samplers, and never caller JavaScript.
+EXPORT_READ = ("JSON.stringify(window.__tihuluExportProbe || null)")
+
+
+def _initial_export_report() -> Dict[str, Any]:
+    """The nested SRT-export acceptance report, with its own fixed key set.
+
+    Every fact starts unproven, so a probe that never reaches a step can never
+    look complete, and the success gate can never pass on a default.
+    """
+    report: Dict[str, Any] = {key: False for key in EXPORT_REPORT_KEYS}
+    report["cue_count"] = 0
+    report["error"] = None
+    return report
+
+
+def _apply_export(target: Dict[str, Any], raw) -> None:
+    """Apply the FIXED SRT-export probe result, and nothing else.
+
+    Booleans, ONE bounded count (0..4096) and an allowlisted short code. A cue
+    text, a blob byte, a download path, an honest-reason text, a model
+    identifier, a URL or a response body can never reach the report.
+    """
+    if not raw:
+        return
+    try:
+        probe = json.loads(raw)
+    except ValueError:
+        return
+    if not isinstance(probe, dict):
+        return
+    for key in EXPORT_REPORT_KEYS:
+        if key in ("error", "cue_count"):
+            continue
+        target[key] = probe.get(key) is True
+    target["cue_count"] = _bounded_int(probe.get("cue_count"), 0, 4096)
+    error = probe.get("error")
+    target["error"] = error if error in EXPORT_ERRORS else None
+
 
 def _bounded_int(value: Any, low: int, high: int) -> int:
     """A NUMERIC probe field only: no bool, no float, no string, no object."""
@@ -2170,6 +2613,14 @@ def build_parser() -> argparse.ArgumentParser:
                              "transport-stop cancellation and reap, the real "
                              "CPU completion with full monotonic cues, then "
                              "playback enabled")
+    parser.add_argument("--smoke-export", action="store_true",
+                        help="run the fixed SRT-export acceptance probe "
+                             "AFTER the whole-file pre-pass reports READY "
+                             "(requires --smoke-fullfile; bounded 40 s): the "
+                             "explicit owner export through the EXISTING "
+                             "#export-srt-btn, its in-memory blob anchor, the "
+                             "bounded .srt download name, the object-URL "
+                             "revoke, and the MKV remux opt-in contract")
     parser.add_argument("--duration-s", type=float, default=DEFAULT_DURATION_S,
                         help="bounded window lifetime (default 15, max 30; "
                              "max 45 with --smoke-inference)")
@@ -2367,6 +2818,11 @@ def validate_args(args: argparse.Namespace) -> Optional[str]:
         # the same operator configuration, and it never relaxes any of it.
         if not args.smoke_inference:
             return "fullfile_needs_inference"
+    if args.smoke_export:
+        # Fail-closed: the export acceptance drives the control that a READY
+        # pre-pass makes visible, so it can never run without that phase.
+        if not args.smoke_fullfile:
+            return "export_needs_fullfile"
     cap = INFERENCE_BUDGET_S if args.smoke_inference else MAX_DURATION_S
     if not 0.0 < float(args.duration_s) <= cap:
         return "bad_duration"
@@ -2737,7 +3193,7 @@ def _host_is_reaped(process) -> bool:
 
 
 def _required(report: Dict[str, Any], inference: bool = False,
-              fullfile: bool = False) -> bool:
+              fullfile: bool = False, export: bool = False) -> bool:
     """Success requires every proven fact; an unproven denial is a HOLD.
 
     An EXPLICIT `--smoke-inference` run additionally requires the fixed native
@@ -2762,6 +3218,19 @@ def _required(report: Dict[str, Any], inference: bool = False,
     (ready, EOF, a canonical four-field identity from the real pass, a cue
     queue that covers the whole file with monotonic real timestamps), and
     only then was playback really enabled - all with no short error code.
+
+    An EXPLICIT `--smoke-export` run additionally requires the SRT-export
+    acceptance contract on the nested `export` report: the EXISTING
+    `#export-srt-btn` was really offered (visible, not disabled) after the
+    READY pre-pass, ONE explicit click produced exactly ONE download anchor
+    whose href is a `blob:` URL and whose download name is a bounded `.srt`
+    name, the ONE created object URL was revoked again, the exported Blob is a
+    bounded text blob with a bounded, monotonic cue queue, and the export
+    wrote no path of its own and sent no request. The MKV remux opt-in is
+    OPT-IN ONLY: absent means absent (stated, never fabricated), and offered
+    means OFF by default with an honest refusal - disabled, with a bounded
+    non-empty reason, never silent - once an owner turns it ON, because there
+    is no server route for a container remux.
     """
     base = (report["loaded"] and report["play"] and report["seek"]
             and report["paused"] and report["closed_owned_host"]
@@ -2828,22 +3297,48 @@ def _required(report: Dict[str, Any], inference: bool = False,
     fullfile_report = report.get("fullfile")
     if not isinstance(fullfile_report, dict):
         return False
-    return bool(native
-                and fullfile_report.get("no_auto") is True
-                and fullfile_report.get("clicked") is True
-                and fullfile_report.get("analysis_seen") is True
-                and fullfile_report.get("transport_stop_clicked") is True
-                and fullfile_report.get("cancelled") is True
-                and fullfile_report.get("reaped") is True
-                and fullfile_report.get("stopped_at_origin") is True
-                and fullfile_report.get("restarted") is True
-                and fullfile_report.get("ready") is True
-                and fullfile_report.get("cpu_real") is True
-                and fullfile_report.get("cues_full") is True
-                and fullfile_report.get("cue_count", 0) > 0
-                and fullfile_report.get("timestamps_monotonic") is True
-                and fullfile_report.get("playback_enabled") is True
-                and fullfile_report.get("error") is None)
+    prepass = bool(native
+                   and fullfile_report.get("no_auto") is True
+                   and fullfile_report.get("clicked") is True
+                   and fullfile_report.get("analysis_seen") is True
+                   and fullfile_report.get("transport_stop_clicked") is True
+                   and fullfile_report.get("cancelled") is True
+                   and fullfile_report.get("reaped") is True
+                   and fullfile_report.get("stopped_at_origin") is True
+                   and fullfile_report.get("restarted") is True
+                   and fullfile_report.get("ready") is True
+                   and fullfile_report.get("cpu_real") is True
+                   and fullfile_report.get("cues_full") is True
+                   and fullfile_report.get("cue_count", 0) > 0
+                   and fullfile_report.get("timestamps_monotonic") is True
+                   and fullfile_report.get("playback_enabled") is True
+                   and fullfile_report.get("error") is None)
+    if not export:
+        return prepass
+    # The SRT-export acceptance contract, on its own nested report object.
+    export_report = report.get("export")
+    if not isinstance(export_report, dict):
+        return False
+    # The MKV remux opt-in: absent is a stated fact, offered is a contract.
+    remux_offered = export_report.get("remux_offered") is True
+    remux_ok = not remux_offered or (
+        export_report.get("remux_default_off") is True
+        and export_report.get("remux_on_disabled") is True
+        and export_report.get("remux_reason_present") is True)
+    return bool(prepass
+                and export_report.get("button_offered") is True
+                and export_report.get("clicked") is True
+                and export_report.get("anchor_created") is True
+                and export_report.get("href_blob") is True
+                and export_report.get("filename_bounded") is True
+                and export_report.get("url_created") is True
+                and export_report.get("url_revoked") is True
+                and export_report.get("blob_bounded") is True
+                and export_report.get("cue_count", 0) > 0
+                and export_report.get("cues_monotonic") is True
+                and export_report.get("no_file_written") is True
+                and export_report.get("error") is None
+                and remux_ok)
 
 
 def _apply_inference(target: Dict[str, Any], raw) -> None:
@@ -3015,6 +3510,13 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
     if bool(getattr(args, "smoke_fullfile", False)):
         report["fullfile"] = _initial_fullfile_report()
 
+    # The OPTIONAL SRT-export acceptance phase carries ONE more nested report
+    # with its own fixed key set. The flat report above stays EXACTLY as
+    # frozen, so an earlier client and the frozen contract see the same
+    # top-level keys with or without this phase.
+    if bool(getattr(args, "smoke_export", False)):
+        report["export"] = _initial_export_report()
+
     class OriginInterceptor(
             QtWebEngineCore.QWebEngineUrlRequestInterceptor):
         """Deny every non-exact-origin request BEFORE the wire."""
@@ -3092,6 +3594,11 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
             # legacy order (the user-controlled pass completes BEFORE
             # playback).
             fullfile_requested = bool(getattr(args, "smoke_fullfile", False))
+            # The SRT-export acceptance phase runs BETWEEN the whole-file
+            # pre-pass and the native phase, and only when explicitly
+            # requested: it proves the EXISTING owner export over the cues the
+            # completed pre-pass already shipped.
+            export_requested = bool(getattr(args, "smoke_export", False))
             # One permitted synthetic gesture per run, delivered ONLY inside
             # the owned widget, ONLY after the browser refused a programmatic
             # play(). No autoplay, sandbox, CSP or permission setting changes.
@@ -3143,13 +3650,42 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
             def advance_on_fullfile():
                 # The whole-file pre-pass is terminal only on the REAL
                 # completion facts plus the playback proof, or on any short
-                # error code: the denial probes never run before it is over.
+                # error code: the denial probes (and every later phase) never
+                # run before it is over.
                 if phase["name"] != "fullfile":
                     return
                 fullfile = report.get("fullfile") or {}
                 finished_prepass = (fullfile.get("ready") is True
                                     and fullfile.get("playback_enabled") is True)
                 if not (finished_prepass or fullfile.get("error")):
+                    return
+                if fullfile.get("error") is None and export_requested:
+                    # The export acceptance rides on a COMPLETED pass: a
+                    # failed pre-pass already establishes the run's failure,
+                    # so the export phase is never attempted on nothing.
+                    phase["name"] = "export"
+                    page.runJavaScript(EXPORT_PROBE)   # started once
+                    return
+                if inference_requested:
+                    phase["name"] = "inference"
+                    page.runJavaScript(INFERENCE_PROBE)   # started once
+                    return
+                phase["name"] = "probes"
+                run_probes_once()
+
+            def advance_on_export():
+                # The export acceptance is terminal on the completed download
+                # facts with no short code, or on any short code: the native
+                # phase and the denial probes never run before it is over.
+                if phase["name"] != "export":
+                    return
+                export = report.get("export") or {}
+                # Terminal on the COMPLETED download facts with no short code,
+                # or on any short code: the run never stalls behind it.
+                finished_export = (export.get("error") is not None
+                                   or (export.get("clicked") is True
+                                       and export.get("url_revoked") is True))
+                if not finished_export:
                     return
                 if inference_requested:
                     phase["name"] = "inference"
@@ -3202,6 +3738,18 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                 _apply_fullfile(fullfile, raw)
                 advance_on_fullfile()
 
+            def on_export_sample(raw) -> None:
+                # Applies the fixed SRT-export acceptance result, THEN
+                # advances: the later phases never run before it is over.
+                if finished["closed"]:
+                    return
+                export = report.get("export")
+                if export is None:
+                    # The phase can only exist with its own report object.
+                    return
+                _apply_export(export, raw)
+                advance_on_export()
+
             def maybe_send_gesture() -> None:
                 # A synthetic Qt widget gesture, gated three ways: --smoke
                 # only, a CAUGHT play_not_allowed only, and ONCE per run. It
@@ -3240,12 +3788,15 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
 
             def sample(_tick=None):
                 # Bounded sampling of the private probe window vars only: the
-                # scripts are the module constants PROBE_READ/INFERENCE_READ,
-                # never caller JavaScript.
+                # scripts are the module constants PROBE_READ/INFERENCE_READ/
+                # FULLFILE_READ/EXPORT_READ, never caller JavaScript.
                 if finished["closed"] or phase["name"] == "probes-done":
                     return
                 if phase["name"] == "fullfile":
                     page.runJavaScript(FULLFILE_READ, on_fullfile_sample)
+                    return
+                if phase["name"] == "export":
+                    page.runJavaScript(EXPORT_READ, on_export_sample)
                     return
                 if phase["name"] == "inference":
                     page.runJavaScript(INFERENCE_READ, on_inference_sample)
@@ -3282,6 +3833,9 @@ def _run_window(QtCore, QtWebEngineCore, QtWebEngineWidgets, app, args,
                 # and the native budget, summed and never shared.
                 bound_s = (SMOKE_BUDGET_S + FULLFILE_BUDGET_S
                            + INFERENCE_BUDGET_S)
+                if export_requested:
+                    # ...plus the export acceptance budget, also never shared.
+                    bound_s += EXPORT_BUDGET_S
             elif inference_requested:
                 bound_s = INFERENCE_BUDGET_S
             deadline.start(int(round(bound_s * 1000)))
