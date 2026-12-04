@@ -570,10 +570,14 @@
         "status": "SOURCE"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no singing/VAD-variant source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/singing.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-singing-cp102-20261204.json"
+        ],
+        "reason": "CP102: exact offline ports of frozen dialogue-focus filter splice and bounded VAD profiles with frozen caller derivation",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "asr.singing",

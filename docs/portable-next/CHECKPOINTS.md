@@ -3139,3 +3139,33 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   PARTIAL/PRESERVED terfisi yok; fixture eklenmedi. Ağırlıklı ilerleme
   11,75/59 = %19,92. Kurulum/merge/release HOLD; kurulu uygulama ve sahip
   verisi değişmedi.
+
+## CP102 — asr.singing: diyalog-odaklı ASR koşulu (çevrimdışı, eş çift)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (donmuş sözleşme
+  önce raporlandı, yazım sonrası inceleme koordinatör doğrulamasına
+  bırakıldı). Yazıcı ajan hiçbir git işlemi yapmadı; koordinatör tüm
+  kapıları yeniden koştuktan sonra commit etti.
+- Yüzey: `portable/analysis/singing.py` — donmuş `speech_focus.py`
+  (`7821769…`, satır 22/33) sözleşmelerinin birebir portu: `DIALOGUE_FILTER`
+  sabit dizgesi, `ffmpeg_audio_filter` (yalnızca diyalog önceliği ve
+  müzik-transkripsiyon YOKsa argv parçası; boolean olmayan tercih donmuş
+  ValueError ile reddedilir) ve üç sınırlı VAD profili. `ASRDecodeVariant`
+  donmuş çağrıcı bağlantılarını birebir tekrar eder (CUDA türevi
+  cuda_faster_whisper.py satır 371; CPU argv splice + diagnostics çifti
+  captions.py satır 225/230-231).
+- Dürüstlük: koşul NOT music/source separation notu korunur; hiçbir ses,
+  ffmpeg süreci, model veya GPU başlatılmaz; stdlib dışı ithalat yok;
+  donmuş blob yalnızca test referansıdır.
+- Testler: 38 yeni test (sözleşme, donmuş-parite: 4 kombinasyon matrisi,
+  169 komboluk boolean-dışı parite, 200 rastgele istek, hata-reddi, çapa
+  doğrulama; dürüstlük). Yazıcının ilk koşusunda 2 testin (donmuş çağrıcı
+  alıntısı ve kompozisyon dürüstlük sınırı) başarısız olduğu koordinatör
+  tarafından doğrulandı; yazıcı düzeltti, koordinatör yeşil koşumu onayladı.
+  Analiz suite 231 → 269 OK; host 203 OK; UI 767/767; `check.py` passed;
+  guard `--check` ok.
+- Kayıt defteri: `asr.singing` UNVERIFIED (entrypoint + evidence);
+  `data_fixture_verified` ve global bayraklar false; PARTIAL terfisi yok.
+  Ağırlıklı ilerleme 12/59 = %20,34. HOLD: gerçek Silero VAD davranışı,
+  ffmpeg'in parçayı kabulü ve gerçek şarkı transkriptleri.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
