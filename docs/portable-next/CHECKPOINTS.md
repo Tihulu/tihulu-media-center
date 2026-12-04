@@ -3110,3 +3110,32 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   dolduruldu, reason 167 karakter); `data_fixture_verified` ve global
   bayraklar false KALDI; PARTIAL/PRESERVED terfi yok; fixture eklenmedi.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP101 — asr.queue.integrity: çevrimdışı kuyruk bütünlüğü (üç sözleşme taşındı)
+
+- Amaç: `asr.queue.integrity` için "no TS integrity/continuity source"
+  gerekçesini karşılayan GERÇEK bir çevrimdışı aday yüzeyi. Eş çift:
+  yazan Step5 Preview, inceleyen Nemotron 550B; ajanlar koordinatör
+  talimatıyla commit/push, registry ve donanım dışında kaldı.
+- Taşınan üç donmuş sözleşme (`7821769…` birebir doğrulandı):
+  `CaptionPacketGuard` (yan kopya paket süzgeci), `TransportContinuityMeter`
+  (salt-okunur süreklilik ölçer) ve `accepted_whisper_segments` +
+  `strip_test_page_artifact` (çözme-sonrası kapı). Ek olarak
+  `CaptionQueueIntegrity` bu ikisini donmuş okurun sınırlı alım döngüsünde
+  birleştirir: ölç, süz, biriktir, ağır hasarlı klibi TAMAMEN at
+  (critical_gaps>=3 / invalid>=12). Donmuş sabitler captions_overlay.py
+  okuyucusundan: 300 paket, 24 MiB tampon, klibi keserken guard SIFIRLANMAZ.
+- Testler: yeni 59 test — sözleşme, PARİTE (aynı sentetik akış donmuş blob ve
+  aday modüle beslenip keepte edilen bayt, sayaçlar, snapshot'lar, kabul
+  edilen nesnelerin kimliği ve ret nedenleri birebir) ve dürüstlük testleri.
+  Analiz suite 172 → 231 OK; host 203 OK; UI 767/767; `check.py` passed;
+  guard `--check` ok. Paritenin boş olmadığı 3 kasıtlı mutasyonla kanıtlandı.
+- Sağlıklı sınır (Nemotron raporu): bu bir ÇEVRİMDIŞI sözleşme yüzeyidir;
+  gerçek DVB-T2 TS, gerçek Whisper davranışı ve gerçek yayın sesi ayrı
+  sahip-yetkili kabul kapılarıdır (HOLD). Hiçbir donanım, model, kurulum,
+  registry bayrağı, HOME verisi, merge/release veya git işlemi yapılmadı.
+- Kayıt defteri: `asr.queue.integrity` satırı UNVERIFIED (entrypoint +
+  evidence, gerekçe); `data_fixture_verified` ve global bayraklar false KALDI;
+  PARTIAL/PRESERVED terfisi yok; fixture eklenmedi. Ağırlıklı ilerleme
+  11,75/59 = %19,92. Kurulum/merge/release HOLD; kurulu uygulama ve sahip
+  verisi değişmedi.
