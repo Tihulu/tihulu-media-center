@@ -2806,3 +2806,23 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   parametresi kesintili iletildiğinden komutlar `cd A || cd B` fallback'iyle
   koşuldu. Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi
   değişmedi.
+
+## CP96 — Windows CI: scripted worker LF emission (CP95 düzeltmesi)
+
+- CP95 DÜZELTMESİ: CP95'teki teşhis "yavaş süreç/timeout" Yanlış'tı;
+  30 sn bekleme yamaması geri alındı. CI günlüğü asıl hatayı gösterdi:
+  `status: error, error: worker_oversized` — ANINDA reddi, zaman aşımı değil.
+- KÖK NEDEN: testin betik worker'ı (FULLFILE_CHILD) satırları metin modunda
+  `sys.stdout.write(... + "\n")` ile yazıyor. Windows metin modu pipe'da
+  `\n` -> `\r\n` çevirir; host'un kanonik form kontrolü
+  (`json.dumps(response) + "\n"` ile bayt bayt eşitlik) CRLF satırını
+  reddedip `worker_oversized` üretiyor. Protokol pini LF'dir (analysis.py
+  "Pinned json.dumps + LF") — ihlal eden TEST WORKER'ıydı, ürün değil.
+- ONARIM (test kapsamı): FULLFILE_CHILD artık satırları BAYT düzeyinde
+  yazıyor (`sys.stdout.buffer.write((payload + "\n").encode("ascii"))`) —
+  3 yazım noktası tek `emit()` altında. padding modu (newlinesiz, kasıtlı)
+  değişmedi. Host/worker zaman aşıımları ve protokol pini DEĞİŞMEDİ.
+- DOĞRULAMA: test OK (iki alt senaryo); host suite 150 OK; child çıktısı
+  doğrudan denetlendi: 115.454 bayt, hiç CR yok, her satır kanonik
+  `json.dumps + LF`; `check.py` tüm aşamalar PASS. UI/guard/koruma suite
+  etkilenmedi; guard exit 3 / 120 engel, HOLD korunuyor.
