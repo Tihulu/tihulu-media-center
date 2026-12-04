@@ -2826,3 +2826,85 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrudan denetlendi: 115.454 bayt, hiç CR yok, her satır kanonik
   `json.dumps + LF`; `check.py` tüm aşamalar PASS. UI/guard/koruma suite
   etkilenmedi; guard exit 3 / 120 engel, HOLD korunuyor.
+
+## CP97 — kayıt defteri doğruluk turu: üç MISSING satırı UNVERIFIED (aday yüzeyler ZATEN gönderilmiş), 2026-12-04
+
+- KAPSAM: yalnızca `docs/portable-next/feature-preservation.json` (üç satır),
+  bu checkpoint ve üç YENİ kanıt JSON'u
+  (`docs/portable-next/evidence/{srt-export,ai-profiles,ai-settings}-cp97-20261204.json`).
+  `portable/**` altında HİÇBİR dosya değişmedi: kod yok, test yok, fixture yok;
+  bu bir doğruluk turudur, yeni yüzey değildir.
+- BULGU: üç satırda aday `entrypoint`/`evidence` boş ve statü MISSING idi
+  ("no SRT sidecar or MKV remux source" / "no AI-profile source" /
+  "no settings surface; CLI flags only"), oysa yüzeyler ve onları çalıştıran
+  testler ZATEN gönderilmişti:
+  * `subtitles.srt.export` — `portable/ui/state.js` içinde `buildSrtExport`
+    (saf, bellekte SRT serileştirici), `portable/ui/app.js` içinde
+    `handleExportSrt` + click kablosu, `portable/ui/index.html` içinde
+    `#export-srt-btn`/`#export-srt-status`; test
+    `portable/ui/srt-export.test.js` (20 test). Ayrıntı: YALNIZCA gönderilmiş
+    tam dosya altyazı anlık görüntüsü serileştirilir — hiçbir cue uydurulmaz,
+    onarılmaz veya getirilmez; bozuk/ters/sıfır uzunluklu/boş metinli cue
+    DÜŞÜRÜLÜR (onarılmaz), numaralandırma bellekte 1..N'dir ve host `cue_id`
+    asla yansıtılmaz; zamanlar cue'un kendi `start_ms`/`end_ms` değerlerinden
+    gelir; blok sahteciliği kaçırılamaz (metindeki boş satır ve gömülü `-->`
+    kaçırılır, gönderilmiş parser aynı cue'ları geri okur); serileştirici
+    KENDİ BİR sınır EKLEMEZ (5000 cue'luk sınır testi) — anlık görüntü zaten
+    `analysis-client.js` sınırında gelir; ön geçiş READY değilse veya kuyruk
+    boşsa dışa aktarma ÇALIŞMAZ; uygulama hiçbir yol seçmez, sidecar yazmaz,
+    remux teklif etmez — tarayıcı indirme dışındaki her şey kapalıdır.
+  * `ai.profiles` — 287b6d8 ile gönderilen SUNUCU tarafı yüzey:
+    `portable/host/analysis.py` (PROFILE_KEY_SET/PROFILE_NAME/MAX_PROFILES,
+    `validate_profile_name`/`validate_profile`, `profile_snapshot`/`_create`/
+    `_update`/`_delete`/`_select`) ve `portable/host/server.py`
+    (`/api/analysis/profiles` GET+POST, `MAX_PROFILE_BODY_BYTES` 2048, origin
+    korumalı); test `portable/host/test_analysis.py::NamedProfileTests`
+    (6 test; `test_analysis.py` tamamı 103, `portable/host` 203). Yüzey
+    HOST-ONLY'dur: `portable/ui` altında hiçbir profil dosyası/demeti yoktur
+    (`analysis-client.js` profil rotası da tanımaz) — bu kayıtta açıkça
+    yazılır, UI paritesi İDDİA EDİLMEZ.
+  * `ai.settings` — CP86 ile gönderilen SALT OKUNUR panel:
+    `portable/ui/index.html` (`#ai-settings-panel` ve sabit alt kimlikleri),
+    `portable/ui/state.js` (`deriveAiSettings` + donmuş satır/alan/değer
+    sözlüğü/değişim/kilit kümeleri), `portable/ui/app.js`
+    (`renderSettingsRows(deriveAiSettings(aiSettingsSnapshots()))` kablosu)
+    ve var olan iki uç noktayı okuyan gönderilmiş
+    `portable/ui/analysis-client.js`; test `portable/ui/ai-settings.test.js`
+    (31 test). Panel YENİ rota, POST, form, parola, belirteç veya yol alanı
+    eklemez; satır yalnızca uç noktası GERÇEKTEN yanıtladığında değer gösterir,
+    aksi halde `not_checked`; özel miras anahtarları ve sunucu aygıt/işçi
+    bayrakları "kilitli" olarak yazılır, hiçbiri değer göstermez.
+- KAYIT DEĞİŞİKLİĞİ (tam olarak üç satır): her üç satırda aday `entrypoint`
+  ve `evidence` GERÇEK gönderilmiş dosyalarla dolduruldu, `reason` yeniden
+  yazıldı (200 karakter sınırı, satırsonu yok; biri tam sınırda 200) ve statü
+  MISSING → UNVERIFIED yapıldı. `data_fixture_verified` üç satırda da false
+  KALDI; PARTIAL/PRESERVED terfi YAPILMADI; `baseline_identity_verified` ve
+  `runtime_parity_verified` false KALDI.
+- CP83 BEKLEYİŞ NOTU: sahibin "doğrulanmış fixture'lar artık engel saymasın"
+  şeması geliştirme kararı HÂLÂ BEKLEMEDE; bu nedenle bu tur YALNIZCA
+  MISSING → UNVERIFIED yapar. PARTIAL için `portable/preservation/**` altında
+  satır başına tam olarak bir veri fixture'ı ve gerçek (sahip/tarayıcı veya
+  Qt) kabulü gerekir; bu turda hiçbir fixture EKLENMEDİ.
+- DOĞRULAMA (hepsi bu worktree'ta, baş HEAD `c19aa8c`):
+  `node --check` her UI modülü için AYRI AYRI OK (tek komutla değil, dosya
+  dosya); `node --test portable/ui/*.test.js` → 753 test / 141 suite, 753 pass,
+  0 fail, 0 cancelled, 0 skipped, 0 todo (411.7 ms);
+  `node --test portable/ui/srt-export.test.js` → 20 test, 20 pass, 0 fail
+  (51.7 ms); `node --test portable/ui/ai-settings.test.js` → 31 test, 31 pass,
+  0 fail (46.45 ms);
+  `python3 -B -m pytest portable/host/test_analysis.py::NamedProfileTests -q`
+  → 6 passed (0.19 s); `python3 -B -m pytest portable/host -q` → 203 passed
+  (37.30 s); `python3 -B -m pytest portable/preservation -q` → 40 passed;
+  `python3 -B portable/check.py` → `passed: true` (tüm aşamalar exit 0);
+  guard `--check` → ok:true, exit 0 (18 PARTIAL / 7 UNVERIFIED / 34 MISSING);
+  guard `--require-ready` → exit 3, 120 engel — engel listesi değişim öncesi
+  ile BİREBİR AYNI (üç satır hem önce hem sonra `not_preserved` +
+  `data_fixture_unverified` engelini üretiyordu, statü UNDVERIFIED olunca
+  değişmedi).
+- NE YAPILMADI: hiçbir kod/test/fixture/style dosyası değişmedi; hiçbir bayrak
+  çevrilmedi; hiçbir satır PARTIAL veya PRESERVED yapılmadı; engel sayısı
+  120'de kaldı; kurulum, merge, release, donanım, HOME/sahip verisi ve ayar
+  değişikliği YOK. Commit ve push koordinatör talimatıyla bu değişikliği
+  içeren TEK commit (İngilizce mesaj) ile `feat/portable-next`'e yapılır;
+  commit SHA ve 3 platformlu CI sonucu ayrıca rapor edilir.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
