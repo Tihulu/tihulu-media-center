@@ -1,0 +1,78 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.speakers.sound",
+  "date": "2026-12-05",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "fdba49f",
+  "head_at_finish": "fdba49f",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP103",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/speakers_sound.py",
+      "portable/analysis/test_speakers_sound.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/asr-speakers-sound-cp103-20261205.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/queue_integrity.py",
+      "portable/analysis/singing.py",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: exact ports of the frozen speaker-clustering, sound-event and two-source contracts, driven by synthetic input only",
+    "frozen_anchors": [
+      "source/installed-package/tv_center/free_speakers.py (VoiceClusters, cluster_windows, _serve gates)",
+      "source/installed-package/tv_center/sound_event_captions.py (sound_prefix, decorate_caption, decorate_result)",
+      "source/installed-package/tv_center/audio_classifiers.py (classify_event_scores, voice_prediction)",
+      "source/installed-package/tv_center/overlap_separation.py (accept_two_transcripts)",
+      "source/installed-package/tv_center/speaker_market.py (gated pyannote refusal)",
+      "source/installed-package/tv_center/captions.py (_speaker_details order and diagnostics keys)"
+    ],
+    "composition": "SpeakerSoundSurface composes the frozen order: real ASR text first, then the optional bounded speaker clustering (offline: the frozen refusals), then the display-only sound lines, then the perceived-voice category (skipped on the two-source path)",
+    "coordinator_corrections": [
+      "the implementation's acoustic_model_dir now falls back to the frozen default root for a missing root, exactly as the frozen Path(root or ROOT) does (a test proved the divergence before the fix)",
+      "the honesty no-snapshot-dependency test now inspects executable statements, so the docstring's own 'no subprocess is started' prose is not mistaken for a dependency"
+    ],
+    "honesty_rules": [
+      "an unknown voice is never coerced into a wrong identity (None at the frozen ceiling)",
+      "a silent or rejected result never triggers diarization",
+      "sound tags are display-only and never rewrite the original text",
+      "a perceived voice category is never turned into a demographic fact",
+      "no real audio, no model weights, no demographic inference is claimed"
+    ]
+  },
+  "pairing": {
+    "implementers": "Step5 Preview writer subagents (ses_dbe9e738efe6f... / ses_dbf24d97affecxvU9zZ3a4SZmN / ses_dfb3eacceffeYMayEJmOdNdJp9)",
+    "reviewers": "Nemotron 550B reviewer subagents (ses_dbe9f7419ffew1shyxqmlhOMKt reported the frozen contracts; later reviewer launches failed with 'model not available')",
+    "interruption_log": "three consecutive writer/stream terminations ('OpenAI Chat stream ended without finish_reason') and repeated Nemotron model unavailability forced the coordinator to write the test suite itself, following the CP101/CP102 pattern; the implementation stayed in the writer agents' exclusive files"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_speakers_sound.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_speakers_sound.py: 93 tests (contract, frozen-parity and honesty layers)",
+    "parity_method": "the frozen blobs are loaded through a bounded git cat-file at 7821769eb7aed576dd426ec18ffce3696d93a00d from the root-verified worktree into test-owned temp files; captions.py is never imported (it imports the uninstalled Text Center runtime) but its verbatim lines are asserted",
+    "parity_scope": "VoiceClusters and cluster_windows over random and adversarial embeddings/windows; classify_event_scores and voice_prediction over randomized score rows/probability triples; sound_prefix and decorate_result over randomized events/results and languages; accept_two_transcripts over shifted, leaked and randomized pairs; every transcribed refusal message quoted verbatim from its frozen blob",
+    "analysis_suite": "362 tests OK (was 269 before this feature)",
+    "host_suite": "203 tests OK",
+    "ui_suite": "767 pass / 0 fail",
+    "check_py": "portable/check.py: passed true",
+    "guard_check": "python3 portable/preservation/guard.py --check: ok true, exit 0"
+  },
+  "registry": {
+    "row": "asr.speakers.sound",
+    "changed": true,
+        "status": "UNVERIFIED",
+    "reason_recorded": "CP103: offline ports of the frozen voice clustering, sound-event display and two-source contracts with parity tests and the frozen refusals",
+    "why_not_promoted": "real Resemblyzer / AST / audEERING / SepFormer weights, real diarization accuracy, demographic inference and hardware are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}
