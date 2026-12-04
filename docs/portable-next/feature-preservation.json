@@ -392,10 +392,17 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no SRT sidecar or MKV remux source",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/ui/app.js",
+     "portable/ui/state.js",
+     "portable/ui/index.html"
+    ],
+    "evidence": [
+     "portable/ui/srt-export.test.js",
+     "docs/portable-next/evidence/srt-export-cp97-20261204.json"
+    ],
+    "reason": "CP97: in-memory SRT export of the SHIPPED whole-file cue snapshot only (nothing invented, repaired or fetched); browser download, no sidecar/remux; UNVERIFIED under the CP83 fixture rule",
+    "status": "UNVERIFIED"
    },
    "data_fixture_verified": false,
    "id": "subtitles.srt.export",
@@ -769,10 +776,16 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no AI-profile source",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/host/analysis.py",
+     "portable/host/server.py"
+    ],
+    "evidence": [
+     "portable/host/test_analysis.py",
+     "docs/portable-next/evidence/ai-profiles-cp97-20261204.json"
+    ],
+    "reason": "CP97: named profiles on the EXISTING CPU analysis slot (287b6d8): shipped validator as the only judge, 2048-byte route, names+selection over GET only, host-only; UNVERIFIED under the CP83 fixture rule",
+    "status": "UNVERIFIED"
    },
    "data_fixture_verified": false,
    "id": "ai.profiles",
@@ -813,10 +826,18 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no settings surface; CLI flags only",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/ui/index.html",
+     "portable/ui/app.js",
+     "portable/ui/state.js",
+     "portable/ui/analysis-client.js"
+    ],
+    "evidence": [
+     "portable/ui/ai-settings.test.js",
+     "docs/portable-next/evidence/ai-settings-cp97-20261204.json"
+    ],
+    "reason": "CP97: shipped READ-ONLY settings panel over the two EXISTING host endpoints via the shipped client - bounded tokens, no new route, no form, no storage; UNVERIFIED under the CP83 fixture rule",
+    "status": "UNVERIFIED"
    },
    "data_fixture_verified": false,
    "id": "ai.settings",
