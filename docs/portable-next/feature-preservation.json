@@ -548,10 +548,14 @@
         "status": "SOURCE"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no diarization or sound-event source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/speakers_sound.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-speakers-sound-cp103-20261205.json"
+        ],
+        "reason": "CP103: offline ports of frozen voice clustering, sound-event display and two-source contracts with parity tests and frozen refusals",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "asr.speakers.sound",

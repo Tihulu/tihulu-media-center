@@ -3169,3 +3169,42 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 12/59 = %20,34. HOLD: gerçek Silero VAD davranışı,
   ffmpeg'in parçayı kabulü ve gerçek şarkı transkriptleri.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP103 — asr.speakers.sound: konuşmacı/ses olayı sözleşmeleri (eş çift + koordinatör testi)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (donmuş sözleşmeler
+  `free_speakers.py`, `sound_event_captions.py`, `audio_classifiers.py`,
+  `overlap_separation.py`, `speaker_market.py`, `captions.py` çıkarıldı).
+  Üç ardışık yazar oturumu ve iki inceleyici oturumu model tarafından
+  kesildi ("stream ended without finish_reason" / "model not available");
+  koordinatör, ajanların kendi dosyalarına DOKUNMADAN yalnızca test
+  dosyasını CP101/CP102 deseniyle yazdı. Uygulama yine de yazıcı ajanın
+  dosyasıdır ve koordinatör onu yalnızca donmuş uyumu doğrulayarak düzeltti
+  (aşağıya bakın).
+- Yüzey: `portable/analysis/speakers_sound.py` — VoiceClusters (0.76 / 4
+  hoparlör, 256-D, 1e-6 büyüklük eşiği, `u*min(count,8)+v` ağırlık ortalaması,
+  bilinmeyen ses için None), cluster_windows (18 pencere / 30 tur, 0.4-s yay,
+  0.15-s birleşim), PCM kapıları ve donmuş ret mesajları, ölçülebilir puan
+  eşlemleri (classify_event_scores / voice_prediction), yalnız gösterim
+  amaçlı ses etiketi süslemesi ve iki-kaynak kabul kuralı.
+  `SpeakerSoundSurface` donmuş sırayla birleştirir: gerçek ASR metni önce,
+  sonra isteğe bağlı konuşmacı kümelenmesi, sonra gösterim etiketleri.
+- KOORDİNATÖR DÜZELTMELERİ (testin kanıtladığı sapmalar, uyumsuzluk
+  yaratmadan düzeltildi): (1) `acoustic_model_dir` artık eksik kök için
+  donmuş `Path(root or ROOT)` davranışını birebir uygular; (2) dürüstlük
+  testi yalnızca YÜRÜTÜLEBİLİR ifadelere bakar, böylece docstring'in
+  "subprocess başlatılmaz" cümlesi bağımlılık sanılmaz.
+- Testler: 93 test (sözleşme + donmuş-parite + dürüstlük). Parite aynı
+  sentetik girdiyi donmuş blob ve aday modüle besler: VoiceClusters /
+  cluster_windows (rastgele ve sınır vektörler), classify_event_scores /
+  voice_prediction (rastgele satırlar/olasılıklar), sound_prefix /
+  decorate_result (rastgele olaylar, diller), accept_two_transcripts
+  (kaydırılmış, sızan ve rastgele çiftler). `captions.py` İTHAL EDİLMEZ
+  (Text Center çalışma zamanı kurulu değil) ama alıntıları bayt düzeyinde
+  doğrulanır. Analiz suite 269 → 362 OK; host 203 OK; UI 767/767;
+  `check.py` passed; guard `--check` ok.
+- Kayıt defteri: `asr.speakers.sound` UNVERIFIED (entrypoint + evidence);
+  `data_fixture_verified` ve global bayraklar false; PARTIAL terfisi yok.
+  Ağırlıklı ilerleme 12,5/59 = %21,19. HOLD: gerçek model ağırlıkları,
+  gerçek diyarizasyon doğruluğu, demografik çıkarım ve donanım.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
