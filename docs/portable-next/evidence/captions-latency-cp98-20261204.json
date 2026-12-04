@@ -1,0 +1,62 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "captions.latency",
+  "date": "2026-12-04",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "073b874de38165e6eb8b15c351cbe0cd9983cfb0",
+  "head_at_finish": "073b874de38165e6eb8b15c351cbe0cd9983cfb0",
+  "autonomy": "isolated development worktree only; registry/evidence/checkpoint documentation only — no code change, no fixture, no flag flip, no git push by another agent, no merge, no install, no hardware, no models, no HOME/data, no settings change, no non-loopback traffic, no subagents, no autoplay",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP98",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/feature-preservation.json",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/word-cues-cp98-20261204.json",
+      "docs/portable-next/evidence/captions-latency-cp98-20261204.json"
+    ],
+    "unchanged_paths": [
+      "portable/**",
+      "source/**",
+      "installer/**",
+      "portable/preservation/**"
+    ],
+    "note": "CP98 is a second registry-accuracy pass. The latency-measurement surface shipped in commit 243244c (recorded in evidence/captions-latency-20261202.json) and was NOT re-implemented or modified here; this session only re-read the shipped sources and re-ran their existing tests against HEAD 073b874, then filled the previously EMPTY candidate.entrypoint / candidate.evidence of the registry row."
+  },
+  "surface": {
+    "shipped_commit": "243244cce2c9378e55456d76e535c7b38fad1ef0 feat(portable): opt-in bounded caption latency measurement on the whole-file route",
+    "entrypoints": {
+      "portable/analysis/worker.py": "the explicit --latency CLI flag (both backends, both modes, never a download), LATENCY_KEYS (decode_ms, infer_ms, total_ms), latency_fields() and with_latency(): with the flag every response and every whole-file chunk line carries the three additive duration fields as bounded u32 decimal strings measured on the monotonic clock inside the owned process; a stage that never ran reports a real \"0\"; without the flag the frozen shapes stay byte for byte and the whisper.cpp argv is never changed",
+      "portable/host/analysis.py": "valid_latency_fields() strict validation (the response key set must be the frozen set or that set plus the COMPLETE triple; a partial, mistyped, over-long or neighbouring key fails closed as worker_protocol), build_worker_command(..., latency=) appending --latency ONLY on the explicit whole-file route, and the additive latency snapshot section carrying the worker triple beside the host's own bounded publish_ms"
+    },
+    "contract": [
+      "opt-in only: the flag is explicit on the command line; an ordinary run is the frozen shape byte for byte, windowed and whole-file alike",
+      "measured, never estimated: whole monotonic milliseconds inside the owned process; never a wall clock, never a sum and never an estimate",
+      "strict host validation: the complete triple or nothing — any partial/mistyped/over-long/neighbouring key fails closed as worker_protocol",
+      "bounded: u32 decimal strings, the host's own publish_duration bounded beside the worker triple in an additive snapshot section",
+      "windowed route untouched: the frozen windowed schema would reject the field, so the windowed command never asks for the flag",
+      "the idle measurement section publishes an empty object, never None"
+    ],
+    "stated_gap": "the legacy surface also RECOMMENDED a buffer offset (performance_lab recommend()) without ever lowering the current one; no buffer recommendation UI is ported here — this candidate is the measurement substrate only"
+  },
+  "tests": {
+    "runner": "python3 -B -m unittest (stdlib only; real child processes and generated tmp assets only, no model download and no owner model)",
+    "analysis_suite": {"command": "python3 -B -m unittest discover -s portable/analysis -p \"test_*.py\"", "tests": 172, "pass": 172, "fail": 0, "errors": 0, "skipped": 0, "duration_s": 3.976},
+    "worker_latency_tests": {"command": "python3 -B -m unittest portable.analysis.test_worker.LatencyCliTests portable.analysis.test_worker.LatencyMeasurementTests", "tests": 7, "pass": 7, "fail": 0, "covers": "the flag reaching worker construction, windowed responses carrying the triple, an ordinary run emitting no latency fields, error responses carrying it too, values bounded into the u32 range, whole-file chunks carrying it on every line"},
+    "host_analysis_suite": {"command": "python3 -B -m unittest discover -s portable/host -p \"test_analysis.py\"", "tests": 103, "pass": 103, "fail": 0, "errors": 0, "skipped": 0, "duration_s": 24.054},
+    "host_latency_tests": {"command": "python3 -B -m unittest portable.host.test_analysis.LatencyMeasurementHostTests", "tests": 6, "pass": 6, "fail": 0, "covers": "the whole-file command asking for the measurement on request, the ordinary whole-file command unchanged, the windowed command never asking, the triple as bounded decimal strings, a broken triple failing closed, the idle snapshot carrying an empty measurement"}
+  },
+  "registry": {
+    "row": "captions.latency",
+    "changed": true,
+    "status_before": "UNVERIFIED",
+    "status_after": "UNVERIFIED",
+    "reason_before": "no caption offset or buffer recommendation source",
+    "reason_after": "CP98: opt-in bounded latency measurement on the whole-file route: worker --latency stamps bounded decode/infer/total ms, host validates; UNVERIFIED under the CP83 fixture rule",
+    "entrypoint_recorded": ["portable/analysis/worker.py", "portable/host/analysis.py"],
+    "evidence_recorded": ["portable/analysis/test_worker.py", "portable/host/test_analysis.py", "docs/portable-next/evidence/captions-latency-cp98-20261204.json"],
+    "unchanged_flags": "data_fixture_verified stays false; baseline_identity_verified and runtime_parity_verified stay false; no PARTIAL and no PRESERVED; the status was already UNVERIFIED and is NOT changed by this pass",
+    "why_not_promoted": "the status was already UNVERIFIED and this pass only corrects the row's surface description; PARTIAL promotion requires exactly one data fixture per PARTIAL row inside portable/preservation/** plus a real owner-side acceptance, and the owner's schema-evolution decision is still pending (CP83)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; no fixture added, no flag flipped, blockers unchanged at 120"
+}

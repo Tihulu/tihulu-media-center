@@ -2908,3 +2908,90 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   içeren TEK commit (İngilizce mesaj) ile `feat/portable-next`'e yapılır;
   commit SHA ve 3 platformlu CI sonucu ayrıca rapor edilir.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP98 — ikinci kayıt defteri doğruluk turu: asr.word.cues UNVERIFIED + captions.latency satırı gerçek yüzeyle dolduruldu, 2026-12-04
+
+- KAPSAM: yalnızca `docs/portable-next/feature-preservation.json` (tam olarak iki
+  satır), bu checkpoint ve iki YENİ kanıt JSON'u
+  (`docs/portable-next/evidence/{word-cues,captions-latency}-cp98-20261204.json`).
+  `portable/**` altında HİÇBİR dosya değişmedi: kod yok, test yok, fixture yok,
+  stil dosyası yok; bu bir doğruluk turudur, yeni yüzey değildir.
+- BULGU 1 — `asr.word.cues`: satır MISSING idi (CP85 gerekçesi: "locked fixture
+  harness needs one data fixture per PARTIAL row"), oysa yüzey ZATEN
+  gönderilmişti ve test ediliyordu. Gönderilmiş kaynak: CP85 yüzeyi
+  `portable/analysis/worker.py` (açık `--word-times` bayrağı, varsayılan KAPALI;
+  `_segment_words` sıkı doğrulayıcı; cue ile AYNI mutlak medya saatinde cue
+  başına sınırlı `words[]` listesi ve kelime başına `start_ms`/`end_ms`/`text`
+  üçlüsü; `MAX_WORDS` 256 / `MAX_WORDS_PER_SEGMENT` 64 / `MAX_WORD_TEXT_BYTES`
+  400) ve `portable/host/analysis.py` (`valid_word`/`valid_words` host tarafı
+  doğrulaması, `validate_analysis_config(word_times=)` yalnızca yerel CPU
+  (`bad_word_times`/`bad_device`), yalnızca tam dosya komut satırına
+  `--word-times`, `FULLFILE_MAX_WORDS` 32768 ve `too_many_words` kapanış kodu;
+  pencere yolunun donmuş şeması değişmedi). Testler: `portable/analysis/
+  test_worker.py` (WordLevel 14), `portable/analysis/test_worker_native.py`
+  (-k Word: 14), `portable/host/test_analysis.py` (-k word: 12).
+- BULGU 2 — `captions.latency`: satır statüsü UNVERIFIED ama aday
+  `entrypoint`/`evidence` BOŞ ve gerekçe "no caption offset or buffer
+  recommendation source" idi. Oysa commit 243244c ("opt-in bounded caption
+  latency measurement on the whole-file route") ölçüm altyapısını ZATEN
+  göndermişti: `portable/analysis/worker.py` (açık `--latency` bayrağı, her
+  yanıt ve tam dosya chunk satırına `decode_ms`/`infer_ms`/`total_ms`; monoton
+  milisaniye, u32 ondalık dize, duvar saati/asla toplam/tahmin YOK; hiç
+  çalışmayan aşama gerçek `"0"`; bayrak yokken donmuş şekiller bayt bayt aynı)
+  ve `portable/host/analysis.py` (`valid_latency_fields` sıkı doğrulama —
+  kısmi/yanlış tipte/uzun/komşu anahtar `worker_protocol` ile KAPANIR;
+  yalnızca tam dosya komut satırına `--latency`; anlık görüntüye ek
+  `latency` bölümü: işçi üçlüsü + host'un kendi sınırlı `publish_ms`; boşta
+  ölçüm boş nesne, `None` değil; pencere yolu asla istemez). Testler:
+  `portable/analysis/test_worker.py` (`LatencyCliTests` + `LatencyMeasurementTests`
+  birlikte 7), `portable/host/test_analysis.py`
+  (`LatencyMeasurementHostTests` 6). Miras yüzeyin tampon ÖNERİ kısmı
+  (performance_lab `recommend()`) port edilMEDİ — bu açıkça yazılır.
+- KAYIT DEĞİŞİKLİĞİ (tam olarak iki satır):
+  * `asr.word.cues` — statü MISSING → UNVERIFIED; gerekçe yeniden yazıldı (186
+    karakter, satırsonu yok, sonu "UNVERIFIED under the CP83 fixture rule");
+    kanıt listesine `docs/portable-next/evidence/word-cues-cp98-20261204.json`
+    EKLENDİ (mevcut dört kanıt korundu).
+  * `captions.latency` — statü UNVERIFIED DEĞİŞMEDİ; aday `entrypoint` GERÇEK
+    gönderilmiş dosyalarla dolduruldu (`portable/analysis/worker.py`,
+    `portable/host/analysis.py`); `evidence` gönderilmiş test dosyaları + bir
+    yeni kanıt JSON'u ile dolduruldu; gerekçe gerçek yüzeyi anlatacak şekilde
+    yeniden yazıldı (175 karakter, satırsonu yok).
+  * Her iki satırda `data_fixture_verified` false KALDI; PARTIAL/PRESERVED
+    terfi YAPILMADI; `baseline_identity_verified` ve `runtime_parity_verified`
+    false KALDI.
+- CP83 BEKLEYİŞ NOTU: sahibin "doğrulanmış fixture'lar artık engel saymasın"
+  şeması geliştirme kararı HÂLÂ BEKLEMEDE; bu tur YALNIZCA satır doğruluğu
+  (MISSING → UNVERIFIED ve boş aday alanlarının doldurulması) yapar. PARTIAL için
+  `portable/preservation/**` altında satır başına tam olarak bir veri
+  fixture'ı ve gerçek (sahip/tarayıcı veya Qt) kabulü gerekir; bu turda hiçbir
+  fixture EKLENMEDİ.
+- DOĞRULAMA (hepsi bu worktree'de, baş HEAD `073b874`):
+  `node --check` her UI modülü için AYRI AYRI OK (tek komutla değil, dosya
+  dosya); `node --test portable/ui/*.test.js` → 753 test / 141 suite, 753 pass,
+  0 fail, 0 cancelled, 0 skipped, 0 todo (419.84 ms);
+  `python3 -B portable/check.py` → `passed: true` (tüm aşamalar exit 0);
+  guard `--check` → ok:true, exit 0 (18 PARTIAL / 8 UNVERIFIED / 33 MISSING);
+  guard `--require-ready` → exit 3, 120 engel — engel listesi değişiklik
+  ÖNCESİ ile BİREBİR AYNI (120 == 120, `not_preserved:asr.word.cues` +
+  `data_fixture_unverified:asr.word.cues` ve `not_preserved:captions.latency` +
+  `data_fixture_unverified:captions.latency` korundu);
+  `python3 -B -m pytest portable/preservation -q` → 40 passed (0.82 s);
+  `python3 -B -m unittest discover -s portable/analysis -p "test_*.py"` →
+  172 test, 172 pass, 0 fail (3.976 s);
+  `python3 -B -m unittest portable.analysis.test_worker -k WordLevel` → 14
+  pass, 0 fail; `python3 -B -m unittest portable.analysis.test_worker_native
+  -k Word` → 14 pass, 0 fail;
+  `python3 -B -m unittest discover -s portable/host -p "test_analysis.py"` →
+  103 test, 103 pass, 0 fail (24.054 s);
+  `python3 -B -m unittest portable.host.test_analysis -k word` → 12 pass,
+  0 fail; `portable.analysis.test_worker.LatencyCliTests` +
+  `LatencyMeasurementTests` → 7 pass, 0 fail;
+  `portable.host.test_analysis.LatencyMeasurementHostTests` → 6 pass, 0 fail.
+- NE YAPILMADI: hiçbir kod/test/fixture/stil dosyası değişmedi; hiçbir bayrak
+  çevrilmedi; hiçbir satır PARTIAL veya PRESERVED yapılmadı; engel sayısı
+  120'de kaldı; kurulum, merge, release, donanım, HOME/sahip verisi ve ayar
+  değişikliği YOK. Commit ve push koordinatör talimatıyla bu değişikliği
+  içeren TEK commit (İngilizce mesaj) ile `feat/portable-next`'e yapılır;
+  commit SHA ve 3 platformlu CI sonucu ayrıca rapor edilir.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
