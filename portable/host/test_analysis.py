@@ -1747,6 +1747,14 @@ words = sys.argv[5] == "1" if len(sys.argv) > 5 else False
 if witness:
     with open(witness, "w", encoding="utf-8") as handle:
         handle.write(json.dumps(sys.argv))
+
+def emit(payload):
+    # The pinned worker protocol is LF. Write BYTES: a Windows text-mode
+    # pipe turns "\n" into "\r\n", and the host rejects a non-canonical
+    # line as worker_oversized.
+    sys.stdout.buffer.write((payload + "\n").encode("ascii"))
+    sys.stdout.buffer.flush()
+
 start = 0
 for index, (decoded, text) in enumerate(plan):
     echoed = dict(identity)
@@ -1788,19 +1796,17 @@ for index, (decoded, text) in enumerate(plan):
     line = {"ok": True, "request_id": str(index + 1), "identity": echoed,
             "analyzed_start_ms": str(begin), "analyzed_end_ms": str(end),
             "cues": cues, "eof": decoded < 20_000, "error": None}
-    sys.stdout.write(json.dumps(line) + "\n")
-    sys.stdout.flush()
+    emit(json.dumps(line))
     start = begin + decoded
 if mode == "linger":
     time.sleep(60)
 elif mode == "error_line":
-    sys.stdout.write(json.dumps({"ok": False, "request_id": "99",
-                                 "identity": identity,
-                                 "analyzed_start_ms": "0",
-                                 "analyzed_end_ms": "0", "cues": [],
-                                 "eof": False,
-                                 "error": "decoder_failed"}) + "\n")
-    sys.stdout.flush()
+    emit(json.dumps({"ok": False, "request_id": "99",
+                     "identity": identity,
+                     "analyzed_start_ms": "0",
+                     "analyzed_end_ms": "0", "cues": [],
+                     "eof": False,
+                     "error": "decoder_failed"}))
 """
 
 
@@ -2287,12 +2293,7 @@ class FullFileHostTests(unittest.TestCase):
             with self.subTest(char=char), self.patch_fullfile(
                     "full_words", [(5000, char)], word_times=True):
                 self.act("fullfile_start")
-                # The pass runs the REAL Rust worker over 256 full-length words
-                # (~100 KB response line). The 8 s default was tuned on Linux;
-                # a Windows spawn/pipe is slower, so the wait is patient (the
-                # protocol itself stays strict: an oversized or stale line
-                # still fails closed with "error").
-                ready = self.wait_status("ready", timeout=30.0)
+                ready = self.wait_status("ready")
                 self.assertEqual(ready["words"], 256)
                 self.assertEqual(ready["cues"][-1]["words"][-1]["text"], char * 400)
 
