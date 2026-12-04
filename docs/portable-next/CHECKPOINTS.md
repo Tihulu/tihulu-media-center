@@ -3076,3 +3076,37 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   içeren TEK commit (İngilizce mesaj) ile `feat/portable-next`'e yapılır;
   commit SHA ve 3 platformlu CI sonucu ayrıca rapor edilir.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP100 — tv.hardware.panel: dürüst donanım envanteri (tek yüzey, iki oturum birleşimi)
+
+- ÖZELLİK: donmuş tabandaki donanım sekmesi (`native_hardware_tab.h`) için
+  tarayıcıda DÜRÜST tek yüzey: mevcut uç noktaların ZATEN yayınladıklarını
+  yansıyan salt-okunur panel. Canlı iki satır (whisper-cpp çalışma zamanı,
+  Argos çevirisi) gönderilen readiness etiketlerinden okunur; tuner/radyo/
+  hızlandırıcı satırları SABİT beyandır ("bu prototipte uygulanmadı" /
+  "burada algılanmadı") — algılama ASLA uydurulmaz, algılanan donanım hiçbir
+  zaman çalışan backend olarak sunulmaz. Panel kendi isteğini YAPMAZ: hazırlık
+  yayını render'ı sürükler, yenileme yalnızca hazırlık yüzeyinin açık
+  Re-check'idir; zamanlayıcı/yoklama yok. `analysis-client.js` DEĞİŞMEDİ.
+- İKİ OTURUM ÇAKIŞMASI (şeffaf kayıt): aynı özellik için koordinatör ve bir
+  eş ajanı AYNI worktree'ta paralel çalıştı (biri registry tabanlı
+  `HARDWARE_ROWS` tasarımı, biri hazırlık-yansıması tasarımı). Ajan durduğunda
+  kendi çalışmasını hiç test etmeden raporladı; koordinatör TEK yüzeyde
+  birleştirdi: tam kablolu ve kapılardan geçen yüzey (bu kayıt) tutuldu,
+  diğer oturumun state.js bölümü ve gölgeleyen katalog girişleri kaldırıldı
+  (kendi önerisi de buydu); onun kurtarılabilir çalışması
+  `/tmp/opencode/cp100-forensics/` altında duruyor. Hiçbir iş sessizce
+  atılmadı. Bu, CP91/CP92/CP93 çift-yüzey dersinin uygulanmasıdır.
+- Testler: yeni `hardware-panel.test.js` 14 test (katalog paritesi en/tr/de,
+  panel sözleşmesi, sabit satır sınırı, canlı satır kaynak sözleşmesi, DOM
+  güvenliği, fetch/oynatma/zamanlayıcı YOK, müşteri dokunulmaz, komşular
+  değişmedi). Tam UI suite: 753 → 767 PASS (0 fail). CRLF simülasyonu
+  (Windows checkout biçimi): 767/767. `check.py` passed:true; koruma suite
+  40/40; guard `--check` ok:true, `--require-ready` exit 3 / 120 engel.
+  `language-catalog.test.js`ye tek satır eklendi: 'hardware.heading' Almanca
+  gerçek eşanlamlı (Hardware) — gönderilen COGNATE_IN_DE istisna listesi
+  kullanıldı (tr gerçek çeviri: Donanım).
+- Kayıt defteri: `tv.hardware.panel` satırı UNVERIFIED (entrypoint + evidence
+  dolduruldu, reason 167 karakter); `data_fixture_verified` ve global
+  bayraklar false KALDI; PARTIAL/PRESERVED terfi yok; fixture eklenmedi.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
