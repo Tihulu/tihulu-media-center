@@ -341,9 +341,16 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no caption offset or buffer recommendation source",
+    "entrypoint": [
+     "portable/analysis/worker.py",
+     "portable/host/analysis.py"
+    ],
+    "evidence": [
+     "portable/analysis/test_worker.py",
+     "portable/host/test_analysis.py",
+     "docs/portable-next/evidence/captions-latency-cp98-20261204.json"
+    ],
+    "reason": "CP98: opt-in bounded latency measurement on the whole-file route: worker --latency stamps bounded decode/infer/total ms, host validates; UNVERIFIED under the CP83 fixture rule",
     "status": "UNVERIFIED"
    },
    "data_fixture_verified": false,
@@ -514,10 +521,11 @@
      "portable/analysis/test_worker.py",
      "portable/analysis/test_worker_native.py",
      "portable/host/test_analysis.py",
-     "docs/portable-next/evidence/word-cues-20261202.json"
+     "docs/portable-next/evidence/word-cues-20261202.json",
+     "docs/portable-next/evidence/word-cues-cp98-20261204.json"
     ],
-    "reason": "CP85: word-level timing SOURCE implemented and tested; row stays MISSING because the locked fixture harness needs one data fixture per PARTIAL row",
-    "status": "MISSING"
+    "reason": "CP98: word-level timing ships and is tested on the explicit whole-file native CPU route (--word-times, bounded strictly validated words[] per cue); UNVERIFIED under the CP83 fixture rule",
+    "status": "UNVERIFIED"
    },
    "data_fixture_verified": false,
    "id": "asr.word.cues",
