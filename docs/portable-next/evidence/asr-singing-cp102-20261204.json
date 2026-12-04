@@ -1,0 +1,59 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.singing",
+  "date": "2026-12-04",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "7e95b59",
+  "head_at_finish": "7e95b59",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; the writer agent performed no git mutation and the coordinator committed only after independently re-running every gate",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP102",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/singing.py",
+      "portable/analysis/test_singing.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/asr-singing-cp102-20261204.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/queue_integrity.py",
+      "portable/analysis/worker.py",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "frozen_anchor": "source/installed-package/tv_center/speech_focus.py line 22, blob b04c9a5ec826844ea80ee20b5535b0132170d517 at 7821769eb7aed576dd426ec18ffce3696d93a00d, byte-identical in the worktree"
+  },
+  "surface": {
+    "contract": "offline candidate surface: exact ports of the frozen dialogue-focus filter splice and the bounded Silero VAD choice, plus the frozen caller-side derivation, driven by synthetic flags only",
+    "ports": [
+      "DIALOGUE_FILTER (frozen string constant, ffmpeg built-in filters only)",
+      "ffmpeg_audio_filter (line 22): empty tuple unless speech_priority and not music_transcription; non-bool refused with the frozen ValueError",
+      "whisper_vad_settings (line 33): three bounded profiles (music disables VAD, priority tightens it, default untouched)"
+    ],
+    "composition": "ASRDecodeVariant reproduces the two frozen caller wirings exactly: the CUDA worker derivation dialogue_priority = bool(request.get('speech_priority')) and not bool(request.get('music_mode')) (cuda_faster_whisper.py line 371) and the CPU argv splice + diagnostics pair (captions.py lines 225/230-231)",
+    "honesty_rules": [
+      "no separation claim: the frozen note 'This is not music/source separation' is preserved verbatim",
+      "synthetic flags only: no audio, no ffmpeg process, no model, no GPU is started",
+      "stdlib only; the frozen blob is a test reference, never a runtime dependency"
+    ]
+  },
+  "tests": {
+    "writer_report": "38 passed (7 filter-contract, 5 VAD-contract, 8 variant-contract, 9 frozen-parity, 9 honesty); three deliberate mutations each dropped tests and the file was restored byte-for-byte",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_singing.py -q: 38 passed; python3 -B portable/run_tests.py portable/analysis: 269 tests OK (was 231 before this feature); portable/run_tests.py portable/host: 203 OK; node --test portable/ui: 767 pass/0 fail; portable/check.py: passed true; guard --check: ok true",
+    "parity_method": "the frozen blob is loaded via bounded git cat-file from the root-verified worktree into a test-owned temp file; git ls-tree at the frozen ref is asserted to equal git hash-object of the worktree file; flag matrices, 169-combo non-boolean parity and 200 randomized requests are compared byte/state/reason level",
+    "correction_log": "the writer's first run showed 2 failing tests (frozen-caller quote verification and the composition honesty bound); both were fixed by the writer before its final report and independently re-verified green by the coordinator"
+  },
+  "registry": {
+    "row": "asr.singing",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP102: exact offline ports of the frozen dialogue-focus filter splice and bounded VAD profiles with the frozen caller derivation, parity-tested on synthetic flags",
+    "why_not_promoted": "real faster-whisper Silero VAD behaviour with these parameters on real audio, ffmpeg actually accepting the fragment and real singing transcripts are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}
