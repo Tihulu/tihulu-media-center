@@ -2995,3 +2995,84 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   içeren TEK commit (İngilizce mesaj) ile `feat/portable-next`'e yapılır;
   commit SHA ve 3 platformlu CI sonucu ayrıca rapor edilir.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP99 — üçüncü kayıt defteri doğruluk turu: ai.provision UNVERIFIED + ai.diagnostics satırı gerçek yüzeyle dolduruldu, 2026-12-04
+
+- KAPSAM: yalnızca `docs/portable-next/feature-preservation.json` (tam olarak iki
+  satır), bu checkpoint ve iki YENİ kanıt JSON'u
+  (`docs/portable-next/evidence/{ai-provision,ai-diagnostics}-cp99-20261204.json`).
+  `portable/**` altında HİÇBİR dosya değişmedi: kod yok, test yok, fixture yok,
+  stil dosyası yok; bu bir doğruluk turudur, yeni yüzey değildir.
+- BULGU 1 — `ai.provision`: satır MISSING idi, aday `entrypoint`/`evidence` BOŞ ve
+  gerekçe "no starter-provisioning source" idi. Oysa gönderilmiş arayüz,
+  `ai.provision`'a eşlenen bir offline-AI eşlikçisi HAZIRLIK (readiness)
+  panelini ZATEN taşıyor: `portable/ui/index.html`
+  (`#ai-readiness-panel` — whisper ve Argos satırları, açık Yeniden-kontrol
+  düğmesi, dürüst durum satırı, gönderilmiş kısıtlama notu),
+  `portable/ui/analysis-client.js` (`ReadinessPanel` sınıfı + `assessReadiness`
+  saf karar katmanı, mevcut tek `AnalysisClient` üzerinde; sabit kısa kodlarla
+  present/absent/ready/unconfigured/error/unknown; hiç kullanılmamış başlangıç
+  anlık görüntüsü asla gözlem sayılmaz; taşıma/timeout hataları asla "absent"
+  demez) ve `portable/ui/app.js` (panel AYNI istemciye bağlanır, yalnızca
+  readiness satırları yeniden çizilir, ASR başlat kapısı dürüst gerekçeyi
+  taşır). Panel YALNIZCA YAYINLAR: mevcut host uç noktalarının bildirdiği
+  whisper-cpp çalışma-zamanı + model ve Argos yapılandırmasını raporlar;
+  hiçbir şey kurmaz, indirmez, hazırlamaz. Testler:
+  `portable/ui/readiness-panel.test.js` (33) ve
+  `portable/ui/analysis-client.test.js` (21).
+- BULGU 2 — `ai.diagnostics`: satır statüsü UNVERIFIED ama aday
+  `entrypoint`/`evidence` BOŞ ve gerekçe "only a bounded shell measurement
+  harness exists" idi. Oysa tam yolu gönderilmiş salt-okunur bir uç nokta var:
+  `portable/host/server.py` (origin-gated `GET /api/analysis/diagnostics`; komşu
+  yollar 404) ve `portable/host/analysis.py`
+  (`AnalysisController.analysis_diagnostics()` — donmuş anahtar kümesi
+  ok/policy/asr_enabled/analysis_status/backend_requested/device_requested/
+  detected_devices/model_present; RF erişimi, indirme, model içeriği okuma ve
+  çıkarım YOK; `detected_devices` HER ZAMAN boş, algılanan donanım asla
+  çalışan backend olarak sunulmaz; `_model_present` yalnızca var/yokunulabilir
+  okunabilirliğini raporlar, `None` = yanıtlanmadı, asla `False`-çalışıyor
+  anlamına gelmez). Testler: `portable/host/test_analysis.py`
+  (`ReadinessDiagnosticsTests`: 4).
+- KAYIT DEĞİŞİKLİĞİ (tam olarak iki satır):
+  * `ai.provision` — statü MISSING → UNVERIFIED; aday `entrypoint` gerçek
+    gönderilmiş dosyalarla dolduruldu (`portable/ui/index.html`,
+    `portable/ui/analysis-client.js`, `portable/ui/app.js`); `evidence`
+    gönderilmiş test dosyaları + iki kanıt JSON'u ile dolduruldu; gerekçe
+    yeniden yazıldı (174 karakter, satırsonu yok, sonu "UNVERIFIED under the
+    CP83 fixture rule").
+  * `ai.diagnostics` — statü UNVERIFIED DEĞİŞMEDİ; aday `entrypoint` gerçek
+    gönderilmiş dosyalarla dolduruldu (`portable/host/server.py`,
+    `portable/host/analysis.py`); `evidence` gönderilmiş test dosyası + iki
+    kanıt JSON'u ile dolduruldu; gerekçe gerçek uç noktasını anlatacak şekilde
+    yeniden yazıldı (167 karakter, satırsonu yok).
+  * Her iki satırda `data_fixture_verified` false KALDI; PARTIAL/PRESERVED
+    terfi YAPILMADI; `baseline_identity_verified` ve `runtime_parity_verified`
+    false KALDI. Yüzeyler YALNIZCA okur/raporlar; provisioning, donanım
+    algılama veya çalışan backend iddiası YAPILMADI.
+- CP83 BEKLEYİŞ NOTU: sahibin "doğrulanmış fixture'lar artık engel saymasın"
+  şeması geliştirme kararı HÂLÂ BEKLEMEDE; bu tur YALNIZCA satır doğruluğu
+  (MISSING → UNVERIFIED ve boş aday alanlarının doldurulması) yapar. PARTIAL için
+  `portable/preservation/**` altında satır başına tam olarak bir veri
+  fixture'ı ve gerçek (sahip/tarayıcı veya Qt) kabulü gerekir; bu turda hiçbir
+  fixture EKLENMEDİ.
+- DOĞRULAMA (hepsi bu worktree'de, baş HEAD `e1570f0`):
+  `node --check` her UI modülü için AYRI AYRI OK; `node --test
+  portable/ui/readiness-panel.test.js` → 33 test / 3 suite, 33 pass, 0 fail;
+  `node --test portable/ui/analysis-client.test.js` → 21 test / 4 suite, 21
+  pass, 0 fail; `node --test portable/ui/*.test.js` → 753 test / 141 suite,
+  753 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo (399.27 ms);
+  `python3 -B portable/check.py` → `passed: true`;
+  guard `--check` → ok:true, exit 0 (18 PARTIAL / 8 UNVERIFIED / 33 MISSING);
+  guard `--require-ready` → exit 3, 120 engel (değişiklik ÖNCESİ ile aynı);
+  `python3 -B -m pytest portable/preservation -q` → 40 passed (0.79 s);
+  `python3 -B -m unittest portable.host.test_analysis.ReadinessDiagnosticsTests
+  -v` → 4 test, 4 pass, 0 fail (0.091 s);
+  `python3 -B -m unittest discover -s portable/host -p "test_analysis.py"` →
+  103 test, 103 pass, 0 fail (24.027 s).
+- NE YAPILMADI: hiçbir kod/test/fixture/stil dosyası değişmedi; hiçbir bayrak
+  çevrilmedi; hiçbir satır PARTIAL veya PRESERVED yapılmadı; engel sayısı
+  120'de kaldı; kurulum, merge, release, donanım, HOME/sahip verisi ve ayar
+  değişikliği YOK. Commit ve push koordinatör talimatıyla bu değişikliği
+  içeren TEK commit (İngilizce mesaj) ile `feat/portable-next`'e yapılır;
+  commit SHA ve 3 platformlu CI sonucu ayrıca rapor edilir.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

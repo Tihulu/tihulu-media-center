@@ -864,9 +864,16 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "only a bounded shell measurement harness exists",
+    "entrypoint": [
+     "portable/host/server.py",
+     "portable/host/analysis.py"
+    ],
+    "evidence": [
+     "portable/host/test_analysis.py",
+     "docs/portable-next/evidence/ai-diagnostics-20261202.json",
+     "docs/portable-next/evidence/ai-diagnostics-cp99-20261204.json"
+    ],
+    "reason": "CP99: shipped read-only GET /api/analysis/diagnostics reports effective config + model presence; no RF access, no download, no inference; detected_devices always empty",
     "status": "UNVERIFIED"
    },
    "data_fixture_verified": false,
@@ -915,10 +922,19 @@
     "status": "DOC_ONLY"
    },
    "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no starter-provisioning source",
-    "status": "MISSING"
+    "entrypoint": [
+     "portable/ui/index.html",
+     "portable/ui/analysis-client.js",
+     "portable/ui/app.js"
+    ],
+    "evidence": [
+     "portable/ui/readiness-panel.test.js",
+     "portable/ui/analysis-client.test.js",
+     "docs/portable-next/evidence/ai-provision-readiness-20261202.json",
+     "docs/portable-next/evidence/ai-provision-cp99-20261204.json"
+    ],
+    "reason": "CP99: shipped UI readiness panel reports ASR runtime + Argos state from existing host endpoints, provisions nothing; no starter exists; UNVERIFIED under the CP83 fixture rule",
+    "status": "UNVERIFIED"
    },
    "data_fixture_verified": false,
    "id": "ai.provision",
