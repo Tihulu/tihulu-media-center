@@ -1,1453 +1,1460 @@
 {
- "accepted_ref": "c12128a2a534e2ef8c3fda4cadcc5e431d9ad583",
- "baseline_identity_verified": false,
- "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
- "features": [
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 36,
-      "path": "source/installed-package/kaffeine_next/native_media_panel.h",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "source_implementation",
-    "status": "SOURCE"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/app.js",
-     "portable/host/server.py"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/qt-shell-gesture-20261130.json"
-    ],
-    "reason": "playback.open, transport and seek exercised in browser-contract and Qt-window runs; opaque handle serving proven; no file browser parity",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "media.open.local",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 36,
-      "path": "source/installed-package/kaffeine_next/native_media_panel.h",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "source_implementation",
-    "status": "SOURCE"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/app.js",
-     "portable/ui/media-audio.js",
-     "portable/core/src/hold.rs"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
-     "portable/ui/media-audio.test.js",
-     "docs/portable-next/evidence/native-media-audio-20261201.json",
-     "docs/portable-next/evidence/transport-stop-20261202.json"
-    ],
-    "reason": "transport + Qt play/pause CP40; volume/mute CP62; user-facing transport Stop CP70 (pause+rewind+STOPPED+ASR/translation cancel, media stays loaded); transport/data parity incomplete",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "playback.transport",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 36,
-      "path": "source/installed-package/kaffeine_next/native_media_panel.h",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "source_implementation",
-    "status": "SOURCE"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/app.js",
-     "portable/bridge/src/lib.rs"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
-     "docs/portable-next/evidence/qt-inference-seek-20261130.json"
-    ],
-    "reason": "seek contracts CP8/CP12, Qt-window seek CP40, native seek CP46",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "playback.seek",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/app.js",
-     "portable/ui/state.js",
-     "portable/ui/index.html"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/playlist-queue-20261202.json",
-     "portable/ui/playlist.test.js"
-    ],
-     "reason": "CP74: visible playlist queue with exact-bounds next/previous and paused-only loading; without persistent queue file, drag reorder, modes or Qt/native acceptance",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "playback.playlist",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/README.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "source_implementation",
-    "status": "SOURCE"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/index.html",
-     "portable/ui/state.js",
-     "portable/ui/app.js"
-    ],
-    "evidence": [
-     "portable/ui/internet-source.test.js",
-     "docs/portable-next/evidence/internet-source-20261202.json"
-    ],
-    "reason": "CP80: bounded session-only Internet source list (max 8) fed by an owner-typed sanitized http(s) URL; no catalog download, no favorites persistence, no Qt/native acceptance",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "playback.internet",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [],
-    "reason": "doc_only_surface_no_implementation",
-    "status": "UNRESOLVED"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/index.html",
-     "portable/ui/app.js",
-     "portable/ui/state.js"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/surface-mode-20261202.json",
-     "portable/ui/surface-mode.test.js"
-    ],
-    "reason": "CP84: session-only normal/theater/split CSS layout modes on the EXISTING media panel; one window, no popup or fullscreen request, playback never disturbed; legacy window surface UNRESOLVED",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "playback.surface",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 25,
-      "path": "source/installed-package/kaffeine_next/track_preferences.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "source_implementation",
-    "status": "SOURCE"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/app.js",
-     "portable/ui/state.js"
-    ],
-    "evidence": [
-     "portable/ui/audio-track.test.js",
-     "portable/ui/dom-contract.test.js",
-     "docs/portable-next/evidence/audio-track-select-20261202.json"
-    ],
-    "reason": "CP77: audio-track selector fed by the element audioTracks API; selection enables the picked track and disables the others; single-track stays disabled; a source change retires the list",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "media.audio.track",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [],
-    "reason": "no_source_evidence",
-    "status": "UNKNOWN"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/state.js",
-     "portable/ui/app.js",
-     "portable/ui/index.html"
-    ],
-    "evidence": [
-     "portable/ui/media-codecs.test.js",
-     "docs/portable-next/evidence/media-codecs-capability-20261203.json",
-     "docs/portable-next/evidence/format-capabilities-20261203.json"
-    ],
-    "reason": "CP92+CP93: ONE surface since CP93 — 13-pair canPlayType report via the registry on the SHIPPED element; can/maybe/cannot, no API = unknown; CP91 retired; no file probe; UNVERIFIED (CP83 fixture rule)",
-    "status": "UNVERIFIED"
-   },
-   "data_fixture_verified": false,
-   "id": "media.codecs",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 39,
-      "path": "source/installed-package/kaffeine_next/captions_overlay.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/host/analysis.py"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/real-asr-continuous-20261130.json"
-    ],
-    "reason": "ASR-only caption path accepted; teletext modes absent",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "captions.source.modes",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 52,
-      "path": "source/installed-package/kaffeine_next/caption_timing.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "source_implementation",
-    "status": "SOURCE"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/app.js"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
-    ],
-    "reason": "appearance overlay accepted in CP50 Qt-window run",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "captions.appearance",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 52,
-      "path": "source/installed-package/kaffeine_next/caption_timing.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/index.html",
-     "portable/ui/app.js",
-     "portable/ui/state.js"
-    ],
-    "evidence": [
-     "portable/ui/reading-comfort.test.js",
-     "docs/portable-next/evidence/reading-comfort-20261202.json"
-    ],
-    "reason": "CP79: comfort controls in the EXISTING appearance panel: FONT SIZE extended with size-scale steps plus weight, max-width and line-spacing options; bounded pending/applied state; shipped preview/cancel",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "captions.reading.comfort",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 47,
-      "path": "source/installed-package/kaffeine_next/caption_timing.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/translation/worker.py"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/real-translation-20261130.json"
-    ],
-    "reason": "one explicit source/target pair; up to three targets absent",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "captions.language.targets",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 22,
-      "path": "source/installed-package/tv_center/performance_lab.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/analysis/worker.py",
-     "portable/host/analysis.py"
-    ],
-    "evidence": [
-     "portable/analysis/test_worker.py",
-     "portable/host/test_analysis.py",
-     "docs/portable-next/evidence/captions-latency-cp98-20261204.json"
-    ],
-    "reason": "CP98: opt-in bounded latency measurement on the whole-file route: worker --latency stamps bounded decode/infer/total ms, host validates; UNVERIFIED under the CP83 fixture rule",
-    "status": "UNVERIFIED"
-   },
-   "data_fixture_verified": false,
-   "id": "captions.latency",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 21,
-      "path": "source/installed-package/kaffeine_next/subtitle_tracks.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/app.js",
-     "portable/ui/state.js",
-     "portable/ui/index.html"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/subtitle-track-select-20261202.json",
-     "portable/ui/external-subtitle.test.js"
-    ],
-    "reason": "CP75: enabled caption-track select fed by the element textTracks API plus an owner-picked .srt/.vtt file parsed into bounded cues; no broadcaster PID/Teletext channel or Qt acceptance",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "subtitles.track.select",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 32,
-      "path": "source/installed-package/kaffeine_next/live_srt.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/app.js",
-     "portable/ui/state.js",
-     "portable/ui/index.html"
-    ],
-    "evidence": [
-     "portable/ui/srt-export.test.js",
-     "docs/portable-next/evidence/srt-export-cp97-20261204.json"
-    ],
-    "reason": "CP97: in-memory SRT export of the SHIPPED whole-file cue snapshot only (nothing invented, repaired or fetched); browser download, no sidecar/remux; UNVERIFIED under the CP83 fixture rule",
-    "status": "UNVERIFIED"
-   },
-   "data_fixture_verified": false,
-   "id": "subtitles.srt.export",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 16,
-      "path": "source/installed-package/kaffeine_next/continuous_captions.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/analysis/worker.py"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/real-asr-continuous-20261130.json"
-    ],
-    "reason": "bounded live native ASR accepted CP21-CP24; not full live parity",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.live.whisper",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 35,
-      "path": "source/installed-package/tv_center/media_ai.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/analysis/worker.py",
-     "portable/host/analysis.py",
-     "portable/ui/index.html",
-     "portable/ui/app.js",
-     "portable/ui/analysis-client.js"
-    ],
-    "evidence": [
-     "portable/analysis/test_worker.py",
-     "portable/analysis/test_worker_native.py",
-     "portable/host/test_analysis.py",
-     "portable/host/test_server.py",
-     "portable/ui/fullfile-client.test.js",
-     "portable/ui/fullfile-wiring.test.js",
-     "portable/shell/pytest_qt_spike.py",
-     "docs/portable-next/evidence/fullfile-prepass-20261202.json"
-    ],
-    "reason": "explicit user-triggered full-file pre-pass (UI + bounded start/cancel/poll, no auto); real CPU Qt fixture acceptance: cancel+reap, ready, full monotonic cues, then playback; install/release HOLD",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.fullfile",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 11,
-      "path": "source/installed-package/kaffeine_next/ts_capture_integrity.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no TS integrity/continuity source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.queue.integrity",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 27,
-      "path": "source/installed-package/kaffeine_next/word_cues.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/analysis/worker.py",
-     "portable/host/analysis.py"
-    ],
-    "evidence": [
-     "portable/analysis/test_worker.py",
-     "portable/analysis/test_worker_native.py",
-     "portable/host/test_analysis.py",
-     "docs/portable-next/evidence/word-cues-20261202.json",
-     "docs/portable-next/evidence/word-cues-cp98-20261204.json"
-    ],
-    "reason": "CP98: word-level timing ships and is tested on the explicit whole-file native CPU route (--word-times, bounded strictly validated words[] per cue); UNVERIFIED under the CP83 fixture rule",
-    "status": "UNVERIFIED"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.word.cues",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 29,
-      "path": "source/installed-package/tv_center/free_speakers.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "source_implementation",
-    "status": "SOURCE"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no diarization or sound-event source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.speakers.sound",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 22,
-      "path": "source/installed-package/tv_center/speech_focus.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "source_implementation",
-    "status": "SOURCE"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no singing/VAD-variant source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.singing",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 29,
-      "path": "source/installed-package/tv_center/cuda_faster_whisper.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-    "candidate": {
-     "entrypoint": [
-      "portable/analysis/worker.py"
-     ],
-     "evidence": [
-      "portable/analysis/test_worker.py"
-     ],
-    "reason": "explicit CUDA Faster-Whisper worker path exists; no GPU inference, VRAM-release or native GPU acceptance",
-    "status": "UNVERIFIED"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.backend.gpu",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 23,
-      "path": "source/installed-package/tv_center/whisper_engine.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/analysis/worker.py"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/real-asr-seek-20261130.json"
-    ],
-    "reason": "native whisper.cpp CPU path accepted on generated fixtures only",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.backend.cpu",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 33,
-      "path": "source/installed-package/tv_center/pi_hailo.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "source_implementation",
-    "status": "SOURCE"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no NPU readiness source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.backend.npu",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 24,
-      "path": "source/installed-package/tv_center/remote_gpu.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "source_implementation",
-    "status": "SOURCE"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no remote-GPU source; no token handling",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.remote.gpu",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 17,
-      "path": "source/installed-package/kaffeine_next/tv_tune_state.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no TV generation/channel handoff source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.channel.handoff",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 16,
-      "path": "source/installed-package/kaffeine_next/caption_control.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     },
-     {
-      "path": "source/installed-package/kaffeine_next/README.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/host/analysis.py"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
-    ],
-    "reason": "Stop cancels and reaps; accepted in CP46/CP53 gates",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "asr.captions.stop",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 57,
-      "path": "source/installed-package/tv_center/translation_service.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/translation/backend.py"
-    ],
-    "evidence": [
-     "docs/portable-next/evidence/real-translation-20261130.json"
-    ],
-    "reason": "offline Argos only; no failover, NLLB or DeepL",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "translation.engines",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 59,
-      "path": "source/installed-package/tv_center/translation_market.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no model-market install/remove source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "translation.market",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 13,
-      "path": "source/installed-package/tv_center/ai_profiles.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/host/analysis.py",
-     "portable/host/server.py"
-    ],
-    "evidence": [
-     "portable/host/test_analysis.py",
-     "docs/portable-next/evidence/ai-profiles-cp97-20261204.json"
-    ],
-    "reason": "CP97: named profiles on the EXISTING CPU analysis slot (287b6d8): shipped validator as the only judge, 2048-byte route, names+selection over GET only, host-only; UNVERIFIED under the CP83 fixture rule",
-    "status": "UNVERIFIED"
-   },
-   "data_fixture_verified": false,
-   "id": "ai.profiles",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 37,
-      "path": "source/installed-package/tv_center/model_market.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no model-market source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "ai.model.market",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 18,
-      "path": "source/installed-package/tv_center/ai_settings.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/index.html",
-     "portable/ui/app.js",
-     "portable/ui/state.js",
-     "portable/ui/analysis-client.js"
-    ],
-    "evidence": [
-     "portable/ui/ai-settings.test.js",
-     "docs/portable-next/evidence/ai-settings-cp97-20261204.json"
-    ],
-    "reason": "CP97: shipped READ-ONLY settings panel over the two EXISTING host endpoints via the shipped client - bounded tokens, no new route, no form, no storage; UNVERIFIED under the CP83 fixture rule",
-    "status": "UNVERIFIED"
-   },
-   "data_fixture_verified": false,
-   "id": "ai.settings",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 11,
-      "path": "source/installed-package/tv_center/ai_diagnostics.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/host/server.py",
-     "portable/host/analysis.py"
-    ],
-    "evidence": [
-     "portable/host/test_analysis.py",
-     "docs/portable-next/evidence/ai-diagnostics-20261202.json",
-     "docs/portable-next/evidence/ai-diagnostics-cp99-20261204.json"
-    ],
-    "reason": "CP99: shipped read-only GET /api/analysis/diagnostics reports effective config + model presence; no RF access, no download, no inference; detected_devices always empty",
-    "status": "UNVERIFIED"
-   },
-   "data_fixture_verified": false,
-   "id": "ai.diagnostics",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 25,
-      "path": "source/installed-package/tv_center/installed_languages.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/index.html",
-     "portable/ui/app.js",
-     "portable/ui/state.js"
-    ],
-    "evidence": [
-     "portable/ui/language-catalog.test.js",
-     "docs/portable-next/evidence/ai-languages-catalog-20261202.json"
-    ],
-    "reason": "CP78: bounded en/tr/de UI language catalog with a FULL shipped string map; visibility-preserving selector, no autodetection, session-only choice; installed packs and settings persistence unimplemented",
-    "status": "PARTIAL"
-   },
-   "data_fixture_verified": false,
-   "id": "ai.languages",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 26,
-      "path": "source/installed-package/tv_center/ai_provision.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [
-     "portable/ui/index.html",
-     "portable/ui/analysis-client.js",
-     "portable/ui/app.js"
-    ],
-    "evidence": [
-     "portable/ui/readiness-panel.test.js",
-     "portable/ui/analysis-client.test.js",
-     "docs/portable-next/evidence/ai-provision-readiness-20261202.json",
-     "docs/portable-next/evidence/ai-provision-cp99-20261204.json"
-    ],
-    "reason": "CP99: shipped UI readiness panel reports ASR runtime + Argos state from existing host endpoints, provisions nothing; no starter exists; UNVERIFIED under the CP83 fixture rule",
-    "status": "UNVERIFIED"
-   },
-   "data_fixture_verified": false,
-   "id": "ai.provision",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 1,
-      "path": "source/installed-package/textcenter/dab_bridge.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no DAB source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "radio.dab",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 16,
-      "path": "source/installed-package/tv_center/radio_capture.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no analogue radio source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "radio.fm.am.lw",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 49,
-      "path": "source/installed-package/textcenter/fm_rds.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no RDS source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "radio.rds.dls",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 81,
-      "path": "source/installed-package/tv_center/radio_ai.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no RF lab source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "radio.rf.lab",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 30,
-      "path": "source/installed-package/tv_center/lyrics_sync.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no lyrics/karaoke source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "radio.lyrics.karaoke",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 20,
-      "path": "source/installed-package/tv_center/radio_language.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no radio language-lock source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "radio.language",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [],
-    "reason": "doc_only_radio_buffer_no_implementation",
-    "status": "UNRESOLVED"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no per-station buffer source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "radio.buffer",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/README.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no DVB-T2 source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "tv.tune",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/README.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no antenna scan source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "tv.scan",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/README.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no EPG source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "tv.epg",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 39,
-      "path": "source/installed-package/kaffeine_next/captions_overlay.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no teletext source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "tv.teletext",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/README.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no timeshift source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "tv.timeshift",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 32,
-      "path": "source/installed-package/kaffeine_next/native_web_tv_dialog.h",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no Web TV source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "tv.web.tv",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 42,
-      "path": "source/installed-package/kaffeine_next/native_hardware_tab.h",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no hardware tab source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "tv.hardware.panel",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 47,
-      "path": "source/installed-package/kaffeine_next/native_unified_recorder.h",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no unified recorder source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "record.unified",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no recording-format source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "record.formats",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no post-record subtitle source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "record.ai.subtitles",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no recordings library source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "record.library",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 47,
-      "path": "source/installed-package/tv_center/remote_hub.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no remote hub source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "remote.hub",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 14,
-      "path": "source/installed-package/kaffeine_next/mobile.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no mobile client source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "remote.mobile",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "line": 29,
-      "path": "source/installed-package/tv_center/channel_prefs.py",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no channel preference source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "settings.channels",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/README.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "source archive only; no installer",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "install.oneline",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [
-     {
-      "path": "source/installed-package/kaffeine_next/README.md",
-      "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
-     }
-    ],
-    "reason": "documentation_only_not_implementation",
-    "status": "DOC_ONLY"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no install coexistence evidence",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "install.preservation",
-   "required": true
-  },
-  {
-   "baseline": {
-    "anchors": [],
-    "reason": "doc_only_installer_tag_no_implementation",
-    "status": "UNRESOLVED"
-   },
-   "candidate": {
-    "entrypoint": [],
-    "evidence": [],
-    "reason": "no installer tag rollback source",
-    "status": "MISSING"
-   },
-   "data_fixture_verified": false,
-   "id": "install.rollback",
-   "required": true
-  }
- ],
- "runtime_parity_verified": false,
- "schema": "portable-next-feature-preservation/1"
+  "accepted_ref": "c12128a2a534e2ef8c3fda4cadcc5e431d9ad583",
+  "baseline_identity_verified": false,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "features": [
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 36,
+            "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/host/server.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/qt-shell-gesture-20261130.json"
+        ],
+        "reason": "playback.open, transport and seek exercised in browser-contract and Qt-window runs; opaque handle serving proven; no file browser parity",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "media.open.local",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 36,
+            "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/ui/media-audio.js",
+          "portable/core/src/hold.rs"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
+          "portable/ui/media-audio.test.js",
+          "docs/portable-next/evidence/native-media-audio-20261201.json",
+          "docs/portable-next/evidence/transport-stop-20261202.json"
+        ],
+        "reason": "transport + Qt play/pause CP40; volume/mute CP62; user-facing transport Stop CP70 (pause+rewind+STOPPED+ASR/translation cancel, media stays loaded); transport/data parity incomplete",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "playback.transport",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 36,
+            "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/bridge/src/lib.rs"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
+          "docs/portable-next/evidence/qt-inference-seek-20261130.json"
+        ],
+        "reason": "seek contracts CP8/CP12, Qt-window seek CP40, native seek CP46",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "playback.seek",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/ui/state.js",
+          "portable/ui/index.html"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/playlist-queue-20261202.json",
+          "portable/ui/playlist.test.js"
+        ],
+        "reason": "CP74: visible playlist queue with exact-bounds next/previous and paused-only loading; without persistent queue file, drag reorder, modes or Qt/native acceptance",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "playback.playlist",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/state.js",
+          "portable/ui/app.js"
+        ],
+        "evidence": [
+          "portable/ui/internet-source.test.js",
+          "docs/portable-next/evidence/internet-source-20261202.json"
+        ],
+        "reason": "CP80: bounded session-only Internet source list (max 8) fed by an owner-typed sanitized http(s) URL; no catalog download, no favorites persistence, no Qt/native acceptance",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "playback.internet",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [],
+        "reason": "doc_only_surface_no_implementation",
+        "status": "UNRESOLVED"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/surface-mode-20261202.json",
+          "portable/ui/surface-mode.test.js"
+        ],
+        "reason": "CP84: session-only normal/theater/split CSS layout modes on the EXISTING media panel; one window, no popup or fullscreen request, playback never disturbed; legacy window surface UNRESOLVED",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "playback.surface",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 25,
+            "path": "source/installed-package/kaffeine_next/track_preferences.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ],
+        "evidence": [
+          "portable/ui/audio-track.test.js",
+          "portable/ui/dom-contract.test.js",
+          "docs/portable-next/evidence/audio-track-select-20261202.json"
+        ],
+        "reason": "CP77: audio-track selector fed by the element audioTracks API; selection enables the picked track and disables the others; single-track stays disabled; a source change retires the list",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "media.audio.track",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [],
+        "reason": "no_source_evidence",
+        "status": "UNKNOWN"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/state.js",
+          "portable/ui/app.js",
+          "portable/ui/index.html"
+        ],
+        "evidence": [
+          "portable/ui/media-codecs.test.js",
+          "docs/portable-next/evidence/media-codecs-capability-20261203.json",
+          "docs/portable-next/evidence/format-capabilities-20261203.json"
+        ],
+        "reason": "CP92+CP93: ONE surface since CP93 — 13-pair canPlayType report via the registry on the SHIPPED element; can/maybe/cannot, no API = unknown; CP91 retired; no file probe; UNVERIFIED (CP83 fixture rule)",
+        "status": "UNVERIFIED"
+      },
+      "data_fixture_verified": false,
+      "id": "media.codecs",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 39,
+            "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/host/analysis.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/real-asr-continuous-20261130.json"
+        ],
+        "reason": "ASR-only caption path accepted; teletext modes absent",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "captions.source.modes",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 52,
+            "path": "source/installed-package/kaffeine_next/caption_timing.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
+        ],
+        "reason": "appearance overlay accepted in CP50 Qt-window run",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "captions.appearance",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 52,
+            "path": "source/installed-package/kaffeine_next/caption_timing.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ],
+        "evidence": [
+          "portable/ui/reading-comfort.test.js",
+          "docs/portable-next/evidence/reading-comfort-20261202.json"
+        ],
+        "reason": "CP79: comfort controls in the EXISTING appearance panel: FONT SIZE extended with size-scale steps plus weight, max-width and line-spacing options; bounded pending/applied state; shipped preview/cancel",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "captions.reading.comfort",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 47,
+            "path": "source/installed-package/kaffeine_next/caption_timing.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/translation/worker.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/real-translation-20261130.json"
+        ],
+        "reason": "one explicit source/target pair; up to three targets absent",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "captions.language.targets",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 22,
+            "path": "source/installed-package/tv_center/performance_lab.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py",
+          "portable/host/analysis.py"
+        ],
+        "evidence": [
+          "portable/analysis/test_worker.py",
+          "portable/host/test_analysis.py",
+          "docs/portable-next/evidence/captions-latency-cp98-20261204.json"
+        ],
+        "reason": "CP98: opt-in bounded latency measurement on the whole-file route: worker --latency stamps bounded decode/infer/total ms, host validates; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED"
+      },
+      "data_fixture_verified": false,
+      "id": "captions.latency",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 21,
+            "path": "source/installed-package/kaffeine_next/subtitle_tracks.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/ui/state.js",
+          "portable/ui/index.html"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/subtitle-track-select-20261202.json",
+          "portable/ui/external-subtitle.test.js"
+        ],
+        "reason": "CP75: enabled caption-track select fed by the element textTracks API plus an owner-picked .srt/.vtt file parsed into bounded cues; no broadcaster PID/Teletext channel or Qt acceptance",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "subtitles.track.select",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 32,
+            "path": "source/installed-package/kaffeine_next/live_srt.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/ui/state.js",
+          "portable/ui/index.html"
+        ],
+        "evidence": [
+          "portable/ui/srt-export.test.js",
+          "docs/portable-next/evidence/srt-export-cp97-20261204.json"
+        ],
+        "reason": "CP97: in-memory SRT export of the SHIPPED whole-file cue snapshot only (nothing invented, repaired or fetched); browser download, no sidecar/remux; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED"
+      },
+      "data_fixture_verified": false,
+      "id": "subtitles.srt.export",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 16,
+            "path": "source/installed-package/kaffeine_next/continuous_captions.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/real-asr-continuous-20261130.json"
+        ],
+        "reason": "bounded live native ASR accepted CP21-CP24; not full live parity",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.live.whisper",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 35,
+            "path": "source/installed-package/tv_center/media_ai.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py",
+          "portable/host/analysis.py",
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/analysis-client.js"
+        ],
+        "evidence": [
+          "portable/analysis/test_worker.py",
+          "portable/analysis/test_worker_native.py",
+          "portable/host/test_analysis.py",
+          "portable/host/test_server.py",
+          "portable/ui/fullfile-client.test.js",
+          "portable/ui/fullfile-wiring.test.js",
+          "portable/shell/pytest_qt_spike.py",
+          "docs/portable-next/evidence/fullfile-prepass-20261202.json"
+        ],
+        "reason": "explicit user-triggered full-file pre-pass (UI + bounded start/cancel/poll, no auto); real CPU Qt fixture acceptance: cancel+reap, ready, full monotonic cues, then playback; install/release HOLD",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.fullfile",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 11,
+            "path": "source/installed-package/kaffeine_next/ts_capture_integrity.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no TS integrity/continuity source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.queue.integrity",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 27,
+            "path": "source/installed-package/kaffeine_next/word_cues.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py",
+          "portable/host/analysis.py"
+        ],
+        "evidence": [
+          "portable/analysis/test_worker.py",
+          "portable/analysis/test_worker_native.py",
+          "portable/host/test_analysis.py",
+          "docs/portable-next/evidence/word-cues-20261202.json",
+          "docs/portable-next/evidence/word-cues-cp98-20261204.json"
+        ],
+        "reason": "CP98: word-level timing ships and is tested on the explicit whole-file native CPU route (--word-times, bounded strictly validated words[] per cue); UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.word.cues",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 29,
+            "path": "source/installed-package/tv_center/free_speakers.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no diarization or sound-event source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.speakers.sound",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 22,
+            "path": "source/installed-package/tv_center/speech_focus.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no singing/VAD-variant source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.singing",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 29,
+            "path": "source/installed-package/tv_center/cuda_faster_whisper.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py"
+        ],
+        "evidence": [
+          "portable/analysis/test_worker.py"
+        ],
+        "reason": "explicit CUDA Faster-Whisper worker path exists; no GPU inference, VRAM-release or native GPU acceptance",
+        "status": "UNVERIFIED"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.backend.gpu",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 23,
+            "path": "source/installed-package/tv_center/whisper_engine.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/real-asr-seek-20261130.json"
+        ],
+        "reason": "native whisper.cpp CPU path accepted on generated fixtures only",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.backend.cpu",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 33,
+            "path": "source/installed-package/tv_center/pi_hailo.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no NPU readiness source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.backend.npu",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 24,
+            "path": "source/installed-package/tv_center/remote_gpu.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no remote-GPU source; no token handling",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.remote.gpu",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 17,
+            "path": "source/installed-package/kaffeine_next/tv_tune_state.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no TV generation/channel handoff source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.channel.handoff",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 16,
+            "path": "source/installed-package/kaffeine_next/caption_control.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          },
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/host/analysis.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
+        ],
+        "reason": "Stop cancels and reaps; accepted in CP46/CP53 gates",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "asr.captions.stop",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 57,
+            "path": "source/installed-package/tv_center/translation_service.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/translation/backend.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/real-translation-20261130.json"
+        ],
+        "reason": "offline Argos only; no failover, NLLB or DeepL",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "translation.engines",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 59,
+            "path": "source/installed-package/tv_center/translation_market.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no model-market install/remove source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "translation.market",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 13,
+            "path": "source/installed-package/tv_center/ai_profiles.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/host/analysis.py",
+          "portable/host/server.py"
+        ],
+        "evidence": [
+          "portable/host/test_analysis.py",
+          "docs/portable-next/evidence/ai-profiles-cp97-20261204.json"
+        ],
+        "reason": "CP97: named profiles on the EXISTING CPU analysis slot (287b6d8): shipped validator as the only judge, 2048-byte route, names+selection over GET only, host-only; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED"
+      },
+      "data_fixture_verified": false,
+      "id": "ai.profiles",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 37,
+            "path": "source/installed-package/tv_center/model_market.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no model-market source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "ai.model.market",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 18,
+            "path": "source/installed-package/tv_center/ai_settings.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js",
+          "portable/ui/analysis-client.js"
+        ],
+        "evidence": [
+          "portable/ui/ai-settings.test.js",
+          "docs/portable-next/evidence/ai-settings-cp97-20261204.json"
+        ],
+        "reason": "CP97: shipped READ-ONLY settings panel over the two EXISTING host endpoints via the shipped client - bounded tokens, no new route, no form, no storage; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED"
+      },
+      "data_fixture_verified": false,
+      "id": "ai.settings",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 11,
+            "path": "source/installed-package/tv_center/ai_diagnostics.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/host/server.py",
+          "portable/host/analysis.py"
+        ],
+        "evidence": [
+          "portable/host/test_analysis.py",
+          "docs/portable-next/evidence/ai-diagnostics-20261202.json",
+          "docs/portable-next/evidence/ai-diagnostics-cp99-20261204.json"
+        ],
+        "reason": "CP99: shipped read-only GET /api/analysis/diagnostics reports effective config + model presence; no RF access, no download, no inference; detected_devices always empty",
+        "status": "UNVERIFIED"
+      },
+      "data_fixture_verified": false,
+      "id": "ai.diagnostics",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 25,
+            "path": "source/installed-package/tv_center/installed_languages.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ],
+        "evidence": [
+          "portable/ui/language-catalog.test.js",
+          "docs/portable-next/evidence/ai-languages-catalog-20261202.json"
+        ],
+        "reason": "CP78: bounded en/tr/de UI language catalog with a FULL shipped string map; visibility-preserving selector, no autodetection, session-only choice; installed packs and settings persistence unimplemented",
+        "status": "PARTIAL"
+      },
+      "data_fixture_verified": false,
+      "id": "ai.languages",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 26,
+            "path": "source/installed-package/tv_center/ai_provision.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/analysis-client.js",
+          "portable/ui/app.js"
+        ],
+        "evidence": [
+          "portable/ui/readiness-panel.test.js",
+          "portable/ui/analysis-client.test.js",
+          "docs/portable-next/evidence/ai-provision-readiness-20261202.json",
+          "docs/portable-next/evidence/ai-provision-cp99-20261204.json"
+        ],
+        "reason": "CP99: shipped UI readiness panel reports ASR runtime + Argos state from existing host endpoints, provisions nothing; no starter exists; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED"
+      },
+      "data_fixture_verified": false,
+      "id": "ai.provision",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 1,
+            "path": "source/installed-package/textcenter/dab_bridge.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no DAB source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "radio.dab",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 16,
+            "path": "source/installed-package/tv_center/radio_capture.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no analogue radio source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "radio.fm.am.lw",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 49,
+            "path": "source/installed-package/textcenter/fm_rds.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no RDS source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "radio.rds.dls",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 81,
+            "path": "source/installed-package/tv_center/radio_ai.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no RF lab source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "radio.rf.lab",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 30,
+            "path": "source/installed-package/tv_center/lyrics_sync.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no lyrics/karaoke source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "radio.lyrics.karaoke",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 20,
+            "path": "source/installed-package/tv_center/radio_language.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no radio language-lock source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "radio.language",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [],
+        "reason": "doc_only_radio_buffer_no_implementation",
+        "status": "UNRESOLVED"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no per-station buffer source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "radio.buffer",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no DVB-T2 source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "tv.tune",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no antenna scan source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "tv.scan",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no EPG source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "tv.epg",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 39,
+            "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no teletext source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "tv.teletext",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no timeshift source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "tv.timeshift",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 32,
+            "path": "source/installed-package/kaffeine_next/native_web_tv_dialog.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no Web TV source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "tv.web.tv",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 42,
+            "path": "source/installed-package/kaffeine_next/native_hardware_tab.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ],
+        "evidence": [
+          "portable/ui/hardware-panel.test.js",
+          "docs/portable-next/evidence/tv-hardware-panel-cp100-20261204.json"
+        ],
+        "reason": "CP100: session-only read-only hardware inventory over the existing readiness publications; absent hardware is a fixed statement; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED"
+      },
+      "data_fixture_verified": false,
+      "id": "tv.hardware.panel",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 47,
+            "path": "source/installed-package/kaffeine_next/native_unified_recorder.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no unified recorder source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "record.unified",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no recording-format source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "record.formats",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no post-record subtitle source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "record.ai.subtitles",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no recordings library source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "record.library",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 47,
+            "path": "source/installed-package/tv_center/remote_hub.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no remote hub source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "remote.hub",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 14,
+            "path": "source/installed-package/kaffeine_next/mobile.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no mobile client source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "remote.mobile",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 29,
+            "path": "source/installed-package/tv_center/channel_prefs.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no channel preference source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "settings.channels",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "source archive only; no installer",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "install.oneline",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no install coexistence evidence",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "install.preservation",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [],
+        "reason": "doc_only_installer_tag_no_implementation",
+        "status": "UNRESOLVED"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [],
+        "reason": "no installer tag rollback source",
+        "status": "MISSING"
+      },
+      "data_fixture_verified": false,
+      "id": "install.rollback",
+      "required": true
+    }
+  ],
+  "runtime_parity_verified": false,
+  "schema": "portable-next-feature-preservation/1"
 }

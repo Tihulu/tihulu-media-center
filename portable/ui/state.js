@@ -2196,6 +2196,22 @@ const LANGUAGE_STRINGS = {
     'codecs.unknown': 'not answered',
     'codecs.recheck': 'Recheck',
     'codecs.recheck.aria': 'Recheck the format support answers',
+    // The hardware inventory report (tv.hardware.panel): live rows come from
+    // the EXISTING readiness publications; absent hardware is a FIXED honest
+    // statement, never a fabricated detection.
+    'hardware.panel.aria': 'Hardware inventory',
+    'hardware.heading': 'Hardware',
+    'hardware.rows.aria': 'Hardware rows',
+    'hardware.notice': 'Every live row is read from the existing local host endpoints; no tuner, receiver or accelerator is detected here, detected hardware is never used as a backend, and nothing on this panel starts, installs or configures anything.',
+    'hardware.empty': 'Not checked yet — the hardware view fills from the readiness re-check.',
+    'hardware.whisper': 'whisper-cpp runtime',
+    'hardware.argos': 'Argos translation',
+    'hardware.tuner': 'TV tuner (DVB-T2)',
+    'hardware.tuner.state': 'not implemented in this prototype',
+    'hardware.radio': 'Radio receiver (DAB/FM)',
+    'hardware.radio.state': 'not implemented in this prototype',
+    'hardware.accelerator': 'Accelerator (GPU/NPU)',
+    'hardware.accelerator.state': 'none detected here',
     'settings.row.asrEnabled': 'ASR captions enabled',
     'settings.row.asrAvailable': 'ASR runtime available',
     'settings.row.asrStatus': 'ASR status',
@@ -2228,7 +2244,10 @@ const LANGUAGE_STRINGS = {
     'settings.locked.device': 'Host analysis device and worker flags',
     'settings.locked.reason': 'locked — not available on this surface',
     'settings.locked.deviceReason': 'host CLI flags only — no endpoint publishes them',
-    'settings.locked.notice': 'This surface has no password, token or path field, and it adds no route.'
+    'settings.locked.notice': 'This surface has no password, token or path field, and it adds no route.',
+    // The hardware readiness surface (tv.hardware.panel): a read-only mirror
+    // of what the EXISTING host endpoints publish about hardware/backend
+    // readiness. No detection, no inference, no RF access, no download.
   },
   tr: {
     'doc.title': 'TIHULU Portable — Medya Oynatıcı Prototipi',
@@ -2454,6 +2473,19 @@ const LANGUAGE_STRINGS = {
     'codecs.unknown': 'yanıtlanmadı',
     'codecs.recheck': 'Yeniden kontrol',
     'codecs.recheck.aria': 'Biçim desteği yanıtlarını yeniden kontrol et',
+    'hardware.panel.aria': 'Donanım envanteri',
+    'hardware.heading': 'Donanım',
+    'hardware.rows.aria': 'Donanım satırları',
+    'hardware.notice': 'Canlı her satır, var olan yerel sunucu uç noktalarından okunur; burada hiçbir tuner, alıcı veya hızlandırıcı algılanmaz, algılanan donanım hiçbir zaman backend olarak kullanılmaz ve bu panel hiçbir şeyi başlatmaz, kurmaz veya yapılandırmaz.',
+    'hardware.empty': 'Henüz kontrol edilmedi — donanım görünümü hazırlık yeniden kontrolünden dolar.',
+    'hardware.whisper': 'whisper-cpp çalışma zamanı',
+    'hardware.argos': 'Argos çevirisi',
+    'hardware.tuner': 'TV tuner kartı (DVB-T2)',
+    'hardware.tuner.state': 'bu prototipte uygulanmadı',
+    'hardware.radio': 'Radyo alıcısı (DAB/FM)',
+    'hardware.radio.state': 'bu prototipte uygulanmadı',
+    'hardware.accelerator': 'Hızlandırıcı (GPU/NPU)',
+    'hardware.accelerator.state': 'burada algılanmadı',
     'settings.row.asrEnabled': 'ASR altyazıları etkin',
     'settings.row.asrAvailable': 'ASR çalışma zamanı kullanılabilir',
     'settings.row.asrStatus': 'ASR durumu',
@@ -2486,7 +2518,10 @@ const LANGUAGE_STRINGS = {
     'settings.locked.device': 'Sunucu analiz aygıtı ve çalışan bayrakları',
     'settings.locked.reason': 'kilitli — bu yüzeyde kullanılamaz',
     'settings.locked.deviceReason': 'yalnızca sunucu CLI bayrakları — hiçbir uç nokta bunları yayımlamaz',
-    'settings.locked.notice': 'Bu yüzeyde parola, belirteç veya yol alanı yoktur ve hiçbir yol eklenmez.'
+    'settings.locked.notice': 'Bu yüzeyde parola, belirteç veya yol alanı yoktur ve hiçbir yol eklenmez.',
+    // Donanım hazırlığı yüzeyi (tv.hardware.panel): mevcut uç noktaların
+    // yayınladıklarının salt-okunur aynası. Algılama, çıkarım, RF erişimi ve
+    // indirme YOK.
   },
   de: {
     'doc.title': 'TIHULU Portable — Mediaplayer-Prototyp',
@@ -2712,6 +2747,19 @@ const LANGUAGE_STRINGS = {
     'codecs.unknown': 'unbeantwortet',
     'codecs.recheck': 'Erneut prüfen',
     'codecs.recheck.aria': 'Formatunterstützungs-Antworten erneut prüfen',
+    'hardware.panel.aria': 'Hardware-Inventar',
+    'hardware.heading': 'Hardware',
+    'hardware.rows.aria': 'Hardware-Zeilen',
+    'hardware.notice': 'Jede Live-Zeile wird von den vorhandenen lokalen Host-Endpunkten gelesen; hier werden kein Tuner, kein Empfänger und kein Beschleuniger erkannt, erkannte Hardware wird nie als Backend verwendet, und dieses Feld startet, installiert oder konfiguriert nichts.',
+    'hardware.empty': 'Noch nicht geprüft — die Hardware-Ansicht füllt sich bei der Bereitschafts-Erneutprüfung.',
+    'hardware.whisper': 'whisper-cpp-Laufzeit',
+    'hardware.argos': 'Argos-Übersetzung',
+    'hardware.tuner': 'TV-Tuner (DVB-T2)',
+    'hardware.tuner.state': 'in diesem Prototyp nicht umgesetzt',
+    'hardware.radio': 'Radio-Empfänger (DAB/FM)',
+    'hardware.radio.state': 'in diesem Prototyp nicht umgesetzt',
+    'hardware.accelerator': 'Beschleuniger (GPU/NPU)',
+    'hardware.accelerator.state': 'hier nicht erkannt',
     'settings.row.asrEnabled': 'ASR-Untertitel aktiviert',
     'settings.row.asrAvailable': 'ASR-Laufzeit verfügbar',
     'settings.row.asrStatus': 'ASR-Status',
@@ -2744,7 +2792,10 @@ const LANGUAGE_STRINGS = {
     'settings.locked.device': 'Host-Analysegerät und Worker-Schalter',
     'settings.locked.reason': 'gesperrt — auf dieser Fläche nicht verfügbar',
     'settings.locked.deviceReason': 'nur Host-CLI-Schalter — kein Endpunkt veröffentlicht sie',
-    'settings.locked.notice': 'Diese Fläche hat kein Passwort-, Token- oder Pfadfeld und fügt keine Route hinzu.'
+    'settings.locked.notice': 'Diese Fläche hat kein Passwort-, Token- oder Pfadfeld und fügt keine Route hinzu.',
+    // Die Hardware-Bereitschaftsfläche (tv.hardware.panel): ein nur lesender
+    // Spiegel dessen, was die vorhandenen Endpunkte bereits veröffentlichen.
+    // Keine Erkennung, keine Inferenz, kein RF-Zugriff, kein Download.
   }
 };
 

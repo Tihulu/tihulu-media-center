@@ -189,6 +189,23 @@
         <p class="limitation-notice" id="readiness-notice">Optional configured-media ASR and offline translation require explicitly configured workers — TV, Radio and native codecs: not implemented in this prototype</p>
       </div>
 
+      <!-- The hardware inventory report (tv.hardware.panel): an HONEST view
+           of what this prototype can and cannot see. Every LIVE row is read
+           from the SHIPPED readiness publications (the two existing endpoint
+           GETs); every absent row is a FIXED statement, never a fabricated
+           detection. No tuner, no receiver and no accelerator is claimed:
+           detected hardware is never presented as a running backend, and
+           nothing on this panel starts, installs or configures anything. The
+           panel issues no request of its own — the readiness surface's
+           explicit Re-check is the only refresh, and nothing polls. -->
+      <div class="playlist-panel" id="hardware-panel" role="region" aria-label="Hardware inventory">
+        <div class="playlist-header">
+          <span class="playlist-title" id="hardware-heading">Hardware</span>
+        </div>
+        <ul class="playlist-items" id="hardware-rows" aria-label="Hardware rows" hidden></ul>
+        <p class="limitation-notice" id="hardware-notice">Every live row is read from the existing local host endpoints; no tuner, receiver or accelerator is detected here, detected hardware is never used as a backend, and nothing on this panel starts, installs or configures anything.</p>
+      </div>
+
       <!-- The codec capability report (media.codecs): an HONEST tri-state
            surface over the browser's OWN answer. A FIXED, bounded list of
            well-known container/codec pairs is asked of the SHIPPED video

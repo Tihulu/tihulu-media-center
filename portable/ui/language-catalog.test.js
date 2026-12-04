@@ -71,7 +71,10 @@ const SAME_IN_ALL_LANGUAGES = new Set([
 /** Keys where the German word is genuinely the same as the English one
  * ("Radio", "Position"): Turkish still carries a real translation, so the
  * no-fake rule is checked against Turkish for these. */
-const COGNATE_IN_DE = new Set(['nav.radio', 'options.position']);
+const COGNATE_IN_DE = new Set(['nav.radio', 'options.position',
+  // The German word for Hardware IS Hardware (a true cognate); Turkish
+  // carries the real translation (Donanim), so the rule checks Turkish.
+  'hardware.heading']);
 
 /** index.html text that is a live VALUE, not a label: the seek clock, its
  * separator and the caption-size percentage output. Documented, never

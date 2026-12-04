@@ -142,6 +142,13 @@ const elements = {
   readinessArgosRow: document.getElementById('readiness-argos-row'),
   readinessRecheckBtn: document.getElementById('readiness-recheck-btn'),
   readinessStatus: document.getElementById('readiness-status'),
+  // The hardware inventory report (tv.hardware.panel): rows + notice, all
+  // mirrored from the readiness publications — no element of its own asks
+  // the host anything.
+  hardwarePanel: document.getElementById('hardware-panel'),
+  hardwareHeading: document.getElementById('hardware-heading'),
+  hardwareRows: document.getElementById('hardware-rows'),
+  hardwareNotice: document.getElementById('hardware-notice'),
   // The read-only AI settings surface (ai.settings): static chrome plus the
   // three lists the shipped descriptors fill. No input, no button.
   aiSettingsPanel: document.getElementById('ai-settings-panel'),
@@ -363,6 +370,10 @@ const STATIC_LABELS = [
   ['codecReportNote', 'codecs.note'],
   ['codecRecheckBtn', 'codecs.recheck'],
   ['codecRecheckBtn', 'codecs.recheck.aria', 'aria-label'],
+  ['hardwarePanel', 'hardware.panel.aria', 'aria-label'],
+  ['hardwareHeading', 'hardware.heading'],
+  ['hardwareRows', 'hardware.rows.aria', 'aria-label'],
+  ['hardwareNotice', 'hardware.notice'],
   ['translationBtn', 'translation.start'],
   ['translationBtn', 'translation.aria', 'aria-label'],
   ['captionOptionsPanel', 'options.aria', 'aria-label'],
@@ -760,6 +771,9 @@ function initAnalysis() {
 function onReadinessChange(state) {
   readinessState = state;
   renderReadiness();
+  // The hardware inventory mirrors the SAME publication: the readiness
+  // re-check is the only refresh, and this panel asks the host nothing.
+  renderHardware();
   // The read-only settings surface mirrors the SAME snapshots: an explicit
   // re-check is the only thing that refreshes them, so the mirror follows the
   // readiness publication instead of asking the host again.
@@ -850,6 +864,78 @@ async function recheckReadiness() {
   if (readinessPanel) {
     await readinessPanel.recheck();
   }
+}
+
+// ---------------------------------------------------------------------------
+// Hardware inventory report (tv.hardware.panel) — the HONEST mirror
+//
+// ONE read-only panel over the SHIPPED readiness publications. The LIVE rows
+// are the two runtimes the host actually reports; every other row is a FIXED
+// statement of what this prototype does NOT have — a detection is never
+// fabricated, and detected hardware is never presented as a running backend.
+// The panel issues no request of its own: it renders when the readiness
+// publication arrives, and the readiness surface's explicit Re-check is the
+// only refresh. No timer, no polling, no storage, no install, no playback.
+// ---------------------------------------------------------------------------
+
+/** The two LIVE rows: the runtimes the host really reports, read from the
+ *  same readiness state the readiness panel renders. Their VALUE keeps the
+ *  shipped English renderers (the host publishes no localized value), while
+ *  the row NAME comes from the shipped catalog. */
+function hardwareLiveRows(lang) {
+  return [
+    { name: translate('hardware.whisper', lang), value: readinessWhisperLabel(readinessState.whisper) },
+    { name: translate('hardware.argos', lang), value: readinessArgosLabel(readinessState.argos) }
+  ];
+}
+
+/** The FIXED rows: absence is stated, never guessed. Every label is its own
+ *  catalog read, so no detection is ever fabricated at runtime. */
+function hardwareFixedRows(lang) {
+  return [
+    { name: translate('hardware.tuner', lang), state: translate('hardware.tuner.state', lang) },
+    { name: translate('hardware.radio', lang), state: translate('hardware.radio.state', lang) },
+    { name: translate('hardware.accelerator', lang), state: translate('hardware.accelerator.state', lang) }
+  ];
+}
+
+/** Mirror the bounded publication into the panel: one <li> per row, built
+ *  from the catalog + the published values ONLY (textContent; no innerHTML).
+ *  With no publication yet the list states the honest empty line instead — a
+ *  row is never fabricated. */
+function renderHardware() {
+  const list = elements.hardwareRows;
+  if (!list) return;
+  list.textContent = '';
+  const lang = currentLanguage();
+  if (!readinessState) {
+    const item = document.createElement('li');
+    item.className = 'hardware-row hardware-row-empty';
+    item.textContent = translate('hardware.empty', lang);
+    list.appendChild(item);
+    list.hidden = false;
+    return;
+  }
+  for (const row of [...hardwareLiveRows(lang), ...hardwareFixedRows(lang)]) {
+    const item = document.createElement('li');
+    item.className = 'hardware-row';
+    const name = document.createElement('span');
+    name.className = 'hardware-row-name';
+    name.textContent = row.name;
+    const stateLabel = document.createElement('span');
+    stateLabel.className = 'hardware-row-state';
+    if (typeof row.value === 'string') {
+      // A LIVE row: the host's own report.
+      stateLabel.textContent = row.value;
+    } else {
+      // A FIXED statement: absence is stated, never guessed.
+      stateLabel.textContent = row.state;
+    }
+    item.appendChild(name);
+    item.appendChild(stateLabel);
+    list.appendChild(item);
+  }
+  list.hidden = false;
 }
 
 // ---------------------------------------------------------------------------
