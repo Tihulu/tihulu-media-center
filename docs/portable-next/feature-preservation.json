@@ -491,10 +491,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no TS integrity/continuity source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/queue_integrity.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-queue-integrity-cp101-20261204.json"
+        ],
+        "reason": "CP101: offline ports of frozen TS packet guards and ASR quality gate on synthetic datagrams; no live DVB TS source in prototype",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "asr.queue.integrity",
