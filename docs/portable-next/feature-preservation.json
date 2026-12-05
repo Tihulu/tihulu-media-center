@@ -1111,10 +1111,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no radio language-lock source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/radio_language.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-language-cp113-20261206.json"
+        ],
+        "reason": "CP113: offline port of the frozen RadioLanguageLock.observe decision with frozen-parity tests; the anchor's 2-3 letter tag rule is preserved verbatim",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "radio.language",

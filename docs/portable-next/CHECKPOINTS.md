@@ -3530,3 +3530,33 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 14,5/59 = %24,58. HOLD: gerçek sağlayıcılar, gerçek
   ses, gerçek tanıma ve gerçek karaoke görünümü.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP113 — radio.language: radyo dil kilidi (eş çift)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available"). Kayıt defterindeki DOC_ONLY etiketi SEKİZİNCİ kez
+  yanlıştı: donmuş çapa `tv_center/radio_language.py` (blob 86c6e2ca…,
+  satır 20 `class RadioLanguageLock`) GERÇEK bir uygulamadır. Temel statü
+  koordinatör kararıyla DOKUNULMADI; yalnızca aday satırı güncellendi.
+- Yüzey: `portable/analysis/radio_language.py` — `observe` kararının tamamı
+  birebir: etiket doğrulaması, `und`/`auto` reddi, küçük harfe indirme,
+  `float` zorlama (üç hata kipi + aralık reddi), güvenilir algılama yoksa
+  aday sıfırlama, aynı dil onayı, aday-tur sayımı, >=0.92 güçlü ilk kilit,
+  iki eşleşen pencere onayı ve bekleyen/korunan geri düşmeler; yedi donmu
+  gerekçe dizesi ve `RadioLanguageDecision` değeri donmu alan sırasıyla.
+- ŞEFFAF BOŞLUK (saklanmadi, testle duyuruldu): donmu etiket doğrulaması
+  2-3 harfli şekil testidir; bu yüzden TAM iki veya üç harfli bir DAB DLS
+  jetonu ("dab", "pop") dil kodundan AYIRT EDİLEMEZ — çapanın KENDİ
+  kuralının sonucudur. Kural bayt düzeyinde korundu, sıkılaştırılmadı;
+  gerçek hattada DLS'i dışarıda tutan şey çağrıcıdır ve o da alıntı
+  olarak doğrulanmıştır.
+- Parite: donmuş blob test-e-mülk geçici dosyadan ithal edilip aynı
+  sentetik diziler her iki makineye sürülür; her karar alan-alan
+  karşılaştırılır (etiket, güven zorlaması, kilit/değiştirme kararları her
+  iki yönde ve tam iç durum). Yazıcı dört kasıtlı mutasyonla testin
+  yük-taşıyıcı olduğunu kanıtladı (her biri 6-8 düşme, parite düşmeleri
+  dahil); geri yüklemede 43 geçti.
+- Testler: 43 test. Analiz suite 955 → 998 OK; host 203 OK; UI 767/767;
+  `check.py` passed; guard ok. Ağırlıklı ilerleme 14,75/59 = %25,00.
+  HOLD: gerçek alıcı, gerçek yayın meta verisi ve canlı çeviri durumu.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
