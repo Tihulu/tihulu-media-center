@@ -786,10 +786,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no model-market install/remove source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/translation_market.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/translation-market-cp107-20261205.json"
+        ],
+        "reason": "CP107: offline ports of frozen NLLB translation model market contracts (language validation, install/remove guards, refusals, self-test classification, download verification)",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "translation.market",
