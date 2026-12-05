@@ -3493,3 +3493,40 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 14,25/59 = %24,15. HOLD: gerçek ffmpeg borusu, alıcı
   süreci ve arşivlenen kütüphane içeriği.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP112 — radio.lyrics.karaoke: söz eşzamanlama (eş çift + koordinatör uygulama/test)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available"). Yazıcı ajanın akışı yine kesildi ve hiçbir dosya
+  yazmadı; koordinatör CP101-CP111 deseniyle HEM uygulamayı HEM testi
+  yazdı. Kayıt defterindeki DOC_ONLY etiketi YEDİNCİ kez yanlıştı: donmuş
+  çapa `tv_center/lyrics_sync.py` GERÇEK bir uygulamadır (666 satır).
+  Temel statü koordinatör kararıyla DOKUNULMADI; yalnızca aday satırı
+  güncellendi.
+- Yüzey: `portable/analysis/lyrics_sync.py` — LRC kararı (boyut sınırı,
+  etiket düzeni, saniye tabanı, çoklu damga, işaret satırı reddi, satır ve
+  damga sınırları, ipucu sayısı ve her ipucu sınırı: alt 0,1 sn, üst 12 sn,
+  ardıl 5 sn, süre kırpıcı), mevcut ipucu kararı, karaoke kelime çapası
+  kararı (girdi biçimi, NFKD katlama, jeton sınırları, eşleşme bloğu kanıt
+  tabanı 2, kapsam tabanı %40, farklı ses tabanı, SIKI ARTAN dönem
+  filtresi ve Qt'nin beklediği UTF-16 kod birimi ofsetleri), paylaşılan
+  normalizasyon belirleyicileri, SRT zaman damgası ve blok düzeni, ve
+  muhafazakâr ileri-yönlü söz eşleştirici (eşik/kip doğrulaması, katalog
+  sınırları, ilk kazanım penceresi, ileri pencere 8, belirgin kelime ve
+  kısa-refren kuralları, güven formülü, tekrar koruması, yeniden kazanım
+  belirsizlik reddi).
+- KOORDİNATÖR TEST DÜZELTMELERİ (uygulama bozulmadan): ipucu ardıl kırpma
+  beklentisi, dakika alanının 1-3 hane sınırı (36001.00 damga DEĞİLDİR),
+  "Merhaba" 7 UTF-16 birimi, donmu blok numaralandırması (ipucu indeksi),
+  jeton katlamasının str gerektirmesi donmu gibi doğrulandı.
+- Parite: donmuş blob test-e-mülk geçici dosyaya yazılıp ithal edildi
+  (dataclass dekoratörü için sys.modules kaydı) ve saf fonksiyonları aynı
+  sentetik girdi üzerinde BİREBİY çalıştırıldı: parse_lrc/cue_at 200
+  rastgele belge, karaoke çapası 200 rastgele girdi, LiveLyricMatcher
+  makinesi iki kip ve üç eşikte rastgele parça dizileri, paylaşılan
+  belirleyiciler, yeniden kazanım ve SRT zaman damgaları.
+- Testler: 52 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  903 → 955 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
+  Ağırlıklı ilerleme 14,5/59 = %24,58. HOLD: gerçek sağlayıcılar, gerçek
+  ses, gerçek tanıma ve gerçek karaoke görünümü.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

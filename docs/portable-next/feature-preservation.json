@@ -1085,10 +1085,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no lyrics/karaoke source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/lyrics_sync.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-lyrics-karaoke-cp112-20261205.json"
+        ],
+        "reason": "CP112: offline ports of frozen lyrics sync contracts (LRC parse and cues, karaoke anchors, conservative matcher, SRT layout) with frozen-parity tests",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "radio.lyrics.karaoke",
