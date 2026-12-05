@@ -1,0 +1,71 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "ai.model.market",
+  "date": "2026-12-05",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "6137a46",
+  "head_at_finish": "6137a46",
+  "autonomy": "isolated development worktree only; no hardware, no models, no downloads, no network, no HOME data, no install/merge/release; no git mutation by the writer",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP108",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/model_market.py",
+      "portable/analysis/test_model_market.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/ai-model-market-cp108-20261205.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: the frozen owner-triggered, local-first model market — the curated catalog and filename rule, the manifest guard and verified-entry predicate, the refresh metadata filter, the entry/download/remove/add_local guard chains in their frozen order, the streaming size caps and the digest comparison, the redirect and Content-Length decisions, the capability shape, the remote-listing validator and the Argos decisions",
+    "frozen_anchors": [
+      "source/installed-package/tv_center/model_market.py (blob 1b190c3bf94face53dc222305cc860f4970d3b8d, class ModelLibrary line 37)",
+      "source/installed-package/tv_center/online_models.py (blob 0cbce3cf3f2243b49c3b02e898141a875785a852, parse_remote_catalog / search_official_models)"
+    ],
+    "deliberate_offline_boundaries": [
+      "the root setup (mkdir/resolve/expanduser), the manifest read, the staging file and os.replace, the urlopen calls, the unlink, the capability device/transcript detection, the argostranslate imports, the index update, the package download/install/uninstall and the bridge subprocess are never performed or re-decided",
+      "every path fact, uid, captured detail and package stand-in is caller-supplied"
+    ],
+    "honesty_rules": [
+      "no third curated model, no wider size bound, no extra Argos language, no auto-download",
+      "the two deliberately DISTINCT frozen refusals are preserved, not merged: the _path entry refusal vs the download entry refusal, the copy cap vs the download cap, the two remote-index bounds",
+      "the frozen manifest ceiling (4_200_000_000) and the remote-listing limit (4_100_000_000) are kept distinct"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_dbaaa7489ffel86g2JdbsFI4mK)",
+    "reviewer": "nvidia/nvidia-nemotron-3-ultra-550b-a55b (launch failed with 'model not available')",
+    "interruption_log": "the writer subagent's stream terminated again ('OpenAI Chat stream ended without finish_reason') after producing the complete 690-line implementation; the coordinator wrote the test suite itself, following the CP101-CP107 pattern"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_model_market.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_model_market.py: 65 tests (contract, frozen-parity and honesty layers)",
+    "parity_method": "the two frozen blobs are written into a test-owned tv_center package directory and imported as tv_center.<name>, so the frozen relative import (from .online_models import ALLOWED, BASE) resolves exactly as in the snapshot; only module-level code runs. The frozen verified-entry predicate and the two frozen Argos list filters are additionally EXECUTED from the blobs' own source text (AST-extracted), with the single documented substitution of the live package iterable by the caller-supplied list",
+    "parity_scope": "parse_remote_catalog over 120 randomized listings (paths, LFS oids, sizes, non-rows, queries) compared exactly including the raised ValueError message; the entry-count bound at 600/601; the verified-entry predicate over 150 randomized manifest entries; the two Argos filters over 80 randomized package sets each; the exact CATALOG/ALLOWED/BASE/LIMIT tables; the guard orders verified against the frozen source positions; 44 frozen lines quoted verbatim",
+    "analysis_suite": "714 tests OK (was 649 before this feature)",
+    "host_suite": "203 tests OK",
+    "ui_suite": "767 pass / 0 fail",
+    "check_py": "portable/check.py: passed true",
+    "guard_check": "python3 portable/preservation/guard.py --check: ok true, exit 0"
+  },
+  "registry": {
+    "row": "ai.model.market",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP108: offline ports of the frozen model-market catalog, manifest, download/remove and Argos contracts with blob-imported and blob-executed parity tests; no download is ever performed",
+    "why_not_promoted": "real add/download/remove cycles, the actual weights, disk-space honesty and the accuracy of the resulting transcription or translation are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_status_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

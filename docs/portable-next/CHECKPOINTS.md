@@ -3365,3 +3365,39 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 13,25/59 = %22,46. HOLD: gerçek kurulum/kaldırma
   döngüsü, gerçek ağırlıklar, çıkarım gecikmesi ve çeviri doğruluğu.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP108 — ai.model.market: sahip tetiklemeli model marketi (eş çift + koordinatör testi)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available"). Kayıt defterindeki DOC_ONLY etiketi ÜÇÜNCÜ kez yanlıştı:
+  donmuş çapa `tv_center/model_market.py` (blob 1b190c3b…, `ModelLibrary`
+  satır 37) ve yardımcı `online_models.py` (blob 0cbce3cf…) GERÇEK
+  uygulamalardır. Temel statü koordinatör kararıyla DOKUNULMADI (şema-evrimi
+  sahibin kararıdır); yalnızca aday satırı güncellendi.
+- Yüzey: `portable/analysis/model_market.py` — küratörlü katalog (iki donmu
+  satır) ve `ggml-{key}.bin` kuralı, manifest koruma ve doğrulanmış-giriş
+  koşulu (allow-list, kanonik dosya/URL, 64 hex SHA, `type(...) is int`
+  boyut aralığı), yenileme meta verisi süzgeci, `_path`/`download`/`remove`/
+  `add_local` koruma zincirleri DONMU SIRADA, akış boyut sınırları ve özet
+  karşılaştırması, yönlendirme ve Content-Length kararları, capability biçimi,
+  uzak liste doğrulayıcı (600 giriş, ggml yolu, LFS SHA, boyut aralığı,
+  türetilmiş alanlar) ve Argos kararları (üç dil, çift doğrulama, etiketsiz
+  paket reddi, tek-paket koruması, HOME sınırı).
+- KASITLI AYRIŞTIRILMIŞ DÖRT DONMU RET/ SINIR korunmuştur (birleştirilmemiş):
+  `_path` giriş reddi ≠ `download` giriş reddi; kopya sınırı ≠ indirme sınırı;
+  iki uzak indeks sınırı; manifest üst sınırı (4_200_000_000) ≠ uzak liste
+  sınırı (4_100_000_000).
+- Parite: iki donmuş blob test-e-mülk `tv_center` paketine yazılıp `tv_center
+  .<ad>` olarak İTHAL EDİLDİ (donmu göreli ithalat çözülür); donmu
+  doğrulanmış-giriş koşulu ve iki Argos süzgeci blob'ların KENDİ kaynak
+  metninden AST ile çıkarılıp YÜRÜTÜLDÜ (tek belgeli değiştirme: canlı
+  paket yineleyicisi çağrıya-verilen listeyle değiştirildi). parse_remote_
+  catalog 120 rastgele liste üzerinde BİREBİR (hatanın metni dahil); 150
+  rastgele manifest girişi; 2×80 rastgele Argos paket kümesi; 44 donmu satır
+  alıntı doğrulandı.
+- Testler: 65 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  649 → 714 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
+  Ağırlıklı ilerleme 13,5/59 = %22,88. HOLD: gerçek ekleme/indirme/kaldırma
+  döngüleri, gerçek ağırlıklar, disk alanı doğruluğu ve çıkarım/çeviri
+  doğruluğu.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
