@@ -3329,3 +3329,39 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   fiziksel kanal değişimi, canlı DVB tuner, kopyalanan TS akışı ve elde
   edilen transkript doğruluğu.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP107 — translation.market: NLLB çeviri modeli marketi (eş çift + koordinatör testi)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available"). Kayıt defterindeki DOC_ONLY etiketi YINE yanlıştı:
+  donmuş çapa `tv_center/translation_market.py` (blob 3476f1bb…) GERÇEK
+  bir uygulamadır (`TranslationModelMarket`, satır 59) ve yardımcı
+  `language_codes.py` (blob d58cea3…). Temel statü koordinatör kararıyla
+  DOKUNULMADI (şema-evrimi sahibin kararıdır); yalnızca aday satırı
+  güncellendi.
+- Yüzey: `portable/analysis/translation_market.py` — dil doğrulama (takma
+  ad tablosu, `nllb=True` kaçış kapısı, `zz` yer tutucu reddi), `nllb_code` /
+  `nllb_token_id` (sözlük ve dönüştürme yolları, unk/None/negatif reddi),
+  üç gerçekli "kurulu" VE'si ve durum raporu, kurulum koruma zinciri
+  (kök-uid → depolama → iç-içe yol → sembolik bağ, DONMU SIRADA), her ret ve
+  başarı dizesi donmu kırpma sınırıyla (500/600/360/300/3000), kendilik
+  testi sınıflandırması (sinyal, son önekli satır, çıkış kodu, geçersiz
+  sonuç), indirme doğrulama sırası (dosya sırası, 200 MB taban, paylaşımlı
+  gömme takma adları ve biçim tabanı) ve kaldırma koruma zinciri.
+- KOORDİNATÖR DÜZELTMESİ: `selftest_failure` artık donmu 600 baytlık gerekçe
+  sınırını kullanır (kurulum retinin 360'lık sınırı KARIŞTIRILMAMIŞTIR); test
+  bu sapmayı yakaladı, uygulamada yalnızca bu bağlanma düzeltildi, hiçbir
+  karar değişmedi. Ayrıca donmu "truthy ready" kuralı testle doğrulandı
+  (sıkılaştırılmadı).
+- Parite: iki donmuş blob test-e-mülk `tv_center` paket dizinine yazılıp
+  `tv_center.<ad>` olarak İTHAL EDİLDİ (donmu göreli ithalat gerçekten
+  çözülür); language_code üzerinde 200+ durumlu rastgele matris (her iki
+  `nllb` bayrağıyla), translation_language, kesin tablolar,
+  `nllb_token_id` üzerinde 60 rastgele sözlük yeteneği ve tam dönüştürme
+  jeton matrisi; kurulum/kaldırma/indirme koruma SIRALARI donmu kaynak
+  konumlarına karşı doğrulandı; 43 donmu satır alıntı olarak kanıtlandı.
+- Testler: 75 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  574 → 649 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
+  Ağırlıklı ilerleme 13,25/59 = %22,46. HOLD: gerçek kurulum/kaldırma
+  döngüsü, gerçek ağırlıklar, çıkarım gecikmesi ve çeviri doğruluğu.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
