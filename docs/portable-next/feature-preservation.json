@@ -678,10 +678,14 @@
         "status": "SOURCE"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no remote-GPU source; no token handling",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/remote_gpu.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-remote-gpu-cp105-20261205.json"
+        ],
+        "reason": "CP105: offline ports of frozen remote-GPU endpoint, request, response, token and worker contracts with parity tests and frozen refusals",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "asr.remote.gpu",

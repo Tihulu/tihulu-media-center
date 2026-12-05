@@ -3252,3 +3252,40 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 12,75/59 = %21,61. HOLD: gerçek AI HAT+ 2 cihazı,
   gerçek HEF/NPY modelleri ve gerçek gecikme ölçümü.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP105 — asr.remote.gpu: uzak GPU işçi sözleşmeleri (eş çift + koordinatör testi)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available" ile başarısız; donmuş sözleşmeler koordinatörce
+  doğrulandı). Yazıcı ajanın akışı yine kesildi, ancak 795 satırlık
+  uygulama TAMAMLANMIŞTI; koordinatör uygulamaya DOKUNMADAN yalnızca test
+  dosyasını CP101-104 deseniyle yazdı.
+- Yüzey: `portable/analysis/remote_gpu.py` — `validate_endpoint` (yalnızca
+  https, kimlik bilgisi/sorgu/parça yok, yalnızca donmuş yollar, yazdırılabilir
+  ASCII, port aralığı, kanonik adres), istek biçimi (POST/GET yönlendirme,
+  donmuş başlıklar, sıkıştırılmış ASCII gövde, 25 sn zaman aşımı), yanıt
+  sınıflandırma (HTTP durumu, 60 000 bayt sınırı, nesne kontrolü), PCM/dil
+  kapıları ve transkript ayrıştırma, jeton biçimi ve özel dosya kuralları,
+  `Bearer` karşılaştırması, 2 yuvalı işçi sınırı, işçi istek tablosu
+  (401/404/413/429/422) ve sonuç-anahtarı seçimi, başlangıç kapıları
+  (port/TLS/jeton), çağrıcı bağlantısı (etkinleştirme kapısı, geri düşüş
+  kararı, uzak tanılar) ve ayar kapısı.
+- GÜVENLİK DÜZEYİ: hiçbir HTTPS isteği yapılmaz ve hiçbir soket açılmaz;
+  jeton dosyası okunmaz/yazılmaz/silinmez/uyydurulmaz; PCM asla süreçten
+  çıkmaz; işçi yanıtı yalnızca donmuş anahtarları seçer (sistem yolu, günlük
+  veya model üst verisi sızmaz); geri düşüş yalnızca sahibin açık
+  `remote_gpu_fallback` ayarıyladır. AST denetimi modülde stat/opener/
+  soket/okuma/yazma/ortam çağrısı olmadığını kanıtlar.
+- Testler: 83 test (sözleşme + donmuş parite + dürüstlük). Parite aynı
+  sentetik girdiyi donmuş blob ve adaya besler: 300 durumlu rastgele URL
+  matrisi (şema, konak, port, yol, kimlik bilgisi, ASCII dışı) donmuş
+  `validate_endpoint` ile BİREBİR (hatanın metni dahil); donmuş endpoint/
+  yanıt/işçi dizeleri ve çağrıcı/ayar satırları alıntı olarak doğrulanır.
+  `remote_gpu_server.py` ithal edilmez (paket göreli ithalat) ve
+  `captions.py` ithal edilmez (Text Center çalışma zamanı). Analiz suite
+  444 → 527 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
+- Kayıt defteri: `asr.remote.gpu` UNVERIFIED (entrypoint + evidence);
+  `data_fixture_verified` ve global bayraklar false; PARTIAL terfisi yok.
+  Ağırlıklı ilerleme 13/59 = %22,03. HOLD: gerçek GPU sunucusu, gerçek TLS
+  sertifikası, gerçek özel jeton ve gerçek gecikme ölçümü.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
