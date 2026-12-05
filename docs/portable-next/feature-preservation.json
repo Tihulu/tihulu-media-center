@@ -1033,10 +1033,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no RDS source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/fm_rds.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-rds-dls-cp110-20261205.json"
+        ],
+        "reason": "CP110: offline ports of frozen FM RDS capture contracts (request validation, command construction, group decode, loop dedup, RDS2 image path) with parity tests",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "radio.rds.dls",
