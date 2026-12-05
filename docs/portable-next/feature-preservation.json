@@ -652,10 +652,14 @@
         "status": "SOURCE"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no NPU readiness source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/npu_backend.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-backend-npu-cp104-20261205.json"
+        ],
+        "reason": "CP104: offline ports of frozen Hailo-10H readiness table, firmware parse, environment mapping and backend-choice contracts with parity tests",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "asr.backend.npu",

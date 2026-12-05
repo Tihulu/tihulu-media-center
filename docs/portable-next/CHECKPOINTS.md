@@ -3208,3 +3208,47 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 12,5/59 = %21,19. HOLD: gerçek model ağırlıkları,
   gerçek diyarizasyon doğruluğu, demografik çıkarım ve donanım.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP104 — asr.backend.npu: Hailo-10H hazırlık ve backend seçimi (eş çift + koordinatör testi)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma
+  denemeleri "model not available" ile başarısız oldu; donmuş sözleşmeler
+  koordinatör tarafından doğrulandı). Yazıcı ajanın akışı yine kesildi
+  ("stream ended without finish_reason"), ancak 549 satırlık uygulama
+  TAMAMLANMIŞTI; koordinatör ajanın dosyasına uygulama düzeyinde
+  DOKUNMADAN yalnızca test dosyasını CP101-103 deseniyle yazdı.
+- Yüzey: `portable/analysis/npu_backend.py` — `pi_hailo.parse_architecture`
+  (HAILO-10H/8L/8/10 kimliği asla karıştırılmaz), `readiness` sıralı ret
+  tablosu (Pi 5 değil / düğüm yok / firmware doğrulanmadı / çalışma zamanı
+  yok / varlıklar yok / ve "gerçek çıkarım testi gerekli" beyanı),
+  `environment` açik model-yolu eşlemesi, `compute.LANGUAGES` /
+  `choose_backend` / `validate_language` (auto YALNIZCA doğrulanmış çalışma
+  zamanlarını seçer), `ai_profiles.hardware_issue` ve terfi kuralı
+  (yalnızca pi5_hat2 + gerçekten incelenen varlıklar). `NpuAsrRequest` donmuş
+  çağrıcı bağlantısını birebir tekrar eder (istek doğrulama, NPU Auto dil
+  modu kuralı, Pi CPU geri düşüşü ve ret), `NpuBackendPlan` hazırlık +
+  donanım kapısı + terfiyi donmuş `selection_patch` sırasında birleştirir.
+- KASITLI ÇEVRIMDIŞI FARKLAR (docstring'de belgelendi, donmuş varsayılanlar
+  gerçek prob olduğu için): `hardware`/`runtime` ZORUNLU çağrıcı kararıdır
+  (atlanırsa TypeError, cihaz durumu uydurulmaz); incelenmemiş varlık kümesi
+  donmuş "varlıkları kur" retine düşer; `~` değeri sahibin HOME'una
+  genişletilmez; `require_cpu_model` yalnızca EKSİZ modeli reddeder (dosya
+  stat'i taşınmadı); `remote` yalnızca demetle doğrulanıp reddedilir.
+- Testler: 82 test (sözleşme + donmuş parite + dürüstlük). Parite aynı
+  sentetik girdiyi donmuş blob ve adaya besler: 200 rastgele prob satırı,
+  tüm hazırlık kapı matrisi, 120 rastgele profil x seçim, kesin LANGUAGES /
+  BACKENDS demetleri, 150 rastgele donanım durumu, donmuş terfi ifadesi ve
+  mutlak yollar. `captions.py` ithal edilmez (Text Center çalışma zamanı ve
+  göreli ithalat) ama alıntıları bayt düzeyinde doğrulanır. Analiz suite
+  362 → 444 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
+- KOORDİNATÖR TEST DÜZELTMELERİ (uygulama bozulmadan): hazırlık paritesinde
+  donmuş dosya kapısı sentetik yollarla daima aynı ret verdiği için aday
+  `model_files=False` ile sürülür; bir aktivasyon testi doğrulanmamış
+  firmwarenin önce donanım kapısını düşürdüğünü ( promotion'a hiç
+  ulaşılmadığını) doğrular; dürüstlük testi yalnızca yürütülebilir ifadeleri
+  inceler.
+- Kayıt defteri: `asr.backend.npu` UNVERIFIED (entrypoint + evidence);
+  `data_fixture_verified` ve global bayraklar false; PARTIAL terfisi yok.
+  Ağırlıklı ilerleme 12,75/59 = %21,61. HOLD: gerçek AI HAT+ 2 cihazı,
+  gerçek HEF/NPY modelleri ve gerçek gecikme ölçümü.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
