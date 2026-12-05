@@ -3401,3 +3401,37 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   döngüleri, gerçek ağırlıklar, disk alanı doğruluğu ve çıkarım/çeviri
   doğruluğu.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP109 — radio.dab: salt-okunur DAB köprüsü (eş çift + koordinatör testi)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available"). Kayıt defterindeki DOC_ONLY etiketi DÖRDÜNCÜ kez yanlıştı:
+  donmuş çapa `textcenter/dab_bridge.py` (blob fa4aeb2…) GERÇEK bir
+  uygulamadır (zaten ÇALIŞAN bir welle-cli alıcısına salt-okunur köprü).
+  Temel statü koordinatör kararıyla DOKUNULMADI; yalnızca aday satırı
+  güncellendi.
+- Yüzey: `portable/analysis/dab_radio.py` — etiket seçim sırası
+  (utf8label → utf8_label → label → text → shortlabel, özyinelemeli) ve
+  boşluk sıkıştırma, güvenli sid biçimi (`0x[0-9a-fA-F]{4,8}`), gerçek
+  kodlayıcı zamanı (1_500_000_000–4_100_000_000; uptime saati veya bool
+  ASLA kabul edilmez), kanal hazır örüntüsü (blok 5-9 veya 10-13, büyük
+  A-F harfi), yerel uç nokta izin listesi (/channel, /mux.json,
+  /slide/<güvenli sid>), mux JSON retleri ve türetilmiş satırlar, arşiv
+  planı (DLS olayı: dolu etiket VE gerçek zaman; MOT slaydı: gerçek mot
+  zamanı; en çok 48 hizmet) ve donmu bağımsız sabitler.
+- KOORDİNATÖR DÜZELTMESİ: kanal örüntüsü bir BİÇİM testidir — "9E" gibi
+  örüntüye uyan ama hazır olmayan bir kanal ADINI korur ve yalnızca
+  frekansı olmaz; ilk varsayım (UNKNOWN) donmu davranışa karşı
+  düzeltildi, test donmu kod yazıldığı gibi doğrular.
+- Parite: üç donmuş blob test-e-mülk `textcenter` paketine yazılıp ithal
+  edildi (donmu göreli ithalat çözülür); donmu `parse_mux`, `_label`,
+  `_safe_sid`, `_real_timestamp` 120/80 rastgele sentetik girdiler üzerinde
+  BİREBİY çalıştırıldı (ret mesajları karsılaştırılır; donmu ve aday
+  DABError sınıfları farklı tiplerdir) ve donmu `DABReader.refresh`
+  sentetik fetcher'lar ve kayıt store/medya stand-in'i üzerinde HARİCEN
+  yürütüldü (kısa slaydın atlandığı dahil).
+- Testler: 50 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  714 → 764 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
+  Ağırlıklı ilerleme 13,75/59 = %23,31. HOLD: gerçek welle-cli alıcısı,
+  fiziksel DAB yayını ve arşivlenen kütüphane içeriği.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
