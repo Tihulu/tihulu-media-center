@@ -3286,6 +3286,6 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   444 → 527 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
 - Kayıt defteri: `asr.remote.gpu` UNVERIFIED (entrypoint + evidence);
   `data_fixture_verified` ve global bayraklar false; PARTIAL terfisi yok.
-  Ağırlıklı ilerleme 13/59 = %22,03. HOLD: gerçek GPU sunucusu, gerçek TLS
+  Ağırlıklı ilerleme 12,75/59 = %21,61. HOLD: gerçek GPU sunucusu, gerçek TLS
   sertifikası, gerçek özel jeton ve gerçek gecikme ölçümü.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
