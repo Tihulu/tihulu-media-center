@@ -1,0 +1,79 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.remote.gpu",
+  "date": "2026-12-05",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "a5d3d5a",
+  "head_at_finish": "a5d3d5a",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no socket is ever opened",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP105",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/remote_gpu.py",
+      "portable/analysis/test_remote_gpu.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/asr-remote-gpu-cp105-20261205.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: exact ports of the frozen remote-GPU endpoint validation, request shape, response classification, PCM/language gates, transcript parse, token rules, bearer comparison, two-slot worker bound, worker request table, startup gates, caller splice and fallback decision",
+    "frozen_anchors": [
+      "source/installed-package/tv_center/remote_gpu.py (validate_endpoint, _request decision, token rules, PCM/language gates, transcript construction, health result)",
+      "source/installed-package/tv_center/remote_gpu_server.py (the Bearer comparison, the 401/404/413/429/422 table, the 2-slot bound, the result-key selection, the startup gates)",
+      "source/installed-package/tv_center/captions.py (the remote backend tuple, the enablement gate, the fallback decision, the remote diagnostics)",
+      "source/installed-package/tv_center/ai_settings.py (the remote settings patch gate)"
+    ],
+    "deliberate_offline_differences": [
+      "no HTTPS request is ever made and no socket is ever opened: the frozen opener is not built and transport_statements() reports the frozen policy instead",
+      "read_token / save_token / delete_token are refusals: no token file is read, written, removed or invented",
+      "the frozen token-file stat is a caller-supplied decision (never a real stat())",
+      "test_connection / transcribe keep the frozen ORDER (token first) and refuse there, so no audio ever leaves the process",
+      "the worker CUDA-model probe is a documented boundary (stage: cuda_model) instead of a hidden import",
+      "the worker request body and Content-Length are caller-supplied, so no byte is read from a socket"
+    ],
+    "honesty_rules": [
+      "a configured endpoint never proves a reachable host",
+      "a stored token never proves a working service",
+      "a health check never proves live CUDA inference (the frozen notes are returned verbatim)",
+      "the worker result selects only the frozen response keys, so no system path, log or model metadata can leave",
+      "'remote' never silently falls back: the fallback is the owner's explicit remote_gpu_fallback setting only"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_dbbf99fb4ffe0PZcYrtdw5mLsb)",
+    "reviewer": "nvidia/nvidia-nemotron-3-ultra-550b-a55b (launch failed with 'model not available')",
+    "interruption_log": "the writer subagent's stream terminated again ('OpenAI Chat stream ended without finish_reason') after producing the complete 795-line implementation; the coordinator wrote the test suite itself, following the CP101-CP104 pattern, and corrected test-side expectations against the frozen behaviour without touching the writer's implementation"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_remote_gpu.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_remote_gpu.py: 83 tests (contract, frozen-parity and honesty layers)",
+    "parity_method": "the frozen remote_gpu.py and ai_settings.py blobs are loaded through a bounded git cat-file at 7821769eb7aed576dd426ec18ffce3696d93a00d from the root-verified worktree into test-owned temp files; remote_gpu_server.py is NOT imported (relative import into the snapshot package) and captions.py is NOT imported (Text Center runtime) — their verbatim lines are asserted instead",
+    "parity_scope": "a 300-case randomized URL matrix (schemes, hosts, ports, paths, credentials, non-ASCII) compared exactly against the frozen validate_endpoint including the raised message; the frozen endpoint/response/worker strings quoted verbatim; the caller/settings lines quoted verbatim",
+    "honesty_checks": "an AST call audit asserts no stat()/opener/socket/read/write/environment call exists in the module, and the import audit asserts standard-library-only imports (base64, hmac, json, urllib.parse)",
+    "analysis_suite": "527 tests OK (was 444 before this feature)",
+    "host_suite": "203 tests OK",
+    "ui_suite": "767 pass / 0 fail",
+    "check_py": "portable/check.py: passed true",
+    "guard_check": "python3 portable/preservation/guard.py --check: ok true, exit 0"
+  },
+  "registry": {
+    "row": "asr.remote.gpu",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP105: offline ports of the frozen remote-GPU endpoint, request, response, token and worker contracts with parity tests and the frozen refusals; no socket is ever opened",
+    "why_not_promoted": "a real GPU host, a real TLS certificate, a real private token and real measured remote inference latency are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

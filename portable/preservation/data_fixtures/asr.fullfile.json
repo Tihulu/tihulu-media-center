@@ -1,0 +1,124 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "asr.fullfile",
+  "purpose": "CP81 data fixture: the legacy never-overwrite rule for generated sidecars vs a candidate whose every write is confined to worker-owned temp trees, so an original file cannot be overwritten.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "generated-outputs",
+    "store": "generated .srt/.lrc sidecars beside the user's media, created exclusively and never overwriting existing work",
+    "keys": [
+      "overwrite=False",
+      "exclusive creation (mode x)"
+    ],
+    "anchors": [
+      {
+        "path": "source/installed-package/tv_center/media_ai.py",
+        "line": 35,
+        "match": "def validate_local_media(filename: str) -> Path:",
+        "note": "registry baseline anchor (class D) for this row"
+      },
+      {
+        "path": "source/installed-package/tv_center/media_ai.py",
+        "line": 6,
+        "match": "sidecars without overwriting existing work by default.",
+        "note": "grep-exact never-overwrite contract of the full-file path"
+      },
+      {
+        "path": "source/installed-package/tv_center/media_ai.py",
+        "line": 321,
+        "match": "output=None,overwrite=False,translations_only=False):",
+        "note": "grep-exact default: overwrite is opt-in, never silent"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/live_srt.py",
+        "line": 32,
+        "match": "class LiveSRTRecorder:",
+        "note": "registry baseline anchor (class D) for this row"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/live_srt.py",
+        "line": 98,
+        "match": "(self.folder / (track + \".srt\")).open(",
+        "note": "grep-exact exclusive creation ('x') so a supplied sidecar is never overwritten"
+      }
+    ],
+    "negative_evidence": null
+  },
+  "candidate": {
+    "status": "persists-nothing",
+    "sources": [
+      "portable/analysis/worker.py",
+      "portable/host/analysis.py",
+      "portable/ui/index.html",
+      "portable/ui/app.js",
+      "portable/ui/analysis-client.js"
+    ],
+    "claims": [
+      {
+        "check": "writes_confined_to_owned_temp",
+        "sources": [
+          "portable/analysis/worker.py"
+        ]
+      },
+      {
+        "check": "no_file_writes",
+        "sources": [
+          "portable/host/analysis.py"
+        ]
+      },
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/analysis-client.js"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": {
+      "format": "sidecar-text",
+      "files": {
+        "synthetic-original.srt": [
+          "1",
+          "00:00:01,000 --> 00:00:02,000",
+          "synthetic caption text"
+        ]
+      }
+    },
+    "session_state": {
+      "fullfile": {
+        "state": "synthetic-ready",
+        "cues": 2
+      },
+      "note": "the candidate returns cues to the UI; it writes no user-facing sidecar at all"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate has no write path to any user media location: its only file write is a generated WAV inside a worker-owned TemporaryDirectory and the analysis host has no write call at all, so the synthetic original sidecar cannot be overwritten.",
+    "procedure": [
+      "materialize the synthetic sidecar next to an empty synthetic media dir in a test-owned temp dir and hash it",
+      "cross-check the candidate sources: every worker write is inside an owned temp tree, the analysis host has no write call, the UI has no storage API",
+      "re-hash the sidecar after a no-op full-file session replay: identical"
+    ]
+  },
+  "rollback": {
+    "claim": "Restoring the synthetic sidecar from its backup reproduces the original bytes exactly; even a hypothetical overwrite is recoverable because the rollback copy is independent of the candidate.",
+    "procedure": [
+      "copy the synthetic sidecar to a test-owned backup file",
+      "discard the in-memory session state",
+      "restore the backup over the sidecar and assert byte-identity with the original hash"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate implements no sidecar WRITER at all: the never-overwrite property holds vacuously at source level and is not a runtime remux test",
+      "real ffmpeg finalize, VRAM-bounded batches and install/release remain unimplemented (recorded in the PARTIAL candidate reason)"
+    ]
+  }
+}

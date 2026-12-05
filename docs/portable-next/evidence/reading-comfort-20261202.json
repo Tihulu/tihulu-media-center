@@ -1,0 +1,161 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "captions.reading.comfort",
+  "date": "2026-12-02",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "0d0ef39709b79f9539577db24147e408a632be4f",
+  "head_at_finish": "0d0ef39709b79f9539577db24147e408a632be4f",
+  "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no non-loopback traffic, no subagents",
+  "frozen_legacy_reference": {
+    "repo_snapshot": "7821769eb7aed576dd426ec18ffce3696d93a00d (stable-first-local-2026-11-12, frozen baseline)",
+    "caption_timing.py:52 CaptionConfig": "readable_pacing=True 'prefer natural sentence display over flashing fragments' \u2014 the comfort READING MODE of the baseline (DOC_ONLY row: no comfort-mode timing source)",
+    "captions_overlay.py:1665": "comfort_reading QCheckBox 'Comfort reading \u00b7 stable phrases, no flashing words, readable hold', default checked \u2014 a TIMING preference, never a typography control",
+    "native_radio_tab.h:664-690": "Reading preset combo (Live\u00b7fast / Comfort\u00b7recommended / Relaxed\u00b7longer hold) plus a Text size spinbox \u2014 the legacy surface pairs a reading preset with a TEXT SIZE control",
+    "browser_port_boundary": "the browser port has no caption timing engine and no saved preference, so this port implements the TYPOGRAPHIC half of the legacy comfort surface (size scale, weight, maximum text width, line spacing) inside the EXISTING caption appearance panel; the pacing/hold half stays with the backend hold mechanism and is claimed nowhere here"
+  },
+  "tests": {
+    "runner": "node --test (browser-less contract/state tests only, node:test + node:assert)",
+    "baseline": {
+      "command": "node --test *.test.js",
+      "tests": 538,
+      "suites": 105,
+      "pass": 538,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "final": {
+      "command": "node --test *.test.js",
+      "tests": 581,
+      "suites": 113,
+      "pass": 581,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 398
+    },
+    "new_module": {
+      "command": "node --test reading-comfort.test.js",
+      "tests": 43,
+      "suites": 8,
+      "pass": 43,
+      "fail": 0,
+      "note": "covers the three required contracts \u2014 bounds invalid value safe, cancel reverts, appearance identity independence \u2014 plus the size-scale/weight/max-width/line-spacing wiring, the preview compute and the catalog integration"
+    },
+    "per_module_syntax": "node --check run independently for state.js, app.js, reading-comfort.test.js, dom-contract.test.js, language-catalog.test.js: all OK",
+    "warnings": "no ResourceWarnings; the only warnings are the two pre-existing fullfile MockTimers ExperimentalWarnings recorded in the CP78 evidence, normal process exit",
+    "end_to_end_smoke": {
+      "harness": "scratch fake-DOM smoke outside the repo (/tmp/opencode/reading-comfort-smoke.mjs) driving the SHIPPED app.js: open panel -> bold weight -> max width 60 -> relaxed spacing -> size scale 150 -> pending preview compute (700 / 60% / 1.5 / 150%) -> panel close CANCEL reverts every key and restores the shipped preview rendering -> an unknown weight value is dropped",
+      "result": "SMOKE OK",
+      "bug_it_caught": "none \u2014 the smoke confirmed the shipped handlers, the pending-driven preview compute and the panel-close cancel; 14 checks, 0 play(), 0 network"
+    }
+  },
+  "implementation": {
+    "state.js": "frozen bounded comfort options \u2014 CaptionWeight (normal|bold), CaptionLineSpacing (normal|relaxed|loose with CAPTION_LINE_SPACING_VALUES mapping to line-height), CAPTION_SIZE_SCALE_STEPS (50/100/150/200, honoured steps of the shipped slider), CAPTION_MIN_SIZE/CAPTION_MAX_SIZE and CAPTION_MIN_MAX_WIDTH/CAPTION_MAX_MAX_WIDTH bounds; the pending snapshot ships weight/maxWidth/lineSpacing with defaults that resolve to NO inline CSS; updatePendingCaptionAppearance bounds every key (enums outside the frozen list are dropped, numbers are clamped, a non-finite number or an unknown key is dropped) and captionComfortStyleValues is the pure half of the preview compute; SESSION-ONLY \u2014 no file, no storage API, no HOME path, no fetch",
+    "app.js": "the comfort controls live INSIDE the existing appearance panel: the FONT SIZE slider is extended by the #caption-size-scale select (named steps writing the SAME bounded size key, a size between steps leaves the select honestly unselected) and #caption-weight, #caption-max-width (range + value output), #caption-line-spacing join the shipped row pattern; every handler writes the pending snapshot and recomputes the preview, closing the panel keeps the shipped cancel (resetCaptionAppearance + updateCaptionPreview), render() mirrors the pending values back, and applyAppearanceToElement applies the bounded comfort compute to the preview text and every caption overlay; STATIC_LABELS/STATIC_OPTION_LABELS re-read every comfort label from the en/tr/de catalog; no play(), no fetch, no persistence",
+    "index.html": "four option-rows inside the existing appearance-fieldset, following the shipped label/control pattern; the FONT SIZE slider is byte-identical"
+  },
+  "bounds_invalid_value_safe": {
+    "examples": [
+      "weight 'heavy' is dropped \u2014 the snapshot keeps 'normal'",
+      "maxWidth 10 clamps to 40 and 500 clamps to 100; '60', NaN, null are dropped",
+      "lineSpacing 'wide' is dropped",
+      "size 999 clamps to 200, -5 clamps to 50, 'huge'/NaN are dropped",
+      "an unknown key (e.g. fontSize) never grows a fabricated option"
+    ]
+  },
+  "cancel_semantics": "unchanged shipped rule: while the panel is open the overlays show the PENDING appearance, closing it resets the pending snapshot from the applied one (cancel) and the preview recomputes; an explicit apply moves every comfort key into the applied snapshot, which survives a source load and an unload like the CP50 keys",
+  "identity_independence": "applying never aliases: pending and applied are distinct clones (getState deep-clones), a later pending edit can never mutate the applied appearance, and a cancel never writes into the applied snapshot",
+  "asr_translation_unchanged": "the generated ASR/whole-file and translation overlays keep their shipped render blocks; the comfort compute is the same bounded applier used for every caption surface, and no caption text, cue or timing logic was touched",
+  "no_autoplay": "no path adds a play() call site; videoPlayer.play() remains exactly one call site (the explicit transport toggle), asserted by the comfort wiring guards and by the scratch smoke (0 play())",
+  "new_tests_added": 43,
+  "new_tests": [
+    "the comfort keys ship in BOTH the applied and the pending snapshot",
+    "the defaults keep the shipped rendering unchanged",
+    "the option lists and bounds are frozen and mutually consistent",
+    "resetState restores the shipped defaults, session-only",
+    "an unknown weight option is dropped, the shipped value stays",
+    "a valid weight option is accepted",
+    "a maximum-width number is clamped into its published bounds",
+    "a non-finite maximum width is dropped, the previous value stays",
+    "an unknown line-spacing option is dropped",
+    "the shipped FONT SIZE key is bounded too",
+    "an unknown key never grows a fabricated comfort option",
+    "the shipped CP50 values still pass through unchanged",
+    "a non-object argument changes nothing and never throws",
+    "after a batch of invalid writes every snapshot value stays bounded",
+    "a cancel restores the applied appearance for every key",
+    "a cancel never writes into the applied appearance",
+    "an explicit apply moves every comfort key into the applied snapshot",
+    "the applied comfort preferences survive a source load and unload",
+    "app.js: closing the panel cancels (reset pending) and recomputes the preview",
+    "app.js: the panel open state still owns which snapshot the overlays show",
+    "applying never aliases: a later pending edit leaves the applied object alone",
+    "getState() hands out clones: mutating a snapshot changes nothing",
+    "a reset never shares the object with the applied appearance",
+    "the comfort keys are independent per snapshot, not one shared setting",
+    "bold weight resolves to 700, regular to no inline CSS",
+    "a constraining maximum width resolves to a percentage, 100 to none",
+    "line spacing maps the three bounded options to line-height values",
+    "a missing or invalid appearance resolves to the shipped defaults",
+    "index.html ships the comfort controls once, inside the appearance panel",
+    "the shipped FONT SIZE slider is untouched",
+    "every comfort control is bound and writes the pending snapshot",
+    "the size scale writes the SAME bounded size key as the slider",
+    "every comfort handler recomputes the pending preview",
+    "render() mirrors the pending comfort values back into the controls",
+    "the preview compute is shared by every caption surface",
+    "every new option label is a static catalog read",
+    "every new label exists, non-empty, in all three shipped languages",
+    "the aria labels name the bounds of the comfort options",
+    "applying a language re-reads every comfort label (visibility-preserving)",
+    "the comfort handlers introduce no play(), fetch() or network call",
+    "no storage or file API is touched by the comfort feature",
+    "app.js keeps exactly one play() call site (the explicit transport toggle)",
+    "the shipped appearance panel keeps its DEMO/PREVIEW notice"
+  ],
+  "changed_paths": [
+    "portable/ui/index.html",
+    "portable/ui/state.js",
+    "portable/ui/app.js",
+    "portable/ui/reading-comfort.test.js",
+    "portable/ui/dom-contract.test.js",
+    "docs/portable-next/CHECKPOINTS.md",
+    "docs/portable-next/evidence/reading-comfort-20261202.json",
+    "docs/portable-next/feature-preservation.json"
+  ],
+  "unchanged_paths": [
+    "portable/ui/styles.css",
+    "portable/ui/media-audio.js",
+    "portable/ui/bridge-client.js",
+    "portable/ui/analysis-client.js",
+    "portable/ui/analysis-adapter.js",
+    "portable/bridge/**",
+    "portable/host/**",
+    "installer/**, packaging/**, source/**, tools/**"
+  ],
+  "registry": {
+    "status_changed": true,
+    "feature": "captions.reading.comfort",
+    "from": "MISSING",
+    "to": "PARTIAL",
+    "data_fixture_verified": false,
+    "blocker_count_unchanged": true,
+    "release_hold": true,
+    "guard_command": "python3 -B portable/preservation/guard.py --check",
+    "guard_result": "ok:true with candidate PARTIAL 15->16, MISSING 40->39"
+  },
+  "limitations": [
+    "browser-less contract/state tests plus a scratch fake-DOM smoke; no Qt window and no native acceptance",
+    "the TYPOGRAPHIC comfort half only: the legacy comfort READING MODE (stable phrases / readable hold / speech priority) is a caption-TIMING feature that lives in the backend hold mechanism \u2014 it is not claimed by this row and stays with the other rows",
+    "no persistence: the legacy comfort default is a saved preference; the browser port has no storage surface, so the choice is session-only like the CP50 appearance keys",
+    "a size between the named scale steps leaves the scale select unselected (the honest custom-size state); the shipped slider still sets any bounded value",
+    "registry row is PARTIAL, not PRESERVED: no data fixture verified; final independent review and CI remain separate gates; installation, merge and release stay HOLD"
+  ],
+  "coordinator_corrections": [
+    "Independent review found the evidence changed_paths list omitted the two modified documentation files (CHECKPOINTS.md and this evidence file); corrected here."
+  ]
+}

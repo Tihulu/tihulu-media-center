@@ -1,0 +1,29 @@
+{
+  "scope": "Bounded discard before unknown authenticated POST-route 404; not general HTTP hardening",
+  "shipped_body_cap_bytes": 256,
+  "shipped_total_deadline_seconds_max": 3,
+  "requires_single_ascii_content_length": true,
+  "any_transfer_encoding_refused_for_drain": true,
+  "long_digit_count_bounded_before_integer_conversion": true,
+  "uses_at_most_one_raw_read_per_iteration": true,
+  "remaining_total_timeout_recalculated": true,
+  "original_timeout_restored": true,
+  "discarded_bytes_never_dispatched_to_actions": true,
+  "normal_host_origin_and_route_denials_unchanged": true,
+  "real_socket_regressions": {
+    "split_headers_then_body_same_connection": true,
+    "server_side_drain_entry_barrier": true,
+    "trickle_test_only_budget_seconds": 0.25,
+    "trickle_interval_seconds": 0.05,
+    "trickle_declared_bytes": 64,
+    "completion_observed_before_full_body_arrived": true,
+    "unsupported_framing_has_no_graceful_transport_claim": true
+  },
+  "local_gate": {"stages": 21, "passed": true, "seconds": 61.42},
+  "coordinator_targeted_repeats": {"runs": 3, "tests_per_run": 17, "total_test_executions": 51, "passed": true, "resource_warnings": 0},
+  "coordinator_command_correction": "An initial root-level module-qualified targeted invocation could not resolve the existing top-level server import. It was not counted as passed; the targeted runs were then executed from portable/host with the supported module names.",
+  "windows_10053_cause": "Unread-body close is a plausible mechanism, not a confirmed packet-level diagnosis",
+  "windows_replacement_ci": "PENDING",
+  "outside_scope": ["GET requests with bodies", "authentication-rejected request bodies", "oversized or unsupported-framing transport guarantees", "owner installation or data changes"],
+  "feature_preservation_readiness": "HOLD"
+}

@@ -1,0 +1,116 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "captions.appearance",
+  "purpose": "CP81 data fixture: the legacy caption appearance QSettings surface vs a preview-only candidate overlay whose preview never persists.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "qsettings",
+    "store": "QSettings(\"TIHULU\", \"KaffeineCaptionAppearance\")",
+    "keys": [
+      "text_color",
+      "background_color",
+      "background_opacity",
+      "text_opacity",
+      "renderer"
+    ],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/caption_timing.py",
+        "line": 52,
+        "match": "class CaptionConfig:",
+        "note": "registry baseline anchor (class S) for this row"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+        "line": 1593,
+        "match": "appearance_store = QSettings(\"TIHULU\", \"KaffeineCaptionAppearance\")",
+        "note": "the persisted caption appearance store"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+        "line": 2130,
+        "match": "appearance_store.setValue(",
+        "note": "grep-exact persisted write (text/background colour)"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+        "line": 2132,
+        "match": "appearance_store.setValue(\"background_opacity\"",
+        "note": "grep-exact persisted write"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+        "line": 2134,
+        "match": "appearance_store.setValue(\"renderer\"",
+        "note": "grep-exact persisted write"
+      }
+    ],
+    "negative_evidence": null
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/app.js"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/app.js"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": {
+      "format": "qsettings-ini",
+      "file": "synthetic-caption-appearance.conf",
+      "groups": {
+        "KaffeineCaptionAppearance": {
+          "text_color": "synthetic-white",
+          "background_color": "synthetic-black",
+          "background_opacity": 60,
+          "text_opacity": 100,
+          "renderer": "synthetic-qt",
+          "syntheticMarker": "synthetic-appearance-marker"
+        }
+      }
+    },
+    "session_state": {
+      "appearancePreview": {
+        "fontScale": 150,
+        "weight": 700,
+        "maxWidthPercent": 60,
+        "lineSpacing": 1.5,
+        "applied": false
+      },
+      "note": "CP79 preview/cancel state is in-memory; a cancelled preview restores the shipped render"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate exposes no storage API, so the synthetic appearance store survives a candidate preview/cancel session byte-identically; a preview never persists.",
+    "procedure": [
+      "materialize the synthetic appearance INI store in a test-owned temp dir and hash it",
+      "cross-check the candidate source for browser storage APIs",
+      "re-hash the store after a no-op preview/cancel replay: identical"
+    ]
+  },
+  "rollback": {
+    "claim": "Restoring the synthetic appearance store from its backup reproduces the original bytes exactly.",
+    "procedure": [
+      "copy the synthetic store to a test-owned backup file",
+      "discard the in-memory preview state",
+      "restore the backup over the store and assert byte-identity with the original hash"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate does not IMPORT the legacy appearance keys; appearance persistence stays unimplemented (recorded in the PARTIAL candidate reason)",
+      "the typographic half of the legacy panel (rhythm/hold) is not implemented in the candidate"
+    ]
+  }
+}

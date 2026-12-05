@@ -1,0 +1,76 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.backend.npu",
+  "date": "2026-12-05",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "e83f21d",
+  "head_at_finish": "e83f21d",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP104",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/npu_backend.py",
+      "portable/analysis/test_npu_backend.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/asr-backend-npu-cp104-20261205.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: exact ports of the frozen Hailo-10H readiness table, the firmware-identity parse, the explicit environment mapping, the language/backend validation and the backend choice over VERIFIED runtimes, driven by synthetic state only",
+    "frozen_anchors": [
+      "source/installed-package/tv_center/pi_hailo.py (parse_architecture, readiness, environment, HEF_FIELDS)",
+      "source/installed-package/textcenter/compute.py (LANGUAGES, BACKENDS, choose_backend, validate_language, npu_engine/npu device row)",
+      "source/installed-package/tv_center/ai_profiles.py (PROFILES, hardware_issue, selection_patch promotion)",
+      "source/installed-package/tv_center/captions.py (the frozen caller splice: request validation, NPU language-mode rule, diagnostics, CPU fallback)"
+    ],
+    "composition": "NpuAsrRequest reproduces the frozen caller splice (request pair validated, choose_backend, NPU Auto language-mode rule with its Pi CPU fallback and its refusal), and NpuBackendPlan composes readiness + hardware_issue + the promotion in the frozen selection_patch order",
+    "deliberate_offline_differences": [
+      "hardware and runtime are REQUIRED caller-supplied decisions: the frozen defaults are the real /proc, /dev and importlib probes, so omitting them raises TypeError rather than inventing a device state",
+      "an uninspected asset set (model_files=None) fails closed onto the frozen missing-assets refusal",
+      "environment passes a caller-supplied ~-prefixed value through verbatim instead of expanding it against the owner's HOME",
+      "require_cpu_model refuses an ABSENT model only: the frozen file stat is a real filesystem probe this surface does not port",
+      "the frozen remote backend is only validated against the frozen tuple and then refused by choose_backend, because it dispatches to a network service"
+    ],
+    "honesty_rules": [
+      "a detected device node never proves Hailo-10H model compatibility",
+      "'ready' never means tested speech inference: the frozen 'real inference test still required' statement is returned verbatim",
+      "no hailortcli subprocess, no /proc or /dev probe, no package probe, no owner settings file"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_dbca75facffeXa40VK1vzjxbIL)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (launch attempts failed with 'model not available')",
+    "interruption_log": "the writer subagent's stream terminated again ('OpenAI Chat stream ended without finish_reason') after producing the complete 549-line implementation; the coordinator wrote the test suite itself, following the CP101/CP102/CP103 pattern, and corrected two test-side divergences without touching the writer's implementation"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_npu_backend.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_npu_backend.py: 82 tests (contract, frozen-parity and honesty layers)",
+    "parity_method": "the frozen blobs (pi_hailo, compute, ai_profiles) are loaded through a bounded git cat-file at 7821769eb7aed576dd426ec18ffce3696d93a00d from the root-verified worktree into test-owned temp files; captions.py is never imported (it imports the Text Center runtime and uses relative imports) but its verbatim lines are asserted",
+    "parity_scope": "parse_architecture on quoted and 200 randomized probe lines; the whole readiness gate matrix (Pi 5 / node / firmware / runtime / assets); choose_backend over 120 randomized profiles and every selection; the exact LANGUAGES and BACKEND tuples; hardware_issue over 150 randomized hardware states; the promotion against the frozen spec['backend']; environment on synthetic absolute paths",
+    "analysis_suite": "444 tests OK (was 362 before this feature)",
+    "host_suite": "203 tests OK",
+    "ui_suite": "767 pass / 0 fail",
+    "check_py": "portable/check.py: passed true",
+    "guard_check": "python3 portable/preservation/guard.py --check: ok true, exit 0"
+  },
+  "registry": {
+    "row": "asr.backend.npu",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP104: offline ports of the frozen Hailo-10H readiness table, firmware parse, environment mapping and backend-choice contracts with frozen parity tests; device probes reproduced as refusals",
+    "why_not_promoted": "a real AI HAT+ 2 device, the real vendor Whisper Base HEF/NPY models and real measured inference latency are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

@@ -1,0 +1,68 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.hardware.panel",
+  "date": "2026-12-04",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "79e2e6c01d62016328eb026714e02aa56ea2c5fd",
+  "head_at_finish": "79e2e6c01d62016328eb026714e02aa56ea2c5fd",
+  "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no models, no non-loopback traffic, no autoplay",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP100",
+  "scope": {
+    "changed_paths": [
+      "portable/ui/index.html",
+      "portable/ui/app.js",
+      "portable/ui/state.js",
+      "portable/ui/hardware-panel.test.js",
+      "portable/ui/language-catalog.test.js",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/tv-hardware-panel-cp100-20261204.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/host/**",
+      "portable/analysis/**",
+      "portable/preservation/**",
+      "portable/ui/analysis-client.js"
+    ],
+    "note": "the shipped AnalysisClient is untouched: the panel adds no endpoint, no route and no request of its own; the readiness surface's explicit Re-check remains the only refresh"
+  },
+  "surface": {
+    "contract": "ONE read-only panel that mirrors what the EXISTING host endpoints already publish, plus FIXED statements for the hardware this prototype does not have",
+    "live_rows": [
+      "whisper-cpp runtime: the shipped readiness label (present / absent / unknown with its honest short reason)",
+      "Argos translation: the shipped readiness label (ready / unconfigured / error with its honest short reason)"
+    ],
+    "fixed_rows": [
+      "TV tuner (DVB-T2): not implemented in this prototype",
+      "Radio receiver (DAB/FM): not implemented in this prototype",
+      "Accelerator (GPU/NPU): none detected here"
+    ],
+    "honesty_rules": [
+      "detected hardware is NEVER presented as a running backend",
+      "an absent row is a FIXED statement, never a fabricated detection",
+      "no inference, no RF access, no model download, no weights are read",
+      "no request of its own: the readiness publication drives the render and the readiness Re-check is the only refresh; no timer, no polling",
+      "every visible string is a shipped en/tr/de catalog entry (de Hardware is a true cognate on the shipped exception list; tr is a real translation)"
+    ],
+    "ui": "the #hardware-panel list (hidden and empty until the first publication), one <li> per row built with textContent only (no innerHTML); no recheck button of its own"
+  },
+  "tests": {
+    "runner": "node --test (portable/ui, dependency-free)",
+    "new_suite": "portable/ui/hardware-panel.test.js (14 tests: catalog parity en/tr/de, panel markup contract, fixed-row bound, live-row source contract, DOM safety, no fetch/play/poll/timer, client untouched, neighbours unchanged)",
+    "ui_suite_final": {"tests": 767, "suites": 145, "failed": 0, "cancelled": 0, "skipped": 0, "todo": 0},
+    "crlf_simulation": "the same suite re-run against a CRLF copy of portable/ui (a Windows checkout shape): 767 pass, 0 fail",
+    "per_module_syntax": "node --check per module: OK",
+    "check_py": "portable/check.py: passed true",
+    "preservation_suite": "python3 -B -m pytest portable/preservation -q: 40 passed"
+  },
+  "concurrency_note": "a second coordinator session implemented the same feature in parallel with a registry-based design (state.js HARDWARE_ROWS). Reconciled to ONE shipped surface by the coordinator: this surface was kept (fully wired and gated); the other session's state.js section and shadowing catalog entries were removed and its recoverable work is referenced in the CP100 checkpoint. No work was silently discarded.",
+  "registry": {
+    "row": "tv.hardware.panel",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP100: session-only read-only hardware inventory over the existing readiness publications; absent hardware is a fixed statement; UNVERIFIED under the CP83 fixture rule",
+    "why_not_promoted": "promotion to PARTIAL requires exactly one data fixture per row inside portable/preservation/** and a real platform acceptance; the owner's schema-evolution decision is still pending and the 120 blockers stay"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

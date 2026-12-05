@@ -1,0 +1,74 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.queue.integrity",
+  "date": "2026-12-04",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "56bdf95",
+  "head_at_finish": "56bdf95",
+  "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no models, no network, no HOME data access",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP101",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/queue_integrity.py",
+      "portable/analysis/test_queue_integrity.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/asr-queue-integrity-cp101-20261204.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen baseline blobs under source/installed-package/** are read only as TEST reference and are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: exact ports of the three frozen live-TV ASR queue contracts, driven by caller-supplied synthetic datagrams and segments",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/ts_capture_integrity.py:11 CaptionPacketGuard (packet filter of the sidecar copy)",
+      "source/installed-package/kaffeine_next/transport_health.py:11 TransportContinuityMeter (read-only continuity meter)",
+      "source/installed-package/tv_center/asr_quality.py:19 accepted_whisper_segments + strip_test_page_artifact (post-decode gate)"
+    ],
+    "frozen_constants": {
+      "source": "kaffeine_next/captions_overlay.py 7821769...",
+      "min_clip_packets": 300,
+      "max_ts_bytes": 25165824,
+      "damaged_critical_gaps": 3,
+      "damaged_invalid_packets": 12
+    },
+    "composition": "CaptionQueueIntegrity composes meter + guard into the bounded intake loop: meter the datagram, filter the copy, accumulate per-clip quality, discard a severely damaged clip whole",
+    "honesty_rules": [
+      "nothing is repaired, clamped or invented: a dropped packet stays a counted gap",
+      "synthetic input only: no RF, tuner, socket, Qt, HOME, network, model or installation is read or required",
+      "stdlib only; the frozen blobs are a test reference, never a runtime dependency"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_dbf24d97affecxvU9zZ3a4SZmN)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (subagent ses_dbf24d978ffesub3kmeYWPKk3F)",
+    "reviewer_verdict": "BLOCKED for live-DVB parity: the baseline is live DVB TS capture, the candidate is a local-file prototype; offline packet contracts can be implemented and parity-tested, live equivalence cannot be claimed"
+  },
+  "tests": {
+    "runner": "python3 -B portable/run_tests.py portable/analysis",
+    "new_suite": "portable/analysis/test_queue_integrity.py (59 tests: contract tests, FROZEN-PARITY tests that feed the SAME synthetic stream to the frozen blob and the candidate module and compare kept bytes, all counters, snapshots, accepted identities and rejection reasons; honesty tests)",
+    "analysis_suite": "231 tests OK (was 172 before, 0 fail, 0 skip, 0 ResourceWarning)",
+    "host_suite": "python3 -B portable/run_tests.py portable/host: 203 tests OK",
+    "ui_suite": "node --test portable/ui/*.test.js: 767 pass / 0 fail",
+    "check_py": "portable/check.py: passed true",
+    "guard_check": "python3 portable/preservation/guard.py --check: ok true, exit 0",
+    "mutation_control": "three deliberate mutations (silence threshold, duplicate-to-gap, adaptation length bound) each dropped tests; files restored byte-for-byte afterwards",
+    "independent_verification": "coordinator re-ran the analysis, host, UI, check.py and guard gates after the agents stopped; frozen blobs were re-verified against 7821769... by the writer agent and the ports were re-read by the coordinator"
+  },
+  "registry": {
+    "row": "asr.queue.integrity",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP101: offline ports of the frozen TS packet guards and ASR quality gate on synthetic datagrams, parity-tested against the frozen blobs; no live DVB TS source exists in this prototype",
+    "why_not_promoted": "promotion to PARTIAL requires a real DVB TS capture path with a measured discontinuity-audited run; the live pipeline and any hardware stay HOLD",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

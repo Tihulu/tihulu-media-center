@@ -1,0 +1,29 @@
+{
+ "scope": "Named AI configuration profiles for the existing CPU analysis slot; server-side surface only (no UI)",
+ "base_commit": "853309d",
+ "coordinator_completion": "Implementer sessions hit HTTP 429; the coordinator completed the surviving host WIP (route + tests + evidence) and recorded it in CP88.",
+ "contract": {
+  "payload": "exactly the shipped AnalysisConfig field set; validate_analysis_config is the single validator",
+  "identity": "a profile may never re-point media (bad_media)",
+  "devices": "CPU slots only (bad_device)",
+  "names": "bounded lowercase, separators only between alphanumerics (bad_profile_name)",
+  "capacity": "8 stored profiles plus the undeletable default (too_many_profiles / default_profile)",
+  "selection": "future spawns only; nothing starts, arms, ACKs, releases or re-identifies"
+ },
+ "routes": {
+  "post": "/api/analysis/profiles",
+  "get": "/api/analysis/profiles",
+  "body_limit": 2048,
+  "frozen_commands": "start/stop/fullfile_start/fullfile_stop/translation_start/translation_stop stay argument-free on /api/analysis"
+ },
+ "tests": {
+  "new_module": "portable/host/test_analysis.py NamedProfileTests",
+  "new_tests": 6,
+  "host_suite": 193,
+  "host_suite_passed": true,
+  "local_gate": {"stages": 21, "passed": true, "seconds": 64.36}
+ },
+ "registry": "ai.profiles stays MISSING: PARTIAL promotion needs the locked fixture harness (one data fixture per PARTIAL row) per CP83",
+ "readiness": "HOLD",
+ "not_verified": ["UI surface", "native/Qt acceptance", "data preservation fixtures", "hardware acceptance", "installation"]
+}

@@ -1,0 +1,44 @@
+/* System Font Stack — TIHULU Portable UI */
+
+:root {
+  --font-system: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+html {
+  font-family: var(--font-system);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code, kbd, samp, pre {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+kbd {
+  background: var(--kbd-bg, #e8e8e8);
+  border-radius: 3px;
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--kbd-border, #ccc);
+  box-shadow: 0 1px 0 var(--kbd-shadow, #bbb);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --kbd-bg: #3a3a3a;
+    --kbd-border: #555;
+    --kbd-shadow: #222;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

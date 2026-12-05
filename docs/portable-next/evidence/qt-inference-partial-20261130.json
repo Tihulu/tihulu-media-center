@@ -1,0 +1,33 @@
+{
+  "scope": "Linux QtWebEngine generated-fixture inference; partial acceptance only",
+  "shell_unit_tests": 103,
+  "native_process_exit_code": 0,
+  "reported_wall_seconds": 45.072,
+  "wall_time_includes_fixed_smoke_timer": true,
+  "original_caption_displayed": true,
+  "translated_caption_displayed": true,
+  "snapshot_identity_fields_matching": 4,
+  "manual_pause_preserved_through_stop": true,
+  "asr_stop_disabled_both_pipelines": true,
+  "both_overlays_cleared_after_stop": true,
+  "navigation_denied": true,
+  "network_denied": true,
+  "owned_host_reaped": true,
+  "synthetic_qt_play_click": true,
+  "acceptance_status": "PARTIAL; seek gate remains HOLD despite process exit 0",
+  "review_findings": [
+    "The post-stop seek phase clicked transport rather than changing the playback position.",
+    "Seek flags were omitted from the report and success predicate.",
+    "The optional inference probe needs stricter rejection of non-object control identities."
+  ],
+  "not_claimed": [
+    "native inference seek acceptance",
+    "EOF recovery",
+    "native Appearance acceptance",
+    "translation-only Stop isolation",
+    "audible A/V synchronization",
+    "translation accuracy",
+    "startup performance",
+    "Windows/macOS native acceptance"
+  ]
+}

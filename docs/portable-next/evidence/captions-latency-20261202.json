@@ -1,0 +1,30 @@
+{
+ "scope": "Additive bounded caption latency measurement on the explicit whole-file route; worker + host contract, no wall-clock claim",
+ "base_commit": "287b6d8",
+ "coordinator_completion": "Implementer sessions hit provider limits (HTTP 429 / usage quota); the surviving worker+host WIP was completed by the coordinator with tests and recorded in CP89.",
+ "worker": {
+  "flag": "--latency (explicit, both backends, both modes, never a download)",
+  "fields": ["decode_ms", "infer_ms", "total_ms"],
+  "units": "whole monotonic milliseconds measured inside the owned process; u32 decimal strings; never a wall clock, never a sum, never an estimate",
+  "absent_stage": "reports a real \"0\"",
+  "without_flag": "the frozen response shape byte for byte, windowed and whole-file alike",
+  "argv": "the flag never changes the whisper.cpp argv, the cue mapping or any other field"
+ },
+ "host": {
+  "validator": "valid_latency_fields: response key set must be the frozen set or that set plus the COMPLETE triple; partial, mistyped, over-long or neighbouring keys fail closed as worker_protocol",
+  "snapshot": "the whole-file snapshot gains an additive latency section: the worker's triple, the host's own publish_ms and a bounded sample count",
+  "windowed": "never asks for the flag: the frozen windowed response schema rejects an unknown field"
+ },
+ "tests": {
+  "worker_module": {"total": 88, "new": 6},
+  "host_module": {"total": 99, "new": 6},
+  "local_gate": {"stages": 21, "passed": true, "seconds": 64.25}
+ },
+ "fixes_during_completion": [
+  "the validator accepted an extra neighbouring key: the complete key set is now enforced",
+  "the idle measurement section published None: it now publishes an empty object"
+ ],
+ "registry": "captions.latency stays UNVERIFIED; a data fixture is required before any PARTIAL promotion (CP83)",
+ "not_verified": ["buffer recommendation UI (legacy performance_lab recommend())", "Qt/native acceptance", "hardware acceptance", "data preservation fixtures", "installation"],
+ "readiness": "HOLD"
+}

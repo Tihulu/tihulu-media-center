@@ -1,0 +1,278 @@
+{
+  "scope": "Independent paired-agent ALL-feature audit, part 3 of the coordinator's ID split (parts 1, 2 and 4 are owned by others). Covers exactly the 15 assigned feature IDs of the locked 59-row feature-preservation registry. Read-only audit of candidate source, existing evidence and the frozen/accepted refs at the verified worktree head; no implementation, no Git write, no subagent, no network or download, no HOME/private asset, no installed settings, no Qt/hardware/tuner/receiver/service/scan access. Antennas reported connected does not authorize any receiver, service, scan or hardware action, and none was performed. Legacy source or README text is a capability claim, not physical acceptance. A disabled UI navigation placeholder is not a tuner or EPG implementation. source_paths may therefore list BOTH legacy baseline sources under source/ and candidate files under portable/; test_paths are structural/absence guard suites only (preservation guard, DOM-contract/state placeholder assertions) and are NOT functional radio/TV tests.",
+  "inspected_head": {
+    "branch": "feat/portable-next",
+    "commit": "b1226370a04d89e63d69a9aecc2304542a332713",
+    "verified_with": "git rev-parse --show-toplevel, --show-current, rev-parse HEAD (read-only)",
+    "baseline_frozen_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+    "accepted_ref": "c12128a2a534e2ef8c3fda4cadcc5e431d9ad583"
+  },
+  "features": [
+    {
+      "id": "ai.model.market",
+      "candidate_status": "MISSING",
+      "source_paths": ["source/installed-package/tv_center/model_market.py"],
+      "test_paths": ["portable/preservation/test_guard.py"],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "No model-market install/remove/catalog source exists in the candidate tree",
+        "Baseline anchor is a documentation-only claim, not runtime acceptance",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "ai.settings",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/ai_settings.py",
+        "portable/host/server.py"
+      ],
+      "test_paths": ["portable/preservation/test_guard.py"],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "Candidate host parses CLI flags only; no settings surface exists",
+        "No settings import/export workflow in candidate source",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "ai.diagnostics",
+      "candidate_status": "UNVERIFIED",
+      "source_paths": [
+        "source/installed-package/tv_center/ai_diagnostics.py",
+        "portable/acceptance/measure_native.py",
+        "portable/acceptance/measure_shell.py"
+      ],
+      "test_paths": [
+        "portable/acceptance/test_measure_native.py",
+        "portable/acceptance/test_measure_shell.py",
+        "portable/preservation/test_guard.py"
+      ],
+      "runtime_evidence": [
+        "docs/portable-next/evidence/native-microbenchmark-20261130.json",
+        "docs/portable-next/evidence/native-shell-audited-performance-20261201.json"
+      ],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "Only bounded measurement runs exist (CP49/CP56); baseline ai-check/inspect diagnostics not exercised end-to-end",
+        "Benchmark numbers are not the full baseline diagnostics surface",
+        "No data fixture verified; registry row locked UNVERIFIED"
+      ]
+    },
+    {
+      "id": "ai.languages",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/installed_languages.py",
+        "portable/ui/index.html"
+      ],
+      "test_paths": ["portable/preservation/test_guard.py"],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "Candidate UI is a single hardcoded lang page; no installed-language catalog",
+        "Translation source/target flags are not a UI language catalog",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "ai.provision",
+      "candidate_status": "MISSING",
+      "source_paths": ["source/installed-package/tv_center/ai_provision.py"],
+      "test_paths": ["portable/preservation/test_guard.py"],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "No starter-provisioning source in candidate tree",
+        "No install-failure path exists in the source-only candidate archive",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "radio.dab",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/textcenter/dab_bridge.py",
+        "portable/ui/index.html"
+      ],
+      "test_paths": [
+        "portable/ui/dom-contract.test.js",
+        "portable/ui/state.test.js",
+        "portable/preservation/test_guard.py"
+      ],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "Radio nav button disabled and panel hidden with an honest not-implemented notice; placeholder is not a DAB implementation",
+        "No DAB/service/favourites/library/SNR/DLS source in candidate tree",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "radio.fm.am.lw",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/radio_capture.py",
+        "portable/ui/index.html"
+      ],
+      "test_paths": [
+        "portable/ui/dom-contract.test.js",
+        "portable/ui/state.test.js",
+        "portable/preservation/test_guard.py"
+      ],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "Analogue radio dial/volume/mute/VU has no candidate source; placeholder notice only",
+        "No SDR or decoder dependency exists in candidate tree",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "radio.rds.dls",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/textcenter/fm_rds.py",
+        "portable/ui/index.html"
+      ],
+      "test_paths": [
+        "portable/ui/dom-contract.test.js",
+        "portable/preservation/test_guard.py"
+      ],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "No RDS group decoding or DLS metadata source in candidate tree",
+        "Radio panel placeholder does not implement any RDS surface",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "radio.rf.lab",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/radio_ai.py",
+        "portable/ui/index.html"
+      ],
+      "test_paths": ["portable/preservation/test_guard.py"],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "No FFT/spectrum/constellation/waterfall/multiview source in candidate tree",
+        "No decoder-option settings surface exists",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "radio.lyrics.karaoke",
+      "candidate_status": "MISSING",
+      "source_paths": ["source/installed-package/tv_center/lyrics_sync.py"],
+      "test_paths": ["portable/preservation/test_guard.py"],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "No TXT/LRC lyric parse, LyricSync or karaoke word-anchor source in candidate tree",
+        "No local .lrc sidecar resolution exists",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "radio.language",
+      "candidate_status": "MISSING",
+      "source_paths": ["source/installed-package/tv_center/radio_language.py"],
+      "test_paths": ["portable/preservation/test_guard.py"],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "No speech-language lock or radio translation-status source in candidate tree",
+        "Translation worker language flags are not a radio language lock",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "radio.buffer",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/tv_center/performance_lab.py",
+        "source/installed-package/kaffeine_next/README.md"
+      ],
+      "test_paths": ["portable/preservation/test_guard.py"],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "Baseline row is UNRESOLVED with no literal SHA-qualified anchor; only contextual document leads",
+        "No per-station buffer/offset source in candidate tree; the media buffering indicator is not a radio buffer",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "tv.tune",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/kaffeine_next/README.md",
+        "portable/ui/index.html"
+      ],
+      "test_paths": [
+        "portable/ui/dom-contract.test.js",
+        "portable/ui/state.test.js",
+        "portable/preservation/test_guard.py"
+      ],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "TV nav button disabled and panel hidden with an honest DVB/SDR not-implemented notice; placeholder is not a tuner",
+        "No frontend/tuning source in candidate tree; bridge command set is media-only",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "tv.scan",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/kaffeine_next/README.md",
+        "portable/ui/index.html"
+      ],
+      "test_paths": [
+        "portable/ui/dom-contract.test.js",
+        "portable/preservation/test_guard.py"
+      ],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "No antenna-scan source in candidate tree; no scan was run or authorized",
+        "README antenna-scan text is a legacy capability claim, not acceptance",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    },
+    {
+      "id": "tv.epg",
+      "candidate_status": "MISSING",
+      "source_paths": [
+        "source/installed-package/kaffeine_next/README.md",
+        "portable/ui/index.html"
+      ],
+      "test_paths": [
+        "portable/ui/dom-contract.test.js",
+        "portable/preservation/test_guard.py"
+      ],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "No EPG browse or record-from-EPG source anywhere in candidate tree",
+        "README EPG text is a legacy capability claim, not acceptance",
+        "No data fixture verified; registry row locked MISSING"
+      ]
+    }
+  ],
+  "discoveries": [
+    "Registry integrity re-verified read-only: 59 locked feature IDs, none PRESERVED, zero data fixtures verified, both global flags false, replacement readiness HOLD with 120 blockers; the 15 assigned IDs all exist and were audited without changing any ID or registry content.",
+    "No ID-set discrepancies between ledger/guard/baseline; does NOT establish exhaustive legacy feature coverage.",
+    "UI placeholders confirmed as placeholders only: TV and Radio nav buttons are disabled, both panels are hidden with honest not-implemented notices, and setMode throws for TV/Radio; these are not tuner, scan, EPG or radio implementations.",
+    "CP66 three-platform CI green covers application contracts (host tests, audio UI contracts, preservation guard), not native hardware acceptance; antennas reported connected but no tuner/SDR service, scan or hardware acceptance was performed or inferred.",
+    "Frozen 7821769 is source-only with three variants and is not a proven coherent installed binary; all 14 literal SHA-qualified anchors of the assigned rows resolve as blobs at both 7821769 and c12128a2 with read-only cat-file checks.",
+    "Baseline physical DVB-T2 historical acceptance is preserved by the baseline documents and is not erased here; no candidate hardware, device or physical acceptance is claimed.",
+    "No test was executed for this audit, no new success claim is made, and no implementation, Git write, subagent, download, network call, HOME/private read, installed-settings change or Qt/hardware/tuner/service access occurred."
+  ]
+}
