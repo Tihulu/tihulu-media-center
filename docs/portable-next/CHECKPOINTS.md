@@ -3458,3 +3458,38 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 14/59 = %23,73. HOLD: gerçek rtl_fm/redsea yakalaması,
   gerçek yayın sesi ve arşivlenen kütüphane içeriği.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP111 — radio.fm.am.lw: sınırlı radyo ses boşaltma okuyucusu (eş çift + koordinatör testi)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available"). Kayıt defterindeki DOC_ONLY etiketi ALTINCI kez yanlıştı:
+  donmuş çapa `tv_center/radio_capture.py` (blob 3721df41…, satır 16 =
+  `class BoundedRadioCapture:`) GERÇEK bir uygulamadır. Temel statü
+  koordinatör kararıyla DOKUNULMADI; yalnızca aday satırı güncellendi.
+- Yüzey: `portable/analysis/radio_capture.py` — bütçe koruması (kuyruk 2–16
+  VE pozitif örnekleme hızı, kısa devre SIRASIyla, donmu ret iletisi),
+  kurucu varsayılanları (32000/0/4), pencere uzunluğu (ilk 6 sn, sonraki
+  5 sn) ve bayt sayısı, bir saniyelik örtüşme taşıması, kısa okuma EOF
+  kararı, kuyruk öğesi üçlüsü, sınırlı kabul (dolu yerine gelince EN ESKI
+  pencere atılır — asla en yenisi değil — ve her atma sayılır), üretim
+  sınırı (max_windows) ve `next` EOF kararı (durdurulmuş VEYA okuyucu
+  bitti VE kuyruk boşaldı; boş AMA canlı kuyruk ASLA sessizlik/EOF
+  sayılmaz).
+- KOORDİNATÖR TEST DÜZELTMELERİ (uygulama bozulmadan): sentetik akış
+  betiği "her okuma için bir yanıt" biçiminde yeniden yazıldı (donmu okuyucu
+  pencere başına TEK okuma yapar, bayt akışı değil); okuma sayısı beklentisi
+  son EOF sondamasını içerecek şekilde düzeltildi; dürüstlük denetimi
+  "çağrı/ad" düzeyine indirildi (docstring'deki "retune/scan" SÖZCÜKLERİ
+  uygulama değil vaattir); 6 saniyelik ilk pencere testi beklentisi
+  düzeltildi.
+- Parite: donmuş blob test-e-mülk geçici dosyaya yazılıp ithal edildi ve
+  donmu `BoundedRadioCapture` sentetik okuma betikleri üzerinde HARİCEN
+  yürütüldü (frozen `_read` döngüsü süreç içinde): üretilen pencereler,
+  kaydedilen okuma boyutları, captured/dropped sayaçları, teslim sırası ve
+  `next`/`stop` davranışı aday kararlarıyla BİREBİR karşılaştırıldı; 27
+  donmu satır alıntı doğrulandı.
+- Testler: 43 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  860 → 903 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
+  Ağırlıklı ilerleme 14,25/59 = %24,15. HOLD: gerçek ffmpeg borusu, alıcı
+  süreci ve arşivlenen kütüphane içeriği.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

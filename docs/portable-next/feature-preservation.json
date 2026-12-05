@@ -1011,10 +1011,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no analogue radio source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/radio_capture.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-fm-am-lw-cp111-20261205.json"
+        ],
+        "reason": "CP111: offline ports of frozen bounded radio audio-drain contracts (budget, window lengths, overlap carry, bounded admission, EOF) with the frozen reader executed verbatim",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "radio.fm.am.lw",
