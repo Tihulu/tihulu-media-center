@@ -704,10 +704,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no TV generation/channel handoff source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/channel_handoff.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-channel-handoff-cp106-20261205.json"
+        ],
+        "reason": "CP106: offline ports of frozen owner-tune observation to ASR invalidation chain with blob-executed parity tests; live DVB switch untested",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "asr.channel.handoff",

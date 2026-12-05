@@ -3289,3 +3289,43 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 12,75/59 = %21,61. HOLD: gerçek GPU sunucusu, gerçek TLS
   sertifikası, gerçek özel jeton ve gerçek gecikme ölçümü.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP106 — asr.channel.handoff: sahip akış gözlemi → ASR geçersizleştirme (eş çift)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available"). Kayıt defterindeki DOC_ONLY etiketi yANLIŞTI: donmuş
+  çapa `tv_tune_state.py` (blob 8fd1280…, 1779 B) GERÇEK bir uygulamadır
+  (`read_native_tune`, satır 17). Tablo satırının temel statüsü koordinatör
+  kararıyla DOKUNULMADI (şema-evrimi sahibin kararıdır); yalnızca aday
+  satırı güncellendi.
+- Yüzey: `portable/analysis/channel_handoff.py` — `owner_marker_filename`
+  (özel `tihulu-dvb-<PID>.sock` adı kardeş işaret dosyasını belirler; göreli
+  veya yabancı ad ASLA tahmin edilmez), `parse_tune_marker` (üç tamsayı,
+  epoch>=1, SID/TSID<=65535, SID=0 yalnızca TSID=0 ile), `observe_owner_tune`
+  (donmuş `poll_owner_tune`: yeni üçlü epoch'u bir arttırır, kabul edilen
+  program kimliğini düşürür ve donmuş `native_tv_tune` olayını yayar — PAT
+  gelmese bile bekleyen her klip geçersizlenir), `ts_identity_allowed` (SID
+  VE TSID eşleşmeli; eski multipleks verisi atılır), `observe_program`
+  (PAT kanıtı program değişiminde epoch TAM OLARAK bir kez artar, donmuş
+  uyarıyla), `result_is_current` / `native_tv_tune_status` (yayım epoch
+  kapısı ve donmuş durum dizileri).
+- Parite: donmuş `read_native_tune` çağrıyla-oluşturulmuş işaret dosyaları
+  üzerinde /tmp/opencode altında GERÇEKTEN çalıştırıldı (26 durumlu yük
+  matrisi, ad varyantları, TypeError biçimleri); donmuş `poll_owner_tune`
+  yöntemi blob'dan AST ile birebir çıkarılıp aynı sentetik diziler üzerinde
+  çalıştırıldı; donmuş kapı ve PAT ifadeleri blob'un KENDİ kaynak metninden
+  değerlendirildi; 46 donmuş satır iki blob'a karşı alıntı doğrulandı.
+  UYARI: donmuş `captions_overlay.py` blob'u (2fb624c…) çalışma ağacı
+  kopyasından (50b337d…) SAPTMIŞ; tüm parite donmuş blob'u okur — belgelenen
+  taban budur.
+- Şeffaf iterasyon kaydı: yazıcı kendi test beklentilerini donmuş davranışa
+  göre düzeltti; koordinatörün bağımsız koşumları sırayla 30/45 ve 35/45
+  geçtiğini gördü, yazıcının son raporu 47 geçti ve koordinatör bunu
+  bağımsız olarak yeniden doğruladı. Analiz suite 527 → 574 OK; host 203 OK;
+  UI 767/767; `check.py` passed; guard ok.
+- Kayıt defteri: `asr.channel.handoff` UNVERIFIED (entrypoint + evidence);
+  tablo temel statüsü değişmedi; `data_fixture_verified` ve global bayraklar
+  false; PARTIAL terfisi yok. Ağırlıklı ilerleme 13/59 = %22,03. HOLD:
+  fiziksel kanal değişimi, canlı DVB tuner, kopyalanan TS akışı ve elde
+  edilen transkript doğruluğu.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
