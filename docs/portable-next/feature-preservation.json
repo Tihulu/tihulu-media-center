@@ -985,10 +985,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no DAB source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/dab_radio.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-dab-cp109-20261205.json"
+        ],
+        "reason": "CP109: offline ports of frozen read-only DAB bridge contracts (labels, sid/time shapes, channel presets, mux refusals, archive plan) with parity tests",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "radio.dab",
