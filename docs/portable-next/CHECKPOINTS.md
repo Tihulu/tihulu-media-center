@@ -3435,3 +3435,26 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 13,75/59 = %23,31. HOLD: gerçek welle-cli alıcısı,
   fiziksel DAB yayını ve arşivlenen kütüphane içeriği.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP110 — radio.rds.dls: FM RDS yakalama sözleşmeleri (eş çift)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available"). Kayıt defterindeki DOC_ONLY etiketi BEŞİNCİ kez yanlıştı:
+  donmuş çapa `textcenter/fm_rds.py` GERÇEK bir uygulamadır (rtl_fm →
+  redsea JSON'a açık, sınırlı, yalnızca alma amaçlı RDS yakalama). Temel
+  statü koordinatör kararıyla DOKUNULMADI; yalnızca aday satırı güncellendi.
+- Yüzey: `portable/analysis/fm_rds.py` — istek doğrulama (87,5–108,0 MHz ve
+  10–90 sn, donmu hata iletileri), rtl_fm/redsea komut inşası (171k mux,
+  kabuk metne yorumlama YOK), RDS grup çözme (istasyon etiketi, RadioText,
+  RT+ etiketleri 12 sınırı ve 250 karakter, metadata bayrakları, PI biçimi,
+  provenance; uydurma dil/bülten/sanatçı YOK), tekrar düşürme ve sınırlı
+  satır kararı, kooperatif kilit ve alıcı çatışması yarıları çağrıya-verilen
+  durum olarak, RDS2 görüntü grubu yolu.
+- Şeffaf iterasyon kaydı: yazıcı kendi test dosyasını halka açık düzeltti;
+  koordinatörün bağımsız koşumları sırayla 20, 10, 3 ve 0 hata gördü; son
+  yeşil durum koordinatör tarafından bağımsız olarak yeniden doğrulandı.
+- Testler: 96 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  764 → 860 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
+  Ağırlıklı ilerleme 14/59 = %23,73. HOLD: gerçek rtl_fm/redsea yakalaması,
+  gerçek yayın sesi ve arşivlenen kütüphane içeriği.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
