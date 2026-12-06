@@ -1283,10 +1283,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no Web TV source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/tv_web_tv.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-web-tv-cp120-20261206.json"
+        ],
+        "reason": "CP120: offline ports of the frozen Internet-TV catalogue decisions (country gate, M3U parse gates, URL/play gates, caps and refusals) with the frozen C++ anchor quoted verbatim and order-checked",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "tv.web.tv",
