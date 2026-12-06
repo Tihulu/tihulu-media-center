@@ -3980,3 +3980,62 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   (PARTIAL 18, UNVERIFIED 30, MISSING 11). HOLD: gerçek eşli telefon,
   gerçek HLS akışı ve MPRIS/welle bütünleşmeleri.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP123 — settings.channels: kanal tercih kararları (eş çift, yazan tamamladı)
+
+- Eş çift: yazan Step5 Preview ajanı BU SEFER tamamladı (683 satır) ve
+  raporunu verdi: modül, alıntıların makine doğrulaması ve `import OK` +
+  `py_compile OK`. Test dosyasını koordinatör yazdı (CP101-CP122 deseni).
+  İnceleyen Nemotron 550B modeli yine ulaşılamadı; gizli atlama yok.
+- Kayıt çapası `tv_center/channel_prefs.py` (blob 8bb2b3a8…, 95 satır) ve
+  BU SEFER çapa GERÇEK uygulamadır (on yedinci desen notu): donmu ağaçta
+  ayrıca aynı blob kimlikli İKİZ kopya
+  (`source/worktrees/tihulu-media-fix-1108/tv_center/channel_prefs.py`) ve
+  onun donmu tur-testi (`tests/test_tv_satellite_ai.py`, blob e16ec937…)
+  var; ikiz test 26. satırda profil anahtarını ve 75-90 satırlarda
+  yeniden-tarama koruma turunu doğruluyor. Yardımcılar: `channels_ui.py`
+  (7adfb93a…), `satellite.py` (43303bc5…), `desktop.py` (e868052f…) ve
+  `web_desktop.py` (0d4a7c89…). Temel satır etiketi sahibin şema kararına
+  bırakılarak DOKUNULMADI.
+- Yüzey: `portable/analysis/channel_prefs.py` — profil anahtarı kapıları
+  (ülke, ortam, uydu üyelik; iki ret cümlesi), kanal kimlik anahtarı ve
+  servis tipi; yükleme doğrulaması (2 MB aşım, tam sürüm-1/profil-eşleme,
+  göç yok, varsayılan durum); satır yapı (initialized bayrağı, ilk inceleme
+  hepsini içerir, dizin+10000 varsayılan sıra, yeni servis bayrağı, sıra +
+  casefold isim sıralaması); editör süzgeç kararı (yedi kip) ve sayaç
+  cümlesi; kalıcılık/birleştirme (5000 satır, anahtar, katı boolean
+  kapıları, saklanan giriş/profil şekilleri, işlevsel birleştirme); eylem
+  kararları (sık-kullanılan/icerik anahtarlama, yukarı-aşağı takas ve
+  sınır, KeyError/ValueError retleri); çağırıcı kapıları (editör sessiz
+  no-op, toplu içerme, uzak `channel_update` kapısı, ana liste
+  görünürlüğü içerik→arama→süzgeç, editör açılış koruması, kaydetme
+  sonucu ve kabul kararı) ve tarama koruma sorusu.
+- Parite: donmu modül bir PYTHON modülü; sınırlı `git cat-file` ile
+  (yardımcılarıyla) test-e-mülk geçici pakete yazılıp GERÇEK paket adıyla
+  ithal edildi. Donmu `ChannelPreferences` test-e-mülk GEÇICI tercih
+  dosyasıyla GERÇEKTEN örneklendi: kurucu retleri, `rows` yapısı
+  (kanal nesnesi dışındaki tüm alanlar birebir), `save_rows` kalıcılığı
+  (geçici dosyaya GERÇEK atomik yazım ve yeniden okuma), `update` uçtan
+  uca kararlar (KeyError/ValueError, 5000/anahtar/katı-boolean retleri,
+  ilk inceleme-hepsini-içer turu, başlatma sonrası yeni servisin dışında
+  kalması) adayla BİREBİY karşılaştırıldı; 11 ret cümlesi, editör
+  sabitleri ve yetenek cümleleri sha1-doğrulanmış blob'larında HARFİ
+  (README cümleleri donmu yeni-satırları normalizasyonla); doğrulanan blob
+  kimlikleri ağaçtan yeniden çözüldü; ikiz tur-testi blobu kaydedildi.
+- KOORDİNATÖR TEST DÜZELTMELERİ (modülde hata yok, beklentiler donmu
+  davranışa göre düzeltildi): altı çeviri dilimle-sonra-süz sırası; iki
+  ekleme kuralı; masaüstü değer kapılarının ekli GUI sonrası çalışması;
+  sarmalanmış docstring cümlesi; ad VE değer karşılaştırmalı ayrışıklık
+  denetimi; `MAIN_LIST_DOCSTRING`/`EDITOR_NO_CHANNELS_SENTENCE`/
+  `SCAN_PRESERVATION_NOTE` cümlelerinin `desktop.py`'de yaşadığı; donmu
+  sayacın şablon değil f-string olduğu; görünürlük satırlarının frekans
+  sorgusu için kanal nesnesi gerektirdiği.
+- Kayıt: `settings.channels` aday satırı UNVERIFIED (önceden MISSING):
+  donmu ağaçta GERÇEK uygulama var ve kararlar port edildi. Temel satır
+  etiketi sahibin şema kararına bırakılarak DOKUNULMADI.
+- Testler: 38 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  1451 → 1489 OK (20 skipped); host 203 OK; `check.py` passed (UI 767 ve
+  köprü derlemesi dahil); guard ok. Ağırlıklı ilerleme 16,75/59 = %28,39
+  (PARTIAL 18, UNVERIFIED 31, MISSING 10). HOLD: gerçek editör turu,
+  gerçek tarama dosyası ve sahip tercih dosyası.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

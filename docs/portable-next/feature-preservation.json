@@ -1475,10 +1475,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no channel preference source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/channel_prefs.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/settings-channels-cp123-20261206.json"
+        ],
+        "reason": "CP123: offline ports of the frozen channel-preference decisions (profile keys, row build, save/merge guards, update actions, visibility) with the frozen Python module executed verbatim",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "settings.channels",

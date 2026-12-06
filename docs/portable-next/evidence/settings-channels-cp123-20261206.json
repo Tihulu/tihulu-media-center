@@ -1,0 +1,83 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "settings.channels",
+  "date": "2026-12-06",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "62fd066",
+  "head_at_finish": "62fd066",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP123",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/channel_prefs.py",
+      "portable/analysis/test_channel_prefs.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/settings-channels-cp123-20261206.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "finding": "REAL IMPLEMENTATION, and the registry's own baseline anchor IS the implementation: source/installed-package/tv_center/channel_prefs.py (blob 8bb2b3a8730b33ae24d06d9087f6d885e92102df, 95 lines) with the frozen companions channels_ui.py (7adfb93a..., 130 lines), satellite.py (43303bc5...), desktop.py (e868052f..., 885 lines) and web_desktop.py (0d4a7c89...); the frozen tree also carries an IDENTICAL twin copy at source/worktrees/tihulu-media-fix-1108/tv_center/channel_prefs.py with its frozen round-trip test tests/test_tv_satellite_ai.py (e16ec937...) proving the rescan preservation",
+    "portable_contract": "the frozen channel-preferences decisions: the profile-key gates (country, medium, then the satellite membership check, with the two refusal sentences), the channel identity key (frequency, service id, optional delivery, casefolded name) and the service-type default; the load validation (the 2 MB oversize guard, the exact version-1/profiles-mapping guard, no migration, the default state); the row build (the initialized flag, the not-seen-before default inclusion, the index+10000 default order, the new-service flag and the (order, casefolded name) sort); the editor filter decision (the seven modes), the counter sentence; the persistence/merge (the 5000-row guard, the per-key guard, the strict-boolean guard, the stored entry/profile shapes and the functional merge); the action decisions (favorite toggle, included toggle, up/down swap with the in-range bound, the KeyError/ValueError refusals); the caller gates (the editor silent no-ops, the bulk inclusion, the remote channel_update gate, the main-list visibility included->search->filter, the editor-open guard, the save outcome and the accept decision) and the scan-preservation question",
+    "frozen_anchors": [
+      "source/installed-package/tv_center/channel_prefs.py (blob 8bb2b3a8730b33ae24d06d9087f6d885e92102df, ref 7821769...: docstring 1-4, profile_key 12-20, channel_key 22-24, service_type 26-27, __init__ 30-39, rows 41-56, save_rows 58-77, update 79-95)",
+      "source/installed-package/tv_center/channels_ui.py (blob 7adfb93aafd1e97165fa98dc2dc4b1778fdcacfb: docstring 1-4, edit_channels 9, filter modes 27-28, match 62-70, counter 90-92, toggle 98-113, bulk 115-120, save 122-128, accept 130)",
+      "source/installed-package/tv_center/satellite.py (blob 43303bc563fe2d2f7844b8fd6d0380b1ce4ab0f7: the SATELLITES mapping 8-13 that profile_key checks)",
+      "source/installed-package/tv_center/desktop.py (blob e868052f31cd92d0a59ea62c183f43e29ef7bc4e: import 23, construction 56, current_profile 383-385, display_channels docstring 387 and visibility 393-400, editor round trip 450-453, scan-preservation question 527-531)",
+      "source/installed-package/tv_center/web_desktop.py (blob 0d4a7c893a98a113b1c430821681bf584635614a: channel_update entry gate and answer 251-258)",
+      "source/installed-package/tv_center/README.md (blob 7842729b336caee90d9cc43fd81de34e63c47b67: the capability sentences at 52-55, 220-222 and 313-316)",
+      "source/worktrees/tihulu-media-fix-1108/tv_center/channel_prefs.py (the identical twin, same blob id) and source/worktrees/tihulu-media-fix-1108/tests/test_tv_satellite_ai.py (blob e16ec9376a2a1a2d59f6294abdad2df4bf2ec9b8: the profile-key assertion 26 and the rescan round trip 75-90)"
+    ],
+    "excluded_by_design": [
+      "the frozen atomic write (mkdir, the .channelprefs- NamedTemporaryFile, mode 0o600 and os.replace) is quoted, never executed; Path.home() is never called by the candidate",
+      "the PyQt5 dialog in channels_ui.edit_channels and the native window in desktop.py are quoted as frozen constants (titles, labels, mode names, counter sentence) and never constructed",
+      "core.format_frequency is not imported: the visibility decision takes the formatted text as a callable argument",
+      "the Kaffeine-side favorites (native_radio_tab.h, native_web_tv_dialog.h) are separate rows; the satellite scan-argument decisions live in tv_scan.py, only the SATELLITES membership constant is shared"
+    ],
+    "deliberate_offline_boundaries": [
+      "no tuner, no /dev/dvb, no DVB device manager, no Qt, no dialog, no $HOME write, no scan file, no socket, no subprocess, no network",
+      "a channel is a plain object with frequency/service_id/name/encrypted attributes, a row is a plain mapping and a refusal is a plain sentence",
+      "the frozen write half is exercised only inside the test's own temp directory, never against an owner file"
+    ],
+    "honesty_rules": [
+      "the scan data itself is never rewritten: only metadata for scanned service IDs is stored, and the only rewrite path is an explicit owner save",
+      "a rescan never auto-adds a new service: after initialization a new service stays excluded until reviewed",
+      "a stale or unconfirmed native state is never reported as verified (the caption timing rule of the frozen reader)",
+      "an unknown channel, action or request raises the frozen refusal; nothing is guessed"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_db29da0dcffep6vvlZRDyvYA8Y; this writer COMPLETED the module and reported the anchors, the machine-verified quotes and the validation output)",
+    "writer_report": "module complete (683 lines): profile/key/service decisions, load guards, row build with the frozen sort, persistence/merge, update decisions and the caller gates; all quotes machine-verified against the blobs (an early checker mismatch was an off-by-one in the checker's line slicing, not in the module); import OK and py_compile OK; only the new untracked module touched",
+    "coordinator_writer_fix": "the coordinator wrote port/analysis/test_channel_prefs.py and corrected no candidate defect: the module shipped clean. The test-side corrections were the coordinator's own expectations being aligned to the frozen behaviour (the six-translation slice-then-filter order, the two-appends history count, the desktop value gates needing the attached GUI first, the wrapped docstring sentence needing normalization, the disjointness check comparing name AND value, the sentence homes of MAIN_LIST_DOCSTRING/EDITOR_NO_CHANNELS_SENTENCE/SCAN_PRESERVATION_NOTE in desktop.py, the frozen counter being an f-string rather than a template, and the visibility rows needing a channel object for the frequency query)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (unavailable again this round: model not available; no silent omission, the coordinator's independent verification is recorded below)",
+    "reviewer_note": "the paired reviewer model stayed unreachable for the whole round; the frozen anchor was executed by the coordinator instead"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_channel_prefs.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_channel_prefs.py: 38 tests",
+    "writer_report_tests": "the writer did not write tests (excluded by scope); it ran its own offline synthetic-decision script from /tmp and deleted it afterwards",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_channel_prefs.py -q: 38 passed; portable/run_tests.py portable/analysis: 1451 -> 1489 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the 767 UI tests and the bridge build; portable/preservation/guard.py --check: ok true",
+    "parity_method": "the frozen blob is a PYTHON module, so it is materialised read-only through a bounded git cat-file together with its companions into a test-owned temp package and imported under its real name: the frozen profile_key/channel_key/service_type run on synthetic channels and are compared exactly; the frozen ChannelPreferences is INSTANTIATED against a test-owned temp preferences file and its constructor refusals, rows build (compared field-for-field except the channel object), save_rows persistence (a real atomic write into the temp file, then re-read) and update end-to-end decisions are compared exactly, including the frozen KeyError/ValueError, the 5000-row/key/strict-bool refusals, the first-review-includes-everything round trip and the post-initialization new-service exclusion; 11 refusal sentences, the frozen editor constants and the capability sentences are asserted verbatim present in their sha1-verified blobs (the README notes with their frozen newlines normalized), the cited blob ids are re-resolved from the frozen tree, and the frozen twin round-trip test blob id is recorded as the rescan-preservation evidence"
+  },
+  "registry": {
+    "row": "settings.channels",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP123: offline ports of the frozen channel-preference decisions (profile keys, row build, save/merge guards, update actions, visibility) with the frozen Python module executed verbatim",
+    "why_not_promoted": "a real editor round trip, a real scan file and the owner preferences file are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the baseline row's Python anchor is the located real implementation, recorded in the evidence trail; the registry baseline status itself is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}
