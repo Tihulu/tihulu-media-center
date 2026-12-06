@@ -3718,3 +3718,60 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   (UNVERIFIED 26→27, MISSING 15→14). HOLD: gerçek yayın kaydı, gerçek
   çözücü ve duyulabilir/video PTS kanıtı.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP118 — tv.epg: OLUMSAL BULGU (eş çift, koordinatör yazımı)
+
+- Eş çift: yazan Step5 Preview modülü yazdı (585 satır) ve bulguyu
+  raporladı; akışı rapor metnini iletmeden sonlandı. KOORDİNATÖR
+  DÜZELTMESİ: test dosyasını koordinatör yazdı (CP101-CP117 deseni) ve
+  bir düzeltme daha yaptı: `dvbtab.h` yama alıntılarındaki iki sabit gerçek
+  sekme/yeni-satır taşıyordu, donmu blob ise bunları PYTHON KAÇIŞI
+  (`\\t`, `\\n`) olarak yazıyor — sabitler harfi satır düzeltildi, test
+  blob'da birebir varlığı doğruluyor. İnceleyen Nemotron 550B modeli yine
+  ulaşılamadı (`not available`); gizli atlama yok, koordinatör kendi
+  doğrulamasını kanıt dosyasına yazdı.
+- OLUMSAL BULGU (doğrulandı): donmu ağaçta GERÇEK EPG uygulaması YOK.
+  `git ls-tree -r` 460 blob listeledi; hiçbir yol adı epg/guide/eit/
+  programme/schedule ile eşleşmiyor; `dvbepg`/`EitSection`/`table_id 0x4e`/
+  `event_id`/`epgEvent` araması yalnız `patch_upstream.py` dizgi
+  literallerini döndürüyor; `src/dvb/dvbepg.cpp` yamanın `PATHS`'inde
+  (satır 20 ve 2024) geçiyor ama ağaçta blob değil (`cat-file -e` ile
+  reddedildi). Kayıt satırının `MISSING` / "no EPG source" gerekçesi
+  DOĞRU; bu yüzey bunu saklamıyor.
+- Yüzey: `portable/analysis/tv_epg.py` — donmu ağacın EPG hakkında
+  taşıdığı İKİ gerçek saf karar yarısı: dört küresel EPG tür/category
+  tablosu (`contentStr`, `nibble1Str`, `braNibble1Str`, `braNibble2Str`),
+  `const` niteleme kuralı, bildirim arama metni, iki ret cümlesi, tembel
+  işlev-yerel statik dönüşümü ve çağrı-yeri dönüşümü (KDE çeviri alan adı
+  yapılandırılmadan önce çalışan statik tür çevirilerinin düzeltmesi);
+  DAB+ EPG yetenek satırı ve tarama hazırlık satırı (`textcenter/
+  capabilities.py`, `scan_catalog.py` — donmu ağaçtaki TEK EPG katalog
+  durumu); alıntılanan `dvbtab.h` C++ yama sabitleri; ve README/tv_center
+  README/patch_upstream yetenek cümleleri.
+- Parite: donmu EPG yama BLOĞU `patch_upstream.py` içinde kendi
+  `epg = "src/dvb/dvbepg.cpp"` ve `files[epg] = source_epg` satır
+  çapaları arasında HARFİEN çıkarılıp o metinden çalıştırıldı: bir sabit
+  ve 40 rastgele durumda (karışık tablo sırası, rastgele değer gövdeleri)
+  dönüşen kaynak adayla BAYT BAYT kıyaslandı; her ret iletisi (tablo
+  eksikliği, son tablonun sonlandırıcısızlığı) birebir eşleşti. Donmu
+  `textcenter` paketi (capabilities, scan_catalog, fm_survey + conflicts/
+  receivers/core ithalat zinciri) kendi blob'larından test-e-mülk geçici
+  dosyalara yazılıp ithal edildi; `dab_epg` yetenek satırı ve tarama satırı
+  anahtar-anahtar kıyaslandı, gerekçesiz availability üzerinde KeyError
+  davranışı dahil; 12 C++/kaçış sabiti ve yetenek cümleleri
+  sha1-doğrulanmış blob'larında HARFİ; doğrulanan blob kimlikleri ağaçtan
+  yeniden çözüldü.
+- KAPSAM SINIRI: EIT ayrıştırıcısı, olay modeli, now/next seçimi, program
+  penceresi, geçmiş olay süzgeci ve EPG'den kayıt kararı KASITLI olarak
+  yok (donmu ağaçta da yok); tür dizgi gövdeleri uydurulmadı. CP117
+  teletext yüzeyi, CP115/CP116 tune/scan yüzeyleri tekrarlanmadı; paylaşılan
+  tek cümle (Kaffeine EPG'ye sahip) testle kaydedildi.
+- Kayıt: `tv.epg` aday satırı UNVERIFIED'a TERFİ EDİLMEDİ — özelliğin
+  kendisinin (EPG gözat / EPG'den kayıt) donmu ağaçta da burada da
+  uygulaması yok; olumsal bulgu kaydedildi, statü `MISSING` kaldı (ağırlık
+  0). Temel satırı `DOC_ONLY` olarak DOKUNULMADI.
+- Testler: 42 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  1287 → 1329 OK (20 skipped); host 203 OK; `check.py` passed (UI 767 ve
+  köprü derlemesi dahil); guard ok. Ağırlıklı ilerleme 15,75/59 = %26,69
+  (değişmedi). HOLD: gerçek EIT kanıtı ve gerçek alıcı.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
