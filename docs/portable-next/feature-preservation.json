@@ -1156,10 +1156,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no DVB-T2 source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/tv_tune.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-tune-cp115-20261206.json"
+        ],
+        "reason": "CP115: offline ports of frozen DVB-T2 tune decisions (scan source, multiplexes, frontend inventory, reacquire, refusals, marker gate, relay guard) with frozen anchors executed",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "tv.tune",
