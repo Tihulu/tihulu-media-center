@@ -1423,10 +1423,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no remote hub source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/remote_hub.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/remote-hub-cp121-20261206.json"
+        ],
+        "reason": "CP121: offline ports of the frozen paired-hub gates (constructor, catalog, DAB entry, image sniff, pairing, session, request, HLS, start, control, bind) executed verbatim",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "remote.hub",

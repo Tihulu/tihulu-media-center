@@ -3873,3 +3873,56 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   (PARTIAL 18, UNVERIFIED 28, MISSING 13). HOLD: gerçek katalog indirimi,
   gerçek akış ve libVLC oynatma kanıtı.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP121 — remote.hub: eşli uzak merkez kapıları (eş çift, koordinatör yazımı)
+
+- Eş çift: yazan Step5 Preview ajanı akışını `OpenAI Chat stream ended
+  without finish_reason` ile hiç dosya yazmadan kaybetti. KOORDİNATÖR
+  DEVİR: koordinatör donmu çapayı kendisi okudu (on beşinci desen notu,
+  bu kez kayıtın kendi çapası GERÇEK Python uygulamasıdır):
+  `tv_center/remote_hub.py` (blob 4b3636d6…, 571 satır, `RemoteHub` +
+  `create_handler` + `main`; ithalatda `tv_center/web/hub.html` okunur).
+  Modülü ve testi koordinatör yazdı. İnceleyen Nemotron 550B modeli yine
+  ulaşılamadı; gizli atlama yok.
+- Yüzey: `portable/analysis/remote_hub.py` — kurucu kapıları (dizin kök,
+  yerel PID 1-999999999, welle portu 1024-65535), katalog kapısı (en çok
+  500 kayıt, gerçek dosya, sembolik bağlantı yok, yalnız medya/resim
+  uzantısı, gerçekten paylaşılan kök altında), DAB servis girdi kapısı
+  (`(?:0x)?[A-Fa-f0-9]{1,8}` sid, `/mp3/[A-Fa-f0-9x]+` akış, 90 karakter
+  ad tavanı, 100 servis tavanı), onaylı resim kapısı ve katı içerik
+  koklaması (PNG/JPEG/WEBP sihri, 8 MiB), DAB slayt kapısı (canlı mux,
+  3 MiB, yalnız PNG/JPEG), eşleme kapıları (600 saniyede beş hata 429,
+  yanlış PIN 403 sabit-zamanlı kıyaslama, 8 saatlik oturum ve HttpOnly
+  SameSite=Strict çerezi), oturum kapısı, istek kapıları (0 < gövde <
+  2500, Origin-Host eşleşmesi, bozuk JSON, nesne olmayan yük), HLS rota
+  kapısı (`stream.m3u8` veya `seg_\d{6}\.ts`, 8 MiB parça), oynatma-başlat
+  kapıları ve kontrol kapıları (MPRIS eylem haritası, 90 karakter
+  yazdırılabilir TV kanalı, tamsayı 0-100 ses), bağlantı kapıları ve
+  doğrulanmış-lirik kapısı (0.74 güven eşiği).
+- Parite: donmu modül bir PYTHON modülü olduğu için sınırlı
+  `git cat-file` ile (ithalatda okunan web varlığıyla birlikte) test-e-mülk
+  geçici pakete yazılıp GERÇEK paket adıyla ithal edildi; donmu
+  `RemoteHub` kurucu/`start`/`control` kapıları sentetik girişle
+  GERÇEKTEN ÇALIŞTIRILIP her ret cümlesi adayla BİREBİR kıyaslandı (eksik
+  kökün donmu `FileNotFoundError`'ı dahil); donmu `create_handler`
+  oturum kararı beş çerez şekliyle başlık-yalnız sahte nesne üzerinden
+  sürüldü; donmu `main` port/bağlantı reddi `SystemExit` + yakalanan
+  stderr ile kıyaslandı; donmu uzantı kümeleri ve 8 saatlik ömür aynen
+  karşılaştırıldı; 13 donmu regex/aritmetik literali, 29 ret cümlesi ve
+  çerez nitelikleri sha1-doğrulanmış blob'da HARFİ.
+- KOORDİNATÖR DÜZELTMELERİ (kendi testleri yakaladı, commit öncesi):
+  katalog kapısı ilk halinde donmu katalogın KABUL ETTİği resimleri
+  reddediyordu (düzeltildi); başlat-kapısı testi sözlükte tuple anahtar
+  kullanıyordu (düzeltildi); eşzamanlı-not ve başlangıç-notu cümleleri
+  donmu metnin KOMŞU dizi parçaları olduğu için parça-parça
+  doğrulandığı gibi düzeltildi.
+- Kayıt: `remote.hub` aday satırı UNVERIFIED (önceden MISSING): donmu
+  ağaçta GERÇEK uygulama var ve kapıları port edildi. Temel satır etiketi
+  sahibin şema kararına bırakılarak DOKUNULMADI. Kayıt gerekçesi guard
+  `bad_candidate_reason` (200 karakter) sınırına indirildi.
+- Testler: 30 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  1389 → 1419 OK (20 skipped); host 203 OK; `check.py` passed (UI 767 ve
+  köprü derlemesi dahil); guard ok. Ağırlıklı ilerleme 16,25/59 = %27,54
+  (PARTIAL 18, UNVERIFIED 29, MISSING 12). HOLD: gerçek eşli telefon,
+  gerçek HLS akışı ve MPRIS/welle bütünleşmeleri.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
