@@ -3591,3 +3591,42 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 15/59 = %25,42. HOLD: Qt yeniden-aç etkisi, canlı
   oynatıcı önbelleklemesi ve gerçek alıcı ölçümü.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP115 — tv.tune: DVB-T2 ayarlama kararları (eş çift + koordinatör uygulama/test)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available"). Yazıcı 869 satırlık uygulamayı bitirdi, sonra akışı
+  kesildi ve test dosyasını yazamadı; koordinatör CP101-CP114 deseniyle
+  testi kendisi yazdı. Kayıt çapası README (prose) idi; donmu ağaçta
+  GERÇEK uygulama bulundu (onuncu kez etiket yanlış):
+  `patch_upstream.py` (blob e5de236e…, native DVB-T2 ayarlama),
+  `tv_tune_state.py` (blob 8fd1280…, salt-gözlem işaret okuyucu) ve
+  `live_tv.py` (blob adaf7252…, ikinci tuner açmayan röle). Temel statü
+  koordinatör kararıyla DOKUNULMADI (şema kararı sahibin).
+- Yüzey: `portable/analysis/tv_tune.py` — hedefli tarama kaynağı ve
+  prepend kararı, üç fiziksel olarak algılanan multipleks (538/586/626 MHz,
+  Bandwidth8MHz + tüm Auto özellikler + PLP 0), bağlı ön-uc envanteri,
+  sınırlı yeniden-kazanım (2 deneme, attempt*400 ms bekleme, epoch
+  geçerlilik koruması), dört ret dalı ve donmu cümleleri, iki tanı notu
+  (%1/%2 ve %s/%d yer tutucu sırasıyla), salt-gözlem sahip işaret kapısı,
+  loopback röle URL koruması, operatör yapılandırmalı kanal kararı, röle
+  uygunluk kararı, kira kapısı ve kanal seçimi.
+- Parite: donmu `read_native_tune` çağrıyla-oluşturulan işaret dosyaları
+  üzerinde (200 rastgele işaret + koruma durumları), donmu
+  `validate_local_tv_url`/`load_channels` 200 rastgele URL ve 120 rastgele
+  kanal yükü üzerinde BİREBİY çalıştırıldı; `live_tv` göreli ithalat
+  kullandığından tüm donmu `textcenter` paketi + `tv_center/
+  language_codes.py` test-e-mülk paket dizinine yazılıp oradan çalıştırıldı.
+  Qt/C++ yarıları Python'da çalışamaz: paritesi blob'da HARFİ SATIR varlığı
+  + donmu koruma SIRASININ konumsal doğrulanmasıdır (testte açıkça
+  belirtilir).
+- KOORDİNATÖR TEST DÜZELTMELERİ (uygulama bozulmadan): donmu tekrar
+  kuralının İLK girdiyi tuttuğu, URL ayrıştırıcının 65535 üstü portu
+  kendi hatasıyla reddettiği, donmu tanı notu sözcükleri ve alıntı sırası
+  dilimleri donmu davranışa göre düzeltildi; kayıt gerekçesi 200 karakter
+  sınırına indirildi (guard `bad_candidate_reason`).
+- Testler: 76 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  1056 → 1132 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
+  Ağırlıklı ilerleme 15,25/59 = %25,85. HOLD: gerçek ön-uc edinimi,
+  gerçek frekans taraması ve RF kilidi.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
