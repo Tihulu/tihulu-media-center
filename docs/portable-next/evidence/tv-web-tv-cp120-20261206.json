@@ -1,0 +1,75 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.web.tv",
+  "date": "2026-12-06",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "b09af56",
+  "head_at_finish": "b09af56",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP120",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/tv_web_tv.py",
+      "portable/analysis/test_tv_web_tv.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/tv-web-tv-cp120-20261206.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blob is read only as TEST reference (bounded git cat-file at 7821769...); it is never imported at runtime"
+  },
+  "surface": {
+    "finding": "REAL IMPLEMENTATION, and this time the registry's own baseline anchor IS the implementation: source/installed-package/kaffeine_next/native_web_tv_dialog.h (blob d447e0161e7bceb2a87df5b2f34bd0bda50ac964, 200 lines, class TihuluWebTvDialog, patched into the upstream tree by patch_upstream.py lines 594 and 2094-2097)",
+    "portable_contract": "the frozen Internet-TV catalogue decisions: the country-code gate (a trimmed lower-cased two-letter code, WW as worldwide, otherwise the frozen refusal), the seven frozen country codes and the system-locale preselect, the catalogue path/URL decisions (/iptv/index.m3u for WW and /iptv/countries/<region>.m3u otherwise, on https://iptv-org.github.io), the download gate (no network error and at most 12 MiB, otherwise the frozen Catalog failed sentence), the M3U decisions (the #EXTM3U header gate and its refusal, the #EXTINF: name extraction as the last comma section trimmed and capped at 130 characters, the comment/empty skip, the per-URL gate of validity plus non-empty host plus http/https only, the URL-host fallback name and the 4000-entry cap), the listing status sentence, the play decision and its refusal, the trimmed case-insensitive filter and the favorites toggle, plus the frozen non-blocking notices (downloaded only on the explicit click; directory entries, not verified live signals)",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/native_web_tv_dialog.h (blob d447e0161e7bceb2a87df5b2f34bd0bda50ac964, ref 7821769..., the whole dialog: lines 3-5 the ownership comment, 39-46 the title/intro, 56-64 the country list, 108-124 filterList/toggleFavorite, 126-170 discover with the region gate, path, request, size gate, header gate and parse loop, 172-184 playUrl, 188-199 the members)"
+    ],
+    "excluded_by_design": [
+      "the Qt halves: the network fetch, the tree widget, the QSettings persistence and the libVLC playback are quoted as decisions and never executed",
+      "the DVB frontend, the channel database and the recording surfaces stay with their own rows: this surface never claims to tune anything",
+      "iptv-org is only a string constant here: no catalogue is downloaded, refreshed or cached"
+    ],
+    "deliberate_offline_boundaries": [
+      "no socket, no QNetworkAccessManager, no HTTP request, no libVLC, no Qt, no $HOME write, no subprocess, no network",
+      "a playlist is plain text, a URL is a plain string and a favorite set is a plain set",
+      "one documented substitution: the frozen QUrl/QUrl::fromUserInput checks are ported with the standard-library urlparse, and the ported http/https-only gate is asserted to answer exactly like the frozen gate for every tested address (the boundary is stated in the module and the test)"
+    ],
+    "honesty_rules": [
+      "the dialog never opens a DVB frontend and never plays a fake station",
+      "a listed entry is a directory entry: no stream is claimed verified, online, bitrated or decodable",
+      "a scheme-less, ftp or host-less address is refused exactly like the frozen gate",
+      "no catalogue is downloaded by this surface: the URL is only decided"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_db42051d1ffe9AgGTO1O4ps0Du; its stream terminated with 'OpenAI Chat stream ended without finish_reason' before any file was written)",
+    "coordinator_writer_fix": "the coordinator searched the frozen tree itself, found the real dialog header, and wrote port/analysis/tv_web_tv.py and port/analysis/test_tv_web_tv.py itself (the CP101-CP119 pattern); no candidate honesty defect was left behind (every quoted sentence was verified verbatim before the first commit)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (unavailable again this round: model not available; no silent omission, the coordinator's independent verification is recorded below)",
+    "reviewer_note": "the paired reviewer model stayed unreachable for the whole round; the frozen anchor was read and order-checked by the coordinator instead"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_tv_web_tv.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_tv_web_tv.py: 31 tests",
+    "writer_report": "not available (the writer stream ended before any file or report was produced)",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_tv_web_tv.py -q: 31 passed, twice (flakiness check); portable/run_tests.py portable/analysis: 1358 -> 1389 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the 767 UI tests and the bridge build; portable/preservation/guard.py --check: ok true",
+    "parity_method": "the frozen blob is a C++ header that cannot be executed here (no Qt, no network), so the frozen decisions are verified by: (a) VERBATIM line presence in the sha1-verified blob for every quoted constant and sentence (title, intro fragments, country list, pattern, refusal sentences, status sentences, star markers, base URL and paths, User-Agent, setTransferTimeout(20000), data.size()<=12*1024*1024, count>=4000, .left(130), startsWith(#EXTM3U), the #EXTINF section call and the play gate); (b) two POSITIONAL guard-order checks inside the frozen discover() and playUrl() bodies (region gate before path before request before size gate before header gate before entry cap; URL validation before the refusal sentence before player_->play before close); (c) an arithmetic reference for the size cap and the entry cap; and (d) the cited blob id re-resolved from the frozen tree. The limitation that C++ halves are quoted, never executed, is stated in the module and test docstrings"
+  },
+  "registry": {
+    "row": "tv.web.tv",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP120: offline ports of the frozen Internet-TV catalogue decisions (country gate, M3U parse gates, URL/play gates, caps and refusals) with the frozen C++ anchor quoted verbatim and order-checked",
+    "why_not_promoted": "a downloaded catalogue, a real stream and the libVLC playback are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the baseline row's README/header anchor was upgraded to the located real implementation in the evidence trail; the registry baseline status itself is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

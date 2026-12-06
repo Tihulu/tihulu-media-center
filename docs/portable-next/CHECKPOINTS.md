@@ -3829,3 +3829,47 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   köprü derlemesi dahil); guard ok. Ağırlıklı ilerleme 15,75/59 = %26,69
   (değişmedi). HOLD: gerçek kayıt/timeshift kanıtı ve gerçek alıcı.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP120 — tv.web.tv: internet TV katalog kararları (eş çift, koordinatör yazımı)
+
+- Eş çift: yazan Step5 Preview ajanı akışını `OpenAI Chat stream ended
+  without finish_reason` ile hiç dosya yazmadan kaybetti. KOORDİNATÖR
+  DEVİR: koordinatör donmu ağacı taradı ve GERÇEK uygulamayı buldu (on
+  dördüncü desen notu, bu kez kayıtın kendi çapası GERÇEK uygulamaydı):
+  `kaffeine_next/native_web_tv_dialog.h` (blob d447e016…, 200 satır,
+  `TihuluWebTvDialog`; `patch_upstream.py` satır 594 ve 2094-2097'in ağaca
+  yamaladığı dosya). Modülü ve testi koordinatör yazdı. İnceleyen Nemotron
+  550B modeli yine ulaşılamadı; gizli atlama yok.
+- Yüzey: `portable/analysis/tv_web_tv.py` — ülke kodu kapısı (trim +
+  lower + `^[a-z]{2}$`, `WW` dünya kapsamı, reddi cümlesiyle), yedi donmu
+  ülke kodu ve sistem yerel ön-seçimi, katalog yolu/URL kararları
+  (`/iptv/index.m3u` / `/iptv/countries/<region>.m3u`,
+  `https://iptv-org.github.io` üzerinde), indirme kapısı (ağ hatası yok ve
+  en çok 12 MiB, aksi hâlide `Catalog failed: %1`), M3U kararları
+  (`#EXTM3U` başlık kapısı ve reddi, `#EXTINF:` ad çıkarımı = son virgül
+  bölümü, trim, 130 karakter tavanı; yorum/boş satır atlama; URL kapısı =
+  geçerli + dolu host + yalnız http/https; ad yoksa host yedeği; 4000
+  kayıt tavanı), listeleme durumu cümlesi, oynatma kararı ve reddi,
+  trim'li büyük/küçük harf duyarsız süzgeç ve sık-kullanılanlar anahtarı.
+- Parite: C++ çalıştırılamaz (Qt/ağ yok) — donmu kararlar sha1-doğrulanmış
+  blob'da HARFİ satır varlığı + `discover()`/`playUrl()` gövdesinde KONUMSAL
+  koruma sırası (bölge kapısı → yol → istek → boyut kapısı → başlık kapısı →
+  kayıt tavanı; URL doğrulama → red cümlesi → `player_->play` → `close`) +
+  boyut/kayıt tavanları için aritmetik referans ile doğrulandı; sınırlama
+  modül ve test docstring'lerinde açıkça yazıldı. Tek belgeli ikame:
+  donmu `QUrl`/`QUrl::fromUserInput` kontrolleri stdlib `urlparse` ile
+  port edildi ve port edilmiş http/https kapısının donmu kapıyla BİREBİR
+  yanıt verdiği test edildi.
+- KOORDİNATÖR DÜZELTMELERİ: modülde kalan tek bir ifadesel artık
+  (`if False else` yapısı) temizlendi; iki test beklentisi donmu metne göre
+  düzeltildi (`startsWith("#EXTM3U")` düz metin olarak yazılmış; diyalog
+  girişi iki C++ dizi literali parçası olarak ayrı ayrı doğrulanıyor).
+- Kayıt: `tv.web.tv` aday satırı UNVERIFIED (önceden MISSING): donmu ağaçta
+  GERÇEK uygulama var ve saf kararları port edildi. Temel satır etiketi
+  sahibin şema kararına bırakılarak DOKUNULMADI.
+- Testler: 31 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  1358 → 1389 OK (20 skipped); host 203 OK; `check.py` passed (UI 767 ve
+  köprü derlemesi dahil); guard ok. Ağırlıklı ilerleme 16/59 = %27,12
+  (PARTIAL 18, UNVERIFIED 28, MISSING 13). HOLD: gerçek katalog indirimi,
+  gerçek akış ve libVLC oynatma kanıtı.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
