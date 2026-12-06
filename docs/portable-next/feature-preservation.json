@@ -1228,10 +1228,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no teletext source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/tv_teletext.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-teletext-cp117-20261206.json"
+        ],
+        "reason": "CP117: offline ports of the frozen DVB teletext decisions (page gate, stream selection, PAT/PMT descriptor discovery, bounded speech audit) with the frozen anchors executed",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "tv.teletext",

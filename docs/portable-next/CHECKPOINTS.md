@@ -3661,3 +3661,60 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   `check.py` passed; guard ok. Ağırlıklı ilerleme 15,5/59 = %26,27.
   HOLD: gerçek anten, gerçek tarama ve elde edilen kanal veritabanı.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP117 — tv.teletext: DVB Teletext karar yüzeyi (eş çift, koordinatör yazımı)
+
+- Eş çift: yazan Step5 Preview uygulama dosyasını yazdı (944 satır) ve akışı
+  sonlandı; yerine başlatılan ikinci Step5 Preview ajanı yalnızca 28 baytlık
+  "placeholder" test dosyası bırakıp yine akışını kaybetti. KOORDİNATÖR
+  DÜZELTMESİ: test dosyasını koordinatör yazdı (CP101-CP116 deseni: sözleşme +
+  donmu parite + dürüstlük) ve her beklentiyi donmu davranışa göre doğruladı.
+  İnceleyen Nemotron 550B modeli tüm tur boyunca ulaşılamadı (`not available`);
+  gizli atlama yok: koordinatör kendi doğrulamasını kanıt dosyasına yazdı.
+- Kayıt çapası `captions_overlay.py` satır 39 (DOC_ONLY prose) idi; donmu
+  ağaçta GERÇEK uygulama bulundu (on ikinci kez etiket yanlıştı):
+  `kaffeine_next/teletext_match.py` (blob f70b6a6f…) ve
+  `kaffeine_next/subtitle_tracks.py` + `tv_center/language_codes.py` ve
+  `tv_center/captions.py` (aynı ref 7821769…). Temel statü koordinatör
+  kararıyla DOKUNULMADI (şema kararı sahibin).
+- Yüzey: `portable/analysis/tv_teletext.py` — sayfa kapısı (`'subtitle'`
+  seçici veya 100-899 arası gerçek `int`; bool/float/rakam-dize asla), akış
+  seçimi (aynı servisin `dvb_teletext` akışı, seçili PID, asla geri
+  düşüş yok), yayın-laflı PAT/PMT betimleyici keşfi (yalnız tip 2 veya 5
+  sayfaları; CRC ve uzunluk korumalı; haber sayfası asla konuşma diye
+  sunulmaz), transkribe MPEG-2 CRC-32 ve sınırlı histeretik Teletext-konuşan-
+  ses denetimi (dört durum, ret cümleleri ve gerekçeleriyle).
+- KOORDİNATÖR DÜRÜSTLÜK DÜZELTMELERİ (uygulama bozulmadan): üç yetenek notu
+  (`ONE_INTERFACE_NOTE`, `TELETEXT_DESCRIPTOR_NOTE`, `CAPTION_SOCKET_NOTE`)
+  "harfi satır" iddiasına rağmen blob'da birebir yoktu; notların kendisi
+  düzeltildi (Markdown vurgu işaretleri ve C++ `//` yorum işaretleri
+  korundu), test HARFİ içermeyi doğrulıyor. Ayrıca `PAGE_REVERTS_NOTE`'ün
+  `patch_upstream.py`'de değil yalnız geçiş belgesinde bulunduğu testle
+  sabitlendi.
+- Parite: donmu Python çapaları sınırlı `git cat-file` ile test-e-mülk geçici
+  dosyalara yazılıp GERÇEK paket adlarıyla ithal edildi (`kaffeine_next.
+  teletext_match`, `kaffeine_next.subtitle_tracks`, `tv_center.
+  language_codes`); tüm-suite süreci paylaşımında başka bir test dosyasının
+  kaydettigi paket `__path__` genişletilerek değiştirilmedi. `compare_text`
+  (6 sabit + 200 rastgele dil/sentinel durumu), `_tokens` (200),
+  `_normalize_spoken_lang` (150), `language_code` (sabit + takas + ret),
+  `TeletextAudit` (5 senaryo zinciri + 40 rastgele klip/gözlem/eksik/sıfırlama
+  dizisi; her adımda karar, durum, gerekçe, `prefer_asr`, çakışma, gecikme,
+  deneme, klip, toparlanma ve `needs_probe` kıyaslanır),
+  `TeletextSubtitleDiscovery` (sentetik PAT/PMT: tek program, multipleks reti,
+  betimleyici tip 2/3/5, pencere sınırları, CRC bozulması, tampon tavanı, ses
+  betimleyicileri ve 60 rastgele tablo) ve `mpeg_crc32` (120 rastgele +
+  0x0376e6e7 denetim değeri) BİREBİY çalıştırıldı; fark: sıfır.
+  `tv_center/captions.py` ithal edilemez (ffprobe + `textcenter.compute`):
+  sayfa kapısı ve `_sub_stream` HARFİ alıntı + konumsal koruma sırasıyla
+  doğrulandı (test docstring'inde açıkça belirtilir).
+- KAPSAM SINIRI: CP106'nn sahip-işaret okuyucu çapası (`captions_overlay.py`
+  39) tekrarlanmadı ve yeniden test edilmedi; bu yüzeyin marker okuyucusu
+  TANIMLAMADIĞI testle sabitlendi. `captions.py`'nin ffmpeg/libzvbi çözüm
+  yarısı ve `choose_audio_stream` gerçek kayıt okuduğu için HARİÇ.
+- Testler: 66 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  1221 → 1287 OK (20 skipped); host 203 OK; `check.py` passed (UI 767 ve
+  köprü derlemesi dahil); guard ok. Ağırlıklı ilerleme 15,75/59 = %26,69
+  (UNVERIFIED 26→27, MISSING 15→14). HOLD: gerçek yayın kaydı, gerçek
+  çözücü ve duyulabilir/video PTS kanıtı.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
