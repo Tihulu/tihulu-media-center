@@ -1206,9 +1206,13 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no EPG source",
+        "entrypoint": [
+          "portable/analysis/tv_epg.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-epg-cp118-20261206.json"
+        ],
+        "reason": "CP118: no frozen EPG implementation exists (460 blobs searched); the candidate surface only ports the genre-table patch and the readiness decisions; real EIT evidence is still required",
         "status": "MISSING"
       },
       "data_fixture_verified": false,
