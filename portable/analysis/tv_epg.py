@@ -172,14 +172,19 @@ SEARCHED_FROZEN_PATHS = (
 BASELINE_ANCHOR_PATH = "source/installed-package/kaffeine_next/README.md"
 BASELINE_ANCHOR_BLOB = "33f9224d48e3a01d2f9acec864f02eda4eee6031"
 
-# The registry row's recorded labels, quoted from the candidate documents
-# that own them (docs/portable-next/feature-preservation.json and
-# docs/portable-next/evidence/feature-audit-20261201-part3.json), NOT from
-# the frozen snapshot.
+# The registry row's CURRENT recorded labels, quoted from the candidate
+# documents that own them (docs/portable-next/feature-preservation.json and
+# docs/portable-next/evidence/feature-audit-20261201-part3.json, updated by
+# CP118), NOT from the frozen snapshot. The pre-CP118 candidate reason was
+# ``no EPG source``; CP118 re-recorded the row with the verified negative
+# finding, and a test keeps these constants in sync with the live row.
 BASELINE_STATUS = "DOC_ONLY"
 BASELINE_REASON = "documentation_only_not_implementation"
 CANDIDATE_STATUS = "MISSING"
-CANDIDATE_REASON = "no EPG source"
+CANDIDATE_REASON = ("CP118: no frozen EPG implementation exists (460 blobs "
+                    "searched); the candidate surface only ports the "
+                    "genre-table patch and the readiness decisions; real "
+                    "EIT evidence is still required")
 
 
 # ---------------------------------------------------------------------------
@@ -503,6 +508,13 @@ def epg_readiness(inventory=None, availability=None):
     cannot drift apart. Both answers stay negative — a planned dependency,
     an unverified live state and an undecodable schedule — exactly like the
     frozen sources.
+
+    ``availability`` must therefore carry a ``reason`` sentence, exactly
+    like the frozen ``survey.availability(band)`` return value: the frozen
+    scan row indexes ``availability["reason"]`` directly, so a survey
+    answer without one raises the frozen ``KeyError`` rather than having a
+    sentence invented for it. An ``inventory`` without decoders is answered
+    normally - only the survey side is strict.
     """
     return {
         "capability": epg_capability_row(inventory),
