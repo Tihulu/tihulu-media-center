@@ -3926,3 +3926,57 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   (PARTIAL 18, UNVERIFIED 29, MISSING 12). HOLD: gerçek eşli telefon,
   gerçek HLS akışı ve MPRIS/welle bütünleşmeleri.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP122 — remote.mobile: PIN eşli telefon kararları (eş çift, koordinatör yazımı)
+
+- Eş çift: yazan Step5 Preview ajanı akışını `OpenAI Chat stream ended
+  without finish_reason` ile hiç dosya yazmadan kaybetti. KOORDİNATÖR
+  DEVİR: koordinatör donmu çapayı kendisi okudu (on altıncı desen notu, bu
+  kez kayıtın kendi çapası GERÇEK Python uygulamasıdır):
+  `kaffeine_next/mobile.py` (blob 82cf5bf9…, 289 satır, `KaffeineMobile`)
+  ve donmu yardımcıları (`mpegts.py`, `tv_center/lan.py`,
+  `tv_center/streaming.py`, `tv_center/remote_controls.py`). Modülü ve
+  testi koordinatör yazdı. İnceleyen Nemotron 550B modeli yine ulaşılamadı;
+  gizli atlama yok.
+- Yüzey: `portable/analysis/remote_mobile.py` — servis değişimi kararı
+  (yeni program kimliği telefon HLS'ini durdurur, eski servis asla
+  aktarılmaz; iki bildirim cümlesi), 8 saniyelik canlılık/akış ve 12
+  saniyelik boşta kalma kararları, snapshot yanıtları (kaynak/kanal
+  etiketleri, iki mobil kaynak ve gerekçeleri, akış feragatnamesi,
+  masaüstü yetenek/ayar yanıtları, desteklenen diller, sabit
+  `pi5_hardware_verified` yanlışı), altyazı yayınlama kararları (eşleme
+  reddi, 1200 karakter, dilimle-sonra-süz altı çeviri kuralı ve 8/1200
+  tavanları, kaynak/dil tavanları, durduruldu/kanal-değişti geçmiş
+  sıfırlaması, istek+primed arabellek doğrulaması, 24 kayıt ve 90 saniye
+  sınırları), uzak komut kapıları (girdi, hedef, video boolean, dört
+  masaüstü altyazı kapısı ve ekli-olmayan RuntimeError, izin listesindeki
+  yerel oynatıcı aktarımı ve bilinmeyen eylem RuntimeError), video
+  etkinleştirme kapıları ve docstring cümleleri.
+- Parite: donmu modül bir PYTHON modülü olduğu için sınırlı
+  `git cat-file` ile (yardımcılarıyla birlikte) test-e-mülk geçici pakete
+  yazılıp GERÇEK paket adıyla ithal edildi; donmu `KaffeineMobile`
+  GERÇEKTEN örneklenip sentetik altyazı/ayar/komutlarla sürüldü: snapshot
+  alan-alan (epoch damgası geçirilerek), `set_caption` yanıtları alan-alan
+  (bayat durumda doğrulama yok, durduruldu'da geçmiş temizliği),
+  `remote_command`/kontrol kapılarındaki HER ret cümlesi birebir,
+  `enable_video` kapıları aynı cümlelerle; donmu `receive` sentetik tek
+  programlı PAT datagramı ve sahte akışcıyla sürülerek servis değişimi
+  (dur-ve-aktarma), bildirim cümlesi karşılaştırıldı; 20 ret cümlesi, 11
+  donmu eşik ve docstring cümleleri sha1-doğrulanmış blob'da HARFİ (sarılmış
+  cümle normalizasyonla, parçalı cümle parçalarıyla).
+- KOORDİNATÖR TEST DÜZELTMELERİ (kendi koşuları yakaladı, commit öncesi):
+  altı çeviri beklentisi donmu dilimle-sonra-süz sırasını yanlış okudu;
+  geçmiş sayısı iki ekleme kuralını yanlış okudu; masaüstü değer kapıları
+  ekli mobil OLMADAN çalıştırılıyordu; sarmalanmış docstring cümlesi
+  normalizasyon gerektirdi; ayrışıklık denetimi adları karşılaştırıyordu
+  (hub sabiti aynı adı FARKLI cümleyle taşıyor) — ad VE değer olarak
+  düzeltildi.
+- Kayıt: `remote.mobile` aday satırı UNVERIFIED (önceden MISSING): donmu
+  ağaçta GERÇEK uygulama var ve kapıları port edildi. Temel satır etiketi
+  sahibin şema kararına bırakılarak DOKUNULMADI.
+- Testler: 32 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  1419 → 1451 OK (20 skipped); host 203 OK; `check.py` passed (UI 767 ve
+  köprü derlemesi dahil); guard ok. Ağırlıklı ilerleme 16,5/59 = %27,97
+  (PARTIAL 18, UNVERIFIED 30, MISSING 11). HOLD: gerçek eşli telefon,
+  gerçek HLS akışı ve MPRIS/welle bütünleşmeleri.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

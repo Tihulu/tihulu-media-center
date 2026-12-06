@@ -1,0 +1,77 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "remote.mobile",
+  "date": "2026-12-06",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "3546037",
+  "head_at_finish": "3546037",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP122",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/remote_mobile.py",
+      "portable/analysis/test_remote_mobile.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/remote-mobile-cp122-20261206.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "finding": "REAL IMPLEMENTATION, and the registry's own baseline anchor IS the implementation: source/installed-package/kaffeine_next/mobile.py (blob 82cf5bf9c9e3c1f66c1f0b94fd8b412db43a8a3d, 289 lines, class KaffeineMobile) with its frozen companions kaffeine_next/mpegts.py, tv_center/lan.py, tv_center/streaming.py and tv_center/remote_controls.py",
+    "portable_contract": "the frozen PIN-paired-phone decisions: the service-change decision (a NEW program id stops the phone HLS and never relays the former service, with the two notify sentences), the 8-second liveness/streaming decisions, the 12-second expiry decision with its sentence, the snapshot answers (live_native_dvb/offline source, the channel label, the two mobile sources with their reasons, the stream disclaimer, the desktop capability/settings answers, the supported languages, the local_hls_from_Kaffeine_only answer and the hard-coded pi5_hardware_verified false), the caption-publishing decisions (the decoded-mapping refusal, the 1200-character original, the six-translation slice-then-filter rule with the 8/1200 caps, the source/language caps, the stopped/channel-changed history reset, the requested+primed buffer-verification condition, the 24-entry and 90-second history bounds), the remote-command gates (the mapping/str entry gate, the target gate, the boolean video gate, the four desktop-caption gates with their sentences and the not-attached RuntimeError, the allowlisted native player passthrough and the unknown-action RuntimeError), the video-enable gates (sharing first, then the 8-second freshness) and the module docstring sentences",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/mobile.py (blob 82cf5bf9c9e3c1f66c1f0b94fd8b412db43a8a3d, ref 7821769...: lines 1-7 the scope docstring, 18-54 receive and owner_tune_changed, 83-141 snapshot, 143-224 set_caption, 226-236 enable_lan, 237-288 remote_command, 290-301 enable_video, 302-310 expire_if_idle)",
+      "source/installed-package/kaffeine_next/mpegts.py (same ref, the synthetic-PAT parser used by the receive parity)",
+      "source/installed-package/tv_center/lan.py, tv_center/streaming.py and tv_center/remote_controls.py (same ref, the companion modules the frozen module imports at module level)"
+    ],
+    "excluded_by_design": [
+      "the MobileLAN HTTP server, the HLSStreamer process and the native_player_command bridge: their gates are ported as pure refusals and quoted, never executed",
+      "the CP121 remote-hub row (the paired hub) is a separate row and is not duplicated; a test asserts the disjointness by name AND value",
+      "the tune/scan and recording rows are untouched"
+    ],
+    "deliberate_offline_boundaries": [
+      "no socket, no /dev/dvb, no $XDG_RUNTIME_DIR read, no $HOME write, no subprocess, no DBus, no HTTP server, no HLS pipeline",
+      "a datagram is plain bytes, a caption is a plain mapping and a refusal is a plain sentence",
+      "the snapshot's server_epoch_ms is a caller-supplied pass-through: the surface never reads a clock"
+    ],
+    "honesty_rules": [
+      "no second frontend is spawned and no channel is tuned from the phone",
+      "pi5_hardware_verified stays false exactly like the frozen answer",
+      "a stale or unconfirmed native state is never reported as a verified buffer",
+      "a phone never keeps playing an earlier TV channel accidentally"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_db3025dc9ffeop8Q1zOovVjx8W; its stream terminated with 'OpenAI Chat stream ended without finish_reason' before any file was written)",
+    "coordinator_writer_fix": "the coordinator read the frozen mobile module itself and wrote port/analysis/remote_mobile.py and port/analysis/test_remote_mobile.py (the CP101-CP121 pattern); five test-side defects were caught by the coordinator's own runs before any commit (the catalog-cap expectation read the frozen slice-then-filter order wrong, the history count read the two-append rule wrong, the desktop value gates ran before the attached mobile existed, the wrapped docstring sentence needed normalizing, and the disjointness check compared names where a hub constant shares a name with a different sentence)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (unavailable again this round: model not available; no silent omission, the coordinator's independent verification is recorded below)",
+    "reviewer_note": "the paired reviewer model stayed unreachable for the whole round; the frozen anchor was executed by the coordinator instead"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_remote_mobile.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_remote_mobile.py: 32 tests",
+    "writer_report": "not available (the writer stream ended before any file or report was produced)",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_remote_mobile.py -q: 32 passed, twice (flakiness check); portable/run_tests.py portable/analysis: 1419 -> 1451 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the 767 UI tests and the bridge build; portable/preservation/guard.py --check: ok true",
+    "parity_method": "the frozen blob is a PYTHON module, so it is materialised read-only through a bounded git cat-file together with its companions into a test-owned temp package and imported under its real name: the frozen KaffeineMobile is INSTANTIATED and driven with synthetic captions/options/commands and the frozen snapshot is compared field-for-field (the epoch stamp passed through), the frozen set_caption answers are compared field-for-field including the stale-state unverification and the stopped-history reset, the frozen remote_command/control gates are executed and every raised sentence compared exactly (entry, target, video, four desktop gates, unknown action, not-attached), the frozen enable_video gates raise the same sentences, and the frozen receive is driven through a synthetic one-program PAT datagram with a stub streamer comparing the service-change decision, the stop-and-never-relay behaviour and the notify sentence; 20 refusal sentences, 11 frozen thresholds and the docstring sentences are asserted verbatim present in the sha1-verified blob (two wrapped/fragmented sentences asserted through normalization or their fragments), and the cited blob id is re-resolved from the frozen tree"
+  },
+  "registry": {
+    "row": "remote.mobile",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP122: offline ports of the frozen paired-phone decisions (service change, liveness, snapshot, caption publishing, command gates) with the frozen Python module executed verbatim",
+    "why_not_promoted": "a real paired phone, a real HLS stream and the MPRIS/welle integrations are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the baseline row's Python anchor is the located real implementation, recorded in the evidence trail; the registry baseline status itself is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

@@ -1449,10 +1449,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no mobile client source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/remote_mobile.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/remote-mobile-cp122-20261206.json"
+        ],
+        "reason": "CP122: offline ports of the frozen paired-phone decisions (service change, liveness, snapshot, caption publishing, command gates) with the frozen Python module executed verbatim",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "remote.mobile",
