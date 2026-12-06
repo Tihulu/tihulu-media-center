@@ -1181,10 +1181,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no antenna scan source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/tv_scan.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-scan-cp116-20261206.json"
+        ],
+        "reason": "CP116: offline ports of frozen native antenna-scan decisions (full-scan branch order, confirmation gate, single-owner dialog, refusals, callback guards) with the frozen anchor executed",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "tv.scan",

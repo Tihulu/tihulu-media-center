@@ -3630,3 +3630,34 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   Ağırlıklı ilerleme 15,25/59 = %25,85. HOLD: gerçek ön-uc edinimi,
   gerçek frekans taraması ve RF kilidi.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP116 — tv.scan: yerel anten taraması kararları (eş çift)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (CP115 sınır
+  denetimini tamamladı). Kayıt çapası README (prose) idi; donmu ağaçta
+  GERÇEK uygulama bulundu (on birinci kez etiket yanlış):
+  `patch_upstream.py` (blob e5de236e…) satır 1758-1894 ve 1935-2010 (yerel
+  tarayıcı, diyalog korumaları, `AUTO-T2-Normal` varsayılanı,
+  `fix_sql_free_key`). Temel statü koordinatör kararıyla DOKUNULMADI.
+- Yüzey: `portable/analysis/tv_scan.py` — tam tarama dal sırası ve onay
+  kapısı + plan (sürdür/onayla/reddet/dur-ve-tara/aç, 750 ms bekleme), tek
+  sahipli modeless diyalog sözleşmesi ve yıkım sırası, tarama-sürüyor
+  bayrağı, üç tarayıcı reddi (cümle/başlık/işaretiyle birebir), kuyruklu
+  geri-çağrı korumaları, `AUTO-T2-Normal` varsayılan kuralı ve donmu
+  `fix_sql_free_key` transkripsiyonu.
+- KAPSAM SINIRI (inceleyici raporuyla): CP115'in kapsadığı hedefli kaynak
+  ve multipleks tablosu (1721-1757) AÇIKÇA tekrarlanmadı; emekli
+  `w_scan_cpp`/`dvbv5-scan` yolu (`scanner.py`, `scan_ui.py`) donmu
+  yamanın 1719-1720 satırlarında yasaklandığı için KASITLI olarak
+  HARİÇ tutuldu.
+- Parite: donmu `patch_upstream` kendi blob'undan ithal edilip
+  `fix_sql_free_key` sentetik upstream'ler üzerinde (8 sabit + 200
+  rastgele, yanıtlar VE hata iletileri) BİREBİY çalıştırıldı; 64 C++ satırı,
+  17 C++ yorumu, 6 Python yorumu ve yetenek cümleleri sha1-doğrulanmış
+  blob'larında HARFİ varlığı; 13 konumsal koruma sırası denetimi;
+  `singleShot(750`, `setCurrentIndex(1)` ve `(sourceIndex + 1)` için
+  aritmetik referans.
+- Testler: 89 test. Analiz suite 1132 → 1221 OK; host 203 OK; UI 767/767;
+  `check.py` passed; guard ok. Ağırlıklı ilerleme 15,5/59 = %26,27.
+  HOLD: gerçek anten, gerçek tarama ve elde edilen kanal veritabanı.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
