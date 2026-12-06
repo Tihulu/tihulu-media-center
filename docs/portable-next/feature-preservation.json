@@ -1257,9 +1257,13 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no timeshift source",
+        "entrypoint": [
+          "portable/analysis/tv_timeshift.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-timeshift-cp119-20261206.json"
+        ],
+        "reason": "CP119: no frozen timeshift controller/recorder exists; the candidate surface only ports the applied-delay and second-FIFO guard decisions; real recording evidence is still required",
         "status": "MISSING"
       },
       "data_fixture_verified": false,

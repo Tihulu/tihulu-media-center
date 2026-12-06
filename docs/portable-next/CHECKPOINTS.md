@@ -3775,3 +3775,57 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   köprü derlemesi dahil); guard ok. Ağırlıklı ilerleme 15,75/59 = %26,69
   (değişmedi). HOLD: gerçek EIT kanıtı ve gerçek alıcı.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP119 — tv.timeshift: timeshift koruma kararları (eş çift, koordinatör yazımı)
+
+- Eş çift: yazan Step5 Preview ajanı akışını `OpenAI Chat stream ended
+  without finish_reason` ile hiç dosya yazmadan kaybetti. KOORDİNATÖR
+  DEVİR: donmu ağacı koordinatör taradı, modülü ve testi koordinatör yazdı
+  (CP101-CP118 deseni). İnceleyen Nemotron 550B modeli yine ulaşılamadı;
+  gizli atlama yok, doğrulama koordinatörün kanıt dosyasına yazıldı.
+- OLUMSAL BULGU (özellik için, doğrulandı): donmu ağaçta timeshift
+  denetleyicisi, oynatım kaydedicisi veya kayıt zamanlayıcısı YOK —
+  `git ls-tree -r` çıktısında `dvbepg.cpp`/`dvbrecorder.cpp`/`timeshift`
+  eşleşen yol yok; README "Kaffeine timeshift is already a separate
+  playback mode and is not double-buffered" cümlesini harfi satır
+  taşıyor. Ağaçtaki TEK kaydedici blob (`captions_overlay.py`'nin canlı SRT
+  altyazı kaydedicisi) kayıt satırlarına ait ve KASITLI olarak port
+  edilmedi. KOORDİNATÖR DÜRÜSTLÜK DÜZELTMESİ: modül önce "ağaçta hiç
+  kaydedici yok" diyordu; SRT kaydedici gerçekten var — cümle "timeshift
+  denetleyicisi/kaydedicisi yok" olarak daraltıldı.
+- Yüzey: `portable/analysis/tv_timeshift.py` — donmu ağacın taşıdığı iki
+  gerçek koruma kararı: (1) `caption_timing.py`'nin
+  `effective_cue_config` kararı (64 MiB FIFO'nun yüksek-bitrate servis,
+  timeshift veya toparlanma nedeniyle küçüldüğü durumda Kaffeine'in GERÇEKTEN
+  uyguladığı gecikme; eski isteğe ait durum reddedilir, tamsayı olmayan
+  veya pencere dışı gecikme reddedilir, yalnız onaylanmış tazе ölçüm
+  hedefi değiştirir) ve donmu `CaptionConfig` şekli; (2) `patch_upstream.py`
+  satır 1084-1099'daki timeshift FIFO sıfırlaması (parça Kaffeine'in kendi
+  timeshift dosyasına yazılmadan önce gecikmeli FIFO, bayt sayısı, serbest
+  bırakma yaşı ve zaman damgası temizlenir, bildirici kapatılır: ikinci
+  gecikmeli FIFO asla zincirlenmez); sınırlı gecikme sunum cümleleri ve
+  dal sırası; README/caption_timing yetenek cümleleri.
+- KOORDİNATÖR DÜRÜSTLÜK DÜZELTMESİ 2: C++ dal alıntılarındaki iki sabit
+  donmu bloğun KARIŞIK kaçış metnini (gerçek yeni-satır içinde literal
+  backslash-t sekmeleri) taşımıyordu; blob'da HARFİ birebir varlık için
+  sabitler düzeltildi (test doğruluyor).
+- Parite: donmu `kaffeine_next/caption_timing.py` sınırlı `git cat-file`
+  ile (ithalatı için `tv_center/language_codes.py` ile) test-e-mülk geçici
+  dosyalara yazılıp GERÇEK paket adıyla ithal edildi; donmu
+  `CaptionConfig` varsayılanları alan-alan ve donmu `effective_cue_config`
+  9 sabit + 200 rastgele sentetik (yapılandırma, yerel durum) çifti üzerinde
+  BİREBİY çalıştırıldı (eski istek, tamsayı olmayan/pencere dışı gecikme,
+  onay/tazelik kombinasyonları, bozuk ölçüler dahil); fark: sıfır. Donmu
+  `patch_upstream.py` dalları ve koruma yorumu sha1-doğrulanmış blob'da
+  HARFİ; aranan dal, ikame dalından ÖNCE (konumsal); overlay cümleleri
+  HARFİ; doğrulanan blob kimlikleri ağaçtan yeniden çözüldü; olumsal bulgu
+  `ls-tree -r` + `cat-file -e` ile doğrulandı.
+- Kayıt: `tv.timeshift` aday satırı UNVERIFIED'a TERFİ EDİLMEDİ — özelliğin
+  kendisi (DVR/timeshift) donmu ağaçta da burada da uygulanmamış; port
+  edilen yarılar yerel sahipliğin etrafındaki koruma kararlarıdır, statü
+  `MISSING` kaldı (ağırlık 0). Temel satırı `DOC_ONLY` olarak DOKUNULMADI.
+- Testler: 29 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  1329 → 1358 OK (20 skipped); host 203 OK; `check.py` passed (UI 767 ve
+  köprü derlemesi dahil); guard ok. Ağırlıklı ilerleme 15,75/59 = %26,69
+  (değişmedi). HOLD: gerçek kayıt/timeshift kanıtı ve gerçek alıcı.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
