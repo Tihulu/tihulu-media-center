@@ -3560,3 +3560,34 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   `check.py` passed; guard ok. Ağırlıklı ilerleme 14,75/59 = %25,00.
   HOLD: gerçek alıcı, gerçek yayın meta verisi ve canlı çeviri durumu.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP114 — radio.buffer: istasyon başına tampon kararı (eş çift)
+
+- Eş çift: yazan Step5 Preview, inceleyen Nemotron 550B (başlatma "model
+  not available"). TABAN UNRESOLVED ve çapa YOKTU; donmu ağaçta aramayla
+  GERÇEK uygulama bulundu (dokuzuncu kez etiket yanlış): `native_radio_
+  tab.h` (blob f9c8f705…, DAB ek tampon denetimleri, 379 KB), `radio_ai.py`
+  satır 105-107 ve 774-786, `performance_lab.py` satır 242-243 ve 49-53,
+  `RADIO_UX_SYNC_REVIEW.md`. Temel statü koordinatör kararıyla DOKUNULMADI
+  (şema kararı sahibin); yalnızca aday satırı güncellendi.
+- Yüzey: `portable/analysis/radio_buffer.py` — 0-60000 ms sınırı ve 500 ms
+  adımı, 0-120 kaydırıcı dönüşümü ve eski 12000 ms geri düşüşü, opt-in
+  kapısı, tercih zinciri, kalıcılık yükü, uygulama kararı
+  (değişmedi/yeniden-aç/reddedildi/ertelendi) ve SID koruması
+  (`^(?:0x)?[A-Fa-f0-9]{1,8}$`), danışman tahmin (8 örneklik gecikme
+  penceresi, p80 indeksi, 500 ms yuvarlama formülü, 4 örnek alt sınırı,
+  30 sn bekleme, 1500 ms delta), iki doğrulama koruması, asla-azaltma
+  kuralı ve yetenek sabitleri.
+- Parite: donmu `radio_ai` koruma blokları ve `performance_lab` "Invalid
+  buffer" koruması blob'lardan SATIR DÜZEYİNDE çıkarılıp ÇALIŞTIRILIR
+  (çalışan kod donmu kodun kendisidir); donmu `performance_lab.recommend`
+  ithal edilip aynı sentetik ölçümler üzerinde çalıştırılır (minimum
+  buffer ve not karşılaştırılır). Qt yarıları Python'da çalışamaz;
+  paritesi blob'larda HARFİ SATIR varlığı + alıntılanan qBound/C++
+  bölme ifadelerinin aritmetik referansı olarak yapılır ve bu testte
+  AÇIKÇA belirtilir.
+- Testler: 58 test (sözleşme + donmu parite + dürüstlük). Analiz suite
+  998 → 1056 OK; host 203 OK; UI 767/767; `check.py` passed; guard ok.
+  Ağırlıklı ilerleme 15/59 = %25,42. HOLD: Qt yeniden-aç etkisi, canlı
+  oynatıcı önbelleklemesi ve gerçek alıcı ölçümü.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
