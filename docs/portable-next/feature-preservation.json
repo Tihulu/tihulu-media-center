@@ -1131,10 +1131,14 @@
         "status": "UNRESOLVED"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no per-station buffer source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/radio_buffer.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-buffer-cp114-20261206.json"
+        ],
+        "reason": "CP114: offline ports of frozen per-station buffer decision (bounds, slider conversion, opt-in gate, apply decision, advisory estimate, validation guards) with the frozen guards executed verbatim",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "radio.buffer",
