@@ -1392,10 +1392,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no post-record subtitle source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/record_ai_subtitles.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/record-ai-subtitles-cp127-20261207.json"
+        ],
+        "reason": "CP127: offline ports of the frozen post-record subtitle decisions (job bounds, start guard walk, worker gates, SRT/VTT export) with the frozen Python modules executed verbatim",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "record.ai.subtitles",
