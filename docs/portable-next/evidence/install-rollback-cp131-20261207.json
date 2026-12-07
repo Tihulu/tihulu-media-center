@@ -1,0 +1,69 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "install.rollback",
+  "date": "2026-12-07",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "0c5b010",
+  "head_at_finish": "0c5b010",
+  "head_note": "the commit carrying this evidence records itself; 0c5b010 is the verified head at evidence-write time, as in CP122-CP130",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release execution; the owner's single approval covers offline decision-surface analysis of the install rows only",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP131",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/install-rollback-cp131-20261207.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/**",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "a NEGATIVE-finding round: the row's named anchor does not exist at the frozen ref and its only tag/rollback surfaces are already ported by CP129; this follows the CP118/CP119/CP128/CP130 pattern"
+  },
+  "surface": {
+    "finding": "NEGATIVE FINDING CONFIRMED BY LOCATION, then a CROSS-REFERENCE: the registry baseline row carries NO anchors with the reason doc_only_installer_tag_no_implementation and the status UNRESOLVED — the row names a `versions/` table that DOES NOT EXIST at the frozen ref. The frozen root tree of 7821769eb7aed576dd426ec18ffce3696d93a00d carries only .gitignore, README.md, READY_FOR_REVIEW.txt, SECURITY-REVIEW.txt, manifest.json and source/; a recursive tree listing finds zero paths under versions/ (verified with git ls-tree -r), and no rollback implementation exists anywhere in the frozen source. The only tag/rollback-related decision surfaces in the snapshot live inside CP129's anchor — install.sh (blob 7eb12290feae60bc3f588cf831153f71c21e3771): the pinned TIHULU_SOURCE_BRANCH override (lines 106-108), the pinned upstream SHA with its refusal (115-120), the always-forced sidecar reinstall at the pinned preview version (198-201) and the guarded worktree cleanup (98-101) — all ALREADY ported verbatim in portable/analysis/install_oneline.py (CP129) and covered by its 53-test suite",
+    "search_evidence": [
+      "git ls-tree of the frozen root: .gitignore, README.md, READY_FOR_REVIEW.txt, SECURITY-REVIEW.txt, manifest.json, source — no versions/ directory",
+      "git ls-tree -r across the whole frozen tree: zero paths matching versions/",
+      "git grep for rollback across source/**: no implementation; the word appears only in documentation prose",
+      "the registry baseline row re-read from feature-preservation.json: anchors [], reason doc_only_installer_tag_no_implementation, status UNRESOLVED — consistent with this finding"
+    ],
+    "portable_contract": "the row's decisions are ALREADY PRESERVED by CP129: the branch pin with its override, the upstream SHA pin with its refusal, the forced sidecar reinstall plan and the worktree-cleanup guard — the rollback-adjacent decisions that actually exist in the frozen snapshot; no new candidate surface exists to port",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/install.sh (blob 7eb12290feae60bc3f588cf831153f71c21e3771: branch pin 106-108, upstream SHA 115-120, sidecar reinstall 198-201, worktree cleanup 98-101) — ported in CP129",
+      "the named versions/ table: DOES NOT EXIST at the frozen ref (verified by tree listing), so it cannot be located, quoted or ported"
+    ],
+    "excluded_by_design": [
+      "no candidate module is created: the real tag/pin decisions are CP129's port, and inventing a versions/-table surface would violate the nothing-invented rule",
+      "the row stays MISSING in the registry: nothing was ported on this row, so no weighted credit is claimed (the CP118/CP119/CP128/CP130 precedent)"
+    ],
+    "honesty_rules": [
+      "the negative finding is established by the located tree listing above, not by a search pattern that missed the real implementation (the CP125 lesson)",
+      "the registry reason records that the named anchor does not exist and that the rollback-adjacent decisions are covered by CP129, so a future reader is not sent hunting for a missing table"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (not used this round: the row's real surfaces are already ported by CP129)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (not used this round)",
+    "coordinator_note": "the coordinator performed and recorded the exhaustive location search; the registry baseline row, the frozen root tree and the recursive tree listing were re-verified before writing this evidence"
+  },
+  "tests": {
+    "runner": "none new: the CP129 suite (test_install_oneline.py, 53 tests) already exercises every pin, reinstall and cleanup decision verbatim against the same frozen blob",
+    "existing_suites": "portable/analysis/test_install_oneline.py: the branch pin and override, the upstream revision gate, the SQL-fix gate, the sidecar reinstall plan, the worktree-cleanup guard",
+    "gates": "portable/run_tests.py portable/analysis: 1735 OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true; portable/preservation/guard.py --check: ok true — all re-run unchanged before the commit"
+  },
+  "registry": {
+    "row": "install.rollback",
+    "changed": true,
+    "status": "MISSING",
+    "reason_recorded": "CP131 negative finding: the named versions/ table does not exist at the frozen ref; the rollback-adjacent pins are already ported in CP129",
+    "why_not_promoted": "nothing was ported on this row: its named anchor is absent and its real surfaces are covered by CP129; a real rollback against a real installed system remains a HOLD acceptance gate",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

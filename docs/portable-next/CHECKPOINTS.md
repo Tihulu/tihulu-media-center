@@ -4381,3 +4381,26 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar değişmedi: analiz 1735 OK (20 skipped); host 203 OK;
   `check.py` passed; guard ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP131 — install.rollback: OLUMSUZ BULGU (adlı `versions/` tablosu donmu ref'te YOK)
+
+- Olumsuz bulgu turu: koordinatör konum aramasını yaptı ve satırın adını
+  andığı `versions/` tablosunun donmu ağaçta VAR OLMADIĞINI doğruladı:
+  kök ağaç yalnız `.gitignore`, `README.md`, `READY_FOR_REVIEW.txt`,
+  `SECURITY-REVIEW.txt`, `manifest.json` ve `source/`; yinelemeli listelemede
+  `versions/` altında SIFIR yol; rollback uygulaması hiçbir yerde yok.
+- Bulgu: satirin gerçek tag/rollback yakın yüzeyleri CP129'UN çapası
+  `install.sh`'nin içindedir — branch pin + override (106-108), upstream
+  SHA pin ve reti (115-120), her zaman zorunlu sidecar yeniden kurulum
+  (198-201) ve korumalı worktree temizliği (98-101) — hepsi CP129'da
+  HARFİYEN port edildi ve 53 testin koruması altında.
+- Kayıt: `install.rollback` aday satırı MISSING kalır (bu satır için hiçbir
+  şey port edilmedi); gerekçe olumsuz bulgu olarak güncellendi (205 → 138
+  karakter, guard sınırı) ve kanıt bağlandı. Ağırlıklı ilerleme
+  değişmedi: 18,0/59 = %30,51 (PARTIAL 18, UNVERIFIED 36, MISSING 5).
+- ÖNEMLİ: kalan MISSING satırlarının tamamı (tv.epg, tv.timeshift,
+  record.library, install.rollback) olumsuz bulgu/çapraz referansla
+  kayıtlıdır; yeni port için izinli hedef KALMAMIŞTIR.
+- Kapılar değişmedi: analiz 1735 OK (20 skipped); host 203 OK;
+  `check.py` passed; guard ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
