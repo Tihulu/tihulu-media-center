@@ -4359,3 +4359,25 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   sistem-Kaffeine es-yaşamı).
 - Kurulum/merge/release HOLD; kurulu uygulama, kurulum artefaktı ve sahip
   verisi değişmedi.
+
+## CP130 — install.preservation: ÇAPRAZ REFERANS (gerçek uygulama CP129'da)
+
+- Olumsuz bulgu turu (CP128 deseni): koordinatör konum aramasını
+  yaptı ve satırın AYRII bir es-yaşam uygulaması olmadığını BLOB
+  KONUMUYLA doğruladı.
+- Bulgu: kaydın temel çapası `kaffeine_next/README.md` satır 32
+  ("system Kaffeine executable and personal channel database are
+  preserved") yalnız belgedir (DOC_ONLY). Gerçek uygulama CP129'UN KENDİ
+  çapası olan `install.sh`'nin içindedir: korunan sistem-Kaffeine
+  bannerları (29-30), üç terimli legacy migration koruması ve
+  `cp -n` ile sınırlı kopya (56-63), kaffeinerc kopya koruması (65-68).
+  Bu es-yaşam kararları CP129'da (`install_oneline.py`) HARFİYEN port
+  edildi ve 53 testin koruması altında.
+- Kayıt: `install.preservation` aday satırı MISSING kalır (bu turda bu
+  satır için hiçbir şey port edilmedi, ağırlıklı alınmadı); gerekçe
+  çapraz referans olarak güncellendi ve kanıt bağlandı. Ağırlıklı
+  ilerleme değişmedi: 18,0/59 = %30,51 (PARTIAL 18, UNVERIFIED 36,
+  MISSING 5).
+- Kapılar değişmedi: analiz 1735 OK (20 skipped); host 203 OK;
+  `check.py` passed; guard ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

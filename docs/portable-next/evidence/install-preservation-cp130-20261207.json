@@ -1,0 +1,68 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "install.preservation",
+  "date": "2026-12-07",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "8dce59f",
+  "head_at_finish": "8dce59f",
+  "head_note": "the commit carrying this evidence records itself; 8dce59f is the verified head at evidence-write time, as in CP122-CP129",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release execution; the owner's single approval covers offline decision-surface analysis of the install rows only",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP130",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/install-preservation-cp130-20261207.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/**",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "a CROSS-REFERENCE/negative-finding round: the row's real implementation is already ported by CP129, so no duplicate candidate module is created; this follows the CP118/CP119/CP128 pattern"
+  },
+  "surface": {
+    "finding": "NEGATIVE FINDING CONFIRMED BY LOCATION, then a CROSS-REFERENCE: the registry baseline anchor (kaffeine_next/README.md line 32, 'system Kaffeine executable and personal channel database are preserved', DOC_ONLY) is documentation, and the row's REAL implementation is inside CP129's own anchor — install.sh (blob 7eb12290feae60bc3f588cf831153f71c21e3771): the preserved-system-Kaffeine banners (lines 29-30), the three-term legacy migration guard with the no-clobber copy limited to config.dvb/*.db/*.sqlite (lines 56-63), the kaffeinerc no-clobber copy guard (lines 65-68) and the frozen README's shared-QSettings/coexistence advice. Those coexistence decisions are ALREADY ported verbatim in portable/analysis/install_oneline.py (CP129) and tested by its 53-test suite",
+    "search_evidence": [
+      "the registry baseline anchor re-resolved and read: kaffeine_next/README.md blob 33f9224d48e3a01d2f9acec864f02eda4eee6031, the preservation sentence at line 32 — documentation only (DOC_ONLY, documentation_only_not_implementation)",
+      "an exhaustive filename/content search for a SEPARATE install-coexistence module found none: the only coexistence implementation is install.sh's own guard block, already ported by CP129",
+      "the README's related lines 439 ('without changing system Kaffeine, AI settings, channel lists or the tuner') and 570-633 are prose about other rows, not an installer surface"
+    ],
+    "portable_contract": "the row's decisions are ALREADY PRESERVED by CP129: the legacy migration guard (three terms: legacy directory present, TIHULU directory absent, legacy entry not a symlink), the no-clobber copy over the frozen name patterns, the kaffeinerc copy guard, the preserved-system-Kaffeine banners and the frozen strict-mode quoting — with no new candidate surface left to port",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/install.sh (blob 7eb12290feae60bc3f588cf831153f71c21e3771: banners 29-30, migration guard 56-63, kaffeinerc copy 65-68) — ported in CP129",
+      "source/installed-package/kaffeine_next/README.md (blob 33f9224d48e3a01d2f9acec864f02eda4eee6031: the preservation sentence 32 and the unchanged-operation advice 439) — the registry baseline anchor, documentation only"
+    ],
+    "excluded_by_design": [
+      "no candidate module is created: porting the same coexistence decisions twice would duplicate CP129 and violate the nothing-invented rule",
+      "the row stays MISSING in the registry: nothing was ported on this row, so no weighted credit is claimed (the CP118/CP119/CP128 precedent)"
+    ],
+    "honesty_rules": [
+      "the negative finding is established by the located blobs above, not by a search pattern that missed the real implementation (the CP125 lesson)",
+      "the registry reason records that the row's surface is covered by CP129, so a future reader is not sent hunting for a missing module"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (not used this round: the row's implementation is already ported by CP129)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (not used this round)",
+    "coordinator_note": "the coordinator performed and recorded the exhaustive location search; the baseline anchor was re-resolved with git rev-parse at 7821769... and read before writing this evidence"
+  },
+  "tests": {
+    "runner": "none new: the CP129 suite (test_install_oneline.py, 53 tests) already exercises every coexistence decision verbatim against the same frozen blobs",
+    "existing_suites": "portable/analysis/test_install_oneline.py: the migration guard, the kaffeinerc copy guard, the banners and the verbatim sentences",
+    "gates": "portable/run_tests.py portable/analysis: 1735 OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true; portable/preservation/guard.py --check: ok true — all re-run unchanged before the commit"
+  },
+  "registry": {
+    "row": "install.preservation",
+    "changed": true,
+    "status": "MISSING",
+    "reason_recorded": "CP130 cross-reference: no separate frozen install-coexistence implementation; the README anchor is documentation and the coexistence decisions are already ported in CP129 (install_oneline.py)",
+    "why_not_promoted": "nothing was ported on this row: its surface is covered by CP129, and a real install against a real system Kaffeine remains a HOLD acceptance gate",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}
