@@ -1063,10 +1063,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no RF lab source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/radio_rf_lab.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-rf-lab-cp126-20261207.json"
+        ],
+        "reason": "CP126: offline ports of the frozen FM spectrum-survey decisions (band presets, rtl_power command, CSV peak parse, readiness gates) with the frozen Python module executed verbatim",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "radio.rf.lab",
