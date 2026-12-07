@@ -1363,10 +1363,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no recording-format source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/record_formats.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/record-formats-cp125-20261207.json"
+        ],
+        "reason": "CP125: offline ports of the frozen textcenter recording-format decisions (MP3/fragmented-MP4 encoders, naming, size-cap, listing guards) with the frozen Python modules executed verbatim",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "record.formats",

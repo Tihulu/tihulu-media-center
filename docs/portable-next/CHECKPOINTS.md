@@ -4085,3 +4085,59 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   (PARTIAL 18, UNVERIFIED 32, MISSING 9). HOLD: gerçek kaynak üzerinde
   gerçek kayıt, gerçek FFmpeg süreci ve sahip kayıt klasörü.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP125 — record.formats: textcenter kayıt biçimi kararları (eş çift, yazan tamamladı)
+
+- Eş çift: yazan Step5 Preview ajanı bu turda TAMAMLADI ve raporunu verdi
+  (592 satır, 37 alıntı makine doğrulanmış). İkinci üye modeli yine
+  ulaşılamadı;inde yerine koordinatör her iki blob'u bağımsız okudu.
+- ÖNEMLİ DÜZELTME: kayıt gerekçesi "no recording-format source" YANLIÞÇIKTI.
+  Donmu ağaçta GERÇK uygulama var (on dokuzuncu desen notu):
+  `source/installed-package/textcenter/live_fm.py` (blob 971158c5…, 303
+  satır, `encode_argv` 39-43) ve `live_tv.py` (blob adaf7252…, 307 satır,
+  `tv_ffmpeg_argv` 87-100); TV modülü tavanı FM modülünden ithal eder
+  (satır 28). Kayıt çapası olan `UNIFIED_RECORDING.md` yalnız belgedir.
+  DERS: anahtar kelime araması yanlış negatife yol açtı (CP124'ün
+  matroska sözcükleriyle arandı, oysa buradaki kodlayıcılar libmp3lame ve
+  libx264); gerekçe yalnızca blob bulunarak doğrulanır.
+- Yüzey: `portable/analysis/record_formats.py` — iki FFmpeg argüman listesi
+  (FM: s16le 32 kHz mono PCM, `-vn`, libmp3lame 96k, mp3; TV: libx264
+  ultrafast/zerolatency/crf 29/yuv420p/threads 2 + aac 96k 44100,
+  fragmented mp4) ve isteğe bağlı ikinci çıkı PCM konuşma tap'ı; kayıt adı
+  kararları (`%Y%m%dT%H%M%SZ` + `-FM-`/`-TV-` + frekans/kanal + ilk on
+  oturum karakteri + uzantı; koşullu ifadenin TÜM birleşime bağlanması ve
+  `xb` ayrıcalıklı açılış); Boolean bayrak kapıları (FM iki, TV üç) ve
+  upstream tuner lease kapısı; kodlayıcı yokluk retleri donmu sırada
+  (rtl_fm önce); kapsayıcı 1 GiB yazma kapısı ve canlı oynatmayı hiç
+  durdurmaya iki farklı tavan cümlesi; listeleme kararları (donmu glob'lar,
+  ters sıralama, sıfır boyut düşürmeden ÖNCE 100 sınırı, TV arşiv kapısı,
+  `{name, bytes}` şekli) ve farklı donmu sıradaki iki ad koruması (FM
+  uzantı-işaret-uzunluk, TV uzunluk-uzantı-işaret); donmu state değerleri
+  (`audio/mpeg`, `video/mp4`, `rtl_fm → ffmpeg libmp3lame` etiketi).
+- Parite: donmu blob'lar PYTHON modülleri; sınırlı `git cat-file` ile
+  dilimleri test-e-mülk GERÇEKTEN çalıştırıldı: donmu `encode_argv`
+  (39-43) ve `tv_ffmpeg_argv` (87-100, tv.tune satırının URL kapısı
+  `local_tv_url_allowed` ile ikame, donmu loopback kapısını geçen bir URL),
+  donmu ad satırları (136/158, girintisi soyulup koşullu True/False ile)
+  ve donmu yazma kapısı KOŞUL ifadesi (tavana yakın/ tamam/üzerinde sentetik
+  durumla, tavan blob'un kendi 30. satırından) adayla BİREBİR karşılaştırıldı;
+  her alıntı sabit, docstring, ret ve tavan cümlesi sha1-doğrulanmış
+  blob'larda HARFİ; blob kimlikleri ağaçtan yeniden çözüldü. Sınırlama:
+  donmu IO yarıları (pipe, mutex, arşiv, HTTP) alıntı, çalıştırılmadı.
+- KOORDİNATÖR TEST DÜZELTMELERİ (modülde hata yok, beklentiler donmu
+  davranışa göre düzeltildi): dilimlere `return` satırı dâhil edilmeli
+  (39-43 / 87-100); girintili ad satırları soyulmalı; TV argv testi donmu
+  loopback kapısını geçen URL kullanmalı (`/stream/das-erste`); yazma kapısı
+  ifadesi sentetik state ve blob'dan gelen `MAX_RECORD_BYTES` ister; TV
+  state'in alıntılı `"backend"` anahtarı YOK (çeviri kwarg'ı değil);
+  dürüstlük denetimleri ham metin değil AST (docstring meşru şekilde donmu
+  yolları ve CP124 sınırını adlandırır).
+- Kayıt: `record.formats` aday satırı UNVERIFIED (önceden MISSING): donmu
+  ağaçta GERÇEK uygulama var ve kararlar port edildi. Temel satır etiketi
+  sahibin şema kararına bırakılarak DOKUNULMADI.
+- Testler: 45 test (sözleşme + donmu parite + dürüstlük); `-W
+  error::ResourceWarning` altında da 45/45. Analiz suite 1521 → 1566 OK
+  (20 skipped); host 203 OK; `check.py` passed; guard ok. Ağırlıklı
+  ilerleme 17,25/59 = %29,24 (PARTIAL 18, UNVERIFIED 33, MISSING 8). HOLD:
+  gerçek kaynak üzerinde gerçek kayıt, gerçek FFmpeg ve gerçek arşiv.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
