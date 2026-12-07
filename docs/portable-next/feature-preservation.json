@@ -1518,10 +1518,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "source archive only; no installer",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/install_oneline.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/install-oneline-cp129-20261207.json"
+        ],
+        "reason": "CP129: offline ports of the frozen one-line installer decisions (platform/distro/root gates, coexistence, pins, launcher) with the frozen bash script quoted verbatim",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "install.oneline",
