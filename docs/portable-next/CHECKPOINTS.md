@@ -4039,3 +4039,49 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   (PARTIAL 18, UNVERIFIED 31, MISSING 10). HOLD: gerçek editör turu,
   gerçek tarama dosyası ve sahip tercih dosyası.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP124 — record.unified: birleşik kayıt kararları (eş çift, akış kesildi, koordinatör yazımı)
+
+- Eş çift: yazan Step5 Preview ajanının akışı bu turda yine kesildi
+  (`OpenAI Chat stream ended without finish_reason`); koordinatör CP101-CP123
+  desenini sürdürdü ve modülü (442 satır) ve testleri kendisi tamamladı.
+  İnceleyen Nemotron 550B modeli yine ulaşılamadı; gizli atlama yok.
+- Kayıt çapası `kaffeine_next/native_unified_recorder.h`
+  (blob 36b84f94…, 483 satır, `class TihuluUnifiedRecorder`) ve BU SEFER
+  çapa GERÇEK uygulamadır (on sekizinci desen notu): donmu ağaçta
+  `patch_upstream.py` (e5de236e…) bu başlığı gerçekten upstream Kaffeine
+  ağacına yamalıyor; yardımcılar `README.md` (33f9224d…) ve
+  `UNIFIED_RECORDING.md` (0148a549…). Temel satır etiketi sahibin şema
+  kararına bırakılarak DOKUNULMADI.
+- Yüzey: `portable/analysis/record_unified.py` — desteklenen giriş ve canlı
+  DVB kararları; başlatma koruma sırası (meşgul, kaydedilebilir bir şey
+  yok, klasör, DVB etkin, FFmpeg yok, hedef var, FFmpeg başlatılamadı);
+  durdurma kararı (DVB anahtarı mı, FFmpeg `q\n` sonlandırma mı —
+  4000/850 ms açılması), yıkıcı sırası (`q\n`, 2200 ms, terminate, 600 ms,
+  sonra AI/mux öldürmeleri) ve kaynak-değişti sonlandırması; yakalama
+  bitişi (sıfır-dışı çıkış raporu, 8192 bayt alt sınır, kitaplığa ekleme,
+  isteğe bağlı altyazı kapısı ve temiz-çıkış koşulu); AI bitişi (arıza
+  koruma cümlesi, SRT varlığı, MKV-hedef-var reti) ve mux bitişi (hazır mı,
+  arızada korundu mu); kitaplık kararı (sıfır boyut atlanır, tekilleştirme,
+  başa ekleme, 500 yol sınırı); klasör kararı (kayıtlı klasör, Movies yeri,
+  HOME son çaresi, `/TIHULU Recordings` eki) ve donmu sabitler (8192 bayt,
+  500 yol, `TIHULU-` öneki, `yyyyMMdd-HHmmsszzz`, matroska, 160k, `en,de,tr`).
+- Parite: donmu blob bir C++ başlık olduğu için burada ÇALISTIRILAMAZ
+  (Qt, FFmpeg ve DVB aygıtı yok): her alıntı sabit ve cümle için
+  sha1-doğrulanmı blob'da HARFİ satır varlığı, donmu başlatma/yıkıcı/bitiş
+  işleyicilerinde KONUMSAL koruma sırası denetimleri ve tavan/zamanlayıcı
+  aritmetik referansıyla doğrulandı; sınırlama test docstring'inde açık
+  yazıldı. Sahiplik cümlesi `patch_upstream.py`'de DEĞİL, donmu README'nin
+  "Real TV" maddesinde yaşıyor (satır 79) ve sarmalanmış düz metin
+  normalizasyonla eşleştirildi — KOORDİNATÖR TEST DÜZELTMESİ (modülde hata
+  yok, sadece cümlenin doğru evi).
+- Kayıt: `record.unified` aday satırı UNVERIFIED (önceden MISSING): donmu
+  ağaçta GERÇEK uygulama var ve kararlar port edildi. Temel satır etiketi
+  sahibin şema kararına bırakılarak DOKUNULMADI.
+- Testler: 32 test (sözleşme + donmu parite + dürüstlük); `-W
+  error::ResourceWarning` altında da 32/32. Analiz suite 1489 → 1521 OK
+  (20 skipped); host 203 OK; `check.py` passed (UI 767 ve köprü derlemesi
+  dahil); guard ok. Ağırlıklı ilerleme 17,0/59 = %28,81
+  (PARTIAL 18, UNVERIFIED 32, MISSING 9). HOLD: gerçek kaynak üzerinde
+  gerçek kayıt, gerçek FFmpeg süreci ve sahip kayıt klasörü.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
