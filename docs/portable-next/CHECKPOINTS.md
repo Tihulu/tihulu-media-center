@@ -4275,3 +4275,31 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   gerçek kayıtlı dosyada gerçek transkripsiyon, gerçek ffmpeg/whisper
   zinciri ve gerçek transkript deposu.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP128 — record.library: OLUMSUZ BULGU (ayrı kaynak yok; CP124+CP125 yüzeyi)
+
+- Olumsuz bulgu turu (CP118/CP119 deseni): koordinatör kapsamlı konum
+  araması yaptı ve kayıt kitaplığı için AYRRI bir donmu uygulama
+  bulunmadığını BLOB KONUMUYLA doğruladı (anahtar kelime aramasıyla değil —
+  CP125 dersi).
+- Bulgu: kayıt kitaplığının her kararı iki daha önce port edilen yüzeyde
+  çoktan korunmuş: Kaffeine birleşik kaydedicinin Recordings iletişim
+  kutusu (`native_unified_recorder.h`: kitaplık düğmesi/etiketleri 66-73,
+  `openLibrary` 401, `addToLibrary` 378-387 — sıfır boyut atlama,
+  tekilleştirme, başa ekleme, 500 yol sınırı) CP124'te; textcenter canlı
+  kaydedicilerin arşiv listelemesi (`live_fm.py` 289-295,
+  `live_tv.py` 295-299 ve arşiv kapısı) CP125'te. Kaydın temel çapası
+  `UNIFIED_RECORDING.md` yalnız belgedir.
+- Arama kanıtı: dosya adı taraması (yalnız live_srt.py/subtitle_tracks.py),
+  `openLibrary`/`class*Library` içerik taraması (yalnız CP124 yüzeyi ve
+  `model_market.py`'nin ModelLibrary'sı — o ai.model.market satırıdır,
+  kayıt kitaplığı DEĞİL), http_app.py "LIBRARY" yetenek satırının metin
+  kitaplığı (makaleler/yer imleri) olduğu ve kaydedicilerin aynı arşivi
+  paylaştığı.
+- Kayıt: `record.library` aday satırı MISSING kalır (bu turda hiçbir şey
+  port edilmedi, ağırlıklı kredi alınmadı); gerekçe olumsuz bulgu olarak
+  güncellendi ve kanıt dosyası bağlandı. Ağırlıklı ilerleme değişmedi:
+  17,75/59 = %30,08 (PARTIAL 18, UNVERIFIED 35, MISSING 6).
+- Kapılar değişmedi: analiz 1682 OK (20 skipped); host 203 OK; `check.py`
+  passed; guard ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
