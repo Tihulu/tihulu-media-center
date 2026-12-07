@@ -1544,8 +1544,10 @@
       },
       "candidate": {
         "entrypoint": [],
-        "evidence": [],
-        "reason": "no install coexistence evidence",
+        "evidence": [
+          "docs/portable-next/evidence/install-preservation-cp130-20261207.json"
+        ],
+        "reason": "CP130 cross-reference: no separate frozen install-coexistence implementation; the README anchor is documentation and the coexistence decisions are already ported in CP129 (install_oneline.py)",
         "status": "MISSING"
       },
       "data_fixture_verified": false,
