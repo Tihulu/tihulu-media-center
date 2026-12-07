@@ -1338,10 +1338,14 @@
         "status": "DOC_ONLY"
       },
       "candidate": {
-        "entrypoint": [],
-        "evidence": [],
-        "reason": "no unified recorder source",
-        "status": "MISSING"
+        "entrypoint": [
+          "portable/analysis/record_unified.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/record-unified-cp124-20261207.json"
+        ],
+        "reason": "CP124: offline ports of the frozen unified-recorder decisions (input/live gates, start guard order, finalize/destructor, capture/AI/mux finish, library/folder) with the frozen C++ header",
+        "status": "UNVERIFIED"
       },
       "data_fixture_verified": false,
       "id": "record.unified",
