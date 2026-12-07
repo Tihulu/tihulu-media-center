@@ -4303,3 +4303,59 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar değişmedi: analiz 1682 OK (20 skipped); host 203 OK; `check.py`
   passed; guard ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP129 — install.oneline: tek satır kurulum kararları (eş çift, SAHİP ONAYLI çevrimdışı port)
+
+- Eş çift: yazan Step5 Preview ajanı bu turda TAMAMLADI (1049 satır).
+  İkinci üye (Nemotron 550B) modülden önce bağımsız inceleme yaptı ve on
+  bir karar yarısını satır çapalarıyla yayınladı; bulguları koordinatör
+  blob'a karşı doğruladı.
+- YENİ TEMEL KURAL: bu satır SAHİBİN AÇIK ONAYIYLA bir ÇEVRİMDIŞI karar
+  yüzeyi portu olarak yapıldı (tek seferlik onay, kalıcı onay yok):
+  hiçbir kurulum/merge/release İŞLEMİ yapılmadı, yapılmayacak; port
+  yalnızca karar ve cümleleri taşır.
+- Kayıt gerekçesi "source archive only; no installer" YANLIÞÇIKTI (yirmi
+  ikinci desen notu): donmu ağaçta GERÇEK uygulama var —
+  `source/installed-package/kaffeine_next/install.sh` (blob 7eb12290…, 283
+  satır; satır 3: "Install TIHULU's Kaffeine-based TV application
+  alongside system Kaffeine.").
+- Yüzey: `portable/analysis/install_oneline.py` — platform koruması
+  (çekirdek adı + os-release varlığı) ve dağıtım kapısı (` $ID $ID_LIKE `
+  dolgulu case konusu, dört donmu aile işareti); root/kullanıcı reti;
+  argüman kapısı (üç bayrak, KULLANIM çıkışı 2 — dosyadaki tek exit-2);
+  bağımlılık planı (31 paket, `-y --no-install-recommends`, isteğe bağlı
+  analog ikili); hedef dizin/izin planları (mode 755 yardımcılar, mode 755
+  başlatıcı ve semlink, `test -x` tuzağı); es-yaşam kararları (üç terimli
+  migration koruması `cp -n` ile, kaffeinerc kopya koruması, korunan
+  sistem-Kaffeine bannerları); yapı ortamı kararı (`env -i`, dört
+  Conda/Qt işareti); versiyon/tag sabitleri (branch pin + override,
+  upstream SHA, SQL düzeltme kapısı, her zaman zorunlu sidecar yeniden
+  kurulum, worktree temizlik); yapı hatası kararları (başlatıcı
+  geri tutulur); özel logo kararları (düzgün dosya, PNG imzası, 4 MiB,
+  korunan portre); başlatıcı kararları (xcb, NVIDIA-farkında VLC profili,
+  YALNIZCA ilk argümanla eşleşen case ve shift, autoplay opt-in, temiz
+  ortam); AI baseline ve DAB kararları; dokuz kapanış cümlesi
+  (`$HOME`/`$APPROOT` delikleri metin olarak).
+- KOORDİNATÖR MODÜL DÜZELTMESİ (bu turdaki TEK gerçek aday hatası):
+  donmu `case "${1:-}"` YALNIZCA ilk argümanla eşleşir (`*)` dalı yok);
+  port tüm argv'yi tarıyordu. `launcher_argument_decisions` ilk-argüman
+  semantiğine ve shift'e göre düzeltildi. Ayrıca koordinatör kendi test
+  beklentilerini düzeltti: exit-1 bazen echo'nun SONRAKİ satırında (iki
+  satır penceresi), boş case konusu " $ID $ID_LIKE " üç boşluk.
+- Sıra satırı notları: install.preservation'ın gerçek uygulaması BU
+  blob'un içinde (bannerlar 29-30, migration 56-63, rc kopya 65-68) —
+  burada port edildi, satırın kendisi yeniden yapılmadı; install.rollback
+  adlı `versions/` tablosu donmu ref'te YOK (kök ağaçta yalnız belge ve
+  source/), bu yüzden bu dosyadaki tag/rollback yakın kararları burada
+  port edildi ve satır çözümsüz kalıyor.
+- Kayıt: `install.oneline` aday satırı UNVERIFIED (önceden MISSING): donmu
+  ağaçta GERÇEK uygulama var ve kararlar port edildi. Temel satır etiketi
+  sahibin şema kararına bırakılarak DOKUNULMADI.
+- Testler: 53 test (sözleşme + donmu parite + dürüstlük); `-W
+  error::ResourceWarning` altında da 53/53. Analiz suite 1682 → 1735 OK
+  (20 skipped); host 203 OK; `check.py` passed; guard ok. Ağırlıklı
+  ilerleme 18,0/59 = %30,51 (PARTIAL 18, UNVERIFIED 36, MISSING 5). HOLD:
+  gerçek makinede gerçek kurulum (apt/dpkg/cmake zinciri ve gerçek
+  sistem-Kaffeine es-yaşamı).
+- Kurulum/merge/release HOLD; kurulu uygulama, kurulum artefaktı ve sahip
+  verisi değişmedi.
