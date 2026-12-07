@@ -1562,8 +1562,10 @@
       },
       "candidate": {
         "entrypoint": [],
-        "evidence": [],
-        "reason": "no installer tag rollback source",
+        "evidence": [
+          "docs/portable-next/evidence/install-rollback-cp131-20261207.json"
+        ],
+        "reason": "CP131 negative finding: the named versions/ table does not exist at the frozen ref; the rollback-adjacent pins are already ported in CP129",
         "status": "MISSING"
       },
       "data_fixture_verified": false,
