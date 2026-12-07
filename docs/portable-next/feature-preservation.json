@@ -1418,8 +1418,10 @@
       },
       "candidate": {
         "entrypoint": [],
-        "evidence": [],
-        "reason": "no recordings library source",
+        "evidence": [
+          "docs/portable-next/evidence/record-library-cp128-20261207.json"
+        ],
+        "reason": "CP128 negative finding: no separate frozen recordings-library implementation; the library decisions are already ported in CP124 (openLibrary/addToLibrary) and CP125 (archive listings)",
         "status": "MISSING"
       },
       "data_fixture_verified": false,
