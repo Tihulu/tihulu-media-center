@@ -4207,3 +4207,71 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   gerçek alıcıya karşı gerçek rtl_power taraması, gerçek çakışma
   tarayıcısı ve gerçek kilit.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP127 — record.ai.subtitles: kayıt sonrası altyazı kararları (eş çift, ikinci üye çalıştı)
+
+- Eş çift: yazan Step5 Preview ajanı bu turda TAMAMLADI (796 satır).
+  İkinci üye (Nemotron 550B) modülden önce bağımsız inceleme yaptı ve
+  donmu satırları yeniden türetti; bulguları koordinatör tarafından
+  blob'a karşı doğrulandı.
+- Kayıt gerekçesi "no post-record subtitle source" YANLIÞÇIKTI (yirmi
+  birinci desen notu): donmu ağaçta GERÇEK uygulama var —
+  `source/installed-package/textcenter/postprocess.py` (blob cd00553c…,
+  180 satır; `MAX_OFFLINE_SECONDS`/`MAX_INPUT_BYTES` 24-25,
+  `decode_audio_command` 32, `RecordingTranscriber` 38) — "explicit
+  OFFLINE post-processing of a previously saved FM/TV recording".
+  Yardımcılar: `compute.py` (d1db4fc8…), `speech.py` (672ac7a9…),
+  `transcripts.py` (d41c635c…), `http_app.py` (1364105e…).
+  `kaffeine_next/live_srt.py` ayri bir yüzeydir (CANLI DVB altyazı oturumu),
+  yalnız sınır olarak alıntılandı.
+- Yüzey: `portable/analysis/record_ai_subtitles.py` — iş sınırları (600
+  saniye, 1 GiB, `min(600,max_seconds)` kenetlemesi, `elapsed<max`
+  döngüsü ve `elapsed>=max` limited kararı, `len(pcm)/(32000*2)` pencere
+  aritmetiği, `duration<0.4` kısa pencere kesme, `end=min(max,
+  elapsed+duration)` segment kenetlemesi, `round(elapsed,2)`); donmu
+  `decode_audio_command` argüman listesi; `start` koruma yürüyüşü donmu
+  sırada (iki dil doğrulaması, fm/dvb_tv ortamı, 150 karakter dosya adı,
+  `_lookup_file` hedefleme, is_file, boyut, ffmpeg, hesaplama satırı hazır
+  olma gerekçesiyle, tek işçi) ve her donmu hata türü korundu
+  (ValueError'ler PostProcessError'lardan önce); işçi kararları
+  (isinstance-strip transkript kapısı, hedef-varsa-çevrildi kapısı,
+  `saved_recording:` kaynak kimliği, 170 karakterle kesilen "Translation
+  unavailable: " notu, cancelled/limited/error/completed terminal
+  durumları); idle/running durum şekilleri donmu alan sırasıyla; başlık
+  satırı korumaları (32 hex oturum, fm/dab/dvb_tv, dil üyeliği,
+  `0<=start<end<86400`); `translate_later` kapısı ve donmu motor
+  etiketleri; SRT/VTT çıktı şekilleri (biçim kapısı, divmod saati, WEBVTT
+  başlığı, `[UNTRANSLATED LANG]` işareti, denetim karakteri soyulması,
+  SRT numaralandırma, 2000 satır sınırı).
+- Parite: donmu blob'lar PYTHON modülleri; göreli ithalatları yüklenemez,
+  bu yüzden SAF karar dilimleri sınırlı `git cat-file` ile test-e-mülk
+  GERÇEKTEN çalıştırıldı: donmu sınırlar ve `decode_audio_command`,
+  donmu `_clock`, donmu `export` gövdesi (stub self'in list()'i sentetik
+  satırları döndürür, `_clock` blob'dan çalıştırılan donmu fonksiyonun
+  kendisidir) ve donmu döngü/sınır ifadeleri adayla BİREBİR karşılaştırıldı
+  (srt ve vtt, çevrili ve çevrilmemiş); her alıntı sabit, docstring, ret
+  ve not sha1-doğrulanmış blob'larda HARFİ; `start` koruma SIRASI
+  blob'un içinde konumsal olarak doğrulandı (ValueError/PostProcessError
+  ayrımıyla). Sınırlama: donmu çalışma yarıları (ffmpeg pipe, whisper
+  CLI, Argos, SQLite, HTTP, iş parçacığı) alıntı, ÇALISTIRILMADI; donmu
+  docstring'in "30s?" yazısı (donmu baytlarda ASCII soru işareti) alıntı,
+  hiçbir zaman bir sayıya çözülmedi.
+- KOORDİNATÖR TEST DÜZELTMELERİ (modülde hata yok, beklentiler donmu
+  davranışa göre düzeltildi): export dilimi kendi `def` satırını
+  içermemeli (261-278); export exec'üne `re` bağlanmalı; stub'ın `_clock`'ı
+  blob'dan çalıştırılan donmu fonksiyon olmalı; donmu dosya adi koruması
+  boşluk kontrolü YAPMAZ (boş metin 150 içinde bir metindir, geçer);
+  donmu denetim karakteri soyulması her karakteri KENDİ boşluğuyla
+  değiştirir (çift boşluk kalır); SRT çıktı çeviriyi yalnız translated=True
+  ile gösterir; döngü/sınır satırları `elapsed<self.max_seconds` biçiminde;
+  anahtar kelime çakışmalarında birleştirme dict deseni gerekir.
+- Kayıt: `record.ai.subtitles` aday satırı UNVERIFIED (önceden MISSING):
+  donmu ağaçta GERÇEK uygulama var ve kararlar port edildi. Temel satır
+  etiketi sahibin şema kararına bırakılarak DOKUNULMADI.
+- Testler: 62 test (sözleşme + donmu parite + dürüstlük); `-W
+  error::ResourceWarning` altında da 62/62. Analiz suite 1620 → 1682 OK
+  (20 skipped); host 203 OK; `check.py` passed; guard ok. Ağırlıklı
+  ilerleme 17,75/59 = %30,08 (PARTIAL 18, UNVERIFIED 35, MISSING 6). HOLD:
+  gerçek kayıtlı dosyada gerçek transkripsiyon, gerçek ffmpeg/whisper
+  zinciri ve gerçek transkript deposu.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
