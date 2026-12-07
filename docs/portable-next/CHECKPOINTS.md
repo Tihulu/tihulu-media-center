@@ -4141,3 +4141,69 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   ilerleme 17,25/59 = %29,24 (PARTIAL 18, UNVERIFIED 33, MISSING 8). HOLD:
   gerçek kaynak üzerinde gerçek kayıt, gerçek FFmpeg ve gerçek arşiv.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP126 — radio.rf.lab: RF spektrum tarama kararları (eş çift, ikinci üye bu tur çalıştı)
+
+- Eş çift: yazan Step5 Preview ajanı bu turda TAMAMLADI (649 satır).
+  İkinci üye modeli (Nemotron 550B) BU TUR GERÇEKTEN çalıştı ve modülden
+  önce bağımsız inceleme yaptı: gerçek çapayı kendisi yeniden buldu,
+  donmu satırları yeniden türetti ve kaydın temel çapasının yanlış modülü
+  gösterdiğini bildirdi (temel etiket sahibin şema kararına bırakılarak
+  DOKUNULMADI; bulgu kanıt kaydına yazıldı).
+- Kayıt gerekçesi "no RF lab source" YANLIÞÇIKTI (yirminci desen notu):
+  donmu ağaçta GERÇEK uygulama var —
+  `source/installed-package/textcenter/fm_survey.py` (blob f63ee2cb…, 340
+  satır; `survey_band` 56, `build_survey_command` 66, `parse_power_csv` 77,
+  `FMSurveySupervisor` 147, `availability` 170-188). Kaydın temel çapası
+  `tv_center/radio_ai.py:81` ise `decode_radio_live` canlı-çözümle CLI
+  imzasıdır; uygulama değildir.
+- Yüzey: `portable/analysis/radio_rf_lab.py` — yedi sabit, kullanıcı
+  tarafından düzenlenemeyen tarama ön-ayarı ve desteklenmeyen bant reti;
+  donmu sınırlar (256 000 bayt, 18 saniye, 87,5/108 MHz); sabit
+  izin-listeli `rtl_power` komutu (`-d 0`, `-f <range>`, `-i 2s`, tek
+  atışlık `-1`, HF profilleri için koşullu `-D` ve osmocom notu);
+  `parse_power_csv` (yük sınırı reti, satır/kutu korumaları — 8 alan, 1
+  kHz..1 MHz adım, sonlu, süpürme başına 1000 kutu — yinelenen kutu
+  birleştirme, medyan + max(8.0, 3×MAD) eşiği, asimetrik yerel maksimum
+  kuralı `>= prev` ve `> following`, medyan-üzeri sıralama ve
+  `min(limit, 24)` aday sınırı); hazır olma kapıları donmu sırada
+  (Linux, tek RTL2832U, RDS yakalaması etkin, SDR/USB çakışma reti
+  birleştirilmiş süreç adlarıyla, rtl_power yok) ve hazır gerekçesi;
+  gözetmen durum kararları (idle, running — oturum ve an çağıran
+  tarafından verilir — `spectrum_candidate_not_station` etiketli
+  snapshot, stop, finalize); başlatma/ön-uçuş/ikili-kayboldu/çıkış-
+  taşması/kullanıcı-durdurma/azami-süre kararları ve her donmu ret
+  cümlesi harfiyen.
+- Parite: donmu blob bir PYTHON modülü; üst-düzey göreli ithalatları
+  burada yüklenemez, bu yüzden SAF karar dilimleri sınırlı `git cat-file`
+  ile test-e-mülk GERÇEKTEN çalıştırıldı: donmu sabitler ve
+  `SURVEY_BANDS`, donmu `survey_band`/`build_survey_command`/
+  `parse_power_csv` tanımları, donmu `availability` gövdesi (işbirlikçi
+  stub'larıyla), donmu başlatma kapı gövdesi (ret denetimlerini geçen bir
+  eşik gözcüsüyle), idle/running durum değişmezleri ve snapshot ifadesi
+  adayla BİREBİR karşılaştırıldı (her bant, 4×4 hazır olma matrisi ve
+  sınırlı/sınırsız sentetik CSV'ler); her alıntı sabit, docstring, ret ve
+  not sha1-doğrulanmış blob'larda HARFİ (bitişik string literal'lar
+  birleştirici normalizasyonla). Sınırlama: donmu işçi döngüsü (iş parçacığı,
+  rtl_power süreci, kilit, heartbeat) alıntı, ÇALISTIRILMADI.
+- KOORDİNATÖR TEST DÜZELTMELERİ (modülde hata yok, beklentiler donmu
+  davranışa göre düzeltildi): dilim sınırları (availability 171-188;
+  başlatma kapıları 212-219 — bir satır kayması dilimin sonuna çıplak
+  `try:` sürüklemişti); exec edilen gövdelere yeniden girintileme;
+  availability stub'ına rds işbirlikçisi; running durum değişmezine band
+  adı ve sahte uuid/datetime (oturum ve an değerleri karşılaştırmaya
+  dâhil değil); snapshot ifadesi stub self ile; plato yükünün medyan+MAD
+  eşiğinin ÜZERİNDE olması; donmu çakışma ve hazır cümlelerinin f-string
+  ve birleştirme olduğu; çıkış-hatası cümlesinin bitişik literal'lar
+  olması; komut uzunluğunun 8 + isteğe bağlı bir `-D`; dürüstlük
+  denetimlerinin ham metin değil AST olması.
+- Kayıt: `radio.rf.lab` aday satırı UNVERIFIED (önceden MISSING): donmu
+  ağaçta GERÇEK uygulama var ve kararlar port edildi. Temel satır etiketi
+  sahibin şema kararına bırakılarak DOKUNULMADI.
+- Testler: 54 test (sözleşme + donmu parite + dürüstlük); `-W
+  error::ResourceWarning` altında da 54/54. Analiz suite 1566 → 1620 OK
+  (20 skipped); host 203 OK; `check.py` passed; guard ok. Ağırlıklı
+  ilerleme 17,5/59 = %29,66 (PARTIAL 18, UNVERIFIED 34, MISSING 7). HOLD:
+  gerçek alıcıya karşı gerçek rtl_power taraması, gerçek çakışma
+  tarayıcısı ve gerçek kilit.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
