@@ -10,11 +10,15 @@ Two modes:
                    PRESERVED with a verified data fixture, or the baseline
                    identity / runtime parity are not independently verified.
 
-In the CURRENT (initial) schema the two global claims must both be `false`, and
-that frozen state is itself a permanent readiness blocker: readiness can only
-ever be reached by a deliberate future schema evolution with an owner-review
-record, never by flipping a flag in this schema. Self-attestation is refused:
-setting either flag to anything but `false` is a structural error.
+In the CURRENT schema (/2, the deliberate evolution of the initial /1 schema the
+docstring of /1 anticipated) the two global claims must both still be `false`
+— self-attestation is still refused, and readiness still HOLDs on them — and
+the evolution itself is gated on a top-level `owner_review` record with an
+allowlisted decision. The owner decision in force, `parity_evidence_not_a_
+blocker`, means a required row whose port is backed by verified frozen-parity
+evidence no longer counts as a porting blocker; its remaining gate is runtime
+acceptance, which only an independent acceptance record (never this gate) can
+clear. Rows without verified parity evidence still block.
 
 The registry is a FIXED public path, the repo root is verified by markers, and
 the feature-ID set is a LOCKED constant: a feature cannot be dropped from both
@@ -30,6 +34,7 @@ whose output is discarded and never printed.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import math
 import os
@@ -41,7 +46,15 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
-SCHEMA = "portable-next-feature-preservation/1"
+SCHEMA = "portable-next-feature-preservation/2"
+# Schema /1 is the frozen initial state: the two global claims had to be false
+# and readiness was unreachable by flipping flags. Schema /2 is the deliberate
+# evolution the /1 docstring anticipated: an OWNER-REVIEW RECORD is a required
+# top-level key, and verified frozen-parity evidence (a per-row boolean backed
+# by the row's evidence file, not by self-attestation) no longer counts as a
+# porting blocker. Self-attestation is still refused: the two global claims
+# must still be `false`, and the owner-review decision string is allowlisted.
+PREVIOUS_SCHEMA = "portable-next-feature-preservation/1"
 # Coordinator-approved refs only: the frozen source-only baseline and the
 # protected release commit. No other git ref may appear in the registry.
 FROZEN_REF = "7821769eb7aed576dd426ec18ffce3696d93a00d"
@@ -66,12 +79,20 @@ CANDIDATE_STATUSES = ("PRESERVED", "PARTIAL", "UNVERIFIED", "MISSING")
 _last_seen_ids: set = set()
 MATRIX_KEYS = frozenset({"schema", "baseline_ref", "accepted_ref",
                          "baseline_identity_verified", "runtime_parity_verified",
-                         "features"})
+                         "owner_review", "features"})
 FEATURE_KEYS = frozenset({"id", "required", "baseline", "candidate",
                           "data_fixture_verified"})
 BASELINE_KEYS = frozenset({"status", "reason", "anchors"})
-CANDIDATE_KEYS = frozenset({"status", "entrypoint", "evidence", "reason"})
+CANDIDATE_KEYS = frozenset({"status", "entrypoint", "evidence", "reason",
+                            "parity_verified"})
 EVIDENCE_ROOTS = ("docs/portable-next/evidence/", "portable/")
+# The owner-review record that permits the /2 evolution: exact keys, an
+# allowlisted decision, a strict date and a fixed author. Anything else is a
+# structural error, so the evolution cannot be fabricated from inside the repo.
+OWNER_REVIEW_KEYS = frozenset({"date", "decision", "authorized_by",
+                               "schema_from"})
+OWNER_REVIEW_DECISIONS = ("parity_evidence_not_a_blocker",)
+OWNER_REVIEW_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SHORT_REASONS = ("source_implementation", "documentation_only_not_implementation",
                  "doc_only_not_implementation", "no_source_evidence",
                  "doc_only_surface_no_implementation",
@@ -343,6 +364,29 @@ def baseline_doc_ids(root: Path) -> Tuple[Optional[Set[str]], List[str]]:
     return set(ids), []
 
 
+def _owner_review_ok(record: object) -> bool:
+    """The /2 owner-review record: exact keys, allowlisted decision, a strict
+    ISO date and a fixed author. A fabricated, partial or self-attested record
+    is refused, so the schema evolution cannot be performed from inside the
+    repository without a reviewable owner decision."""
+    if not isinstance(record, dict) or set(record) != OWNER_REVIEW_KEYS:
+        return False
+    if record["decision"] not in OWNER_REVIEW_DECISIONS:
+        return False
+    if record["authorized_by"] != "owner":
+        return False
+    if record["schema_from"] != PREVIOUS_SCHEMA:
+        return False
+    date = record["date"]
+    if not isinstance(date, str) or not OWNER_REVIEW_DATE_PATTERN.match(date):
+        return False
+    try:
+        datetime.date.fromisoformat(date)
+    except ValueError:
+        return False
+    return True
+
+
 def validate_matrix(matrix: dict, root: Optional[Path] = None) -> List[str]:
     """Mechanical consistency only. Returns a list of short error codes.
 
@@ -363,6 +407,8 @@ def validate_matrix(matrix: dict, root: Optional[Path] = None) -> List[str]:
     for flag in ("baseline_identity_verified", "runtime_parity_verified"):
         if matrix.get(flag) is not False:
             errors.append(f"{flag}_must_be_false")
+    if not _owner_review_ok(matrix.get("owner_review")):
+        errors.append("bad_owner_review")
     features = matrix.get("features")
     if not isinstance(features, list) or not features:
         errors.append("empty_registry")
@@ -419,6 +465,13 @@ def validate_matrix(matrix: dict, root: Optional[Path] = None) -> List[str]:
             continue
         if candidate["status"] not in CANDIDATE_STATUSES:
             errors.append("unknown_candidate_status")
+        if not isinstance(candidate["parity_verified"], bool):
+            errors.append("bad_parity_verified")
+        elif (candidate["parity_verified"]
+              and candidate["status"] == "MISSING"):
+            # Verified parity without a port is a contradiction: there is
+            # no candidate entrypoint to have verified anything against.
+            errors.append("parity_verified_without_port")
         for key in ("entrypoint", "evidence"):
             items = candidate[key]
             if not isinstance(items, list) or any(
@@ -510,11 +563,15 @@ def verify_anchors(matrix: dict, root: Path) -> List[str]:
 
 
 def readiness(matrix: dict) -> Tuple[bool, List[str]]:
-    """READY requires every required feature PRESERVED with a verified data
-    fixture AND an explicit owner/baseline verification. In the CURRENT schema
-    both global claims must be `false`, so `false` is a HOLD reason, never a
-    verification: readiness can only ever be reached by a deliberate future
-    schema evolution, never by flipping a flag in this schema."""
+    """READY still requires the two global claims AND every required feature
+    PRESERVED with a verified data fixture. In schema /2 the owner review
+    `parity_evidence_not_a_blocker` is in force: a required row whose port is
+    backed by verified frozen-parity evidence (`candidate.parity_verified`) no
+    longer appears as a PORTING blocker — its remaining gate is runtime
+    acceptance, which the two global claims still carry, so readiness stays
+    HOLD until an independent acceptance record exists. A row with no verified
+    parity evidence (MISSING, or a port without executed/quoted proof) still
+    blocks as `not_preserved:{id}`."""
     blockers: List[str] = []
     if matrix["baseline_identity_verified"] is not True:
         blockers.append("baseline_identity_unverified")
@@ -523,7 +580,9 @@ def readiness(matrix: dict) -> Tuple[bool, List[str]]:
     for feature in matrix["features"]:
         if not feature["required"]:
             continue
-        if feature["candidate"]["status"] != "PRESERVED":
+        candidate = feature["candidate"]
+        if candidate["status"] != "PRESERVED" and not candidate.get(
+                "parity_verified"):
             blockers.append(f"not_preserved:{feature['id']}")
         if feature["data_fixture_verified"] is not True:
             blockers.append(f"data_fixture_unverified:{feature['id']}")

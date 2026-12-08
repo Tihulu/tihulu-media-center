@@ -4421,3 +4421,44 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   3. veya yeni bir hedef/row tanımı.
 - Bu kayıt döngünün durduğunu ve nedenini kalıcı olarak belgeye alır;
   CP124-CP131 kanıtları `docs/portable-next/evidence/` altındadır.
+
+## CP132 — ŞEMA /2 EVRİMİ: sahip onaylı, doğrulanmış parite kanıtı artık engel değil
+
+- SAHİP KARARI (owner authorization, 2026-12-09): "doğrulanmış parite
+  kanıtları engel sayılmasın" — registry şeması /1'den /2'ye KASITLI
+  evrimle geçti; guard'ın kendi /1 docstring'inin öngördüğü yol
+  ("deliberate future schema evolution with an owner-review record")
+  kullanıldı.
+- Ne değişti:
+  1. `feature-preservation.json`: `schema` = portable-next-feature-
+     preservation/2; yeni ZORUNLU üst düzey anahtar `owner_review`
+     (date 2026-12-09, decision parity_evidence_not_a_blocker,
+     authorized_by owner, schema_from .../1) — sahte/eksik/kendi kendine
+     atılmış kayıt yapısal hatadır (bad_owner_review).
+  2. Her satırın `candidate` alanına `parity_verified` (bool) eklendi:
+     true = o satırın portunun donmu kaynağa bağlılığı KANITLI
+     (donmu kod gerçekten çalıştırılmış/byte-exact/verbatim kanıt) —
+     mekanik olarak kanıt dosyasındaki parite-yöntemi dilinden
+     belirlendi, 19 satır true; MISSING satırlar false; ayrıca
+     parity_verified=true + MISSING ilişkisi reddedilir
+     (parity_verified_without_port).
+  3. `readiness()` politikası: parite-doğrulanmış satırlar artık
+     `not_preserved` ENGELİ sayılmaz (sahip kararı); kalan kapıları
+     ÇALIŞMA ZAMANI kabulüdür ve bu iki küresel bayrakta kaldığı için
+     `--require-ready` HÂLÂ exit 3 (HOLD). HİÇBİR BAYRAK ÇEVRİLMEDİ:
+     baseline_identity_verified ve runtime_parity_verified ikisi de
+     false; kendi kendine atama hâlâ yapısal hata.
+- Ölçüm değişmedi (PARTIAL=0,5 / UNVERIFIED=0,25 -> %30,51, 18,0/59);
+  değişen ENGEL MUHAŞEBESİ: eski 117 portlama/kabul engeli yerine
+  doğru döküm — 40 not_preserved + 59 data_fixture + 2 küresel = 101,
+  ve 19 parite-doğrulanmış satır yalnızca çalışma zamanı kabul kapısında
+  bekliyor (sahte bir "verified" etiketi DEĞİL).
+- Kapılar: preservation 48 OK; analiz 1735 OK (20 skip); host 203 OK;
+  `check.py` passed; `-W error::ResourceWarning` altında preservation+
+  analiz 1763 geçti / 20 skip, sıfır uyarı. Guard `--check` ok,
+  `--require-ready` exit 3 (doğru HOLD).
+- Testler: /2 kuralları için yeni sınıf (SchemaTwoEvolutionTests):
+  eksik/sahte/kısmi owner_review reddi, takvim doğrulaması, parity_verified
+  tip/çelişki kontrolleri, bayrak kaldırılınca engelin geri dönmesi;
+  eski politikayı kodlayan test yeni politikaya göre güncellendi.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

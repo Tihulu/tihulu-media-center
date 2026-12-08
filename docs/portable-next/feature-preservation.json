@@ -24,7 +24,8 @@
           "docs/portable-next/evidence/qt-shell-gesture-20261130.json"
         ],
         "reason": "playback.open, transport and seek exercised in browser-contract and Qt-window runs; opaque handle serving proven; no file browser parity",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "media.open.local",
@@ -55,7 +56,8 @@
           "docs/portable-next/evidence/transport-stop-20261202.json"
         ],
         "reason": "transport + Qt play/pause CP40; volume/mute CP62; user-facing transport Stop CP70 (pause+rewind+STOPPED+ASR/translation cancel, media stays loaded); transport/data parity incomplete",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "playback.transport",
@@ -83,7 +85,8 @@
           "docs/portable-next/evidence/qt-inference-seek-20261130.json"
         ],
         "reason": "seek contracts CP8/CP12, Qt-window seek CP40, native seek CP46",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "playback.seek",
@@ -111,7 +114,8 @@
           "portable/ui/playlist.test.js"
         ],
         "reason": "CP74: visible playlist queue with exact-bounds next/previous and paused-only loading; without persistent queue file, drag reorder, modes or Qt/native acceptance",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "playback.playlist",
@@ -139,7 +143,8 @@
           "docs/portable-next/evidence/internet-source-20261202.json"
         ],
         "reason": "CP80: bounded session-only Internet source list (max 8) fed by an owner-typed sanitized http(s) URL; no catalog download, no favorites persistence, no Qt/native acceptance",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "playback.internet",
@@ -162,7 +167,8 @@
           "portable/ui/surface-mode.test.js"
         ],
         "reason": "CP84: session-only normal/theater/split CSS layout modes on the EXISTING media panel; one window, no popup or fullscreen request, playback never disturbed; legacy window surface UNRESOLVED",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "playback.surface",
@@ -191,7 +197,8 @@
           "docs/portable-next/evidence/audio-track-select-20261202.json"
         ],
         "reason": "CP77: audio-track selector fed by the element audioTracks API; selection enables the picked track and disables the others; single-track stays disabled; a source change retires the list",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "media.audio.track",
@@ -215,7 +222,8 @@
           "docs/portable-next/evidence/format-capabilities-20261203.json"
         ],
         "reason": "CP92+CP93: ONE surface since CP93 — 13-pair canPlayType report via the registry on the SHIPPED element; can/maybe/cannot, no API = unknown; CP91 retired; no file probe; UNVERIFIED (CP83 fixture rule)",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "media.codecs",
@@ -241,7 +249,8 @@
           "docs/portable-next/evidence/real-asr-continuous-20261130.json"
         ],
         "reason": "ASR-only caption path accepted; teletext modes absent",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "captions.source.modes",
@@ -267,7 +276,8 @@
           "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
         ],
         "reason": "appearance overlay accepted in CP50 Qt-window run",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "captions.appearance",
@@ -296,7 +306,8 @@
           "docs/portable-next/evidence/reading-comfort-20261202.json"
         ],
         "reason": "CP79: comfort controls in the EXISTING appearance panel: FONT SIZE extended with size-scale steps plus weight, max-width and line-spacing options; bounded pending/applied state; shipped preview/cancel",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "captions.reading.comfort",
@@ -322,7 +333,8 @@
           "docs/portable-next/evidence/real-translation-20261130.json"
         ],
         "reason": "one explicit source/target pair; up to three targets absent",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "captions.language.targets",
@@ -351,7 +363,8 @@
           "docs/portable-next/evidence/captions-latency-cp98-20261204.json"
         ],
         "reason": "CP98: opt-in bounded latency measurement on the whole-file route: worker --latency stamps bounded decode/infer/total ms, host validates; UNVERIFIED under the CP83 fixture rule",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "captions.latency",
@@ -380,7 +393,8 @@
           "portable/ui/external-subtitle.test.js"
         ],
         "reason": "CP75: enabled caption-track select fed by the element textTracks API plus an owner-picked .srt/.vtt file parsed into bounded cues; no broadcaster PID/Teletext channel or Qt acceptance",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "subtitles.track.select",
@@ -409,7 +423,8 @@
           "docs/portable-next/evidence/srt-export-cp97-20261204.json"
         ],
         "reason": "CP97: in-memory SRT export of the SHIPPED whole-file cue snapshot only (nothing invented, repaired or fetched); browser download, no sidecar/remux; UNVERIFIED under the CP83 fixture rule",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "subtitles.srt.export",
@@ -435,7 +450,8 @@
           "docs/portable-next/evidence/real-asr-continuous-20261130.json"
         ],
         "reason": "bounded live native ASR accepted CP21-CP24; not full live parity",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.live.whisper",
@@ -472,7 +488,8 @@
           "docs/portable-next/evidence/fullfile-prepass-20261202.json"
         ],
         "reason": "explicit user-triggered full-file pre-pass (UI + bounded start/cancel/poll, no auto); real CPU Qt fixture acceptance: cancel+reap, ready, full monotonic cues, then playback; install/release HOLD",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.fullfile",
@@ -498,7 +515,8 @@
           "docs/portable-next/evidence/asr-queue-integrity-cp101-20261204.json"
         ],
         "reason": "CP101: offline ports of frozen TS packet guards and ASR quality gate on synthetic datagrams; no live DVB TS source in prototype",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.queue.integrity",
@@ -529,7 +547,8 @@
           "docs/portable-next/evidence/word-cues-cp98-20261204.json"
         ],
         "reason": "CP98: word-level timing ships and is tested on the explicit whole-file native CPU route (--word-times, bounded strictly validated words[] per cue); UNVERIFIED under the CP83 fixture rule",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.word.cues",
@@ -555,7 +574,8 @@
           "docs/portable-next/evidence/asr-speakers-sound-cp103-20261205.json"
         ],
         "reason": "CP103: offline ports of frozen voice clustering, sound-event display and two-source contracts with parity tests and frozen refusals",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.speakers.sound",
@@ -581,7 +601,8 @@
           "docs/portable-next/evidence/asr-singing-cp102-20261204.json"
         ],
         "reason": "CP102: exact offline ports of frozen dialogue-focus filter splice and bounded VAD profiles with frozen caller derivation",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.singing",
@@ -607,7 +628,8 @@
           "portable/analysis/test_worker.py"
         ],
         "reason": "explicit CUDA Faster-Whisper worker path exists; no GPU inference, VRAM-release or native GPU acceptance",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.backend.gpu",
@@ -633,7 +655,8 @@
           "docs/portable-next/evidence/real-asr-seek-20261130.json"
         ],
         "reason": "native whisper.cpp CPU path accepted on generated fixtures only",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.backend.cpu",
@@ -659,7 +682,8 @@
           "docs/portable-next/evidence/asr-backend-npu-cp104-20261205.json"
         ],
         "reason": "CP104: offline ports of frozen Hailo-10H readiness table, firmware parse, environment mapping and backend-choice contracts with parity tests",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.backend.npu",
@@ -685,7 +709,8 @@
           "docs/portable-next/evidence/asr-remote-gpu-cp105-20261205.json"
         ],
         "reason": "CP105: offline ports of frozen remote-GPU endpoint, request, response, token and worker contracts with parity tests and frozen refusals",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "asr.remote.gpu",
@@ -711,7 +736,8 @@
           "docs/portable-next/evidence/asr-channel-handoff-cp106-20261205.json"
         ],
         "reason": "CP106: offline ports of frozen owner-tune observation to ASR invalidation chain with blob-executed parity tests; live DVB switch untested",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.channel.handoff",
@@ -741,7 +767,8 @@
           "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
         ],
         "reason": "Stop cancels and reaps; accepted in CP46/CP53 gates",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "asr.captions.stop",
@@ -767,7 +794,8 @@
           "docs/portable-next/evidence/real-translation-20261130.json"
         ],
         "reason": "offline Argos only; no failover, NLLB or DeepL",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "translation.engines",
@@ -793,7 +821,8 @@
           "docs/portable-next/evidence/translation-market-cp107-20261205.json"
         ],
         "reason": "CP107: offline ports of frozen NLLB translation model market contracts (language validation, install/remove guards, refusals, self-test classification, download verification)",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "translation.market",
@@ -821,7 +850,8 @@
           "docs/portable-next/evidence/ai-profiles-cp97-20261204.json"
         ],
         "reason": "CP97: named profiles on the EXISTING CPU analysis slot (287b6d8): shipped validator as the only judge, 2048-byte route, names+selection over GET only, host-only; UNVERIFIED under the CP83 fixture rule",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "ai.profiles",
@@ -847,7 +877,8 @@
           "docs/portable-next/evidence/ai-model-market-cp108-20261205.json"
         ],
         "reason": "CP108: offline ports of frozen model-market catalog, manifest, download/remove and Argos contracts with blob-imported and blob-executed parity tests",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "ai.model.market",
@@ -877,7 +908,8 @@
           "docs/portable-next/evidence/ai-settings-cp97-20261204.json"
         ],
         "reason": "CP97: shipped READ-ONLY settings panel over the two EXISTING host endpoints via the shipped client - bounded tokens, no new route, no form, no storage; UNVERIFIED under the CP83 fixture rule",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "ai.settings",
@@ -906,7 +938,8 @@
           "docs/portable-next/evidence/ai-diagnostics-cp99-20261204.json"
         ],
         "reason": "CP99: shipped read-only GET /api/analysis/diagnostics reports effective config + model presence; no RF access, no download, no inference; detected_devices always empty",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "ai.diagnostics",
@@ -935,7 +968,8 @@
           "docs/portable-next/evidence/ai-languages-catalog-20261202.json"
         ],
         "reason": "CP78: bounded en/tr/de UI language catalog with a FULL shipped string map; visibility-preserving selector, no autodetection, session-only choice; installed packs and settings persistence unimplemented",
-        "status": "PARTIAL"
+        "status": "PARTIAL",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "ai.languages",
@@ -966,7 +1000,8 @@
           "docs/portable-next/evidence/ai-provision-cp99-20261204.json"
         ],
         "reason": "CP99: shipped UI readiness panel reports ASR runtime + Argos state from existing host endpoints, provisions nothing; no starter exists; UNVERIFIED under the CP83 fixture rule",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "ai.provision",
@@ -992,7 +1027,8 @@
           "docs/portable-next/evidence/radio-dab-cp109-20261205.json"
         ],
         "reason": "CP109: offline ports of frozen read-only DAB bridge contracts (labels, sid/time shapes, channel presets, mux refusals, archive plan) with parity tests",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "radio.dab",
@@ -1018,7 +1054,8 @@
           "docs/portable-next/evidence/radio-fm-am-lw-cp111-20261205.json"
         ],
         "reason": "CP111: offline ports of frozen bounded radio audio-drain contracts (budget, window lengths, overlap carry, bounded admission, EOF) with the frozen reader executed verbatim",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "radio.fm.am.lw",
@@ -1044,7 +1081,8 @@
           "docs/portable-next/evidence/radio-rds-dls-cp110-20261205.json"
         ],
         "reason": "CP110: offline ports of frozen FM RDS capture contracts (request validation, command construction, group decode, loop dedup, RDS2 image path) with parity tests",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "radio.rds.dls",
@@ -1070,7 +1108,8 @@
           "docs/portable-next/evidence/radio-rf-lab-cp126-20261207.json"
         ],
         "reason": "CP126: offline ports of the frozen FM spectrum-survey decisions (band presets, rtl_power command, CSV peak parse, readiness gates) with the frozen Python module executed verbatim",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "radio.rf.lab",
@@ -1096,7 +1135,8 @@
           "docs/portable-next/evidence/radio-lyrics-karaoke-cp112-20261205.json"
         ],
         "reason": "CP112: offline ports of frozen lyrics sync contracts (LRC parse and cues, karaoke anchors, conservative matcher, SRT layout) with frozen-parity tests",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "radio.lyrics.karaoke",
@@ -1122,7 +1162,8 @@
           "docs/portable-next/evidence/radio-language-cp113-20261206.json"
         ],
         "reason": "CP113: offline port of the frozen RadioLanguageLock.observe decision with frozen-parity tests; the anchor's 2-3 letter tag rule is preserved verbatim",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "radio.language",
@@ -1142,7 +1183,8 @@
           "docs/portable-next/evidence/radio-buffer-cp114-20261206.json"
         ],
         "reason": "CP114: offline ports of frozen per-station buffer decision (bounds, slider conversion, opt-in gate, apply decision, advisory estimate, validation guards) with the frozen guards executed verbatim",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "radio.buffer",
@@ -1167,7 +1209,8 @@
           "docs/portable-next/evidence/tv-tune-cp115-20261206.json"
         ],
         "reason": "CP115: offline ports of frozen DVB-T2 tune decisions (scan source, multiplexes, frontend inventory, reacquire, refusals, marker gate, relay guard) with frozen anchors executed",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "tv.tune",
@@ -1192,7 +1235,8 @@
           "docs/portable-next/evidence/tv-scan-cp116-20261206.json"
         ],
         "reason": "CP116: offline ports of frozen native antenna-scan decisions (full-scan branch order, confirmation gate, single-owner dialog, refusals, callback guards) with the frozen anchor executed",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "tv.scan",
@@ -1217,7 +1261,8 @@
           "docs/portable-next/evidence/tv-epg-cp118-20261206.json"
         ],
         "reason": "CP118: no frozen EPG implementation exists (460 blobs searched); the candidate surface only ports the genre-table patch and the readiness decisions; real EIT evidence is still required",
-        "status": "MISSING"
+        "status": "MISSING",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "tv.epg",
@@ -1243,7 +1288,8 @@
           "docs/portable-next/evidence/tv-teletext-cp117-20261206.json"
         ],
         "reason": "CP117: offline ports of the frozen DVB teletext decisions (page gate, stream selection, PAT/PMT descriptor discovery, bounded speech audit) with the frozen anchors executed",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "tv.teletext",
@@ -1268,7 +1314,8 @@
           "docs/portable-next/evidence/tv-timeshift-cp119-20261206.json"
         ],
         "reason": "CP119: no frozen timeshift controller/recorder exists; the candidate surface only ports the applied-delay and second-FIFO guard decisions; real recording evidence is still required",
-        "status": "MISSING"
+        "status": "MISSING",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "tv.timeshift",
@@ -1294,7 +1341,8 @@
           "docs/portable-next/evidence/tv-web-tv-cp120-20261206.json"
         ],
         "reason": "CP120: offline ports of the frozen Internet-TV catalogue decisions (country gate, M3U parse gates, URL/play gates, caps and refusals) with the frozen C++ anchor quoted verbatim and order-checked",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "tv.web.tv",
@@ -1323,7 +1371,8 @@
           "docs/portable-next/evidence/tv-hardware-panel-cp100-20261204.json"
         ],
         "reason": "CP100: session-only read-only hardware inventory over the existing readiness publications; absent hardware is a fixed statement; UNVERIFIED under the CP83 fixture rule",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "tv.hardware.panel",
@@ -1349,7 +1398,8 @@
           "docs/portable-next/evidence/record-unified-cp124-20261207.json"
         ],
         "reason": "CP124: offline ports of the frozen unified-recorder decisions (input/live gates, start guard order, finalize/destructor, capture/AI/mux finish, library/folder) with the frozen C++ header",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "record.unified",
@@ -1374,7 +1424,8 @@
           "docs/portable-next/evidence/record-formats-cp125-20261207.json"
         ],
         "reason": "CP125: offline ports of the frozen textcenter recording-format decisions (MP3/fragmented-MP4 encoders, naming, size-cap, listing guards) with the frozen Python modules executed verbatim",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "record.formats",
@@ -1399,7 +1450,8 @@
           "docs/portable-next/evidence/record-ai-subtitles-cp127-20261207.json"
         ],
         "reason": "CP127: offline ports of the frozen post-record subtitle decisions (job bounds, start guard walk, worker gates, SRT/VTT export) with the frozen Python modules executed verbatim",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "record.ai.subtitles",
@@ -1422,7 +1474,8 @@
           "docs/portable-next/evidence/record-library-cp128-20261207.json"
         ],
         "reason": "CP128 negative finding: no separate frozen recordings-library implementation; the library decisions are already ported in CP124 (openLibrary/addToLibrary) and CP125 (archive listings)",
-        "status": "MISSING"
+        "status": "MISSING",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "record.library",
@@ -1448,7 +1501,8 @@
           "docs/portable-next/evidence/remote-hub-cp121-20261206.json"
         ],
         "reason": "CP121: offline ports of the frozen paired-hub gates (constructor, catalog, DAB entry, image sniff, pairing, session, request, HLS, start, control, bind) executed verbatim",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "remote.hub",
@@ -1474,7 +1528,8 @@
           "docs/portable-next/evidence/remote-mobile-cp122-20261206.json"
         ],
         "reason": "CP122: offline ports of the frozen paired-phone decisions (service change, liveness, snapshot, caption publishing, command gates) with the frozen Python module executed verbatim",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "remote.mobile",
@@ -1500,7 +1555,8 @@
           "docs/portable-next/evidence/settings-channels-cp123-20261206.json"
         ],
         "reason": "CP123: offline ports of the frozen channel-preference decisions (profile keys, row build, save/merge guards, update actions, visibility) with the frozen Python module executed verbatim",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "settings.channels",
@@ -1525,7 +1581,8 @@
           "docs/portable-next/evidence/install-oneline-cp129-20261207.json"
         ],
         "reason": "CP129: offline ports of the frozen one-line installer decisions (platform/distro/root gates, coexistence, pins, launcher) with the frozen bash script quoted verbatim",
-        "status": "UNVERIFIED"
+        "status": "UNVERIFIED",
+        "parity_verified": true
       },
       "data_fixture_verified": false,
       "id": "install.oneline",
@@ -1548,7 +1605,8 @@
           "docs/portable-next/evidence/install-preservation-cp130-20261207.json"
         ],
         "reason": "CP130 cross-reference: no separate frozen install-coexistence implementation; the README anchor is documentation and the coexistence decisions are already ported in CP129 (install_oneline.py)",
-        "status": "MISSING"
+        "status": "MISSING",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "install.preservation",
@@ -1566,7 +1624,8 @@
           "docs/portable-next/evidence/install-rollback-cp131-20261207.json"
         ],
         "reason": "CP131 negative finding: the named versions/ table does not exist at the frozen ref; the rollback-adjacent pins are already ported in CP129",
-        "status": "MISSING"
+        "status": "MISSING",
+        "parity_verified": false
       },
       "data_fixture_verified": false,
       "id": "install.rollback",
@@ -1574,5 +1633,11 @@
     }
   ],
   "runtime_parity_verified": false,
-  "schema": "portable-next-feature-preservation/1"
+  "schema": "portable-next-feature-preservation/2",
+  "owner_review": {
+    "date": "2026-12-09",
+    "decision": "parity_evidence_not_a_blocker",
+    "authorized_by": "owner",
+    "schema_from": "portable-next-feature-preservation/1"
+  }
 }

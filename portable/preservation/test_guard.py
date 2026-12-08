@@ -94,6 +94,34 @@ class ProductionGateTests(Harness):
         self.assertEqual(code, 3)
         self.assertNotIn("commit", stderr.lower())
 
+    def test_schema_two_owner_review_is_present_and_allowlisted(self):
+        """The /2 evolution is gated on a real owner-review record."""
+        matrix = load_production()
+        self.assertEqual(matrix["schema"], guard.SCHEMA)
+        self.assertEqual(matrix["schema"], "portable-next-feature-preservation/2")
+        record = matrix["owner_review"]
+        self.assertEqual(record["decision"], "parity_evidence_not_a_blocker")
+        self.assertEqual(record["authorized_by"], "owner")
+        self.assertEqual(record["schema_from"], guard.PREVIOUS_SCHEMA)
+
+    def test_verified_parity_rows_are_not_porting_blockers(self):
+        """The owner decision: verified frozen-parity evidence is no longer a
+        porting blocker, while runtime acceptance still HOLDs the gate."""
+        code, payload, _ = self.run_cli("--require-ready")
+        self.assertEqual(code, 3)
+        blockers = payload["blockers"]
+        for feature in load_production()["features"]:
+            if feature["candidate"].get("parity_verified"):
+                self.assertNotIn(f"not_preserved:{feature['id']}", blockers,
+                                 feature["id"])
+            elif feature["candidate"]["status"] != "PRESERVED":
+                self.assertIn(f"not_preserved:{feature['id']}", blockers,
+                              feature["id"])
+        # The two global claims still carry the HOLD: nothing was flipped.
+        self.assertIn("baseline_identity_unverified", blockers)
+        self.assertIn("runtime_parity_unverified", blockers)
+        self.assertFalse(payload["ready"])
+
 
 class StructuralRejectionTests(Harness):
     """Every structural violation fails closed (exit 2), never silently."""
@@ -509,6 +537,76 @@ class ContainmentBoundaryTests(Harness):
         blob = json.dumps(payload)
         self.assertNotIn("yyyyy", blob)
         self.assertLess(len(blob), 4000)
+
+
+class SchemaTwoEvolutionTests(Harness):
+    """The /2 owner-review gate: forged, partial or self-attested records are
+    refused, and the parity axis cannot contradict a MISSING port."""
+
+    def test_missing_owner_review_is_a_structural_error(self):
+        matrix = load_production()
+        del matrix["owner_review"]
+        code, payload = guard.run(self.write(matrix), require_ready=False,
+                                  root=self.repo)
+        self.assertEqual(code, 2)
+        self.assertIn("bad_matrix_keys", payload["errors"])
+
+    def test_forged_owner_review_is_refused(self):
+        for field, value in (("decision", "parity_evidence_not_a_blocker "),
+                             ("decision", "self_attested"),
+                             ("authorized_by", "self"),
+                             ("authorized_by", "coordinator"),
+                             ("schema_from", guard.SCHEMA),
+                             ("schema_from", "portable-next-feature-preservation/9"),
+                             ("date", "2026-13-99"),
+                             ("date", "09-12-2026")):
+            matrix = load_production()
+            matrix["owner_review"][field] = value
+            code, payload = guard.run(self.write(matrix),
+                                      require_ready=False, root=self.repo)
+            self.assertEqual(code, 2, (field, value))
+            self.assertIn("bad_owner_review", payload["errors"], (field, value))
+
+    def test_partial_owner_review_is_refused(self):
+        matrix = load_production()
+        del matrix["owner_review"]["date"]
+        code, payload = guard.run(self.write(matrix), require_ready=False,
+                                  root=self.repo)
+        self.assertEqual(code, 2)
+        self.assertIn("bad_owner_review", payload["errors"])
+
+    def test_parity_verified_must_be_a_bool(self):
+        matrix = load_production()
+        matrix["features"][0]["candidate"]["parity_verified"] = "yes"
+        code, payload = guard.run(self.write(matrix), require_ready=False,
+                                  root=self.repo)
+        self.assertEqual(code, 2)
+        self.assertIn("bad_parity_verified", payload["errors"])
+
+    def test_parity_verified_cannot_claim_a_missing_port(self):
+        matrix = load_production()
+        for feature in matrix["features"]:
+            if feature["candidate"]["status"] == "MISSING":
+                feature["candidate"]["parity_verified"] = True
+                break
+        code, payload = guard.run(self.write(matrix), require_ready=False,
+                                  root=self.repo)
+        self.assertEqual(code, 2)
+        self.assertIn("parity_verified_without_port", payload["errors"])
+
+    def test_removing_a_parity_flag_restores_the_porting_blocker(self):
+        matrix = load_production()
+        for feature in matrix["features"]:
+            if feature["candidate"].get("parity_verified"):
+                feature["candidate"]["parity_verified"] = False
+                break
+        code, payload = guard.run(self.write(matrix), require_ready=True,
+                                  root=self.repo)
+        self.assertEqual(code, 3)
+        matrix2 = load_production()
+        restored = [f["id"] for f in matrix2["features"]
+                    if f["candidate"].get("parity_verified")][0]
+        self.assertIn(f"not_preserved:{restored}", payload["blockers"])
 
 
 if __name__ == "__main__":
