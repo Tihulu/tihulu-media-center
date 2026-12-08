@@ -4404,3 +4404,20 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar değişmedi: analiz 1735 OK (20 skipped); host 203 OK;
   `check.py` passed; guard ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## OTONOM DÖNGÜ DURDURULDU (sahip kararı, 2026-12-08)
+
+- Sahip "otomasyonu durdur" talimatı verdi; koordinatör otonom döngüyü
+  kapattı: çalışan ajan YOK, yeni çift BAŞLATILMADI, bekleyen iş YOK.
+- Son durum: ağaç temiz, HEAD = uzak = b3f66fa; 59/59 satır çözüldü
+  (18 PARTIAL + 36 UNVERIFIED + 5 olumsuz bulgu/çapraz referans);
+  ağırlıklı ilerleme %30,51 (18,0/59); tüm kapılar yeşil
+  (analiz 1735 OK/20 skip, host 203 OK, check.py passed, guard ok).
+- YENİDEN BAŞLATMA KOŞULLARI (açık sahip talimatı olmadan başlamayacak):
+  1. registry şema kararı (doğrulanmış fixture'ların engel sayılmaması ve
+     gerçek-uygulama kanıtlanmış temel satır etiketleri),
+  2. kabul kapısı yetkisi (gerçek donanım/kayıt/FFmpeg/rtl_power kurulumu
+     ile UNVERIFIED satırların terfisi),
+  3. veya yeni bir hedef/row tanımı.
+- Bu kayıt döngünün durduğunu ve nedenini kalıcı olarak belgeye alır;
+  CP124-CP131 kanıtları `docs/portable-next/evidence/` altındadır.
