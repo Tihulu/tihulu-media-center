@@ -640,7 +640,19 @@ class DataFixtureHarness(unittest.TestCase):
         self.assertEqual(partial_unverified, sorted(self.fixtures))
         not_preserved = [item for item in payload["blockers"]
                          if item.startswith("not_preserved:")]
-        self.assertEqual(len(not_preserved), 59)
+        # Schema /2 with the owner review `parity_evidence_not_a_blocker`
+        # in force: the rows whose port is backed by verified frozen-parity
+        # evidence no longer appear as porting blockers; the rest still do.
+        registry = load_registry()
+        parity_rows = {feature["id"] for feature in registry["features"]
+                       if feature["candidate"].get("parity_verified")}
+        expected = sorted("not_preserved:" + feature["id"]
+                          for feature in registry["features"]
+                          if feature["candidate"]["status"] != "PRESERVED"
+                          and feature["id"] not in parity_rows)
+        self.assertEqual(sorted(not_preserved), expected)
+        self.assertEqual(len(not_preserved),
+                         59 - len(parity_rows))
         self.assertEqual(stderr, "")
         self.assertNotIn("/home/", json.dumps(payload))
 
