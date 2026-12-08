@@ -4462,3 +4462,43 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   tip/çelişki kontrolleri, bayrak kaldırılınca engelin geri dönmesi;
   eski politikayı kodlayan test yeni politikaya göre güncellendi.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP133 — GERÇEK KABUL ÇALIŞMASI (sahip yetkisi, seçenek B): donmu kod GERÇEKTEN çalıştırıldı
+
+- SAHİP YETKİSİ (2026-12-09, seçenek B): tek seferlik gerçek kabul
+  çalışması yetkisi verildi. Koordinatör donmu textcenter modüllerini
+  sınırlı `git cat-file` ile test-e-mülk geçici pakete
+  (/tmp/opencode/cp133_frozen_textcenter, çalışma sonrası silindi)
+  yazıp GERÇEK makinede çalıştırdı; her donmu==port karşılaştırması
+  script içinde assert edildi.
+- GERÇEK ORTAM: Linux; Nooelec NESDR SMArt v5 (RTL2838, 0bda:2838, USB
+  1-1.2.2), rtl_usb_count=1, dvb_frontends=2; rtl_power/rtl_fm/redsea/
+  welle-cli/ffmpeg/whisper-cli/nvidia-smi mevcut; çakışan SDR sahibi YOK
+  (frozen find_receiver_conflicts -> []); ffmpeg 6.1.1.
+- GERÇEK HAZIR OLMA: frozen availability("fm") ->
+  {"ready": true, "reason": "Manual single-shot FM broadcast / RDS
+  energy survey available; transmissions cannot be identified by power"};
+  ported survey_availability AYNI gerçek girdilerle BİREBİR aynı dict.
+- GERÇEK TARAMA: frozen build_survey_command("rtl_power","fm")
+  (portla assert edildi) ile tek atışlık gerçek tarama
+  (rc=0, 18 sn/256001 bayt sınırında). frozen parse_power_csv ve ported
+  parse_power_csv AYNI gerçek yük üzerinde BİREBİR: iki gerçek aday —
+  98.671 MHz (+10.3 dB) ve 105.878 MHz (+10.2 dB), ikisi de
+  "unidentified_rf_energy" (istasyon adı/DVB/RDS iddiası YOK).
+- GERÇEK FFMPEG: frozen decode_audio_command (== ported) sentetik 3 sn
+  WAV üzerinde çalıştı -> 192000 bayt PCM = tam 3.0 sn (ported pencere
+  aritmetiği GERÇEK baytta doğrulandı); frozen encode_argv (== ported
+  fm_encode_argv) aynı PCM üzerinde çalıştı -> 36765 bayt GERÇEK MP3
+  (ID3 magic).
+- SINIRLAR (sahte iddia YOK): rtl_fm RDS/DAB çözme, istasyon çözümleme,
+  TV relay (operatör MPEG-TS uç noktası gerekir), Whisper/Argos transkripsiyon
+  (model varlıkları sahip provizyonu) ve Kaffeine cmake/dpkg kurulumu
+  çalıştırılmadı; hiçbir yayın hizmeti, sinyal veya alıcı sahipliği
+  iddia edilmedi.
+- KAYIT: `evidence/real-acceptance-cp133-20261209.json`. Registry
+  DEĞİŞMEDİ: iki küresel bayrak hâlâ false (CP132), data_fixture_verified
+  hâlâ false, PRESERVED mekanik olarak doğrulanmış fixture istediği için
+  satırlar UNVERIFIED kalır; ağırlıklı ölçüm %30,51 (18,0/59) değişmedi.
+- Kapılar: analiz 1735 OK (20 skip); host 203 OK; preservation 48 OK;
+  `check.py` passed; guard --check ok, --require-ready exit 3 (HOLD).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
