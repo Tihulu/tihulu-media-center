@@ -4567,3 +4567,48 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: analiz 1735 OK (20 skip); host 203 OK; preservation 48 OK;
   `check.py` passed; guard --check ok, --require-ready exit 3 (HOLD).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP136 — RUST PİLOTU TAMAMLANDI (record.ai.subtitles): 21/21 kapı yeşil, 908/908 birebir
+
+- SAHİP TALİMATI ("devam et artik beni bekleme", 2026-12-09): CP127'nin
+  Rust pisti (rust-anything 5.2.0, pyo3, toolchain 1.97) izole
+  worktree'de bitirildi. Kurulum/merge/release/HOME/kanal/kayıt/model
+  dokunulmadı; registry bayrağı çevrilmedi.
+- GERÇEK SONUÇ: `rust-anything build` + `diff` 908/908 vaka BİREBİR;
+  `rust-anything gate` TÜM kapılardan geçti (exit 0): fmt, clippy,
+  cargo test, unsafe, lockfile, advisories, ported, size (914 satır
+  Rust / 586 satır Python), literals (2 tanesi recorded-literal ile
+  muaflıkta), runtime, spawns, tests, error cases, panics (3 INFALLIBLE),
+  build, recording (908 kasa değişmemiş), coverage (235 satırın 218'i,
+  %92), api (38 ihracat), behavior 908/908, held-out 1001 taze + 199
+  bozulmuş girdi — hepsi orijinalle aynı.
+- BU TURDA DÜZELTİLEN PYTHON SEMANTİĞİ (portta bastırma YOK, hepsi
+  hesaplanır): karşılaştırma kuralları (sayı<sayı, str<str, liste
+  eleman-eleman; diğer her çift operatöre özgü TypeError), subscript
+  kuralları (dict anahtar/KeyError; str ve list için yorumlayıcının
+  kendi mesajları; 'not subscriptable'), yineleme kuralları (dict
+  anahtarlar, str karakterler, boş olan hiçbir şey üretmez — bu yüzden
+  subtitle_export({}) boş string), Python `and` karar veren operandı
+  döndürür (caption_language_allowed), özel float kodlaması
+  ({"$num": NaN/Infinity/-Infinity/-0}) her semantiğe çözülüp geri
+  kodlanır, açık None ile eksik argüman AYRİ tutulur (fmt/separator/
+  start_gate bayrakları elle (*args, **kwargs) bağlaması; None fmt donmu
+  ValueError'unu üretir, None separator "None" olarak basalır),
+  lookup_recording taraf-bazlı (çağrılabilir olmayan yüzey için '' object
+  is not callable'), start_gate'un `selection or {}` ve .get okumaları,
+  final_job_status üyeliği (0/0.0/False hepsi tamamlanır), segment_end
+  min()/add kuralları, satır okumaları subscript ile (eksik anahtar
+  KeyError) ve marker zincirlemesinin donmu sırası.
+- SINIRLAR (sahte iddia YOK): Whisper çIKARIMI, Argos çEVİRİSİ, ffmpeg
+  kullanımı, donanım, ağ ve KURULUM yok — pist yalnızca karar yarısının
+  birebir hesaplandığını kanıtlar; kurulu uygulama hakkında hiçbir şey
+  iddia etmez. Krate program başlatmaz, kütüphane yüklemez, kendi
+  dışından dosya dahil etmez (gate runtime/spawns kontrolleri).
+- KAYIT: `evidence/rust-pilot-cp136-20261209.json`. Registry DEĞİŞMEDİ
+  (CP133 politikası): record.ai.subtitles CP127 satırını korur (PARTIAL /
+  parity_verified), iki küresel bayrak false, data_fixture_verified
+  false; ağırlıklı ölçüm %30,51 (18,0/59) değişmedi.
+- Kapılar: pytest portable/analysis + portable/host -> 1918 passed,
+  20 skipped; guard --check ok (exit 0); guard --require-ready exit 3
+  (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

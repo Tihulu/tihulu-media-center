@@ -17,3 +17,8 @@
 *.mkv
 .env*
 __pycache__/
+
+# Rust pilots (portable/analysis/rust): sources and recordings only,
+# never build output
+portable/analysis/rust/**/target/
+portable/analysis/rust/**/*.abi3.so
