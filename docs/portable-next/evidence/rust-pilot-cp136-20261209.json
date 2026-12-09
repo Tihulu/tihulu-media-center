@@ -1,0 +1,65 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "record.ai.subtitles Rust pilot (rust-anything 5.2.0, pyo3): the frozen decision half ported to Rust and proven byte-identical",
+  "date": "2026-12-09",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "044cff7",
+  "head_at_finish": "044cff7",
+  "head_note": "the commit carrying this evidence records itself; 044cff7 (CP135) is the verified head at evidence-write time, as in CP122-CP135",
+  "autonomy": "owner instruction 'devam et artik beni bekleme' (2026-12-09): finish the already-authorized record.ai.subtitles Rust pilot in the isolated worktree. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP136",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/rust/record-ai-subtitles-rs/**",
+      ".gitignore",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-cp136-20261209.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/record_ai_subtitles.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the feature (CP127) is untouched; the pilot is an additional Rust port of the same frozen decision half, built and proven inside the isolated worktree with the repo's rust-anything 5.2.0 on toolchain 1.97. Build artifacts (target/, the abi3 .so, __pycache__) are gitignored, not committed"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of record_ai_subtitles.py is byte-identical on all 908 recorded cases and on freshly drawn held-out inputs; the crate passes fmt/clippy/tests/audit/advisories/literals/panics/runtime checks",
+    "unit": "portable/analysis/record_ai_subtitles.py (the frozen decision surface, 38 exported functions)",
+    "crate": "portable/analysis/rust/record-ai-subtitles-rs (914 lines of Rust for 586 counted Python lines, 1.6x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97 (rustfmt/clippy of that toolchain); cargo --offline --locked",
+    "semantics_fixed_this_round": [
+      "Python comparison rules: py_lt/py_ge/py_le compare numbers with numbers, strings with strings and lists element-wise (first unequal pair decides, the shorter list is smaller), every other pair raises the interpreter's per-operator TypeError ('<' / '>=' / '<=' with both operand type names)",
+      "subscript rules: a dict reads the key (KeyError when missing), a str row raises the 'string indices must be integers' TypeError, a list row 'list indices must be integers or slices, not str' (no quotes, as the interpreter spells it), anything else '' object is not subscriptable'",
+      "iteration rules: a dict yields its keys, a str its characters (an empty one iterates to nothing, so subtitle_export({}) is the empty string), a non-iterable raises the iteration TypeError",
+      "Python `and` returns the deciding operand, so caption_language_allowed hands back the falsy language decision itself instead of False",
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} decodes back into f64 for truthiness, comparisons, arithmetic, str()/repr(), round and the caption type check, and encodes back identically",
+      "explicit None is kept apart from an absent argument: the three surfaces whose frozen defaults are not None's behaviour (subtitle_export fmt, subtitle_clock separator, start_gate's keyword-only flags) bind through a manual (*args, **kwargs) dispatcher that reproduces Python's binding errors, so a None fmt is the ValueError the frozen membership check raises and a None separator stringifies as 'None'",
+      "lookup_recording per-medium: a truthy surface is called, so a non-callable surface raises the '' object is not callable' error named for the recording side it is; a falsy surface locates nothing",
+      "start_gate: selection or {} keeps a truthy selection and the frozen .get reads (a truthy non-mapping raises the AttributeError); input_size_allowed runs with the frozen comparison; the medium check uses Python ==",
+      "final_job_status: decoder_returncode not in (None, 0) compares with Python == (0, 0.0 and False all let the job complete); segment_end min()/add follow Python's operand and comparison rules",
+      "subtitle_content/subtitle_export/running_state read every row by subscript (missing keys are the KeyError), and the marker concatenation keeps the frozen order: language lookup, .upper() (AttributeError for a non-str), then the str concatenation TypeError for a non-str original",
+      "translation_engine_label identity compares with Python == (1 and 1.0 are the same target)"
+    ],
+    "not_claimed": [
+      "no Whisper inference, no Argos translation, no ffmpeg run, no hardware, no network, no install: the pilot proves the decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (port.rs/lib.rs semantics and bridge fixes, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (fresh held-out draws each run: 1001 fresh + 199 perturbed inputs in the final run)",
+    "coordinator_note": "every gate failure from the first run (200 of 1189 held-out inputs differing) was fixed in the port itself - comparison, subscript, iteration, and-binding, special-float and absent-vs-None semantics - until the gate passed with no suppression: 21 of 21 checks green"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything build/diff/gate portable/analysis/rust/record-ai-subtitles-rs (all inside the isolated worktree)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (2 exempted via recorded-literal), runtime, spawns, tests, error cases, panics (3 excused via INFALLIBLE), build, recording (908 cases unchanged), coverage (218 of 235 original lines, 92%), api (all 38 exports), behavior 908/908, held-out 1001 fresh + 199 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0); guard.py --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): record.ai.subtitles keeps its CP127 PARTIAL/parity_verified row, the two global claims stay false and data_fixture_verified stays false; the Rust pilot is additional proof referenced here, not a row status. The weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

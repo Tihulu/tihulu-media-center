@@ -1,0 +1,908 @@
+{"fn": "effective_max_seconds", "args": [60], "ok": 60, "post": true}
+{"fn": "effective_max_seconds", "args": [10000], "ok": 600, "post": true}
+{"fn": "effective_max_seconds", "args": [600], "ok": 600, "post": true}
+{"fn": "effective_max_seconds", "args": [0], "ok": 0, "post": true}
+{"fn": "within_time_budget", "args": [599.9, 600], "ok": true, "post": true}
+{"fn": "within_time_budget", "args": [600, 600], "ok": false, "post": true}
+{"fn": "within_time_budget", "args": [0, 600], "ok": true, "post": true}
+{"fn": "time_limit_reached", "args": [599.9, 600], "ok": false, "post": true}
+{"fn": "time_limit_reached", "args": [600, 600], "ok": true, "post": true}
+{"fn": "window_duration", "args": [64000], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "window_duration", "args": [192000], "ok": {"$float": "3.0"}, "post": true}
+{"fn": "window_duration", "args": [0], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "window_accepted", "args": [0.4], "ok": true, "post": true}
+{"fn": "window_accepted", "args": [0.39], "ok": false, "post": true}
+{"fn": "window_accepted", "args": [1.0], "ok": true, "post": true}
+{"fn": "segment_end", "args": [598.0, 4.0, 600], "ok": 600, "post": true}
+{"fn": "segment_end", "args": [10.0, 8.0, 600], "ok": {"$float": "18.0"}, "post": true}
+{"fn": "seconds_processed", "args": [12.345], "ok": 12.35, "post": true}
+{"fn": "seconds_processed", "args": [12.3], "ok": 12.3, "post": true}
+{"fn": "decode_audio_command", "args": ["ffmpeg", "/rec.mkv"], "ok": ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "/rec.mkv", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": ["/usr/bin/ffmpeg", "rec-01.mp4"], "ok": ["/usr/bin/ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "rec-01.mp4", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "language_validated", "args": ["en", true], "ok": null, "post": true}
+{"fn": "language_validated", "args": ["en", false], "ok": "Not a language supported by the installed Whisper tokenizer", "post": true}
+{"fn": "target_language_validated", "args": [null, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": ["de", true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": ["de", false], "ok": "Not a language supported by the installed Whisper tokenizer", "post": true}
+{"fn": "medium_allowed", "args": ["fm"], "ok": true, "post": true}
+{"fn": "medium_allowed", "args": ["dvb_tv"], "ok": true, "post": true}
+{"fn": "medium_allowed", "args": ["dab"], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": ["x.mp3"], "ok": true, "post": true}
+{"fn": "filename_allowed", "args": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [42], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [null], "ok": false, "post": true}
+{"fn": "input_size_allowed", "args": [1073741824], "ok": true, "post": true}
+{"fn": "input_size_allowed", "args": [1073741825], "ok": false, "post": true}
+{"fn": "input_size_allowed", "args": [0], "ok": true, "post": true}
+{"fn": "recording_usable", "args": ["/p", true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [null, true], "ok": false, "post": true}
+{"fn": "recording_usable", "args": ["/p", false], "ok": false, "post": true}
+{"fn": "recording_usable", "args": ["", false], "ok": false, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "fm", "filename": "20261207T090501Z-FM-101500000-a.mp3", "file_is_file": true, "input_bytes": 1024, "ffmpeg_present": true, "selection": {"ready": true, "selected": "cpu", "detected_device": "cpu"}, "job_active": false, "language_known": true, "target_known": true}, "ok": {"outcome": "postprocess_error", "refusal": "Only previously recorded local FM/TV files may be processed"}, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "fm", "filename": "20261207T090501Z-FM-101500000-a.mp3", "file_is_file": true, "input_bytes": 1024, "ffmpeg_present": true, "selection": {"ready": true, "selected": "cpu", "detected_device": "cpu"}, "job_active": false, "language_known": false, "target_known": true}, "ok": {"outcome": "value_error", "refusal": "Not a language supported by the installed Whisper tokenizer"}, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "fm", "filename": "20261207T090501Z-FM-101500000-a.mp3", "file_is_file": true, "input_bytes": 1024, "ffmpeg_present": true, "selection": {"ready": true, "selected": "cpu", "detected_device": "cpu"}, "job_active": false, "language_known": true, "target_known": false}, "ok": {"outcome": "value_error", "refusal": "Not a language supported by the installed Whisper tokenizer"}, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "dab", "filename": "20261207T090501Z-FM-101500000-a.mp3", "file_is_file": true, "input_bytes": 1024, "ffmpeg_present": true, "selection": {"ready": true, "selected": "cpu", "detected_device": "cpu"}, "job_active": false, "language_known": true, "target_known": true}, "ok": {"outcome": "value_error", "refusal": "Only local FM/TV recordings are supported"}, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "fm", "filename": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "file_is_file": true, "input_bytes": 1024, "ffmpeg_present": true, "selection": {"ready": true, "selected": "cpu", "detected_device": "cpu"}, "job_active": false, "language_known": true, "target_known": true}, "ok": {"outcome": "value_error", "refusal": "Invalid recording filename"}, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "fm", "filename": "20261207T090501Z-FM-101500000-a.mp3", "file_is_file": true, "input_bytes": 1024, "ffmpeg_present": true, "selection": {"ready": true, "selected": "cpu", "detected_device": "cpu"}, "job_active": false, "language_known": true, "target_known": true, "radio_recording": null}, "ok": {"outcome": "postprocess_error", "refusal": "Only previously recorded local FM/TV files may be processed"}, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "fm", "filename": "20261207T090501Z-FM-101500000-a.mp3", "file_is_file": true, "input_bytes": 1073741825, "ffmpeg_present": true, "selection": {"ready": true, "selected": "cpu", "detected_device": "cpu"}, "job_active": false, "language_known": true, "target_known": true}, "ok": {"outcome": "postprocess_error", "refusal": "Only previously recorded local FM/TV files may be processed"}, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "fm", "filename": "20261207T090501Z-FM-101500000-a.mp3", "file_is_file": true, "input_bytes": 1024, "ffmpeg_present": false, "selection": {"ready": true, "selected": "cpu", "detected_device": "cpu"}, "job_active": false, "language_known": true, "target_known": true}, "ok": {"outcome": "postprocess_error", "refusal": "Only previously recorded local FM/TV files may be processed"}, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "fm", "filename": "20261207T090501Z-FM-101500000-a.mp3", "file_is_file": true, "input_bytes": 1024, "ffmpeg_present": true, "selection": {"ready": false, "reason": "No compatible installed speech executable/model"}, "job_active": false, "language_known": true, "target_known": true}, "ok": {"outcome": "postprocess_error", "refusal": "Only previously recorded local FM/TV files may be processed"}, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "fm", "filename": "20261207T090501Z-FM-101500000-a.mp3", "file_is_file": true, "input_bytes": 1024, "ffmpeg_present": true, "selection": {"ready": false}, "job_active": false, "language_known": true, "target_known": true}, "ok": {"outcome": "postprocess_error", "refusal": "Only previously recorded local FM/TV files may be processed"}, "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"medium": "fm", "filename": "20261207T090501Z-FM-101500000-a.mp3", "file_is_file": true, "input_bytes": 1024, "ffmpeg_present": true, "selection": {"ready": true, "selected": "cpu", "detected_device": "cpu"}, "job_active": true, "language_known": true, "target_known": true}, "ok": {"outcome": "postprocess_error", "refusal": "Only previously recorded local FM/TV files may be processed"}, "post": true}
+{"fn": "transcript_accepted", "args": ["hello"], "ok": true, "post": true}
+{"fn": "transcript_accepted", "args": ["  "], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [null], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [""], "ok": false, "post": true}
+{"fn": "translation_target", "args": ["de", true], "ok": "de", "post": true}
+{"fn": "translation_target", "args": ["de", false], "ok": null, "post": true}
+{"fn": "saved_recording_source_id", "args": ["a.mp3"], "ok": "saved_recording:a.mp3", "post": true}
+{"fn": "translation_error_note", "args": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "ok": "Translation unavailable: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "post": true}
+{"fn": "translation_error_note", "args": ["boom"], "ok": "Translation unavailable: boom", "post": true}
+{"fn": "final_job_status", "args": [true, 50, 600, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [false, 600, 600, 0], "ok": {"status": "limited", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [false, 50, 600, 1], "ok": {"status": "error", "error": "Audio decoder exited unsuccessfully"}, "post": true}
+{"fn": "final_job_status", "args": [false, 50, 600, null], "ok": {"status": "completed", "error": null}, "post": true}
+{"fn": "initial_state", "args": [], "ok": {"active": false, "status": "idle", "session": null, "source": null, "filename": null, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": null, "device": null, "language": null, "target_language": null}, "post": true}
+{"fn": "running_state", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "fm", "x.mp3", {"selected": "cpu", "detected_device": "cpu"}, "en", "de"], "ok": {"active": true, "status": "running", "session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "source": "fm", "filename": "x.mp3", "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": "en", "target_language": "de"}, "post": true}
+{"fn": "caption_session_allowed", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "ok": true, "post": true}
+{"fn": "caption_session_allowed", "args": ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [42], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": ["gggggggggggggggggggggggggggggggg"], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": ["dab"], "ok": true, "post": true}
+{"fn": "caption_medium_allowed", "args": ["live"], "ok": false, "post": true}
+{"fn": "caption_language_allowed", "args": ["en", null, true, false], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": ["en", "de", true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": ["en", "de", true, false], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [0, 1], "ok": true, "post": true}
+{"fn": "caption_timing_allowed", "args": [1, 1], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [0, 86400], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [-1, 1], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [0, 86400.0], "ok": false, "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true}, "ok": null, "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "bad", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true}, "ok": "Invalid session", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "live", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true}, "ok": "Invalid stream medium", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": false, "target_known": true}, "ok": "Unsupported subtitle language", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 86400, "language_known": true, "target_known": true}, "ok": "Invalid subtitle timing", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": "de", "start": 0.0, "end": 1.0, "language_known": true, "target_known": false}, "ok": "Unsupported subtitle language", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 1.0, "end": 1.0, "language_known": true, "target_known": true}, "ok": "Invalid subtitle timing", "post": true}
+{"fn": "later_translation_refusal", "args": ["en", true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [null, false], "ok": "Original speech language unknown; select language before translating", "post": true}
+{"fn": "translation_engine_label", "args": ["de", "de", "auto"], "ok": "identity", "post": true}
+{"fn": "translation_engine_label", "args": ["de", "en", "auto"], "ok": "argos_auto", "post": true}
+{"fn": "translation_engine_label", "args": ["de", "en", "cpu"], "ok": "argos_cpu", "post": true}
+{"fn": "export_format_allowed", "args": ["srt"], "ok": true, "post": true}
+{"fn": "export_format_allowed", "args": ["vtt"], "ok": true, "post": true}
+{"fn": "export_format_allowed", "args": ["txt"], "ok": false, "post": true}
+{"fn": "subtitle_clock", "args": [3661.5], "ok": "01:01:01,500", "post": true}
+{"fn": "subtitle_clock", "args": [3661.5, "."], "ok": "01:01:01.500", "post": true}
+{"fn": "subtitle_clock", "args": [0], "ok": "00:00:00,000", "post": true}
+{"fn": "subtitle_clock", "args": [359999.999], "ok": "99:59:59,999", "post": true}
+{"fn": "subtitle_clock", "args": [59.999], "ok": "00:00:59,999", "post": true}
+{"fn": "cue_separator", "args": ["srt"], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": ["vtt"], "ok": ".", "post": true}
+{"fn": "subtitle_content", "args": [{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello world", "translated_text": "Merhaba dunya", "original_language": "en"}, true], "ok": "Merhaba dunya", "post": true}
+{"fn": "subtitle_content", "args": [{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello world", "translated_text": "Merhaba dunya", "original_language": "en"}, false], "ok": "Hello world", "post": true}
+{"fn": "subtitle_content", "args": [{"started_seconds": 3661.5, "ended_seconds": 3663.25, "original_text": "Second cue", "translated_text": null, "original_language": "en"}, true], "ok": "[UNTRANSLATED EN] Second cue", "post": true}
+{"fn": "subtitle_content", "args": [{"started_seconds": 3661.5, "ended_seconds": 3663.25, "original_text": "Second cue", "translated_text": null, "original_language": "en"}, false], "ok": "Second cue", "post": true}
+{"fn": "subtitle_line_text", "args": ["line one\nline two\t\u0000end"], "ok": "line one line two  end", "post": true}
+{"fn": "subtitle_line_text", "args": ["  spaced  "], "ok": "spaced", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello world", "translated_text": "Merhaba dunya", "original_language": "en"}], "srt", true], "ok": "1\n00:00:00,000 --> 00:00:02,500\nMerhaba dunya\n", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 3661.5, "ended_seconds": 3663.25, "original_text": "Second cue", "translated_text": null, "original_language": "en"}], "srt", true], "ok": "1\n01:01:01,500 --> 01:01:03,250\n[UNTRANSLATED EN] Second cue\n", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello world", "translated_text": "Merhaba dunya", "original_language": "en"}, {"started_seconds": 3661.5, "ended_seconds": 3663.25, "original_text": "Second cue", "translated_text": null, "original_language": "en"}], "vtt", true], "ok": "WEBVTT\n\n00:00:00.000 --> 00:00:02.500\nMerhaba dunya\n\n01:01:01.500 --> 01:01:03.250\n[UNTRANSLATED EN] Second cue\n", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello world", "translated_text": "Merhaba dunya", "original_language": "en"}], "srt", false], "ok": "1\n00:00:00,000 --> 00:00:02,500\nHello world\n", "post": true}
+{"fn": "effective_max_seconds", "args": [0], "ok": 0, "post": true}
+{"fn": "effective_max_seconds", "args": [1], "ok": 1, "post": true}
+{"fn": "effective_max_seconds", "args": [-1], "ok": -1, "post": true}
+{"fn": "effective_max_seconds", "args": [1.5], "ok": 1.5, "post": true}
+{"fn": "effective_max_seconds", "args": [true], "ok": true, "post": true}
+{"fn": "effective_max_seconds", "args": [false], "ok": false, "post": true}
+{"fn": "effective_max_seconds", "args": [""], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": ["x"], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": ["en"], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": ["fm"], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": ["srt"], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": ["vtt"], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": ["de"], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": [[]], "error": "TypeError: '<' not supported between instances of 'list' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": [[1]], "error": "TypeError: '<' not supported between instances of 'list' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": [{}], "error": "TypeError: '<' not supported between instances of 'dict' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": [{"a": 1}], "error": "TypeError: '<' not supported between instances of 'dict' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": [null], "error": "TypeError: '<' not supported between instances of 'NoneType' and 'int'", "post": true}
+{"fn": "effective_max_seconds", "args": [600], "ok": 600, "post": true}
+{"fn": "effective_max_seconds", "args": [1024], "ok": 600, "post": true}
+{"fn": "within_time_budget", "args": [0, 0], "ok": false, "post": true}
+{"fn": "within_time_budget", "args": [1, 0], "ok": false, "post": true}
+{"fn": "within_time_budget", "args": [-1, 0], "ok": true, "post": true}
+{"fn": "within_time_budget", "args": [1.5, 0], "ok": false, "post": true}
+{"fn": "within_time_budget", "args": [true, 0], "ok": false, "post": true}
+{"fn": "within_time_budget", "args": [false, 0], "ok": false, "post": true}
+{"fn": "within_time_budget", "args": ["", 0], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": ["x", 0], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": ["en", 0], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": ["fm", 0], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": ["srt", 0], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": ["vtt", 0], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": ["de", 0], "error": "TypeError: '<' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": [[], 0], "error": "TypeError: '<' not supported between instances of 'list' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": [[1], 0], "error": "TypeError: '<' not supported between instances of 'list' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": [{}, 0], "error": "TypeError: '<' not supported between instances of 'dict' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": [{"a": 1}, 0], "error": "TypeError: '<' not supported between instances of 'dict' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": [null, 0], "error": "TypeError: '<' not supported between instances of 'NoneType' and 'int'", "post": true}
+{"fn": "within_time_budget", "args": [600, 0], "ok": false, "post": true}
+{"fn": "within_time_budget", "args": [1024, 0], "ok": false, "post": true}
+{"fn": "within_time_budget", "args": [0, 0], "ok": false, "post": true}
+{"fn": "within_time_budget", "args": [0, 600], "ok": true, "post": true}
+{"fn": "time_limit_reached", "args": [0, 0], "ok": true, "post": true}
+{"fn": "time_limit_reached", "args": [1, 0], "ok": true, "post": true}
+{"fn": "time_limit_reached", "args": [-1, 0], "ok": false, "post": true}
+{"fn": "time_limit_reached", "args": [1.5, 0], "ok": true, "post": true}
+{"fn": "time_limit_reached", "args": [true, 0], "ok": true, "post": true}
+{"fn": "time_limit_reached", "args": [false, 0], "ok": true, "post": true}
+{"fn": "time_limit_reached", "args": ["", 0], "error": "TypeError: '>=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": ["x", 0], "error": "TypeError: '>=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": ["en", 0], "error": "TypeError: '>=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": ["fm", 0], "error": "TypeError: '>=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": ["srt", 0], "error": "TypeError: '>=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": ["vtt", 0], "error": "TypeError: '>=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": ["de", 0], "error": "TypeError: '>=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": [[], 0], "error": "TypeError: '>=' not supported between instances of 'list' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": [[1], 0], "error": "TypeError: '>=' not supported between instances of 'list' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": [{}, 0], "error": "TypeError: '>=' not supported between instances of 'dict' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": [{"a": 1}, 0], "error": "TypeError: '>=' not supported between instances of 'dict' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": [null, 0], "error": "TypeError: '>=' not supported between instances of 'NoneType' and 'int'", "post": true}
+{"fn": "time_limit_reached", "args": [600, 0], "ok": true, "post": true}
+{"fn": "time_limit_reached", "args": [1024, 0], "ok": true, "post": true}
+{"fn": "time_limit_reached", "args": [0, 0], "ok": true, "post": true}
+{"fn": "time_limit_reached", "args": [0, 600], "ok": false, "post": true}
+{"fn": "window_duration", "args": [0], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "window_duration", "args": [1], "ok": 1.5625e-05, "post": true}
+{"fn": "window_duration", "args": [-1], "ok": -1.5625e-05, "post": true}
+{"fn": "window_duration", "args": [1.5], "ok": 2.34375e-05, "post": true}
+{"fn": "window_duration", "args": [true], "ok": 1.5625e-05, "post": true}
+{"fn": "window_duration", "args": [false], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "window_duration", "args": [""], "error": "TypeError: unsupported operand type(s) for /: 'str' and 'int'", "post": true}
+{"fn": "window_duration", "args": ["x"], "error": "TypeError: unsupported operand type(s) for /: 'str' and 'int'", "post": true}
+{"fn": "window_duration", "args": ["en"], "error": "TypeError: unsupported operand type(s) for /: 'str' and 'int'", "post": true}
+{"fn": "window_duration", "args": ["fm"], "error": "TypeError: unsupported operand type(s) for /: 'str' and 'int'", "post": true}
+{"fn": "window_duration", "args": ["srt"], "error": "TypeError: unsupported operand type(s) for /: 'str' and 'int'", "post": true}
+{"fn": "window_duration", "args": ["vtt"], "error": "TypeError: unsupported operand type(s) for /: 'str' and 'int'", "post": true}
+{"fn": "window_duration", "args": ["de"], "error": "TypeError: unsupported operand type(s) for /: 'str' and 'int'", "post": true}
+{"fn": "window_duration", "args": [[]], "error": "TypeError: unsupported operand type(s) for /: 'list' and 'int'", "post": true}
+{"fn": "window_duration", "args": [[1]], "error": "TypeError: unsupported operand type(s) for /: 'list' and 'int'", "post": true}
+{"fn": "window_duration", "args": [{}], "error": "TypeError: unsupported operand type(s) for /: 'dict' and 'int'", "post": true}
+{"fn": "window_duration", "args": [{"a": 1}], "error": "TypeError: unsupported operand type(s) for /: 'dict' and 'int'", "post": true}
+{"fn": "window_duration", "args": [null], "error": "TypeError: unsupported operand type(s) for /: 'NoneType' and 'int'", "post": true}
+{"fn": "window_duration", "args": [600], "ok": 0.009375, "post": true}
+{"fn": "window_duration", "args": [1024], "ok": 0.016, "post": true}
+{"fn": "window_accepted", "args": [0], "ok": false, "post": true}
+{"fn": "window_accepted", "args": [1], "ok": true, "post": true}
+{"fn": "window_accepted", "args": [-1], "ok": false, "post": true}
+{"fn": "window_accepted", "args": [1.5], "ok": true, "post": true}
+{"fn": "window_accepted", "args": [true], "ok": true, "post": true}
+{"fn": "window_accepted", "args": [false], "ok": false, "post": true}
+{"fn": "window_accepted", "args": [""], "error": "TypeError: '<' not supported between instances of 'str' and 'float'", "post": true}
+{"fn": "window_accepted", "args": ["x"], "error": "TypeError: '<' not supported between instances of 'str' and 'float'", "post": true}
+{"fn": "window_accepted", "args": ["en"], "error": "TypeError: '<' not supported between instances of 'str' and 'float'", "post": true}
+{"fn": "window_accepted", "args": ["fm"], "error": "TypeError: '<' not supported between instances of 'str' and 'float'", "post": true}
+{"fn": "window_accepted", "args": ["srt"], "error": "TypeError: '<' not supported between instances of 'str' and 'float'", "post": true}
+{"fn": "window_accepted", "args": ["vtt"], "error": "TypeError: '<' not supported between instances of 'str' and 'float'", "post": true}
+{"fn": "window_accepted", "args": ["de"], "error": "TypeError: '<' not supported between instances of 'str' and 'float'", "post": true}
+{"fn": "window_accepted", "args": [[]], "error": "TypeError: '<' not supported between instances of 'list' and 'float'", "post": true}
+{"fn": "window_accepted", "args": [[1]], "error": "TypeError: '<' not supported between instances of 'list' and 'float'", "post": true}
+{"fn": "window_accepted", "args": [{}], "error": "TypeError: '<' not supported between instances of 'dict' and 'float'", "post": true}
+{"fn": "window_accepted", "args": [{"a": 1}], "error": "TypeError: '<' not supported between instances of 'dict' and 'float'", "post": true}
+{"fn": "window_accepted", "args": [null], "error": "TypeError: '<' not supported between instances of 'NoneType' and 'float'", "post": true}
+{"fn": "window_accepted", "args": [600], "ok": true, "post": true}
+{"fn": "window_accepted", "args": [1024], "ok": true, "post": true}
+{"fn": "segment_end", "args": [0, 0.0, 600], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "segment_end", "args": [1, 0.0, 600], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "segment_end", "args": [-1, 0.0, 600], "ok": {"$float": "-1.0"}, "post": true}
+{"fn": "segment_end", "args": [1.5, 0.0, 600], "ok": 1.5, "post": true}
+{"fn": "segment_end", "args": [true, 0.0, 600], "ok": {"$float": "1.0"}, "post": true}
+{"fn": "segment_end", "args": [false, 0.0, 600], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "segment_end", "args": ["", 0.0, 600], "error": "TypeError: can only concatenate str (not \"float\") to str", "post": true}
+{"fn": "segment_end", "args": ["x", 0.0, 600], "error": "TypeError: can only concatenate str (not \"float\") to str", "post": true}
+{"fn": "segment_end", "args": ["en", 0.0, 600], "error": "TypeError: can only concatenate str (not \"float\") to str", "post": true}
+{"fn": "segment_end", "args": ["fm", 0.0, 600], "error": "TypeError: can only concatenate str (not \"float\") to str", "post": true}
+{"fn": "segment_end", "args": ["srt", 0.0, 600], "error": "TypeError: can only concatenate str (not \"float\") to str", "post": true}
+{"fn": "segment_end", "args": ["vtt", 0.0, 600], "error": "TypeError: can only concatenate str (not \"float\") to str", "post": true}
+{"fn": "segment_end", "args": ["de", 0.0, 600], "error": "TypeError: can only concatenate str (not \"float\") to str", "post": true}
+{"fn": "segment_end", "args": [[], 0.0, 600], "error": "TypeError: can only concatenate list (not \"float\") to list", "post": true}
+{"fn": "segment_end", "args": [[1], 0.0, 600], "error": "TypeError: can only concatenate list (not \"float\") to list", "post": true}
+{"fn": "segment_end", "args": [{}, 0.0, 600], "error": "TypeError: unsupported operand type(s) for +: 'dict' and 'float'", "post": true}
+{"fn": "segment_end", "args": [{"a": 1}, 0.0, 600], "error": "TypeError: unsupported operand type(s) for +: 'dict' and 'float'", "post": true}
+{"fn": "segment_end", "args": [null, 0.0, 600], "error": "TypeError: unsupported operand type(s) for +: 'NoneType' and 'float'", "post": true}
+{"fn": "segment_end", "args": [600, 0.0, 600], "ok": 600, "post": true}
+{"fn": "segment_end", "args": [1024, 0.0, 600], "ok": 600, "post": true}
+{"fn": "segment_end", "args": [0, 0.0, 600], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "segment_end", "args": [0, 4.0, 600], "ok": {"$float": "4.0"}, "post": true}
+{"fn": "segment_end", "args": [0, 0.0, 600], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "seconds_processed", "args": [0], "ok": 0, "post": true}
+{"fn": "seconds_processed", "args": [1], "ok": 1, "post": true}
+{"fn": "seconds_processed", "args": [-1], "ok": -1, "post": true}
+{"fn": "seconds_processed", "args": [1.5], "ok": 1.5, "post": true}
+{"fn": "seconds_processed", "args": [true], "ok": 1, "post": true}
+{"fn": "seconds_processed", "args": [false], "ok": 0, "post": true}
+{"fn": "seconds_processed", "args": [""], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": ["x"], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": ["en"], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": ["fm"], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": ["srt"], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": ["vtt"], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": ["de"], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": [[]], "error": "TypeError: type list doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": [[1]], "error": "TypeError: type list doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": [{}], "error": "TypeError: type dict doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": [{"a": 1}], "error": "TypeError: type dict doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": [null], "error": "TypeError: type NoneType doesn't define __round__ method", "post": true}
+{"fn": "seconds_processed", "args": [600], "ok": 600, "post": true}
+{"fn": "seconds_processed", "args": [1024], "ok": 1024, "post": true}
+{"fn": "language_validated", "args": [0, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [1, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [-1, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [1.5, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [true, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [false, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": ["", true], "ok": null, "post": true}
+{"fn": "language_validated", "args": ["x", true], "ok": null, "post": true}
+{"fn": "language_validated", "args": ["en", true], "ok": null, "post": true}
+{"fn": "language_validated", "args": ["fm", true], "ok": null, "post": true}
+{"fn": "language_validated", "args": ["srt", true], "ok": null, "post": true}
+{"fn": "language_validated", "args": ["vtt", true], "ok": null, "post": true}
+{"fn": "language_validated", "args": ["de", true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [[], true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [[1], true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [{}, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [{"a": 1}, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [null, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [600, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [1024, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [0, true], "ok": null, "post": true}
+{"fn": "language_validated", "args": [0, false], "ok": "Not a language supported by the installed Whisper tokenizer", "post": true}
+{"fn": "target_language_validated", "args": [0, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [1, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [-1, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [1.5, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [true, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [false, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": ["", true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": ["x", true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": ["en", true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": ["fm", true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": ["srt", true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": ["vtt", true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": ["de", true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [[], true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [[1], true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [{}, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [{"a": 1}, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [null, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [600, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [1024, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [0, true], "ok": null, "post": true}
+{"fn": "target_language_validated", "args": [0, false], "ok": null, "post": true}
+{"fn": "medium_allowed", "args": [0], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [1], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [-1], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [1.5], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [true], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [false], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [""], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": ["x"], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": ["en"], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": ["fm"], "ok": true, "post": true}
+{"fn": "medium_allowed", "args": ["srt"], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": ["vtt"], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": ["de"], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [[]], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [[1]], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [{}], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [{"a": 1}], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [null], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [600], "ok": false, "post": true}
+{"fn": "medium_allowed", "args": [1024], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [0], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [1], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [-1], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [1.5], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [true], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [false], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [""], "ok": true, "post": true}
+{"fn": "filename_allowed", "args": ["x"], "ok": true, "post": true}
+{"fn": "filename_allowed", "args": ["en"], "ok": true, "post": true}
+{"fn": "filename_allowed", "args": ["fm"], "ok": true, "post": true}
+{"fn": "filename_allowed", "args": ["srt"], "ok": true, "post": true}
+{"fn": "filename_allowed", "args": ["vtt"], "ok": true, "post": true}
+{"fn": "filename_allowed", "args": ["de"], "ok": true, "post": true}
+{"fn": "filename_allowed", "args": [[]], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [[1]], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [{}], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [{"a": 1}], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [null], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [600], "ok": false, "post": true}
+{"fn": "filename_allowed", "args": [1024], "ok": false, "post": true}
+{"fn": "input_size_allowed", "args": [0], "ok": true, "post": true}
+{"fn": "input_size_allowed", "args": [1], "ok": true, "post": true}
+{"fn": "input_size_allowed", "args": [-1], "ok": true, "post": true}
+{"fn": "input_size_allowed", "args": [1.5], "ok": true, "post": true}
+{"fn": "input_size_allowed", "args": [true], "ok": true, "post": true}
+{"fn": "input_size_allowed", "args": [false], "ok": true, "post": true}
+{"fn": "input_size_allowed", "args": [""], "error": "TypeError: '<=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": ["x"], "error": "TypeError: '<=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": ["en"], "error": "TypeError: '<=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": ["fm"], "error": "TypeError: '<=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": ["srt"], "error": "TypeError: '<=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": ["vtt"], "error": "TypeError: '<=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": ["de"], "error": "TypeError: '<=' not supported between instances of 'str' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": [[]], "error": "TypeError: '<=' not supported between instances of 'list' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": [[1]], "error": "TypeError: '<=' not supported between instances of 'list' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": [{}], "error": "TypeError: '<=' not supported between instances of 'dict' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": [{"a": 1}], "error": "TypeError: '<=' not supported between instances of 'dict' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": [null], "error": "TypeError: '<=' not supported between instances of 'NoneType' and 'int'", "post": true}
+{"fn": "input_size_allowed", "args": [600], "ok": true, "post": true}
+{"fn": "input_size_allowed", "args": [1024], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [0, true], "ok": false, "post": true}
+{"fn": "recording_usable", "args": [1, true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [-1, true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [1.5, true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [true, true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [false, true], "ok": false, "post": true}
+{"fn": "recording_usable", "args": ["", true], "ok": false, "post": true}
+{"fn": "recording_usable", "args": ["x", true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": ["en", true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": ["fm", true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": ["srt", true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": ["vtt", true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": ["de", true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [[], true], "ok": false, "post": true}
+{"fn": "recording_usable", "args": [[1], true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [{}, true], "ok": false, "post": true}
+{"fn": "recording_usable", "args": [{"a": 1}, true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [null, true], "ok": false, "post": true}
+{"fn": "recording_usable", "args": [600, true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [1024, true], "ok": true, "post": true}
+{"fn": "recording_usable", "args": [0, true], "ok": false, "post": true}
+{"fn": "recording_usable", "args": [0, false], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [0], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [1], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [-1], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [1.5], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [true], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [false], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [""], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": ["x"], "ok": true, "post": true}
+{"fn": "transcript_accepted", "args": ["en"], "ok": true, "post": true}
+{"fn": "transcript_accepted", "args": ["fm"], "ok": true, "post": true}
+{"fn": "transcript_accepted", "args": ["srt"], "ok": true, "post": true}
+{"fn": "transcript_accepted", "args": ["vtt"], "ok": true, "post": true}
+{"fn": "transcript_accepted", "args": ["de"], "ok": true, "post": true}
+{"fn": "transcript_accepted", "args": [[]], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [[1]], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [{}], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [{"a": 1}], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [null], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [600], "ok": false, "post": true}
+{"fn": "transcript_accepted", "args": [1024], "ok": false, "post": true}
+{"fn": "translation_target", "args": [0, true], "ok": 0, "post": true}
+{"fn": "translation_target", "args": [1, true], "ok": 1, "post": true}
+{"fn": "translation_target", "args": [-1, true], "ok": -1, "post": true}
+{"fn": "translation_target", "args": [1.5, true], "ok": 1.5, "post": true}
+{"fn": "translation_target", "args": [true, true], "ok": true, "post": true}
+{"fn": "translation_target", "args": [false, true], "ok": false, "post": true}
+{"fn": "translation_target", "args": ["", true], "ok": "", "post": true}
+{"fn": "translation_target", "args": ["x", true], "ok": "x", "post": true}
+{"fn": "translation_target", "args": ["en", true], "ok": "en", "post": true}
+{"fn": "translation_target", "args": ["fm", true], "ok": "fm", "post": true}
+{"fn": "translation_target", "args": ["srt", true], "ok": "srt", "post": true}
+{"fn": "translation_target", "args": ["vtt", true], "ok": "vtt", "post": true}
+{"fn": "translation_target", "args": ["de", true], "ok": "de", "post": true}
+{"fn": "translation_target", "args": [[], true], "ok": [], "post": true}
+{"fn": "translation_target", "args": [[1], true], "ok": [1], "post": true}
+{"fn": "translation_target", "args": [{}, true], "ok": {}, "post": true}
+{"fn": "translation_target", "args": [{"a": 1}, true], "ok": {"a": 1}, "post": true}
+{"fn": "translation_target", "args": [null, true], "ok": null, "post": true}
+{"fn": "translation_target", "args": [600, true], "ok": 600, "post": true}
+{"fn": "translation_target", "args": [1024, true], "ok": 1024, "post": true}
+{"fn": "translation_target", "args": [0, true], "ok": 0, "post": true}
+{"fn": "translation_target", "args": [0, false], "ok": null, "post": true}
+{"fn": "saved_recording_source_id", "args": [0], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [1], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [-1], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [1.5], "error": "TypeError: can only concatenate str (not \"float\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [true], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [false], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [""], "ok": "saved_recording:", "post": true}
+{"fn": "saved_recording_source_id", "args": ["x"], "ok": "saved_recording:x", "post": true}
+{"fn": "saved_recording_source_id", "args": ["en"], "ok": "saved_recording:en", "post": true}
+{"fn": "saved_recording_source_id", "args": ["fm"], "ok": "saved_recording:fm", "post": true}
+{"fn": "saved_recording_source_id", "args": ["srt"], "ok": "saved_recording:srt", "post": true}
+{"fn": "saved_recording_source_id", "args": ["vtt"], "ok": "saved_recording:vtt", "post": true}
+{"fn": "saved_recording_source_id", "args": ["de"], "ok": "saved_recording:de", "post": true}
+{"fn": "saved_recording_source_id", "args": [[]], "error": "TypeError: can only concatenate str (not \"list\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [[1]], "error": "TypeError: can only concatenate str (not \"list\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [{}], "error": "TypeError: can only concatenate str (not \"dict\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [{"a": 1}], "error": "TypeError: can only concatenate str (not \"dict\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [600], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "saved_recording_source_id", "args": [1024], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "translation_error_note", "args": [0], "ok": "Translation unavailable: 0", "post": true}
+{"fn": "translation_error_note", "args": [1], "ok": "Translation unavailable: 1", "post": true}
+{"fn": "translation_error_note", "args": [-1], "ok": "Translation unavailable: -1", "post": true}
+{"fn": "translation_error_note", "args": [1.5], "ok": "Translation unavailable: 1.5", "post": true}
+{"fn": "translation_error_note", "args": [true], "ok": "Translation unavailable: True", "post": true}
+{"fn": "translation_error_note", "args": [false], "ok": "Translation unavailable: False", "post": true}
+{"fn": "translation_error_note", "args": [""], "ok": "Translation unavailable: ", "post": true}
+{"fn": "translation_error_note", "args": ["x"], "ok": "Translation unavailable: x", "post": true}
+{"fn": "translation_error_note", "args": ["en"], "ok": "Translation unavailable: en", "post": true}
+{"fn": "translation_error_note", "args": ["fm"], "ok": "Translation unavailable: fm", "post": true}
+{"fn": "translation_error_note", "args": ["srt"], "ok": "Translation unavailable: srt", "post": true}
+{"fn": "translation_error_note", "args": ["vtt"], "ok": "Translation unavailable: vtt", "post": true}
+{"fn": "translation_error_note", "args": ["de"], "ok": "Translation unavailable: de", "post": true}
+{"fn": "translation_error_note", "args": [[]], "ok": "Translation unavailable: []", "post": true}
+{"fn": "translation_error_note", "args": [[1]], "ok": "Translation unavailable: [1]", "post": true}
+{"fn": "translation_error_note", "args": [{}], "ok": "Translation unavailable: {}", "post": true}
+{"fn": "translation_error_note", "args": [{"a": 1}], "ok": "Translation unavailable: {'a': 1}", "post": true}
+{"fn": "translation_error_note", "args": [null], "ok": "Translation unavailable: None", "post": true}
+{"fn": "translation_error_note", "args": [600], "ok": "Translation unavailable: 600", "post": true}
+{"fn": "translation_error_note", "args": [1024], "ok": "Translation unavailable: 1024", "post": true}
+{"fn": "final_job_status", "args": [true, 0, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [false, 0, 0, null], "ok": {"status": "limited", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, 0, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, 1, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, -1, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, 1.5, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, true, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, false, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, "", 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, "x", 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, "en", 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, "fm", 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, "srt", 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, "vtt", 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, "de", 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, [], 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, [1], 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, {}, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, {"a": 1}, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, null, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, 600, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, 1024, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, 0, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, 0, 600, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, 0, 0, null], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, 0, 0, 0], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "final_job_status", "args": [true, 0, 0, 1], "ok": {"status": "cancelled", "error": null}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [1, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 1, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [-1, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": -1, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [1.5, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 1.5, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [true, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": true, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [false, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": false, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": ["", 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": "", "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": ["x", 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": "x", "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": ["en", 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": "en", "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": ["fm", 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": "fm", "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": ["srt", 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": "srt", "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": ["vtt", 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": "vtt", "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": ["de", 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": "de", "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [[], 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": [], "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [[1], 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": [1], "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [{}, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": {}, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [{"a": 1}, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": {"a": 1}, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [null, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": null, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [600, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 600, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [1024, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 1024, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 1, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 1, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, -1, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": -1, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 1.5, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 1.5, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, true, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": true, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, false, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": false, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, "", 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": "", "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, "x", 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": "x", "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, "en", 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": "en", "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, "fm", 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": "fm", "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, "srt", 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": "srt", "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, "vtt", 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": "vtt", "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, "de", 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": "de", "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, [], 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": [], "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, [1], 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": [1], "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, {}, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": {}, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, {"a": 1}, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": {"a": 1}, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, null, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": null, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 600, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 600, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 1024, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 1024, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 1, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 1, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, -1, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": -1, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 1.5, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 1.5, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, true, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": true, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, false, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": false, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, "", {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": "", "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, "x", {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": "x", "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, "en", {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": "en", "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, "fm", {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": "fm", "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, "srt", {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": "srt", "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, "vtt", {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": "vtt", "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, "de", {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": "de", "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, [], {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": [], "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, [1], {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": [1], "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, {}, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": {}, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, {"a": 1}, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": {"a": 1}, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, null, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": null, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 600, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 600, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 1024, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 1024, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 1, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 1, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, -1, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": -1, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 1.5, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 1.5, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, true, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": true, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, false, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": false, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, "", 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": "", "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, "x", 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": "x", "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, "en", 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": "en", "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, "fm", 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": "fm", "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, "srt", 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": "srt", "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, "vtt", 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": "vtt", "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, "de", 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": "de", "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, [], 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": [], "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, [1], 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": [1], "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, {}, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": {}, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, {"a": 1}, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": {"a": 1}, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, null, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": null, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 600, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 600, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 1024, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 1024, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 0], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 0}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 1], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 1}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, -1], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": -1}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 1.5], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 1.5}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, true], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": true}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, false], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": false}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, ""], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": ""}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, "x"], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": "x"}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, "en"], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": "en"}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, "fm"], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": "fm"}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, "srt"], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": "srt"}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, "vtt"], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": "vtt"}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, "de"], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": "de"}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, []], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": []}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, [1]], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": [1]}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, {}], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": {}}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, {"a": 1}], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": {"a": 1}}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, null], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": null}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 600], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 600}, "post": true}
+{"fn": "running_state", "args": [0, 0, 0, {"selected": "cpu", "detected_device": "cpu"}, 0, 1024], "ok": {"active": true, "status": "running", "session": 0, "source": 0, "filename": 0, "segments": 0, "seconds_processed": {"$float": "0.0"}, "error": null, "backend": "cpu", "device": "cpu", "language": 0, "target_language": 1024}, "post": true}
+{"fn": "caption_session_allowed", "args": [0], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [1], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [-1], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [1.5], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [true], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [false], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [""], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": ["x"], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": ["en"], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": ["fm"], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": ["srt"], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": ["vtt"], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": ["de"], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [[]], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [[1]], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [{}], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [{"a": 1}], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [null], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [600], "ok": false, "post": true}
+{"fn": "caption_session_allowed", "args": [1024], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [0], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [1], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [-1], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [1.5], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [true], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [false], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [""], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": ["x"], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": ["en"], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": ["fm"], "ok": true, "post": true}
+{"fn": "caption_medium_allowed", "args": ["srt"], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": ["vtt"], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": ["de"], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [[]], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [[1]], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [{}], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [{"a": 1}], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [null], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [600], "ok": false, "post": true}
+{"fn": "caption_medium_allowed", "args": [1024], "ok": false, "post": true}
+{"fn": "caption_language_allowed", "args": [0, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [1, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [-1, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [1.5, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [true, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [false, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": ["", null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": ["x", null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": ["en", null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": ["fm", null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": ["srt", null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": ["vtt", null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": ["de", null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [[], null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [[1], null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [{}, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [{"a": 1}, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [null, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [600, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [1024, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [0, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [0, "de", true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [0, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [0, null, false, true], "ok": false, "post": true}
+{"fn": "caption_language_allowed", "args": [0, null, true, true], "ok": true, "post": true}
+{"fn": "caption_language_allowed", "args": [0, null, true, false], "ok": true, "post": true}
+{"fn": "caption_timing_allowed", "args": [0, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [1, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [-1, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [1.5, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [true, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [false, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": ["", 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": ["x", 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": ["en", 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": ["fm", 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": ["srt", 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": ["vtt", 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": ["de", 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [[], 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [[1], 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [{}, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [{"a": 1}, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [null, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [600, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [1024, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [0, 0], "ok": false, "post": true}
+{"fn": "caption_timing_allowed", "args": [0, 1], "ok": true, "post": true}
+{"fn": "later_translation_refusal", "args": [0, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [1, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [-1, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [1.5, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [true, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [false, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": ["", true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": ["x", true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": ["en", true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": ["fm", true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": ["srt", true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": ["vtt", true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": ["de", true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [[], true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [[1], true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [{}, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [{"a": 1}, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [null, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [600, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [1024, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [0, true], "ok": null, "post": true}
+{"fn": "later_translation_refusal", "args": [0, false], "ok": "Original speech language unknown; select language before translating", "post": true}
+{"fn": "translation_engine_label", "args": [0, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [1, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [-1, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [1.5, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [true, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [false, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": ["", null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": ["x", null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": ["en", null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": ["fm", null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": ["srt", null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": ["vtt", null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": ["de", null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [[], null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [[1], null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [{}, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [{"a": 1}, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [null, null, null], "ok": "identity", "post": true}
+{"fn": "translation_engine_label", "args": [600, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [1024, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [0, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [0, "de", null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [0, null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "translation_engine_label", "args": [0, null, "auto"], "ok": "argos_auto", "post": true}
+{"fn": "translation_engine_label", "args": [0, null, "cpu"], "ok": "argos_cpu", "post": true}
+{"fn": "export_format_allowed", "args": [0], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [1], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [-1], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [1.5], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [true], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [false], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [""], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": ["x"], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": ["en"], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": ["fm"], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": ["srt"], "ok": true, "post": true}
+{"fn": "export_format_allowed", "args": ["vtt"], "ok": true, "post": true}
+{"fn": "export_format_allowed", "args": ["de"], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [[]], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [[1]], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [{}], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [{"a": 1}], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [null], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [600], "ok": false, "post": true}
+{"fn": "export_format_allowed", "args": [1024], "ok": false, "post": true}
+{"fn": "subtitle_clock", "args": [0, ","], "ok": "00:00:00,000", "post": true}
+{"fn": "subtitle_clock", "args": [1, ","], "ok": "00:00:01,000", "post": true}
+{"fn": "subtitle_clock", "args": [-1, ","], "ok": "-1:59:59,000", "post": true}
+{"fn": "subtitle_clock", "args": [1.5, ","], "ok": "00:00:01,500", "post": true}
+{"fn": "subtitle_clock", "args": [true, ","], "ok": "00:00:01,000", "post": true}
+{"fn": "subtitle_clock", "args": [false, ","], "ok": "00:00:00,000", "post": true}
+{"fn": "subtitle_clock", "args": ["", ","], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "subtitle_clock", "args": ["x", ","], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "subtitle_clock", "args": ["en", ","], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "subtitle_clock", "args": ["fm", ","], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "subtitle_clock", "args": ["srt", ","], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "subtitle_clock", "args": ["vtt", ","], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "subtitle_clock", "args": ["de", ","], "error": "TypeError: type str doesn't define __round__ method", "post": true}
+{"fn": "subtitle_clock", "args": [[], ","], "error": "TypeError: type list doesn't define __round__ method", "post": true}
+{"fn": "subtitle_clock", "args": [[1], ","], "error": "TypeError: type list doesn't define __round__ method", "post": true}
+{"fn": "subtitle_clock", "args": [{}, ","], "error": "TypeError: unsupported operand type(s) for *: 'dict' and 'int'", "post": true}
+{"fn": "subtitle_clock", "args": [{"a": 1}, ","], "error": "TypeError: unsupported operand type(s) for *: 'dict' and 'int'", "post": true}
+{"fn": "subtitle_clock", "args": [null, ","], "error": "TypeError: unsupported operand type(s) for *: 'NoneType' and 'int'", "post": true}
+{"fn": "subtitle_clock", "args": [600, ","], "ok": "00:10:00,000", "post": true}
+{"fn": "subtitle_clock", "args": [1024, ","], "ok": "00:17:04,000", "post": true}
+{"fn": "subtitle_clock", "args": [0, ","], "ok": "00:00:00,000", "post": true}
+{"fn": "subtitle_clock", "args": [0, "."], "ok": "00:00:00.000", "post": true}
+{"fn": "cue_separator", "args": [0], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [1], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [-1], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [1.5], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [true], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [false], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [""], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": ["x"], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": ["en"], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": ["fm"], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": ["srt"], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": ["vtt"], "ok": ".", "post": true}
+{"fn": "cue_separator", "args": ["de"], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [[]], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [[1]], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [{}], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [{"a": 1}], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [null], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [600], "ok": ",", "post": true}
+{"fn": "cue_separator", "args": [1024], "ok": ",", "post": true}
+{"fn": "subtitle_content", "args": [{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello", "translated_text": "Merhaba", "original_language": "en"}], "kwargs": {"translated": true}, "ok": "Merhaba", "post": true}
+{"fn": "subtitle_content", "args": [{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello", "translated_text": "Merhaba", "original_language": "en"}], "kwargs": {"translated": false}, "ok": "Hello", "post": true}
+{"fn": "subtitle_content", "args": [{"original_text": "x", "translated_text": null, "original_language": "en"}], "kwargs": {"translated": true}, "ok": "[UNTRANSLATED EN] x", "post": true}
+{"fn": "subtitle_content", "args": [{"original_text": "x", "translated_text": null, "original_language": "en"}], "kwargs": {"translated": false}, "ok": "x", "post": true}
+{"fn": "subtitle_content", "args": [{"original_text": null, "translated_text": null, "original_language": "en"}], "kwargs": {"translated": true}, "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "subtitle_content", "args": [{"original_text": null, "translated_text": null, "original_language": "en"}], "kwargs": {"translated": false}, "ok": null, "post": true}
+{"fn": "subtitle_content", "args": [{}], "kwargs": {"translated": true}, "error": "KeyError: 'original_text'", "post": true}
+{"fn": "subtitle_content", "args": [{}], "kwargs": {"translated": false}, "error": "KeyError: 'original_text'", "post": true}
+{"fn": "subtitle_line_text", "args": [0], "error": "TypeError: expected string or bytes-like object, got 'int'", "post": true}
+{"fn": "subtitle_line_text", "args": [1], "error": "TypeError: expected string or bytes-like object, got 'int'", "post": true}
+{"fn": "subtitle_line_text", "args": [-1], "error": "TypeError: expected string or bytes-like object, got 'int'", "post": true}
+{"fn": "subtitle_line_text", "args": [1.5], "error": "TypeError: expected string or bytes-like object, got 'float'", "post": true}
+{"fn": "subtitle_line_text", "args": [true], "error": "TypeError: expected string or bytes-like object, got 'bool'", "post": true}
+{"fn": "subtitle_line_text", "args": [false], "error": "TypeError: expected string or bytes-like object, got 'bool'", "post": true}
+{"fn": "subtitle_line_text", "args": [""], "ok": "", "post": true}
+{"fn": "subtitle_line_text", "args": ["x"], "ok": "x", "post": true}
+{"fn": "subtitle_line_text", "args": ["en"], "ok": "en", "post": true}
+{"fn": "subtitle_line_text", "args": ["fm"], "ok": "fm", "post": true}
+{"fn": "subtitle_line_text", "args": ["srt"], "ok": "srt", "post": true}
+{"fn": "subtitle_line_text", "args": ["vtt"], "ok": "vtt", "post": true}
+{"fn": "subtitle_line_text", "args": ["de"], "ok": "de", "post": true}
+{"fn": "subtitle_line_text", "args": [[]], "error": "TypeError: expected string or bytes-like object, got 'list'", "post": true}
+{"fn": "subtitle_line_text", "args": [[1]], "error": "TypeError: expected string or bytes-like object, got 'list'", "post": true}
+{"fn": "subtitle_line_text", "args": [{}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "subtitle_line_text", "args": [{"a": 1}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "subtitle_line_text", "args": [null], "error": "TypeError: expected string or bytes-like object, got 'NoneType'", "post": true}
+{"fn": "subtitle_line_text", "args": [600], "error": "TypeError: expected string or bytes-like object, got 'int'", "post": true}
+{"fn": "subtitle_line_text", "args": [1024], "error": "TypeError: expected string or bytes-like object, got 'int'", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello", "translated_text": "Merhaba", "original_language": "en"}]], "kwargs": {"fmt": "srt", "translated": true}, "ok": "1\n00:00:00,000 --> 00:00:02,500\nMerhaba\n", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello", "translated_text": "Merhaba", "original_language": "en"}]], "kwargs": {"fmt": "srt", "translated": false}, "ok": "1\n00:00:00,000 --> 00:00:02,500\nHello\n", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello", "translated_text": "Merhaba", "original_language": "en"}]], "kwargs": {"fmt": "vtt", "translated": true}, "ok": "WEBVTT\n\n00:00:00.000 --> 00:00:02.500\nMerhaba\n", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello", "translated_text": "Merhaba", "original_language": "en"}]], "kwargs": {"fmt": "vtt", "translated": false}, "ok": "WEBVTT\n\n00:00:00.000 --> 00:00:02.500\nHello\n", "post": true}
+{"fn": "subtitle_export", "args": [[]], "kwargs": {"fmt": "srt", "translated": true}, "ok": "", "post": true}
+{"fn": "subtitle_export", "args": [[]], "kwargs": {"fmt": "srt", "translated": false}, "ok": "", "post": true}
+{"fn": "subtitle_export", "args": [[]], "kwargs": {"fmt": "vtt", "translated": true}, "ok": "WEBVTT\n", "post": true}
+{"fn": "subtitle_export", "args": [[]], "kwargs": {"fmt": "vtt", "translated": false}, "ok": "WEBVTT\n", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello", "translated_text": "Merhaba", "original_language": "en"}, {}]], "kwargs": {"fmt": "srt", "translated": true}, "error": "KeyError: 'original_text'", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello", "translated_text": "Merhaba", "original_language": "en"}, {}]], "kwargs": {"fmt": "srt", "translated": false}, "error": "KeyError: 'original_text'", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello", "translated_text": "Merhaba", "original_language": "en"}, {}]], "kwargs": {"fmt": "vtt", "translated": true}, "error": "KeyError: 'original_text'", "post": true}
+{"fn": "subtitle_export", "args": [[{"started_seconds": 0.0, "ended_seconds": 2.5, "original_text": "Hello", "translated_text": "Merhaba", "original_language": "en"}, {}]], "kwargs": {"fmt": "vtt", "translated": false}, "error": "KeyError: 'original_text'", "post": true}
+{"fn": "subtitle_export", "args": ["x"], "kwargs": {"fmt": "srt", "translated": true}, "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "subtitle_export", "args": ["x"], "kwargs": {"fmt": "srt", "translated": false}, "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "subtitle_export", "args": ["x"], "kwargs": {"fmt": "vtt", "translated": true}, "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "subtitle_export", "args": ["x"], "kwargs": {"fmt": "vtt", "translated": false}, "error": "TypeError: string indices must be integers, not 'str'", "post": true}
+{"fn": "subtitle_export", "args": [0], "kwargs": {"fmt": "srt", "translated": true}, "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "subtitle_export", "args": [0], "kwargs": {"fmt": "srt", "translated": false}, "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "subtitle_export", "args": [0], "kwargs": {"fmt": "vtt", "translated": true}, "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "subtitle_export", "args": [0], "kwargs": {"fmt": "vtt", "translated": false}, "error": "TypeError: 'int' object is not iterable", "post": true}
+{"fn": "subtitle_export", "args": [null], "kwargs": {"fmt": "srt", "translated": true}, "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "subtitle_export", "args": [null], "kwargs": {"fmt": "srt", "translated": false}, "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "subtitle_export", "args": [null], "kwargs": {"fmt": "vtt", "translated": true}, "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "subtitle_export", "args": [null], "kwargs": {"fmt": "vtt", "translated": false}, "error": "TypeError: 'NoneType' object is not iterable", "post": true}
+{"fn": "decode_audio_command", "args": [0, 0], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [1, 0], "ok": [1, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [-1, 0], "ok": [-1, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [1.5, 0], "ok": [1.5, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [true, 0], "ok": [true, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [false, 0], "ok": [false, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": ["", 0], "ok": ["", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": ["x", 0], "ok": ["x", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": ["en", 0], "ok": ["en", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": ["fm", 0], "ok": ["fm", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": ["srt", 0], "ok": ["srt", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": ["vtt", 0], "ok": ["vtt", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": ["de", 0], "ok": ["de", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [[], 0], "ok": [[], "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [[1], 0], "ok": [[1], "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [{}, 0], "ok": [{}, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [{"a": 1}, 0], "ok": [{"a": 1}, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [null, 0], "ok": [null, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [600, 0], "ok": [600, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [1024, 0], "ok": [1024, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, 0], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "0", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, 1], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "1", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, -1], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "-1", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, 1.5], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "1.5", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, true], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "True", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, false], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "False", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, ""], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, "x"], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "x", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, "en"], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "en", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, "fm"], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "fm", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, "srt"], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "srt", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, "vtt"], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "vtt", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, "de"], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "de", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, []], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "[]", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, [1]], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "[1]", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, {}], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "{}", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, {"a": 1}], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "{'a': 1}", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, null], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "None", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, 600], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "600", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "decode_audio_command", "args": [0, 1024], "ok": [0, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", "1024", "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le", "pipe:1"], "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": false, "target_known": true}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": false}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "dab", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "filename": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "filename": 42}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "file_is_file": false}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "input_bytes": 1073741825}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "input_bytes": "big"}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "ffmpeg_present": false}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "selection": {"ready": false, "reason": ""}}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "selection": {"ready": false}}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "selection": null}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "selection": "cpu"}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "start_gate", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true, "job_active": true}, "error": "TypeError: start_gate() got an unexpected keyword argument 'session'", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "bad", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true}, "ok": "Invalid session", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "live", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": true}, "ok": "Invalid stream medium", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": false, "target_known": true}, "ok": "Unsupported subtitle language", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 1.0, "language_known": true, "target_known": false}, "ok": null, "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": "de", "start": 0.0, "end": 1.0, "language_known": true, "target_known": false}, "ok": "Unsupported subtitle language", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": "0", "end": 1.0, "language_known": true, "target_known": true}, "ok": "Invalid subtitle timing", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": 86400, "language_known": true, "target_known": true}, "ok": "Invalid subtitle timing", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": true, "end": 1.0, "language_known": true, "target_known": true}, "ok": "Invalid subtitle timing", "post": true}
+{"fn": "caption_guard", "args": [], "kwargs": {"session": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "medium": "fm", "language": "en", "target": null, "start": 0.0, "end": "x", "language_known": true, "target_known": true}, "ok": "Invalid subtitle timing", "post": true}
