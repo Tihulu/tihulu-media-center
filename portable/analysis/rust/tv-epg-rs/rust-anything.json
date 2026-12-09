@@ -1,0 +1,155 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "tv_epg.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "tv-epg-rs",
+  "exports": [
+    {
+      "name": "epg_table_qualifier",
+      "file": "tv_epg.py",
+      "line": 248,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "epg_table_declaration",
+      "file": "tv_epg.py",
+      "line": 260,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "epg_genre_table_rewrite",
+      "file": "tv_epg.py",
+      "line": 272,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "epg_genre_call_rewrite",
+      "file": "tv_epg.py",
+      "line": 311,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "source",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "epg_capability_row",
+      "file": "tv_epg.py",
+      "line": 368,
+      "params": [
+        {
+          "name": "inventory",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "epg_scan_row",
+      "file": "tv_epg.py",
+      "line": 460,
+      "params": [
+        {
+          "name": "availability",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "epg_readiness",
+      "file": "tv_epg.py",
+      "line": 503,
+      "params": [
+        {
+          "name": "inventory",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        },
+        {
+          "name": "availability",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true
+}

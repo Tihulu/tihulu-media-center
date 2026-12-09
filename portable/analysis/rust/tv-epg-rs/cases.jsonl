@@ -1,0 +1,351 @@
+{"fn": "epg_table_qualifier", "args": [["a", 1]], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_table_qualifier", "args": [{"a": {"b": "c"}}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_qualifier", "args": [null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_table_qualifier", "args": ["x"], "error": "ValueError: Missing EPG genre table: x", "post": true}
+{"fn": "epg_table_qualifier", "args": [{}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_qualifier", "args": [[]], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_table_qualifier", "args": [0], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_table_qualifier", "args": [{"a": "b"}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_qualifier", "args": [true], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_table_qualifier", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_qualifier", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_qualifier", "args": [[3, 1, 2]], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_table_declaration", "args": [{}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_declaration", "args": ["x"], "error": "KeyError: 'x'", "post": true}
+{"fn": "epg_table_declaration", "args": [["a", 1]], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_table_declaration", "args": [0], "error": "KeyError: 0", "post": true}
+{"fn": "epg_table_declaration", "args": [true], "error": "KeyError: True", "post": true}
+{"fn": "epg_table_declaration", "args": [{"a": "b"}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_declaration", "args": [[]], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_table_declaration", "args": [{"a": {"b": "c"}}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_declaration", "args": [null], "error": "KeyError: None", "post": true}
+{"fn": "epg_table_declaration", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_declaration", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_declaration", "args": [[3, 1, 2]], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [{"a": "b"}], "error": "AttributeError: 'dict' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [0], "error": "AttributeError: 'int' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [{}], "error": "AttributeError: 'dict' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [[]], "error": "AttributeError: 'list' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [{"a": {"b": "c"}}], "error": "AttributeError: 'dict' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": ["x"], "error": "ValueError: Missing EPG genre table: contentStr", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "AttributeError: 'dict' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "AttributeError: 'dict' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [[3, 1, 2]], "error": "AttributeError: 'list' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, true], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [["a", 1], {"a": "b"}], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [null, true], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [0, {"a": {"b": "c"}}], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [["a", 1], ["a", 1]], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, 0], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{}, {"a": "b"}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, []], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, null], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [[], null], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, "x"], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [null, "x"], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [["a", 1], 0], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": "b"}, {}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": "b"}, null], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [[], "x"], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": {"b": "c"}}, true], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [[], []], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [null, {"a": "b"}], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [0, {"a": "b"}], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{}, {"a": {"b": "c"}}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["x", 0], "error": "ValueError: Missing EPG genre table: x", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["x", "x"], "error": "ValueError: Missing EPG genre table: x", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": {"b": "c"}}, ["a", 1]], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["x", {}], "error": "ValueError: Missing EPG genre table: x", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["x", {"a": "b"}], "error": "ValueError: Missing EPG genre table: x", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [["a", 1], {}], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": {"b": "c"}}, []], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{}, 0], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [[], 0], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [0, true], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [null, null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": "b"}, {"a": {"b": "c"}}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [null, {}], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [["a", 1], []], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": {"b": "c"}}, {"a": {"b": "c"}}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{}, {}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": {"b": "c"}}, 0], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": "b"}, "x"], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [0, null], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": {"b": "c"}}, {"a": "b"}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["x", []], "error": "ValueError: Missing EPG genre table: x", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [[], ["a", 1]], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": "b"}, 0], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{}, true], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": {"b": "c"}}, "x"], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": {"b": "c"}}, null], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [0, {}], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [[], {"a": "b"}], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, {"a": {"b": "c"}}], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [0, 0], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [0, []], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["x", true], "error": "ValueError: Missing EPG genre table: x", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": "b"}, ["a", 1]], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": {"b": "c"}}, {}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [["a", 1], {"a": {"b": "c"}}], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, {}], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [["a", 1], true], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [null, {"a": {"b": "c"}}], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [[], {"a": {"b": "c"}}], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, ["a", 1]], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [[], {}], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{}, []], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [null, 0], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [["a", 1], "x"], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["x", null], "error": "ValueError: Missing EPG genre table: x", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["x", {"a": {"b": "c"}}], "error": "ValueError: Missing EPG genre table: x", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [["a", 1], null], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [0, ["a", 1]], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [[], true], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": "b"}, []], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [null, ["a", 1]], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{}, ["a", 1]], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{}, null], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": "b"}, true], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{}, "x"], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [0, "x"], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["x", ["a", 1]], "error": "ValueError: Missing EPG genre table: x", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, {"a": "b"}], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"a": "b"}, {"a": "b"}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [null, []], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}, true], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}, true], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [[3, 1, 2], true], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, {"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, {"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [true, [3, 1, 2]], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_capability_row", "args": [{"a": {"b": "c"}}], "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_capability_row", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_capability_row", "args": [{"$undefined": true}], "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_capability_row", "args": [{}], "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [{"a": "b"}], "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [null], "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [0], "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [[]], "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_scan_row", "args": [], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_scan_row", "args": [{"a": {"b": "c"}}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_scan_row", "args": [{"$undefined": true}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": [{}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": [0], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": [null], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_scan_row", "args": [[]], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": [{"a": "b"}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}, null], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}, {"a": {"b": "c"}}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [null, {"a": "b"}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1], {"a": {"b": "c"}}], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [[], {"a": {"b": "c"}}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [0, null], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1], true], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [true, {"$undefined": true}], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [0, []], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": ["x", {"a": {"b": "c"}}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1], {}], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}, 0], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [true, "x"], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1], ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{}, true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}, {"$undefined": true}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}, true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": ["x", "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{}, {"a": "b"}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{}, ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [null], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [[], "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}, {"a": "b"}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}, []], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{}, []], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{}, {"$undefined": true}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [null, true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}, {"a": {"b": "c"}}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}, ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [null, []], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}, null], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [0, {}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}, {}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1], null], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [true, {"a": {"b": "c"}}], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}, {"$undefined": true}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}, {"$undefined": true}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": ["x", null], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [[]], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [[], 0], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [true, true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [true, {"a": "b"}], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}, "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}, ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [[], ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}, "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": ["x", 0], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": ["x", []], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}, 0], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [0, ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"$undefined": true}, 0], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": ["x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}, []], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [null, null], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [0, {"a": {"b": "c"}}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}, {"a": "b"}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [null, "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1], {"$undefined": true}], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": ["x", true], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [null, 0], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [0], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}, null], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}, []], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{}, 0], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}, {}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [[], []], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [0, {"a": "b"}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [null, {"a": {"b": "c"}}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}, {"a": {"b": "c"}}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [0, true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [[], null], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [null, {"$undefined": true}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}, true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": ["x", {"a": "b"}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1], []], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [null, {}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1], "x"], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1], {"a": "b"}], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [null, ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}, {}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{}, {}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": ["x", {}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": ["x", ["a", 1]], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [true, 0], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": ["x", {"$undefined": true}], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}, true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [true, null], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{}, "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [0, "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [["a", 1], 0], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [0, {"$undefined": true}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [[], {}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [[], {"$undefined": true}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [0, 0], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [true, {}], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [[], {"a": "b"}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{}, {"a": {"b": "c"}}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}, ["a", 1]], "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": "b"}, "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{"a": {"b": "c"}}, {"a": "b"}], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [[], true], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [true, ["a", 1]], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": ["x", "X"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [true, []], "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [{}, null], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": ["X", "x"], "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_table_qualifier", "args": ["contentStr"], "ok": "const ", "post": true}
+{"fn": "epg_table_qualifier", "args": ["nibble1Str"], "ok": "const ", "post": true}
+{"fn": "epg_table_qualifier", "args": ["braNibble1Str"], "ok": "const ", "post": true}
+{"fn": "epg_table_qualifier", "args": ["braNibble2Str"], "ok": "", "post": true}
+{"fn": "epg_table_qualifier", "args": ["bogus"], "error": "ValueError: Missing EPG genre table: bogus", "post": true}
+{"fn": "epg_table_qualifier", "args": [""], "error": "ValueError: Missing EPG genre table: ", "post": true}
+{"fn": "epg_table_qualifier", "args": [5], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_table_qualifier", "args": [null], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_table_qualifier", "args": [true], "error": "TypeError: can only concatenate str (not \"bool\") to str", "post": true}
+{"fn": "epg_table_qualifier", "args": [1.5], "error": "TypeError: can only concatenate str (not \"float\") to str", "post": true}
+{"fn": "epg_table_qualifier", "args": [["contentStr"]], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_table_qualifier", "args": [{"a": 1}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_table_qualifier", "args": ["const "], "error": "ValueError: Missing EPG genre table: const ", "post": true}
+{"fn": "epg_table_declaration", "args": ["contentStr"], "ok": "static const QByteArray contentStr[16][16] = {", "post": true}
+{"fn": "epg_table_declaration", "args": ["nibble1Str"], "ok": "static const QByteArray nibble1Str[16] = {", "post": true}
+{"fn": "epg_table_declaration", "args": ["braNibble1Str"], "ok": "static const QByteArray braNibble1Str[16] = {", "post": true}
+{"fn": "epg_table_declaration", "args": ["braNibble2Str"], "ok": "static QByteArray braNibble2Str[16][16] = {", "post": true}
+{"fn": "epg_table_declaration", "args": ["bogus"], "error": "KeyError: 'bogus'", "post": true}
+{"fn": "epg_table_declaration", "args": [""], "error": "KeyError: ''", "post": true}
+{"fn": "epg_table_declaration", "args": [5], "error": "KeyError: 5", "post": true}
+{"fn": "epg_table_declaration", "args": [null], "error": "KeyError: None", "post": true}
+{"fn": "epg_table_declaration", "args": [true], "error": "KeyError: True", "post": true}
+{"fn": "epg_table_declaration", "args": [1.5], "error": "KeyError: 1.5", "post": true}
+{"fn": "epg_table_declaration", "args": [["contentStr"]], "error": "TypeError: unhashable type: 'list'", "post": true}
+{"fn": "epg_table_declaration", "args": [{"contentStr": "[16][16]"}], "error": "TypeError: unhashable type: 'dict'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["contentStr", "QString x = contentStr[nibble1]; contentStr[nibble1] = 1;"], "ok": "QString x = contentStr()[nibble1]; contentStr()[nibble1] = 1;", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["braNibble2Str", "braNibble2Str[nibble1] twice braNibble2Str[nibble1];"], "ok": "braNibble2Str()[nibble1] twice braNibble2Str()[nibble1];", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["nibble1Str", "no calls here"], "ok": "no calls here", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["bogus", "x"], "error": "ValueError: Missing EPG genre table: bogus", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["", "x"], "error": "ValueError: Missing EPG genre table: ", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["contentStr", 5], "error": "AttributeError: 'int' object has no attribute 'replace'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["contentStr", null], "error": "AttributeError: 'NoneType' object has no attribute 'replace'", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [5, "x"], "error": "TypeError: can only concatenate str (not \"int\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": [null, "x"], "error": "TypeError: can only concatenate str (not \"NoneType\") to str", "post": true}
+{"fn": "epg_genre_call_rewrite", "args": ["contentStr", ["contentStr[nibble1]"]], "error": "AttributeError: 'list' object has no attribute 'replace'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": ["// frozen dvbepg.cpp excerpt\nstatic const QByteArray contentStr[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic const QByteArray nibble1Str[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic const QByteArray braNibble1Str[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic QByteArray braNibble2Str[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nQString x = contentStr[nibble1];\nQString y = nibble1Str[nibble1];\nQString z = braNibble1Str[nibble1];\nQString w = braNibble2Str[nibble1];\nint main() { return 0; }\n"], "ok": "// frozen dvbepg.cpp excerpt\nstatic const QByteArray (&contentStr())[16][16]\n{\n\tstatic const QByteArray values[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\nstatic const QByteArray (&nibble1Str())[16]\n{\n\tstatic const QByteArray values[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\nstatic const QByteArray (&braNibble1Str())[16]\n{\n\tstatic const QByteArray values[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\nstatic QByteArray (&braNibble2Str())[16][16]\n{\n\tstatic QByteArray values[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\nQString x = contentStr()[nibble1];\nQString y = nibble1Str()[nibble1];\nQString z = braNibble1Str()[nibble1];\nQString w = braNibble2Str()[nibble1];\nint main() { return 0; }\n", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": ["static const QByteArray contentStr[16][16] = {\n  1\n};\nint main(){}\n"], "error": "ValueError: Missing EPG genre table: nibble1Str", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": ["static QByteArray contentStr[16][16] = { 1 };\n"], "error": "ValueError: Missing EPG genre table: contentStr", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": ["// frozen dvbepg.cpp excerpt\nstatic const QByteArray contentStr[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic const QByteArray otherStr[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic const QByteArray braNibble1Str[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic QByteArray braNibble2Str[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nQString x = contentStr[nibble1];\nQString y = nibble1Str[nibble1];\nQString z = braNibble1Str[nibble1];\nQString w = braNibble2Str[nibble1];\nint main() { return 0; }\n"], "error": "ValueError: Missing EPG genre table: nibble1Str", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": ["// frozen dvbepg.cpp excerpt\nstatic const QByteArray contentStr[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n/*\nstatic const QByteArray nibble1Str[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic const QByteArray braNibble1Str[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic QByteArray braNibble2Str[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nQString x = contentStr[nibble1];\nQString y = nibble1Str[nibble1];\nQString z = braNibble1Str[nibble1];\nQString w = braNibble2Str[nibble1];\nint main() { return 0; }\n"], "ok": "// frozen dvbepg.cpp excerpt\nstatic const QByteArray (&contentStr())[16][16]\n{\n\tstatic const QByteArray values[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n/*\nstatic const QByteArray (&nibble1Str())[16]\n{\n\tstatic const QByteArray values[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\n\treturn values;\n}\nstatic const QByteArray (&braNibble1Str())[16]\n{\n\tstatic const QByteArray values[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\nstatic QByteArray (&braNibble2Str())[16][16]\n{\n\tstatic QByteArray values[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\nQString x = contentStr()[nibble1];\nQString y = nibble1Str()[nibble1];\nQString z = braNibble1Str()[nibble1];\nQString w = braNibble2Str()[nibble1];\nint main() { return 0; }\n", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [""], "error": "ValueError: Missing EPG genre table: contentStr", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": ["no tables at all\n"], "error": "ValueError: Missing EPG genre table: contentStr", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [5], "error": "AttributeError: 'int' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [null], "error": "AttributeError: 'NoneType' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [true], "error": "AttributeError: 'bool' object has no attribute 'find'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": [["static const QByteArray contentStr[16][16] = { 1 };"]], "error": "AttributeError: 'list' object has no attribute 'find'", "post": true}
+{"fn": "epg_capability_row", "args": [], "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": null}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": {}}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": {"decoders": {}}}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": {"decoders": {"welle-cli": "/usr/bin/welle-cli"}}}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": true, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": {"decoders": {"welle-cli": ""}}}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": {"decoders": {"welle-cli": null}}}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": {"decoders": {"other": true}}}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": {"decoders": null}}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": {"decoders": "x"}}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": {"decoders": 5}}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": {"decoders": []}}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": "x"}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": 5}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": null}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": true}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": []}, "ok": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "post": true}
+{"fn": "epg_capability_row", "args": [], "kwargs": {"inventory": ["decoders"]}, "error": "AttributeError: 'list' object has no attribute 'get'", "post": true}
+{"fn": "epg_scan_row", "args": [], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": null}, "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {}}, "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {"ready": true, "reason": "DAB survey ready"}}, "ok": {"id": "dab_epg", "title": "DAB+ EPG / SPI", "group": "Broadcast radio", "implementation": "planned", "requirements": "DAB decoder supporting programme/service information", "medium": "rf_receiver", "scan_type": "rf_spectrum", "can_survey_now": true, "can_decode_now": false, "band": "dab", "band_label": "DAB Band III / DLS / Journaline / MOT", "reason": "DAB survey ready. Spectrum is energy-only; dedicated protocol decoder not connected."}, "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {"ready": false, "reason": "no dongle"}}, "ok": {"id": "dab_epg", "title": "DAB+ EPG / SPI", "group": "Broadcast radio", "implementation": "planned", "requirements": "DAB decoder supporting programme/service information", "medium": "rf_receiver", "scan_type": "rf_spectrum", "can_survey_now": false, "can_decode_now": false, "band": "dab", "band_label": "DAB Band III / DLS / Journaline / MOT", "reason": "no dongle. Spectrum is energy-only; dedicated protocol decoder not connected."}, "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {"reason": "x"}}, "ok": {"id": "dab_epg", "title": "DAB+ EPG / SPI", "group": "Broadcast radio", "implementation": "planned", "requirements": "DAB decoder supporting programme/service information", "medium": "rf_receiver", "scan_type": "rf_spectrum", "can_survey_now": false, "can_decode_now": false, "band": "dab", "band_label": "DAB Band III / DLS / Journaline / MOT", "reason": "x. Spectrum is energy-only; dedicated protocol decoder not connected."}, "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {"ready": 1, "reason": "energy"}}, "ok": {"id": "dab_epg", "title": "DAB+ EPG / SPI", "group": "Broadcast radio", "implementation": "planned", "requirements": "DAB decoder supporting programme/service information", "medium": "rf_receiver", "scan_type": "rf_spectrum", "can_survey_now": true, "can_decode_now": false, "band": "dab", "band_label": "DAB Band III / DLS / Journaline / MOT", "reason": "energy. Spectrum is energy-only; dedicated protocol decoder not connected."}, "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {"ready": "", "reason": "falsy ready"}}, "ok": {"id": "dab_epg", "title": "DAB+ EPG / SPI", "group": "Broadcast radio", "implementation": "planned", "requirements": "DAB decoder supporting programme/service information", "medium": "rf_receiver", "scan_type": "rf_spectrum", "can_survey_now": false, "can_decode_now": false, "band": "dab", "band_label": "DAB Band III / DLS / Journaline / MOT", "reason": "falsy ready. Spectrum is energy-only; dedicated protocol decoder not connected."}, "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {"ready": true}}, "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {"ready": true, "reason": 5}}, "error": "TypeError: unsupported operand type(s) for +: 'int' and 'str'", "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {"ready": true, "reason": null}}, "error": "TypeError: unsupported operand type(s) for +: 'NoneType' and 'str'", "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {"ready": true, "reason": ""}}, "ok": {"id": "dab_epg", "title": "DAB+ EPG / SPI", "group": "Broadcast radio", "implementation": "planned", "requirements": "DAB decoder supporting programme/service information", "medium": "rf_receiver", "scan_type": "rf_spectrum", "can_survey_now": true, "can_decode_now": false, "band": "dab", "band_label": "DAB Band III / DLS / Journaline / MOT", "reason": ". Spectrum is energy-only; dedicated protocol decoder not connected."}, "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": {"ready": true, "reason": ["a"]}}, "error": "TypeError: can only concatenate list (not \"str\") to list", "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": "x"}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": 5}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": true}, "error": "AttributeError: 'bool' object has no attribute 'get'", "post": true}
+{"fn": "epg_scan_row", "args": [], "kwargs": {"availability": []}, "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [], "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [], "kwargs": {"inventory": null, "availability": null}, "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [], "kwargs": {"inventory": {"decoders": {"welle-cli": true}}, "availability": {"ready": true, "reason": "ok"}}, "ok": {"capability": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": true, "live_dab_metadata_connected": false}}, "scan": {"id": "dab_epg", "title": "DAB+ EPG / SPI", "group": "Broadcast radio", "implementation": "planned", "requirements": "DAB decoder supporting programme/service information", "medium": "rf_receiver", "scan_type": "rf_spectrum", "can_survey_now": true, "can_decode_now": false, "band": "dab", "band_label": "DAB Band III / DLS / Journaline / MOT", "reason": "ok. Spectrum is energy-only; dedicated protocol decoder not connected."}}, "post": true}
+{"fn": "epg_readiness", "args": [], "kwargs": {"inventory": {"decoders": {}}, "availability": {"ready": false, "reason": "no"}}, "ok": {"capability": {"id": "dab_epg", "group": "Broadcast radio", "title": "DAB+ EPG / SPI", "state": "planned", "requirements": "DAB decoder supporting programme/service information", "purpose": "Schedule and programme guide", "live_verified": false, "dependency_status": {"welle_cli_installed": false, "live_dab_metadata_connected": false}}, "scan": {"id": "dab_epg", "title": "DAB+ EPG / SPI", "group": "Broadcast radio", "implementation": "planned", "requirements": "DAB decoder supporting programme/service information", "medium": "rf_receiver", "scan_type": "rf_spectrum", "can_survey_now": false, "can_decode_now": false, "band": "dab", "band_label": "DAB Band III / DLS / Journaline / MOT", "reason": "no. Spectrum is energy-only; dedicated protocol decoder not connected."}}, "post": true}
+{"fn": "epg_readiness", "args": [], "kwargs": {"availability": {"ready": true}}, "error": "KeyError: 'reason'", "post": true}
+{"fn": "epg_readiness", "args": [], "kwargs": {"availability": {"ready": true, "reason": 5}}, "error": "TypeError: unsupported operand type(s) for +: 'int' and 'str'", "post": true}
+{"fn": "epg_readiness", "args": [], "kwargs": {"inventory": 5}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [], "kwargs": {"availability": 5}, "error": "AttributeError: 'int' object has no attribute 'get'", "post": true}
+{"fn": "epg_readiness", "args": [], "kwargs": {"inventory": {"decoders": "x"}, "availability": {"ready": true, "reason": "ok"}}, "error": "AttributeError: 'str' object has no attribute 'get'", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": ["// frozen dvbepg.cpp excerpt\nstatic const QByteArray contentStr[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n/*\nstatic const QByteArray nibble1Str[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n/*\nstatic const QByteArray braNibble1Str[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n/*\nstatic QByteArray braNibble2Str[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n/*\nQString x = contentStr[nibble1];\nQString y = nibble1Str[nibble1];\nint main() { return 0; }\n"], "error": "ValueError: Unterminated EPG genre table: contentStr", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": ["// frozen dvbepg.cpp excerpt\nstatic const QByteArray contentStr[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic const QByteArray nibble1Str[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic const QByteArray braNibble1Str[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nstatic QByteArray braNibble2Str[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\nQString x = contentStr()[nibble1];\nQString y = nibble1Str[nibble1];\nint main() { return 0; }\n"], "ok": "// frozen dvbepg.cpp excerpt\nstatic const QByteArray (&contentStr())[16][16]\n{\n\tstatic const QByteArray values[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\nstatic const QByteArray (&nibble1Str())[16]\n{\n\tstatic const QByteArray values[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\nstatic const QByteArray (&braNibble1Str())[16]\n{\n\tstatic const QByteArray values[16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\nstatic QByteArray (&braNibble2Str())[16][16]\n{\n\tstatic QByteArray values[16][16] = {\n    \"a\", \"b\",\n    \"c\", \"d\"\n};\n\treturn values;\n}\nQString x = contentStr()[nibble1];\nQString y = nibble1Str()[nibble1];\nint main() { return 0; }\n", "post": true}
+{"fn": "epg_genre_table_rewrite", "args": ["static const QByteArray contentStr[16][16] = { 1 };\nstatic const QByteArray nibble1Str[16] = { 2 };\nstatic const QByteArray braNibble1Str[16] = { 3 };\nstatic const QByteArray braNibble2Str[16][16] = { 4 };\ncontentStr[nibble1]; nibble1Str[nibble1]; braNibble1Str[nibble1]; braNibble2Str[nibble1];\n"], "error": "ValueError: Missing EPG genre table: braNibble2Str", "post": true}

@@ -4612,3 +4612,44 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   20 skipped; guard --check ok (exit 0); guard --require-ready exit 3
   (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP137 — İKİNCİ RUST PİLOTU (tv.epg): 20/20 kapı yeşil, 351/351 birebir, mesajlar dahil
+
+- SAHİP TALİMATI ("devam et artik beni bekleme", 2026-12-09, CP136
+  devamı): bayt-birebir Rust kanıtı bir sonraki donmu karar yarısına,
+  tv.epg yüzeyine uzatıldı. Kurulum/merge/release/HOME/kanal/kayıt/
+  donanım/anten dokunulmadı; registry bayrağı çevrilmedi.
+- GERÇEK SONUÇ: `tv_epg.py`'nın yedi ihracatının Rust portu
+  (`portable/analysis/rust/tv-epg-rs`) rust-anything kapılardan TAMAMEN
+  geçti (exit 0): 351/351 kayıt birebir VE `--messages` ile hata
+  METİNLERİ de birebir; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (443 satır Rust / 409 satır Python), literals
+  (1 tanesi recorded-literal ile muaflıkta), runtime, spawns, tests,
+  error cases (hataya çalışan üç fonksiyonun üçünde de kayıtlı hatalı
+  vaka var), panics, build, recording, coverage (133 satırın 129'u,
+  %96 — kalan hiç alınmayan DVB dalı ve modül sabitleri), api, behavior.
+- BU TURDA DÜZELTİLEN PYTHON SEMANTİĞİ (portta bastırma YOK): donmu
+  küme üyeliği ADMI önce hashler — list/dict "unhashable type" hatası
+  verir, hashlenebilir ama str olmayan değerler reddin cümlesinin
+  birleşimine ("can only concatenate str (not \"int\") to str") düşer;
+  `epg_table_declaration` sözlük okuması niteleyici kararından ÖNCE
+  çalışır (bilinmeyen ad KeyError, hashlenemez TypeError); donmu reason
+  birleşiminde çağıranın değeri SOLDA olur (list için "can only
+  concatenate list (not \"str\") to list", int için "unsupported operand
+  type(s) for +: 'int' and 'str'"); özel float kodlaması truthiness,
+  str() ve hata yazımlarına çözülür (NaN adı hashlenebilir bir float
+  olduğu için "float" yazımlı birleşim reddine düşer); Python str.find/
+  dilimleme KOD NOKTALARINDA çalışır; donmu .get okumaları truthy
+  olmayan eşleme için AttributeError, eksik reason için KeyError üretir
+  ve dict update donmu anahtar sırasını korur.
+- SINIRLAR (sahte iddia YOK): EIT/EPG yakalama, DVB ön ucu, welle-cli,
+  survey, donanım, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar
+  yarısının birebir hesaplandığını kanıtlar. tv.epg satırı CP118
+  gerekçesiyle (donmu ağaçta hiç EPG uygulaması yok) MISSING kalır;
+  bu pilot eksik yerli uygulamayı bir iddia OLUŞTURMAZ.
+- KAYIT: `evidence/rust-pilot-tv-epg-cp137-20261209.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): satır MISSING kalır, iki küresel bayrak
+  false, data_fixture_verified false; ağırlıklı ölçüm %30,51 (18,0/59).
+- Kapılar: pytest portable/analysis + portable/host -> 1918 passed,
+  20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
