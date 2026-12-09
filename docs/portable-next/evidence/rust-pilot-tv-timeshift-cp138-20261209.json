@@ -1,0 +1,59 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.timeshift Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the timeshift surface proven byte-identical, dataclass round-trip included",
+  "date": "2026-12-09",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "cbd9597",
+  "head_at_finish": "cbd9597",
+  "head_note": "the commit carrying this evidence records itself; cbd9597 (CP137) is the verified head at evidence-write time, as in CP122-CP137",
+  "autonomy": "owner instruction 'devam et artik beni bekleme otomize git' (2026-12-09): continue the byte-identical Rust proof with the next frozen decision half, the tv.timeshift surface. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP138",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/rust/tv-timeshift-rs/**",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-tv-timeshift-cp138-20261209.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/tv_timeshift.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the tv.timeshift surface (CP119) is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with the unit's own tests (--from-tests) plus --messages. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/tv_timeshift.py (4 exported functions) is byte-identical on all 722 recorded cases, error messages included, with 100% of the original's lines covered",
+    "unit": "portable/analysis/tv_timeshift.py (the frozen decision surface: effective_cue_config's applied-delay guard walk, the timeshift FIFO reset mapping, the capped-delay tooltip and the pinned-status suffix)",
+    "crate": "portable/analysis/rust/tv-timeshift-rs (292 lines of Rust for 242 counted Python lines, 1.2x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded via `record --messages --from-tests -- python3 -m unittest test_tv_timeshift` (722 cases: the unit's own tests plus the generated inputs)",
+    "semantics_fixed_this_round": [
+      "the frozen configuration object crosses the bridge as the recorder's {\"$object\": name, \"attrs\": {...}} shape: the port reads playback_delay_ms from it, echoes it unchanged on the early-return paths and rebuilds it for the frozen `replace(config, playback_delay_ms=...)`, keeping the frozen field order; a non-configuration value raises the interpreter's AttributeError named for its own type (the recorder's class name for a foreign instance)",
+      "`type(x) is int` is strict: a bool, a float and the special floats are not ints, and a Python int too large for JSON, which crosses as the $int marker, still is one",
+      "the frozen `!=` comparison and the `0 <= x <= playback_delay_ms` windows compare with Python == / <=, so a non-int applied delay fails the match and a non-comparable pair raises the interpreter's comparison TypeError named for both operands",
+      "`and` short-circuits in the frozen order: the primed flag, the int check, the window, then the freshness flag",
+      "the capped-delay comparison uses the interpreter's >= rules (numbers, strings, element-wise lists), and the division is the true division with the interpreter's operand TypeError (and the overflow refusal for an int too large for a float); '{:.1f}' formats one decimal with the interpreter's lowercase nan/inf spellings",
+      "the tooltip sentence is rebuilt from the frozen template's adjacent literal pieces, and the FIFO reset mapping keeps the frozen key order with the cleared FIFO as the frozen empty tuple"
+    ],
+    "not_claimed": [
+      "no timeshift file, no DVB frontend, no player, no FIFO, no hardware, no network, no install: the pilot proves the ported decision half computes identically; the tv.timeshift row stays MISSING because the frozen snapshot carries no timeshift controller or recorder (CP119)",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (port.rs port of the four frozen decisions, the bridge signature correction for capped_tooltip, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages; the held-out draw re-checks the port on every run: 57 fresh + 50 perturbed inputs in the final run)",
+    "coordinator_note": "every diff/clippy failure (the f64 bridge signature that refused the interpreter's comparison semantics, the const-initialized json! arrays, the collapsible ifs) was fixed in the port itself until the gate passed with no suppression: 20 of 20 checks green"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything bridge/refresh/record/build/diff/gate portable/analysis/rust/tv-timeshift-rs (all inside the isolated worktree)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (2 exempted via recorded-literal: the recorder's own non-finite float encoding), runtime, spawns, tests, error cases, panics, build, recording (722 cases unchanged), coverage 93 of 93 original lines (100%), api (all 4 exports), behavior 722/722, held-out 57 fresh + 50 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): tv.timeshift keeps its MISSING row from CP119 because the frozen tree has no timeshift controller or recorder to preserve; this pilot proves only that the ported decision half computes identically. The two global claims stay false, data_fixture_verified stays false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

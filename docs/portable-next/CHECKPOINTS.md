@@ -4653,3 +4653,49 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest portable/analysis + portable/host -> 1918 passed,
   20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP138 — ÜÇÜNCÜ RUST PİLOTU (tv.timeshift): 20/20 kapı yeşil, 722/722 birebir, %100 coverage
+
+- SAHİP TALİMATI ("devam et artik beni bekleme otomize git",
+  2026-12-09, CP137 devamı): bayt-birebir Rust kanıtı tv.timeshift
+  yüzeyine uzatıldı. Kurulum/merge/release/HOME/kanal/kayıt/donanım/
+  anten dokunulmadı; registry bayrağı çevrilmedi.
+- GERÇEK SONUÇ: `tv_timeshift.py`'nın dört ihracatının Rust portu
+  (`portable/analysis/rust/tv-timeshift-rs`) rust-anything kapılardan
+  TAMAMEN geçti (exit 0): 722/722 kayıt birebir VE `--messages` ile hata
+  metinleri de birebir; coverage 93/93 satır (%100); held-out 57 taze +
+  50 bozulmuş girdi özgün; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (292 satır Rust / 242 satır Python), literals
+  (2 tanesi recorded-literal ile muaflıkta — kaydedicinin kendi
+  sonlu-olmayan float kodlaması), runtime, spawns, tests, error cases,
+  panics, build, recording, api.
+- KAYIT YÖNTEMİ: biriminin KENDİ testleri ile kayıt
+  (`record --messages --from-tests -- python3 -m unittest
+  test_tv_timeshift`), üzerine üretilen girdiler — 722 vaka.
+- BU TURDA DÜZELTİLEN PYTHON SEMANTİĞİ (portta bastırma YOK): donmu
+  yapılandırma nesnesi köprünün `{"$object": ad, "attrs": {...}}`
+  şeklinde geçer — port playback_delay_ms'yi buradan okur, erken dönüş
+  yollarında AYNEN yankılar ve donmu `replace(config,
+  playback_delay_ms=...)` için alan sırasını koruyarak yeniden kurar;
+  yabancı bir nesne için AttributeError kendi tür adıyla yükselir;
+  `type(x) is int` KESİN'dir (bool, float ve özel float'lar int değil;
+  JSON'a sığmayan Python int'i `$int` işaretçisiyle gelir ve yine
+  int'tir); donmu `!=` ve `0 <= x <= playback_delay_ms` pencereleri
+  Python == / <= ile karşılaştırır (karşılaştırılamayan çiftte
+  yorumlayıcının TypeError'u iki operand adıyla); `and` donmu sırada
+  kısa devre yapar (primed, int kontrolü, pencere, release_fresh);
+  sınırlı gecikme karşılaştırması yorumlayıcının >= kurallarını, bölme
+  GERÇEK bölmeyi (operand TypeError'u ve sığmayan int için OverflowError)
+  ve '{:.1f}' bir ondalık ile yorumlayıcının küçük harfli nan/inf
+  yazımlarını kullanır.
+- SINIRLAR (sahte iddia YOK): timeshift dosyası, DVB ön ucu, oynatıcı,
+  FIFO, donanım, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar
+  yarısının birebir hesaplandığını kanıtlar. tv.timeshift satırı CP119
+  gerekçesiyle (donmu ağaçta timeshift denetleyicisi/kaydedicisi yok)
+  MISSING kalır.
+- KAYIT: `evidence/rust-pilot-tv-timeshift-cp138-20261209.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): satır MISSING kalır, iki küresel bayrak
+  false, data_fixture_verified false; ağırlıklı ölçüm %30,51 (18,0/59).
+- Kapılar: pytest portable/analysis + portable/host -> 1918 passed,
+  20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
