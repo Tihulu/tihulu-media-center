@@ -4502,3 +4502,39 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: analiz 1735 OK (20 skip); host 203 OK; preservation 48 OK;
   `check.py` passed; guard --check ok, --require-ready exit 3 (HOLD).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP134 — GERÇEK DONANIM KABUL TURU (sahip yetkisi, seçenek B): frozen compute GERÇEKTEN çalıştırıldı
+
+- SAHİP YETKİSİ (2026-12-09, seçenek B devamı): donmu textcenter
+  compute modülü sınırlı `git cat-file` ile test-e-mülk geçici pakete
+  (/tmp/opencode/cp134_frozen, çalışma sonrası silindi) yazılıp GERÇEK
+  makinede çalıştırıldı; her donmu==port karşılaştırması script içinde
+  assert edildi.
+- GERÇEK DONANIM: NVIDIA GeForce RTX 5080 (gerçek nvidia-smi sondası
+  ile ALGILANDI, runtime_ready=false — "model/backend CUDA uyumluluğu
+  doğrulanmadı"); NPU YOK (/dev/hailo*, OpenVINO cihazı yok); CPU
+  x86_64; whisper.cpp CLI sürücüsü mevcut ama model YAPILANDIRILMADI
+  (ready_cpu=false — donmu kural: model önceden kurulmuş olmalı).
+- GERÇEK OTO SEÇİM: frozen choose_backend(profile,"auto") =
+  {"selected":"cpu","ready":false,"detected_device":"x86_64",
+  "reason":"No compatible installed speech executable/model"} ve ported
+  AYNI profil üzerinde BİREBİR aynı dict — yani donmu politika
+  ("auto DOĞRULANMIŞ çalışma zamanını seçer, NPU/GPU'nun keyfisiz modelleri
+  çalıştırabileceğini asla varsaymaz") GERÇEK RTX 5080'i olan bir
+  makinede gerçekten çalıştırıldı ve cihazı "hazır" İLAN ETMEDİ.
+- GERÇEK AÇIK SEÇİMLER: cpu/gpu/npin üçünde de frozen==ported;
+  gpu seçimi gerçek cihaz adını ("NVIDIA GeForce RTX 5080") doğru
+  bildirdi ve "Selected hardware is detected only or model runtime is
+  missing" gerekçesini verdi; npu "No NPU detected" bildirdi.
+- GERÇEK RETLER: choose_backend(...,"tpu") ve ("") -> "Backend must be
+  auto/cpu/gpu/npu"; validate_language("xx") -> "Not a language
+  supported by the installed Whisper tokenizer"; frozen==ported.
+- SINIRLAR (sahte iddia YOK): Whisper çIKARIMI yok (model yok), Argos
+  çEVİRİSİ yok (kurulu dil çifti yok), GPU CUDA hazırlığı iddiası yok,
+  model indirme/ağ/kurulum yok.
+- KAYIT: `evidence/real-hardware-cp134-20261209.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): satırlar UNVERIFIED kalır, iki küresel
+  bayrak false, ağırlıklı ölçüm %30,51 (18,0/59) değişmedi.
+- Kapılar: analiz 1735 OK (20 skip); host 203 OK; preservation 48 OK;
+  `check.py` passed; guard --check ok, --require-ready exit 3 (HOLD).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
