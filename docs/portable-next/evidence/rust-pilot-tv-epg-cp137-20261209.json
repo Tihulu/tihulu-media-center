@@ -1,0 +1,59 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.epg Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the EPG surface proven byte-identical",
+  "date": "2026-12-09",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "e87e8aa",
+  "head_at_finish": "e87e8aa",
+  "head_note": "the commit carrying this evidence records itself; e87e8aa (CP136) is the verified head at evidence-write time, as in CP122-CP136",
+  "autonomy": "owner instruction 'devam et artik beni bekleme' (2026-12-09): extend the byte-identical Rust proof to the next frozen decision half, the tv.epg surface. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP137",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/rust/tv-epg-rs/**",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-tv-epg-cp137-20261209.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/tv_epg.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the tv.epg surface (CP118) is untouched; the pilot is an additional Rust port of the same frozen decision half. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/tv_epg.py (7 exported functions) is byte-identical on all 351 recorded cases, error messages included",
+    "unit": "portable/analysis/tv_epg.py (the frozen decision surface: the genre-table qualifier/declaration rules, the lazy-static rewrite guard order, the call-site rewrite, the DAB+ EPG capability row and the scan readiness row)",
+    "crate": "portable/analysis/rust/tv-epg-rs (443 lines of Rust for 409 counted Python lines, 1.1x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages (error text compared, not only the class) and with 93 curated inputs on top of the generated ones",
+    "semantics_fixed_this_round": [
+      "the frozen set membership hashes the table name first: an unhashable name (list/dict) raises the interpreter's 'unhashable type' error, and only a hashable non-str reaches the refusal sentence's concatenation ('can only concatenate str (not \"int\") to str')",
+      "epg_table_declaration's dict lookup runs before the qualifier decision: an unknown str name is the KeyError, an unhashable one the TypeError, and the concatenation only then assembles the frozen declaration",
+      "the frozen reason concatenation puts the caller's value on the LEFT: a list spells 'can only concatenate list (not \"str\") to list', an int the operand TypeError 'unsupported operand type(s) for +: 'int' and 'str'', a str concatenates",
+      "the recorder's special-float encoding decodes into f64 for truthiness, str() and the error spellings (a NaN table name is a hashable float, so it reaches the concatenation refusal named 'float')",
+      "Python str.find/slicing on code points, as the frozen text surgery needs, and the INFALLIBLE value split the declaration itself guarantees",
+      "the frozen .get reads raise the AttributeError for a truthy non-mapping, availability['reason'] raises the KeyError when missing, and dict update keeps the frozen key order"
+    ],
+    "not_claimed": [
+      "no EIT/EPG capture, no DVB frontend, no welle-cli, no survey, no hardware, no network, no install: the pilot proves the ported decision half computes identically; the tv.epg row stays MISSING because the frozen snapshot carries no EPG implementation (CP118)",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (port.rs port of the seven frozen decisions, curated inputs, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages; the held-out draw found nothing new this run, the unit's input space is small and the curated set covers it)",
+    "coordinator_note": "every diff failure (unhashable-name spellings, the left-operand reason concatenation) was fixed in the port itself until the gate passed with no suppression: 20 of 20 checks green"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything bridge/record/build/diff/gate portable/analysis/rust/tv-epg-rs (all inside the isolated worktree)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (1 exempted via recorded-literal), runtime, spawns, tests, error cases (all 3 raising functions have a recorded failing case), panics, build, recording (351 cases unchanged), coverage 129 of 133 original lines (96%; the rest is the never-taken DVB branch and module constants), api (all 7 exports), behavior 351/351",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): tv.epg keeps its MISSING row from CP118 because the frozen snapshot has no EPG implementation to preserve; this pilot proves only that the ported decision half computes identically. The two global claims stay false, data_fixture_verified stays false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}
