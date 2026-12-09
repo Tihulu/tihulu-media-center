@@ -4538,3 +4538,32 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: analiz 1735 OK (20 skip); host 203 OK; preservation 48 OK;
   `check.py` passed; guard --check ok, --require-ready exit 3 (HOLD).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP135 — GERÇEK ÖN-AYAR KABUL TURU (sahip yetkisi, seçenek B): yedi bant gerçek donanımda
+
+- SAHİP YETKİSİ (2026-12-09, seçenek B devamı): donmu fm_survey modülü
+  test-e-mülk geçici pakete yazılıp GERÇEK NESDR SMArt v5 (RTL2838)
+  üzerinde YEDİ bant ön-ayarının TAMAMI için çalıştırıldı.
+- Gerçek sonuçlar (hepsi rc=0, tek atışlık, sınırlı):
+  fm 87.5M:108M:125k — 8 süpürme, 256 kutu, 3 aday; dab
+  174M:240M:250k — 24 süpürme, 384 kutu, 1 aday; aprs 144M:146M:12k —
+  1 süpürme, 256 kutu, 1 aday; drm 1M:22M:50k (-D) — 8 süpürme,
+  519 kutu, 0 aday; rtty 2M:18M:25k (-D) — 6 süpürme, 768 kutu,
+  18 aday; navtex 450k:560k:2k (-D) — 1 süpürme, 64 kutu, 1 aday;
+  weatherfax 2M:18M:25k (-D) — 6 süpürme, 768 kutu, 24 aday.
+- DOĞRULANANLAR (script içinde assert edildi): yedi bant için frozen
+  survey_band == ported ön-ayar; frozen build_survey_command == ported
+  komut (HF bantlarda -D GERÇEKTEN eklendi, diğerlerinde GERÇEKTEN yok);
+  gerçek rtl_power her donmu aralığı kabul etti; frozen
+  parse_power_csv == ported ayrıştırma AYNI gerçek yük üzerinde (süpürme,
+  kutu, taban, eşik, adaylar ve dürüstlük notu birebir).
+- DÜRÜSTLÜK: tüm adaylar unidentified_rf_energy; istasyon adı, DVB/RDS/
+  DAB/NAVTEX/APRS çözümü veya sinyal iddiası YOK. Gerçek aday sayıları
+  çalışmalar arasında değişir (RF gerçektir) — iddia edilen şey donmu==port
+  eşitliğidir, sabit bir sonuç değil.
+- KAYIT: `evidence/real-presets-cp135-20261209.json`. Registry DEĞİŞMEDİ
+  (CP133 politikası): satır UNVERIFIED kalır, bayraklar false, ağırlıklı
+  ölçüm %30,51 (18,0/59).
+- Kapılar: analiz 1735 OK (20 skip); host 203 OK; preservation 48 OK;
+  `check.py` passed; guard --check ok, --require-ready exit 3 (HOLD).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

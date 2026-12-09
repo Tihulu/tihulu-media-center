@@ -1,0 +1,72 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.rf.lab (all seven frozen survey presets really executed)",
+  "date": "2026-12-09",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "932a6e1",
+  "head_at_finish": "932a6e1",
+  "head_note": "the commit carrying this evidence records itself; 932a6e1 is the verified head at evidence-write time, as in CP122-CP134",
+  "autonomy": "owner-authorized acceptance round (option B): the coordinator executed the FROZEN survey decisions on the REAL machine, receive-only, single-shot per band, bounded. No transmission, no background process, no tuner claim, no station naming, no installation, no HOME data",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP135",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/real-presets-cp135-20261209.json"
+    ],
+    "unchanged_paths": [
+      "portable/**",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference through a bounded git cat-file into a test-owned package under /tmp/opencode (deleted after the run); nothing from the protected snapshot was imported at runtime"
+  },
+  "surface": {
+    "finding": "REAL ACCEPTANCE of the whole preset surface: every frozen survey preset was really run on the real Nooelec NESDR SMArt v5 (RTL2838) dongle with the frozen command, and the frozen vs ported parse were identical on each real payload",
+    "preset_runs": [
+      {"band": "fm", "range": "87.5M:108M:125k", "direct_sampling": false,
+       "returncode": 0, "elapsed_s": 3.8, "sweeps": 8,
+       "bins_analyzed": 256, "candidates": 3},
+      {"band": "dab", "range": "174M:240M:250k", "direct_sampling": false,
+       "returncode": 0, "elapsed_s": 3.8, "sweeps": 24,
+       "bins_analyzed": 384, "candidates": 1},
+      {"band": "aprs", "range": "144M:146M:12k", "direct_sampling": false,
+       "returncode": 0, "elapsed_s": 2.63, "sweeps": 1,
+       "bins_analyzed": 256, "candidates": 1},
+      {"band": "drm", "range": "1M:22M:50k", "direct_sampling": true,
+       "returncode": 0, "elapsed_s": 3.3, "sweeps": 8,
+       "bins_analyzed": 519, "candidates": 0},
+      {"band": "rtty", "range": "2M:18M:25k", "direct_sampling": true,
+       "returncode": 0, "elapsed_s": 2.82, "sweeps": 6,
+       "bins_analyzed": 768, "candidates": 18},
+      {"band": "navtex", "range": "450k:560k:2k", "direct_sampling": true,
+       "returncode": 0, "elapsed_s": 2.87, "sweeps": 1,
+       "bins_analyzed": 64, "candidates": 1},
+      {"band": "weatherfax", "range": "2M:18M:25k", "direct_sampling": true,
+       "returncode": 0, "elapsed_s": 3.23, "sweeps": 6,
+       "bins_analyzed": 768, "candidates": 24}
+    ],
+    "assertions_passed": [
+      "frozen survey_band(band) == ported preset dict for all seven bands",
+      "frozen build_survey_command == ported command for all seven bands (the -D direct-sampling flag really appended only for the HF presets: drm, rtty, navtex, weatherfax)",
+      "real rtl_power accepted every frozen range and returned 0 for every band",
+      "frozen parse_power_csv == ported parse_power_csv on the SAME real payload for every band (sweeps, bins, baseline, threshold, candidates and the honesty note identical)"
+    ],
+    "honesty": "every candidate remains unidentified_rf_energy: no broadcast service, RDS, DAB, NAVTEX or APRS decode is claimed, no station is named, and the real candidate counts vary between runs because RF is real — the frozen parse equality is the claim, not a fixed result"
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (not used this round: the acceptance executed the already-shipped frozen-verified port)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (not used this round)",
+    "coordinator_note": "the coordinator executed the acceptance and asserted every frozen-vs-ported equality inside the run (preset, command, parse per band); the script lives only under /tmp/opencode and the frozen package copy was deleted after the run"
+  },
+  "tests": {
+    "runner": "python3 /tmp/opencode/cp135_real.py (owner-authorized acceptance script, read-only against the repo)",
+    "result": "ALL CP135 REAL PRESET COMPARISONS PASSED",
+    "gates": "portable/run_tests.py portable/analysis 1735 OK (20 skipped); portable/run_tests.py portable/host 203 OK; portable/run_tests.py portable/preservation 48 OK; portable/check.py passed true; guard --check ok, --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims must stay false, data_fixture_verified stays false, PRESERVED requires a verified data fixture, so radio.rf.lab keeps its UNVERIFIED status with this real record referenced; the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed"
+}
