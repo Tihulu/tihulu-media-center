@@ -4773,3 +4773,56 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: dört gate (yeni konumdan) exit 0; pytest portable/analysis +
   portable/host -> 1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP141 — BEŞİNCİ RUST PİLOTU (record.unified): 20/20 kapı yeşil, 2936/2936 birebir, %100 coverage
+
+- SAHİP TALİMATI ("devam et otomize", 2026-12-10, CP140 devamı):
+  bayt-birebir Rust kanıtı record.unified yüzeyine uzatıldı ve crate,
+  CP140'da açılan versions/ dizininin ALTINA konuldu.
+- GERÇEK SONUÇ: `record_unified.py`'nin 22 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/record-unified-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 2936/2936 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; coverage 182/182 satır
+  (%100); held-out 448 taze + 250 bozulmuş girdi özgün; fmt, clippy,
+  cargo test, unsafe, lockfile, advisories, ported, size (697 satır Rust /
+  337 satır Python), literals (2 tanesi recorded-literal ile muaflıkta),
+  runtime, spawns, tests, error cases, panics, build, recording, api.
+- KAYIT YÖNTEMİ: biriminin KENDİ testleri ile kayıt
+  (`record --messages --from-tests -- python3 -m unittest
+  test_record_unified`) — 2936 vaka; crate kapıları versions/ dizininin
+  içinden yeniden koşulup doğrulandı.
+- BU TURDA DÜZELTİLEN PYTHON SEMANTİĞİ (portta bastırma YOK): köprünün
+  çıkardığı f64/i64 imzaları donmu satırların GERÇEK değer semantiğine
+  düzeltildi (çıkış kodları, boyutlar, tooltip'in saniye/baytları — sayı
+  olmayan değer yorumlayıcının operand hatasını üretir, None limit unary
+  minus reddidir); donmu şema kalıbı `^[a-zA-Z][a-zA-Z0-9+.-]*://` KOD
+  NOKTALARINDA ve yorumlayıcının eşleştirmesi gibi (ilk iki nokta şemayı
+  bitirir ve orada "://" ister); `max(0, x)` sıfırla karşılaştırılamayan
+  değeri reddeder, taban bölme operandın TÜRÜNÜ korur (int int kalır,
+  float kendi str()'siyle yazılır) ve floored modulo bölenin işaretini
+  taşır; `%02d` biçimlendirmesi sonlu-olmayan float'ı İSME göre reddeder
+  ("cannot convert float NaN/infinity to integer"); `len` str için
+  karakter, list için eleman, dict için anahtardır ve diğerlerinde
+  yorumlayıcının "object of type 'X' has no len()" reddini üretir;
+  donmu `text[-limit:]` sıfır limitte TÜM metni korur (-0, 0'dır), pozitif
+  limitte son N, negatif limitte son N dışındakini verir; None limit unary
+  minus reddi, int olmayan limit slice-index reddi, bool ise olduğu int'tir;
+  donmu `list(items or [])` HER iki dalda çalışır (truthy non-iterable
+  yineleme hatası); mevcut girdi tekrarlanmaz (ilk eşit girdi çıkar),
+  yeni girdi başa eklenir ve liste 500 yoluyu aşmaz; kütüphane kararları
+  donmu truthiness, `==` üyeliği, birleşim ve çağıranın kendi türüyle
+  AttributeError yazımlarını korur; kaydedicinin sonlu-olmayan float
+  kodlaması köprü KÜTÜPHANESİNİN kendi yardımcılarıyla okunur/yazılır
+  (port bu kodlamayı kendi literali olarak yazmaz).
+- SINIRLAR (sahte iddia YOK): kaydedici, ffmpeg çALIŞTIRMA, mux, AI
+  dışa aktarma, DVB cihazı, dosya sistemi, ağ ve KURULUM yok — pist
+  yalnızca PORT EDİLEN karar yarısının birebir hesaplandığını kanıtlar;
+  kurulu uygulama hakkında hiçbir şey iddia etmez.
+- KAYIT: `evidence/rust-pilot-record-unified-cp141-20261210.json`.
+  Registry DEĞİŞMEDİ (CP133 politikası): record.unified CP124 satırını
+  (PARTIAL / parity_verified) korur; iki küresel bayrak false,
+  data_fixture_verified false; ağırlıklı ölçüm %30,51 (18,0/59).
+- Kapılar: record-unified gate (versions/ dizininden) exit 0; pytest
+  portable/analysis + portable/host -> 1918 passed, 20 skipped;
+  guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
