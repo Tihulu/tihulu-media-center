@@ -5177,3 +5177,43 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP150 — ON DÖRDÜNCÜ RUST PİLOTU (record.formats, alt ajan GLM-5.3 Flash): 20/20 kapı yeşili, 2255/2255 birebir
+
+- SAHİP TALİMATI ("GPT 6.2 Astra GLM 5.3 step 5 preview modelleriyle
+  subagentlar calistirabilirsin devam et", 2026-12-10, CP149 devamı):
+  bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü; bu pisti
+  GLM-5.3 Flash şeridi yaptı, koordinatör kapıları versions/ dizininden
+  YENİDEN koşup doğruladı.
+- GERÇEK SONUÇ: `record_formats.py`'nin 24 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/record-formats-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 2255/2255 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 304 taze + 3
+  bozulmuş girdi özgün; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (1263 satır Rust / 431 satır Python), literals
+  (1 tanesi recorded-literal ile muaflıkta), runtime, spawns, tests, error
+  cases, panics, build, recording, api.
+- KAPSAM DÜRÜSTLÜĞÜ: 201 satırın 188'i (%93); çalıştırılmayan satırlar
+  strftime-başarı adı dalları ve fm/tv dağıtıcı dalları
+  (record_formats.py 320-321, 334-335, 541-581): köprüden geçebilen
+  hiçbir girdi onlara ulaşamaz (kaydedilen bir datetime her zaman
+  kaydedicinin moment sözlüğüne çözülür ve kayıtlı yüzey `kind`'ı asla
+  tam olarak "fm"/"tv" geçirmez). Port onları UYGULAR; doğrudan native
+  çağrılarla donmu çıktılar birebir olduğu gözlemlendi
+  (20261207T090501Z-FM-101500000-abcdef0123.mp3 gibi).
+- AN DEĞERİ GELENEĞİ (dürüst): çağıranın verdiği datetime.datetime donmu
+  strftime'i portun `{"$moment": fields}` giriş geleneğiyle hesaplar;
+  kaydedilen bir moment orijinalin ÖLÇÜLDÜĞÜ sözlük davranışını üretir;
+  `utc_moment` `$datetime` çıktı işaretçisiyle gerçek bir datetime
+  döndürür.
+- SINIRLAR (sahte iddia YOK): ffmpeg çALIŞTIRMA, tuner, DVB cihazı, dosya
+  yazma, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının
+  birebir hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-record-formats-cp150-20261210.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): record.formats CP125 satırını (PARTIAL /
+  parity_verified) korur; iki küresel bayrak false, data_fixture_verified
+  false; ağırlıklı ölçüm %30,51 (18,0/59).
+- Kapılar: record-formats gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
