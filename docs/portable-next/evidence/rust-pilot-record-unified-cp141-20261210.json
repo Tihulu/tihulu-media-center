@@ -1,0 +1,62 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "record.unified Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the unified-recording surface proven byte-identical",
+  "date": "2026-12-10",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "b72713c",
+  "head_at_finish": "b72713c",
+  "head_note": "the commit carrying this evidence records itself; b72713c (CP140) is the verified head at evidence-write time, as in CP122-CP140",
+  "autonomy": "owner instruction 'devam et otomize' (2026-12-10): continue the byte-identical Rust proof with the next frozen decision half, the record.unified surface, and place it under the new versions/ directory opened in CP140. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP141",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/record-unified-rs/**",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-record-unified-cp141-20261210.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/record_unified.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the record.unified surface (CP124) is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with the unit's own tests (--from-tests) plus --messages. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/record_unified.py (22 exported functions) is byte-identical on all 2936 recorded cases, error messages included, with 100% of the original's lines covered",
+    "unit": "portable/analysis/record_unified.py (the frozen decision surface: input/state guards, the stop, finalize and destructor decisions, the finish decisions, the library decision and the elapsed-tooltip formatting)",
+    "crate": "record-unified-rs under versions/v0.3.0-portable-next-20261210 (697 lines of Rust for 337 counted Python lines, 2.1x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded via `record --messages --from-tests -- python3 -m unittest test_record_unified` (2936 cases: the unit's own tests plus the generated inputs)",
+    "semantics_fixed_this_round": [
+      "the bridge's inferred f64/i64 signatures were corrected to the value semantics the frozen lines actually have (the exit codes, the sizes, the tooltip's seconds/bytes): a non-number raises the interpreter's operand error, and a None limit is the unary-minus refusal",
+      "the frozen scheme pattern `^[a-zA-Z][a-zA-Z0-9+.-]*://` on code points, exactly as the interpreter matches it (the first colon ends the scheme and needs '://' there)",
+      "the frozen `max(0, x)` refuses a value the zero cannot compare with, the floor division keeps the operand's type (an int stays an int, a float prints with its own str()), and the floored modulo carries the divisor's sign",
+      "the frozen '%02d' formatting refuses a non-finite float by name ('cannot convert float NaN/infinity to integer'), exactly as the interpreter's %d does",
+      "`len` is characters for a str, elements for a list and keys for a dict, and the interpreter's 'object of type X has no len()' refusal otherwise; iteration yields a dict's keys and a string's characters",
+      "the frozen `text[-limit:]` keeps the whole text for the zero limit (-0 is 0), the last N characters for a positive limit and everything but the last N for a negative one; a None limit is the unary-minus refusal and a non-int limit the slice-index refusal, while a bool is the int it is",
+      "the frozen `list(items or [])` runs on both library branches, so a truthy non-iterable is refused by the iteration error; an existing entry is not duplicated (the first equal entry goes), a new entry is prepended and the list never grows past 500 paths",
+      "library_add/library_cap/recordings_folder keep the frozen truthiness, `==` membership, concatenation and AttributeError spellings named for the caller's own type",
+      "the recorder's non-finite float encoding is read and written through the bridge library's own helpers (crate::pyconv::special_float/float), so the port does not spell the encoding's literals itself"
+    ],
+    "not_claimed": [
+      "no recorder, no ffmpeg run, no mux, no AI export, no DVB device, no file system, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (port.rs port of the 22 frozen decisions, the manual argument binder for the absent-vs-None distinction, the bridge-library delegation for the recorder's float encoding, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages; the held-out draw re-checks the port on every run: 448 fresh + 250 perturbed inputs in the final run from the version directory)",
+    "coordinator_note": "every diff/literals/clippy failure (the NaN integer formatting, the -0 slice, the len refusal's exception class, the 4 marker-needing literals) was fixed in the port itself until the gate passed with no suppression: 20 of 20 checks green"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything bridge/record/build/diff/gate record-unified-rs from versions/v0.3.0-portable-next-20261210 (all inside the isolated worktree)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (2 exempted via recorded-literal: the two sentences the frozen module spells as adjacent literal pieces), runtime, spawns, tests, error cases, panics, build, recording (2936 cases unchanged), coverage 182 of 182 original lines (100%), api (all 22 exports), behavior 2936/2936, held-out 448 fresh + 250 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): record.unified keeps its CP124 PARTIAL/parity_verified row; this pilot proves only that the ported decision half computes identically. The two global claims stay false, data_fixture_verified stays false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

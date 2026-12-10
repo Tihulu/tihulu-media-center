@@ -1,0 +1,27 @@
+{
+  "unit": "record_unified.py",
+  "files": 1,
+  "fingerprint": "4cc5468bc2184bc5",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 2936,
+  "cases_hash": "3e3c9951074981a8",
+  "coverage": {
+    "lines": 182,
+    "reached": 182,
+    "files": [
+      {
+        "file": "record_unified.py",
+        "lines": 182,
+        "reached": 182,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 2936,
+  "dropped": 0,
+  "inapplicable": 0
+}
