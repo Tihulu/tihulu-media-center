@@ -4826,3 +4826,62 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   portable/analysis + portable/host -> 1918 passed, 20 skipped;
   guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP142 — ALTINCI RUST PİLOTU (radio.buffer): 20/20 kapı yeşil, 1709/1709 birebir, %100 coverage
+
+- SAHİP TALİMATI ("devam et otomize", 2026-12-10, CP141 devamı):
+  bayt-birebir Rust kanıtı radio.buffer yüzeyine uzatıldı ve crate,
+  CP140'da açılan versions/ dizininin ALTINA konuldu.
+- GERÇEK SONUÇ: `radio_buffer.py`'nin 22 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/radio-buffer-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 1709/1709 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; coverage 127/127 satır
+  (%100); held-out 101 taze + 106 bozulmuş girdi özgün; fmt, clippy,
+  cargo test, unsafe, lockfile, advisories, ported, size (652 satır Rust /
+  441 satır Python), literals (2 tanesi recorded-literal ile muaflıkta),
+  runtime, spawns, tests, error cases, panics, build, recording, api.
+- KAYIT YÖNTEMİ: biriminin KENDİ testleri ile kayıt
+  (`record --messages --from-tests -- python3 -m unittest
+  test_radio_buffer`) — 1709 vaka; crate kapıları versions/ dizininin
+  içinden yeniden koşulup doğrulandı.
+- BU TURDA DÜZELTİLEN PYTHON SEMANTİĞİ (portta bastırma YOK): köprünün
+  çıkardığı f64/bool imzaları donmu satırların GERÇEK değer semantiğine
+  düzeltildi (birim bayrakları, danışman zaman damgaları, önbellek
+  gardları — açık None bayrağı donmu ternary'nin coercion'ı gibi
+  truthiness ile değerlendirilir, eksik bayrak donmu False
+  öntanımlısıdır); `int()` yorumlayıcının KENDİ kurallarıyla port edildi
+  (bool olduğu int'tir, float sıfıra doğru kırpar, sonlu-olmayan float
+  isme göre reddedilir, onluk string boşluk ve rakamlar arası tek alt
+  çizgiyle ayrıştırılır, ayrıştırılamayan string yorumlayıcının %%.200R
+  HASSASİYETİYLE reddedilir — alıntılanan literal 200 karaktere kırpılır,
+  kapatma tırnagi bile düşebilir); `str()`/`repr()` yorumlayıcının tırnak
+  seçimini ve kaçışlarını taşır (içinde ' var ama " olmayan string çift
+  tırnakla repr'lenir, ters eğik/alt satır/sekme ve kontrol karakterleri
+  kaçırılır) — böylece durum cümlesine konan değer donmu `.arg()`'ın
+  basacağı gibi basılır; aritmetik operatörleri donmu operandları izler
+  (int*int int kalır, str/list int operandla tekrar eder, çıkarma diğer
+  her çifti reddeder, gerçek bölme taşıyamayacağı değeri reddeder, taban
+  bölme negatif sonsuza doğru yuvarlar ve math.ceil gerçek sayı OLMAYAN
+  değer için yorumlayıcının kendi "must be real number, not X" reddini
+  korur); donmu `max(0, x)` karşılaştırması, kazanan operandlarını
+  tutan min/max kırpmaları, donmu `0 <= v <= 60000` zincirinin
+  karşılaştırılamayan değer için yorumlayıcının comparison TypeError'unu
+  (asla donmu reddi DEĞİL) üretmesi ve bool'u reddeden kesin
+  `type(x) is int` kontrolü; donmu çalan-istasyon kimlik sınıfı (isteğe
+  bağlı 0x öneki ve en fazla sekiz onaltılık hane, kimliğin tamamı
+  tüketilir) tam eşleşme semantiğiyle ve donmu uygulama sırası:
+  KAPILI istenen değer, sesi hiçbir zaman yeniden başlatmayan değişmemiş
+  yanıt, çalarken hatalı kimlik için reddedilen reopen, aksi hâlde medya
+  REOPEN ve hiçbir şey çalmazsa ertelenen istek.
+- SINIRLAR (sahte iddia YOK): oynatıcı, libVLC, welle.io, DVB cihazı,
+  dosya sistemi, kaydırıcı, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN
+  karar yarısının birebir hesaplandığını kanıtlar; kurulu uygulama
+  hakkında hiçbir şey iddia etmez.
+- KAYIT: `evidence/rust-pilot-radio-buffer-cp142-20261210.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): radio.buffer UNVERIFIED kalır; iki küresel
+  bayrak false, data_fixture_verified false; ağırlıklı ölçüm %30,51
+  (18,0/59).
+- Kapılar: radio-buffer gate (versions/ dizininden) exit 0; pytest
+  portable/analysis + portable/host -> 1918 passed, 20 skipped;
+  guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
