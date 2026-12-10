@@ -4885,3 +4885,57 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   portable/analysis + portable/host -> 1918 passed, 20 skipped;
   guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP143 — YEDİNCİ RUST PİLOTU (radio.fm.am.lw): 20/20 kapı yeşil, 1722/1722 birebir, %100 coverage
+
+- SAHİP TALİMATI ("devam et", 2026-12-10, CP142 devamı): bayt-birebir
+  Rust kanıtı radio-capture yüzeyine uzatıldı ve crate, CP140'da açılan
+  versions/ dizininin ALTINA konuldu.
+- GERÇEK SONUÇ: `radio_capture.py`'nin 11 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/radio-capture-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 1722/1722 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; coverage 51/51 satır (%100);
+  held-out 206 taze + 170 bozulmuş girdi özgün; fmt, clippy, cargo test,
+  unsafe, lockfile, advisories, ported, size (421 satır Rust / 253 satır
+  Python), literals (yok), runtime, spawns, tests, error cases, panics,
+  build, recording, api.
+- KAYIT YÖNTEMİ: biriminin KENDİ testleri ile kayıt
+  (`record --messages --from-tests -- python3 -m unittest
+  test_radio_capture`) — 1722 vaka; crate kapıları versions/ dizininin
+  içinden yeniden koşulup doğrulandı.
+- BU TURDA DÜZELTİLEN PYTHON SEMANTİĞİ (portta bastırma YOK): kaydedicinin
+  bayt işaretçisi köprünün `{"$bytes": [...]}` şeklinde geçer — port
+  baytları birleştirir, tekrar eder ve BAYT ile dilimler, yorumlayıcının
+  operand hatalarında onlara 'bytes' adını verir ve oluşan pencere ile
+  taşımayı bayt olarak korur; tekli eksi işareti `*`'dan ÖNCE bağlanır
+  (yorumlayıcı `pcm[-samples_per_second*2:]` ifadesini öyle ayrıştırır),
+  bu yüzden eksiyi reddeden değer çarpma işleminden ÖNCE reddedilir
+  ("bad operand type for unary -: X"); açık uçlu dilim `pcm[n:]` sona
+  kadar okur, sıfır indeks TÜM değeri okur (-0, 0'dır) ve pozitif ile
+  negatif indeks kendi başlangıç konumundan seçim yapar — str str kalır,
+  bayt bayt, list list; `a * b` HER İKİ tarafta tekrar eder (int str/list/
+  bayt çarpımı da onları tekrar eder), int*int int kalır ve diğer her çift
+  yorumlayıcının operand TypeError'unu üretir; `a + b` solunda str/list/
+  bayt birleştirir ve yorumlayıcının birleşim reddini sol değerin adıyla
+  yazar; dict (veya +'ı olmayan her şey) operand hatasını üretir; donmu
+  bütçe gardının `or`'u kısa devre yapar — sınır dışı kuyruk kapasitesi
+  donmu mesajla reddedilir ve örnekleme hızı KARŞILAŞTIRILMAZ bile, bu
+  yüzden sayı-olmayan hız asla kendi karşılaştırma hatasına ulaşmaz;
+  donmu `and`/`or` karar veren operandın KENDİSİNİ döndürür
+  (reader_stops ve next_returns_none karar verdiğinde ham stopping/
+  finished/empty değerini verir); donmu pop(0) kuyruk modeli boşken
+  yorumlayıcının IndexError'unu üretir ve kapasite karşılaştırması tam
+  sayı sınırıyla karşılaştırılamayan değer için yorumlayıcının comparison
+  TypeError'unu üretir.
+- SINIRLAR (sahte iddia YOK): akış, kuyruk, iş parçacığı, ffmpeg
+  istemcisi, saat okuma, DVB cihazı, dosya sistemi, ağ ve KURULUM yok —
+  pist yalnızca PORT EDİLEN karar yarısının birebir hesaplandığını
+  kanıtlar; kurulu uygulama hakkında hiçbir şey iddia etmez.
+- KAYIT: `evidence/rust-pilot-radio-capture-cp143-20261210.json`.
+  Registry DEĞİŞMEDİ (CP133 politikası): radio.fm.am.lw UNVERIFIED kalır;
+  iki küresel bayrak false, data_fixture_verified false; ağırlıklı ölçüm
+  %30,51 (18,0/59).
+- Kapılar: radio-capture gate (versions/ dizininden) exit 0; pytest
+  portable/analysis + portable/host -> 1918 passed, 20 skipped;
+  guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

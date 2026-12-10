@@ -1,0 +1,61 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.fm.am.lw Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the radio-capture surface proven byte-identical",
+  "date": "2026-12-10",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "90923af",
+  "head_at_finish": "90923af",
+  "head_note": "the commit carrying this evidence records itself; 90923af (CP142) is the verified head at evidence-write time, as in CP122-CP142",
+  "autonomy": "owner instruction 'devam et' (2026-12-10, CP142 devamı): continue the byte-identical Rust proof with the next frozen decision half, the radio-capture surface, and place it under the version directory opened in CP140. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP143",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/radio-capture-rs/**",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-radio-capture-cp143-20261210.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/radio_capture.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the radio.fm.am.lw capture surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with the unit's own tests (--from-tests) plus --messages. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/radio_capture.py (11 exported functions) is byte-identical on all 1722 recorded cases, error messages included, with 100% of the original's lines covered",
+    "unit": "portable/analysis/radio_capture.py (the frozen decision surface: the budget guard, the window/read lengths, the EOF and stop decisions, the window composition and carry, the queue item shape, the bounded admission and the next end-of-stream decision)",
+    "crate": "radio-capture-rs under versions/v0.3.0-portable-next-20261210 (421 lines of Rust for 253 counted Python lines, 1.7x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded via `record --messages --from-tests -- python3 -m unittest test_radio_capture` (1722 cases: the unit's own tests plus the generated inputs)",
+    "semantics_fixed_this_round": [
+      "the recorder's bytes marker crosses the bridge as the {\"$bytes\": [...]} shape: the port concatenates bytes, repeats them and slices them by bytes, names them 'bytes' in the interpreter's operand errors and keeps the composed window and the carry as bytes",
+      "the unary minus binds tighter than `*`, exactly as the interpreter parses the frozen `pcm[-samples_per_second*2:]`, so a value the minus refuses is refused there ('bad operand type for unary -: X') before any multiplication happens",
+      "the open-end slice `pcm[n:]` reads to the end, the zero index reads the whole value (-0 is 0), and both a positive and a negative index select from their own start position — a string stays a string, bytes stay bytes and a list stays a list",
+      "`a * b` repeats on EITHER side (an int times a str, a list or bytes repeats them too), int*int stays an int, and any other pair raises the interpreter's operand TypeError",
+      "`a + b` concatenates str/list/bytes on the left and spells the interpreter's concatenation refusal named for the left value; a dict (or anything without +) raises the operand error",
+      "the frozen budget guard's `or` short-circuits: an out-of-bound queue capacity is refused with the frozen message before the sample rate is even compared, so a non-numeric rate never reaches its own comparison",
+      "the frozen `and`/`or` hand back the deciding operand itself (reader_stops and next_returns_none return the raw stopping/finished/empty value when it decides)",
+      "the frozen pop(0) raises the interpreter's IndexError when the queue model is empty, and the capacity comparison raises the interpreter's comparison TypeError for a value the integer bound cannot compare with"
+    ],
+    "not_claimed": [
+      "no stream, no queue, no thread, no ffmpeg client, no clock read, no DVB device, no file system, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (port.rs port of the 11 frozen decisions, the manual argument binder for the absent-vs-None distinction, the bridge-library delegation for the recorder's float encoding, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages; the held-out draw re-checks the port on every run: 206 fresh + 170 perturbed inputs in the final run from the version directory)",
+    "coordinator_note": "every diff failure (the open-end slice semantics, the unary-minus order, the repetition on either side, the dict operand error, the short-circuit guard, the empty-pop IndexError) was fixed in the port itself until the gate passed with no suppression: 20 of 20 checks green"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything bridge/record/build/diff/gate radio-capture-rs from versions/v0.3.0-portable-next-20261210 (all inside the isolated worktree)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (none), runtime, spawns, tests, error cases (the raising function has a recorded failing case), panics, build, recording (1722 cases unchanged), coverage 51 of 51 original lines (100%), api (all 11 exports), behavior 1722/1722, held-out 206 fresh + 170 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): radio.fm.am.lw keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}
