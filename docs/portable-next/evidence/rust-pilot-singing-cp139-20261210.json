@@ -1,0 +1,57 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.singing Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the singing/dialogue surface proven byte-identical",
+  "date": "2026-12-10",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "12a103a",
+  "head_at_finish": "12a103a",
+  "head_note": "the commit carrying this evidence records itself; 12a103a (CP138) is the verified head at evidence-write time, as in CP122-CP138",
+  "autonomy": "owner instruction 'devam et artik beni bekleme otomize git' (2026-12-10): continue the byte-identical Rust proof with the next frozen decision half, the asr.singing surface. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP139",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/rust/singing-rs/**",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-singing-cp139-20261210.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/singing.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the asr.singing surface (CP-era) is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with the unit's own tests (--from-tests) plus --messages. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/singing.py (2 exported functions) is byte-identical on all 341 recorded cases, error messages included",
+    "unit": "portable/analysis/singing.py (the frozen decision surface: the optional ffmpeg dialogue-band filter fragment and the bounded Silero VAD sensitivity choice)",
+    "crate": "portable/analysis/rust/singing-rs (92 lines of Rust for 167 counted Python lines, 0.6x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded via `record --messages --from-tests -- python3 -m unittest test_singing` (341 cases)",
+    "semantics_fixed_this_round": [
+      "the bridge's inferred `bool` signature was corrected to the value semantics the frozen lines actually have: `type(x) is not bool` refuses a non-boolean preference with the frozen ValueError, so a keyword None (or any non-bool) is the ValueError instead of a pyo3 extraction error",
+      "the keyword-only surface binds through the manual (*args, **kwargs) dispatcher, so an absent flag is the frozen False default while an explicit None stays the None the type check refuses",
+      "the empty answer is the frozen empty tuple, crossing the bridge as the recorder's $tuple marker, and the filter fragment is the frozen two-item tuple with the dialogue filter spelled from the original's adjacent literal pieces",
+      "whisper_vad_settings keeps the frozen truthiness behaviour (it does NOT re-validate the flags), returns the disabled VAD as the frozen None (not a relaxed threshold), and keeps the frozen key order for the three profiles"
+    ],
+    "not_claimed": [
+      "no Whisper run, no ffmpeg run, no VAD, no model, no hardware, no network, no install: the pilot proves the ported decision half computes identically; the ASRDecodeVariant class stays in Python (the bridge excludes it), so the frozen call wirings are not part of this port",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (port.rs port of the two frozen decisions, the manual keyword-only binder for the absent-vs-None distinction, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages; the held-out draw found nothing new this run, the unit's input space is small and the curated tests cover it)",
+    "coordinator_note": "the gate passed with no suppression: 20 of 20 checks green"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything bridge/record/build/diff/gate portable/analysis/rust/singing-rs (all inside the isolated worktree)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (1 exempted via recorded-literal: the dialogue filter's adjacent literal pieces), runtime, spawns, tests, error cases (the raising function has a recorded failing case), panics, build, recording (341 cases unchanged), coverage 34 of 53 original lines (64%; the rest is the ASRDecodeVariant class, which stays in Python), api (both exports), behavior 341/341",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): asr.singing keeps its UNVERIFIED row with data_fixture_verified false (real singing transcripts remain a separate owner-authorized acceptance gate); this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

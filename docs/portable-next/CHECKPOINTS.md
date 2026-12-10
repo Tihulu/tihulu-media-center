@@ -4699,3 +4699,48 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest portable/analysis + portable/host -> 1918 passed,
   20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP139 — DÖRDÜNCÜ RUST PİLOTU (asr.singing): 20/20 kapı yeşil, 341/341 birebir
+
+- SAHİP TALİMATI ("devam et artik beni bekleme otomize git",
+  2026-12-10, CP138 devamı): bayt-birebir Rust kanıtı asr.singing
+  yüzeyine uzatıldı. Kurulum/merge/release/HOME/kanal/kayıt/donanım/
+  anten dokunulmadı; registry bayrağı çevrilmedi.
+- GERÇEK SONUÇ: `singing.py`'nin iki ihracatının Rust portu
+  (`portable/analysis/rust/singing-rs`) rust-anything kapılardan TAMAMEN
+  geçti (exit 0): 341/341 kayıt birebir VE `--messages` ile hata
+  metinleri de birebir; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (92 satır Rust / 167 satır Python), literals
+  (1 tanesi recorded-literal ile muaflıkta), runtime, spawns, tests,
+  error cases, panics, build, recording, api.
+- KAYIT YÖNTEMİ: biriminin KENDİ testleri ile kayıt
+  (`record --messages --from-tests -- python3 -m unittest test_singing`)
+  — 341 vaka.
+- BU TURDA DÜZELTİLEN PYTHON SEMANTİĞİ (portta bastırma YOK): köprünün
+  çıkardığı `bool` imzası, donmu satırların GERÇEK değer semantiğine
+  düzeltildi — `type(x) is not bool` boolean OLMAYAN tercihi donmu
+  ValueError ile reddeder; bu yüzden anahtar sözcükle geçen None (veya
+  her non-bool) pyo3 çıkarma hatası DEĞİL, donmu ValueError'dur;
+  yalnızca-anahtar-sözcük yüzey elle (*args, **kwargs) bağlamasıyla
+  çalışır: eksik bayrak donmu False öntanımlısıdır ama açık None tür
+  kontrolünün reddettiği None olarak kalır; boş cevap donmu BOŞ
+  demettir (kaydedicinin $tuple işaretçisiyle geçer) ve filtre parçası,
+  orijinalin bitişik literal parçalarından yazılan donmu iki öğeli
+  demettir; whisper_vad_settings donmu truthiness davranışını korur
+  (bayrakları yeniden doğrulamaz), devre dışı VAD'yi donmu None olarak
+  döndürür (gevşetilmiş eşik DEĞİL) ve üç profilin donmu anahtar
+  sırasını korur.
+- SINIRLAR (sahte iddia YOK): Whisper çALIŞTIRMA, ffmpeg çALIŞTIRMA,
+  VAD, model, donanım, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN
+  karar yarısının birebir hesaplandığını kanıtlar. ASRDecodeVariant
+  sınıfı Python'da kalır (köprü onu dışarıda bırakır), bu yüzden donmu
+  çağrı bağlantıları bu portun parçası DEĞİLDİR; asr.singing satırı
+  UNVERIFIED kalır (gerçek şarkı transkriptleri ayrı bir sahip
+  yetkili kabul kapısıdır).
+- KAYIT: `evidence/rust-pilot-singing-cp139-20261210.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): satır UNVERIFIED kalır, iki küresel
+  bayrak false, data_fixture_verified false; ağırlıklı ölçüm %30,51
+  (18,0/59).
+- Kapılar: pytest portable/analysis + portable/host -> 1918 passed,
+  20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
