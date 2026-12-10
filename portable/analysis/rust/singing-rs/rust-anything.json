@@ -1,0 +1,76 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "singing.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "singing-rs",
+  "exports": [
+    {
+      "name": "ffmpeg_audio_filter",
+      "file": "singing.py",
+      "line": 87,
+      "params": [
+        {
+          "name": "speech_priority",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        },
+        {
+          "name": "music_transcription",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "whisper_vad_settings",
+      "file": "singing.py",
+      "line": 106,
+      "params": [
+        {
+          "name": "speech_priority",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        },
+        {
+          "name": "music_transcription",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "ASRDecodeVariant",
+      "file": "singing.py",
+      "line": 150,
+      "reason": "class: public attribute `request`"
+    }
+  ],
+  "messages": true
+}
