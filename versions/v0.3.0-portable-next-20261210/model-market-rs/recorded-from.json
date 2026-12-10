@@ -1,0 +1,27 @@
+{
+  "unit": "model_market.py",
+  "files": 1,
+  "fingerprint": "971f6cf774ae9a51",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 3280,
+  "cases_hash": "c7bfa2c4fc595fb5",
+  "coverage": {
+    "lines": 233,
+    "reached": 223,
+    "files": [
+      {
+        "file": "model_market.py",
+        "lines": 233,
+        "reached": 223,
+        "missed": "270-274, 636-637, 639-640, 652"
+      }
+    ]
+  },
+  "generated": 3280,
+  "dropped": 0,
+  "inapplicable": 0
+}
