@@ -1,6 +1,6 @@
 {
   "schema": "rust-anything/bridge@1",
-  "root": "../..",
+  "root": "../../../portable/analysis",
   "unit": "tv_timeshift.py",
   "language": "python",
   "kind": "pyo3",
