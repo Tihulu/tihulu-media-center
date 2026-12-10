@@ -1,0 +1,140 @@
+{"fn": "advisory_difference_noticed", "args": [10500, 9000]}
+{"fn": "advisory_difference_noticed", "args": [10499, 9000]}
+{"fn": "advisory_difference_noticed", "args": [10501, 9000]}
+{"fn": "apply_radio_buffer_decision", "args": [true, 9000, 0, true, "0x12ab"]}
+{"fn": "apply_radio_buffer_decision", "args": [true, 9000, 0, false, ""]}
+{"fn": "apply_radio_buffer_decision", "args": [false, 9000, 9000, true, "12ab"]}
+{"fn": "apply_radio_buffer_decision", "args": [true, 9000, 0, true, ""]}
+{"fn": "apply_radio_buffer_decision", "args": [true, 9000, 0, true, "zzz"]}
+{"fn": "apply_radio_buffer_decision", "args": [true, 9000, 0, true, "0x123456789"]}
+{"fn": "apply_radio_buffer_decision", "args": [true, 9000, 0, true, "0x12abz"]}
+{"fn": "apply_radio_buffer_decision", "args": [true, 9000, 0, true, null]}
+{"fn": "apply_radio_buffer_decision", "args": [true, 9000, 0, true, 42]}
+{"fn": "apply_radio_buffer_decision", "args": [false, 0, 0, true, "12ab"]}
+{"fn": "apply_radio_buffer_decision", "args": [true, 9000, 9000, true, "0x12ab"]}
+{"fn": "apply_radio_buffer_decision", "args": [true, 9000, 0, true, "12ab"]}
+{"fn": "auto_adjusts_now", "args": [true, 4, 60000, 0]}
+{"fn": "auto_adjusts_now", "args": [true, 3, 60000, 0]}
+{"fn": "auto_adjusts_now", "args": [true, 4, 29999, 0]}
+{"fn": "auto_adjusts_now", "args": [true, 4, 30001, 0]}
+{"fn": "auto_adjusts_now", "args": [false, 8, 90000, 0]}
+{"fn": "buffer_ms_for_slider_step", "args": [0]}
+{"fn": "buffer_ms_for_slider_step", "args": [120]}
+{"fn": "buffer_persistence", "args": [false, 9000]}
+{"fn": "buffer_persistence", "args": [true, 9000]}
+{"fn": "buffer_persistence", "args": [true, 99000]}
+{"fn": "clamp_buffer_ms", "args": [15000]}
+{"fn": "clamp_buffer_ms", "args": [9000]}
+{"fn": "clamp_buffer_ms", "args": [99000]}
+{"fn": "clamp_buffer_ms", "args": [0]}
+{"fn": "clamp_buffer_ms", "args": [60000]}
+{"fn": "clamp_buffer_ms", "args": [60001]}
+{"fn": "clamp_buffer_ms", "args": [-5]}
+{"fn": "clamp_buffer_ms", "args": [14500]}
+{"fn": "clamp_buffer_ms", "args": [12000]}
+{"fn": "clamp_buffer_ms", "args": [12]}
+{"fn": "clamp_buffer_ms", "args": [61000]}
+{"fn": "clamp_buffer_ms", "args": [59999]}
+{"fn": "clamp_buffer_ms", "args": [1]}
+{"fn": "clamp_buffer_ms", "args": [250]}
+{"fn": "clamp_buffer_ms", "args": [499]}
+{"fn": "clamp_buffer_ms", "args": [500]}
+{"fn": "clamp_buffer_ms", "args": [999]}
+{"fn": "clamp_buffer_ms", "args": [10000]}
+{"fn": "clamp_buffer_ms", "args": [7000]}
+{"fn": "display_value_for_buffer", "args": [60000, true]}
+{"fn": "display_value_for_buffer", "args": [0, true]}
+{"fn": "display_value_for_buffer", "args": [59999, true]}
+{"fn": "display_value_for_buffer", "args": [14500]}
+{"fn": "display_value_for_buffer", "args": [60001]}
+{"fn": "display_value_for_buffer", "args": [1, true]}
+{"fn": "display_value_for_buffer", "args": [499, true]}
+{"fn": "display_value_for_buffer", "args": [500, true]}
+{"fn": "display_value_for_buffer", "args": [999, true]}
+{"fn": "display_value_for_buffer", "args": [14500, true]}
+{"fn": "display_value_for_buffer", "args": [60001, true]}
+{"fn": "end_to_end_latency_s", "args": [2.5, 2.5]}
+{"fn": "end_to_end_latency_s", "args": [0, 0]}
+{"fn": "initial_spinbox_value", "args": [9000]}
+{"fn": "initial_spinbox_value", "args": [null, 7000]}
+{"fn": "initial_spinbox_value", "args": []}
+{"fn": "initial_spinbox_value", "args": [99000]}
+{"fn": "is_valid_playing_sid", "args": ["0x12ab"]}
+{"fn": "is_valid_playing_sid", "args": ["12ab"]}
+{"fn": "is_valid_playing_sid", "args": [""]}
+{"fn": "is_valid_playing_sid", "args": ["zzz"]}
+{"fn": "is_valid_playing_sid", "args": ["0x123456789"]}
+{"fn": "is_valid_playing_sid", "args": ["0x12abz"]}
+{"fn": "is_valid_playing_sid", "args": [null]}
+{"fn": "is_valid_playing_sid", "args": [42]}
+{"fn": "is_valid_playing_sid", "args": ["0"]}
+{"fn": "is_valid_playing_sid", "args": ["ABCDEF01"]}
+{"fn": "is_valid_playing_sid", "args": ["a"]}
+{"fn": "p80_lag_sample", "args": [[]]}
+{"fn": "p80_lag_sample", "args": [[10, 20, 30, 40, 50, 60, 70, 80]]}
+{"fn": "p80_lag_sample", "args": [[5]]}
+{"fn": "p80_lag_sample", "args": [[1, 2]]}
+{"fn": "p80_lag_sample", "args": [[3]]}
+{"fn": "p80_lag_sample", "args": [[0, 1, 2, 3, 4, 5, 6, 7]]}
+{"fn": "recommendation_above_ceiling", "args": [50000, 40000]}
+{"fn": "recommendation_above_ceiling", "args": [700, 5000]}
+{"fn": "recommended_buffer_ms", "args": [700, 5000]}
+{"fn": "recommended_buffer_ms", "args": [0, 0]}
+{"fn": "recommended_buffer_ms", "args": [50000, 40000]}
+{"fn": "recommended_buffer_ms", "args": [1000, 0]}
+{"fn": "render_status", "args": ["Requested %1ms cache at media reopen; captions restarted to discard old audio timeline. DAC delay unverified.", 9000]}
+{"fn": "render_status", "args": ["Extra cache %1ms saved for the next station. No receiver restart.", 9000]}
+{"fn": "render_status", "args": ["Requested %1ms cache at media reopen; captions restarted to discard old audio timeline. DAC delay unverified.", 0]}
+{"fn": "render_status", "args": ["Radio extra buffer unchanged: %1 ms. No audio restart.", 0]}
+{"fn": "render_status", "args": ["Radio extra buffer unchanged: %1 ms. No audio restart.", 9000]}
+{"fn": "render_status", "args": ["x %1 y", 7]}
+{"fn": "requested_playback_buffer_ms", "args": [true, 9000]}
+{"fn": "requested_playback_buffer_ms", "args": [false, 9000]}
+{"fn": "requested_playback_buffer_ms", "args": [false, 0]}
+{"fn": "requested_playback_buffer_ms", "args": [false, 60000]}
+{"fn": "requested_playback_buffer_ms", "args": [true, 0]}
+{"fn": "requested_playback_buffer_ms", "args": [true, 99000]}
+{"fn": "rolling_lag_samples", "args": [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]}
+{"fn": "rolling_lag_samples", "args": [[]]}
+{"fn": "rolling_lag_samples", "args": [[3, 1, 2]]}
+{"fn": "selected_buffer_ms", "args": [12, true]}
+{"fn": "selected_buffer_ms", "args": [12000]}
+{"fn": "selected_buffer_ms", "args": [12]}
+{"fn": "selected_buffer_ms", "args": [0, true]}
+{"fn": "selected_buffer_ms", "args": [61, true]}
+{"fn": "slider_step_for_buffer", "args": [0]}
+{"fn": "slider_step_for_buffer", "args": [250]}
+{"fn": "slider_step_for_buffer", "args": [60000]}
+{"fn": "slider_step_for_buffer", "args": [60001]}
+{"fn": "slider_step_for_buffer", "args": [-5]}
+{"fn": "slider_step_for_buffer", "args": [1]}
+{"fn": "slider_step_for_buffer", "args": [499]}
+{"fn": "slider_step_for_buffer", "args": [500]}
+{"fn": "slider_step_for_buffer", "args": [1000]}
+{"fn": "slider_step_for_buffer", "args": [59999]}
+{"fn": "stored_buffer_preference", "args": [9000, null]}
+{"fn": "stored_buffer_preference", "args": [null, 7000]}
+{"fn": "stored_buffer_preference", "args": [null, null]}
+{"fn": "stored_buffer_preference", "args": [99000, null]}
+{"fn": "stored_buffer_preference", "args": [9000]}
+{"fn": "stored_buffer_preference", "args": [null]}
+{"fn": "suggested_buffer_ms", "args": [null, 4200]}
+{"fn": "suggested_buffer_ms", "args": [5.8, 9000]}
+{"fn": "suggested_buffer_ms", "args": [5.8, 0]}
+{"fn": "suggested_buffer_ms", "args": [1.3, 0]}
+{"fn": "validate_benchmark_buffer", "args": [0]}
+{"fn": "validate_benchmark_buffer", "args": [1]}
+{"fn": "validate_benchmark_buffer", "args": [60000]}
+{"fn": "validate_benchmark_buffer", "args": [60001]}
+{"fn": "validate_benchmark_buffer", "args": [-1]}
+{"fn": "validate_host_audio_cache", "args": [0]}
+{"fn": "validate_host_audio_cache", "args": [1]}
+{"fn": "validate_host_audio_cache", "args": [12000]}
+{"fn": "validate_host_audio_cache", "args": [60000]}
+{"fn": "validate_host_audio_cache", "args": [60001]}
+{"fn": "validate_host_audio_cache", "args": [-1]}
+{"fn": "validate_host_audio_cache", "args": [true]}
+{"fn": "validate_host_audio_cache", "args": [false]}
+{"fn": "validate_host_audio_cache", "args": [2.5]}
+{"fn": "validate_host_audio_cache", "args": ["500"]}
+{"fn": "validate_host_audio_cache", "args": [null]}

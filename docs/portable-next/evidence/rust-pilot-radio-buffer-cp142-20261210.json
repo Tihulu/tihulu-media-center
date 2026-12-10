@@ -1,0 +1,59 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.buffer Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the radio-buffer surface proven byte-identical",
+  "date": "2026-12-10",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "6c58ad1",
+  "head_at_finish": "6c58ad1",
+  "head_note": "the commit carrying this evidence records itself; 6c58ad1 (CP141) is the verified head at evidence-write time, as in CP122-CP141",
+  "autonomy": "owner instruction 'devam et otomize' (2026-12-10, CP141 devamı): continue the byte-identical Rust proof with the next frozen decision half, the radio.buffer surface, and place it under the version directory opened in CP140. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP142",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/radio-buffer-rs/**",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-radio-buffer-cp142-20261210.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/radio_buffer.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the radio.buffer surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with the unit's own tests (--from-tests) plus --messages. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/radio_buffer.py (22 exported functions) is byte-identical on all 1709 recorded cases, error messages included, with 100% of the original's lines covered",
+    "unit": "portable/analysis/radio_buffer.py (the frozen decision surface: the qBound clamp chain, the spinner/slider conversions, the persistence payload, the apply decision with the station guard, the rolling p80 advisory estimate and the validation guards)",
+    "crate": "radio-buffer-rs under versions/v0.3.0-portable-next-20261210 (652 lines of Rust for 441 counted Python lines, 1.5x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded via `record --messages --from-tests -- python3 -m unittest test_radio_buffer` (1709 cases: the unit's own tests plus the generated inputs)",
+    "semantics_fixed_this_round": [
+      "the bridge's inferred f64/bool signatures were corrected to the value semantics the frozen lines actually have (the units flags, the advisory timestamps, the cache guards): an explicit None flag is truthiness-coerced exactly like the frozen ternary coerces it, and an absent flag is the frozen False default",
+      "int() is ported with the interpreter's own rules: a bool is the int it is, a float truncates toward zero, a non-finite float is refused by name, a decimal string is parsed with blanks and single underscores between digits, and an unparseable string is refused with the interpreter's %.200R precision — the quoted literal is clipped to 200 characters, the closing quote itself can be dropped",
+      "str()/repr() carries the interpreter's quote choice and escapes (a string holding ' and not \" is repr'd with double quotes, backslash/newline/tab and control characters are escaped), so a value substituted into a status sentence prints exactly as the frozen .arg() would print it",
+      "the arithmetic operators follow the frozen operands: int*int stays an int, a str/list repeats by the integer operand, the subtraction refuses every other pair, the true division refuses a value it cannot carry, the floor division floors toward negative infinity and math.ceil keeps the interpreter's own 'must be real number, not X' refusal for a value that is not one",
+      "the frozen max(0, x) comparison, the min/max clamps keeping their winning operands, the frozen '0 <= v <= 60000' chain raising the interpreter's comparison TypeError (never the frozen refusal) for a value the bounds cannot compare with, and the strict type(x) is int check that refuses a bool",
+      "the frozen playing-station identifier class (an optional 0x prefix and at most eight hex digits, the whole identifier consumed) with full-match semantics, and the frozen apply order: the GATED desired value, the unchanged answer that never restarts audio, the refused reopen for a malformed identifier while playing, the media reopen otherwise and the deferred request with nothing playing"
+    ],
+    "not_claimed": [
+      "no player, no libVLC, no welle.io, no DVB device, no file system, no slider, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (port.rs port of the 22 frozen decisions, the manual argument binder for the absent-vs-None distinction, the bridge-library delegation for the recorder's float encoding, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages; the held-out draw re-checks the port on every run: 101 fresh + 106 perturbed inputs in the final run from the version directory)",
+    "coordinator_note": "every diff/clippy/panics failure (the int() message's %.200R precision, the str()/repr() quote rules, the ceil order and its own refusal, the -0 slice) was fixed in the port itself until the gate passed with no suppression: 20 of 20 checks green"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything bridge/record/build/diff/gate radio-buffer-rs from versions/v0.3.0-portable-next-20261210 (all inside the isolated worktree)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (2 exempted via recorded-literal: the two status sentences the frozen module spells as adjacent literal pieces), runtime, spawns, tests, error cases (both raising functions have recorded failing cases), panics, build, recording (1709 cases unchanged), coverage 127 of 127 original lines (100%), api (all 22 exports), behavior 1709/1709, held-out 101 fresh + 106 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): radio.buffer keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}
