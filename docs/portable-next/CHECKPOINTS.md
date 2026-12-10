@@ -4939,3 +4939,43 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   portable/analysis + portable/host -> 1918 passed, 20 skipped;
   guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP144 — SEKİZİNCİ RUST PİLOTU (asr.queue.integrity, alt ajan Nemotron 550B): 20/20 kapı yeşil, 499/499 birebir
+
+- SAHİP TALİMATI ("surekli sana devam demeyeyim coklu subagentlar
+  acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle",
+  2026-12-10): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü;
+  bu pisti Nemotron 3 Ultra 550B şeridi yaptı, koordinatör kapıları
+  versions/ dizininden YENİDEN koşup doğruladı.
+- GERÇEK SONUÇ: `queue_integrity.py`'nin iki modül düzeyi kararının Rust
+  portu (`versions/v0.3.0-portable-next-20261210/queue-integrity-rs`)
+  rust-anything kapılardan TAMAMEN geçti (exit 0): 499/499 kayıt birebir
+  VE `--messages` ile hata metinleri de birebir; held-out 49 taze + 53
+  bozulmuş girdi özgün; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (518 satır Rust / 356 satır Python), literals
+  (yok), runtime, spawns, tests, error cases, panics, build, recording, api.
+- SINIR DÜRÜSTLÜĞÜ: CaptionPacketGuard / TransportContinuityMeter /
+  CaptionQueueIntegrity sınıfları genel öznitelikleri korunduğu için
+  köprü onları PYTHON'da bırakır; bu yüzden satır kapsamı 58/242 (%23) —
+  KÖPRÜLENEN kararlar tam kapsamlı, sınıflar portun dışıdır. Kapsam
+  numarası olduğu gibi rapor edildi, saklanmadı.
+- BU TURDA DÜZELTİLEN SEMANTİK (portta bastırma YOK): donmu karışık
+  parametre yüzeyi segments/text'i konumsal, kalanı yalnızca-anahtar
+  sözcük olarak bağlar (elle (*args, **kwargs) bağlayıcısı); truthiness,
+  `and`/`or` kısa devre, nesne-olmayanlarda getattr (çağıranın kendi türü
+  adıyla AttributeError) ve yineleme semantiği (dict anahtarlar, str
+  karakterler); kaydedicinin özel float kodlaması köprü kütüphanesinin
+  kendi yardımcılarıyla; donmu regex sınıfları birebir (Rust regex
+  kutusunun desteklemediği look-ahead _SPELLED_TESTSEITE için elle
+  yazıldı, _TEST_PAGE_ONLY'in büyük/küçük harf bayrağı korundu).
+- SINIRLAR (sahte iddia YOK): Whisper çALIŞTIRMA, SQLite, kuyruk, altyazı
+  deposu, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının
+  birebir hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-queue-integrity-cp144-20261210.json`.
+  Registry DEĞİŞMEDİ (CP133 politikası): asr.queue.integrity UNVERIFIED
+  kalır; iki küresel bayrak false, data_fixture_verified false; ağırlıklı
+  ölçüm %30,51 (18,0/59).
+- Kapılar: queue-integrity gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
