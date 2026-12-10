@@ -1,0 +1,59 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "remote.mobile Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the remote-mobile surface proven byte-identical",
+  "date": "2026-12-10",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "29e62ce",
+  "head_at_finish": "29e62ce",
+  "head_note": "the commit carrying this evidence records itself; 29e62ce (CP144) is the verified head at evidence-write time, as in CP122-CP144",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle' (2026-12-10): the byte-identical Rust proof continues with parallel subagents; this pilot was executed by the Step 5 Preview subagent lane and re-verified by the coordinator. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP145",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/remote-mobile-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-remote-mobile-cp145-20261210.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/remote_mobile.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the remote.mobile surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/remote_mobile.py (17 exported functions) is byte-identical on all 1841 recorded cases (1041 of them error cases, error TEXT compared), and the held-out draw matches on every run",
+    "unit": "portable/analysis/remote_mobile.py (the frozen decision surface: the service-change decision, the live/streaming flags, the expiry and history bounds, the caption event and gates, the command classification and the player/video gates)",
+    "crate": "remote-mobile-rs under versions/v0.3.0-portable-next-20261210 (1021 lines of Rust for 345 counted Python lines, 3.0x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages plus the unit's own tests (1841 cases; the subagent verified the gate five times, including from the version directory after the move)",
+    "semantics_fixed_this_round": [
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} honoured through truthiness, type_name, str(), the comparisons and int()",
+      "snapshot_answer — the only function with Python defaults — binds through the manual (*args, **kwargs) binder, so an absent argument gets the frozen default (streaming=False, mode=\"phone\", the rest None) while an explicit None stays None; both shapes appear in the recording",
+      "the frozen `and`/`or` short-circuit (the is_live / should_expire / video_enable_gates comparisons only run past a truthy service id), `is not None`, the strict `type(x) is int/bool/str` checks and `==` across int/float",
+      "str() with the interpreter's Unicode spellings for dicts and lists and its float spelling, int() with the interpreter's string/bytes/float rules, dict()/list()/iteration with the interpreter's error spellings, the character-slicing caps and str.upper()'s full Unicode mapping, with key-order-preserving result maps"
+    ],
+    "coverage_note": "175 of 190 original lines (92%); the unexercised lines are the non-mapping `translations` branch (the test/generator palette has no such case) and desktop_caption_gate's value gates: a callable gui_attached never crosses the bridge as callable — the recorder hands it over as the plain {\"$object\": \"function\", …} marker dict, which is what the original saw, so the not-attached RuntimeError IS the recorded behaviour and the port reproduces exactly that",
+    "not_claimed": [
+      "no DBus, no socket, no server, no player, no GUI, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent lane: port.rs/lib.rs, the binder, the interpreter's str()/int() rules, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate remote-mobile-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (2 exempted via recorded-literal), runtime, spawns, tests, error cases (all 7 raising functions have recorded failing cases), panics, build, recording (1841 cases unchanged), coverage 175 of 190 original lines (92%), api (all 17 exports), behavior 1841/1841, held-out 203 fresh + 50 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): remote.mobile keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

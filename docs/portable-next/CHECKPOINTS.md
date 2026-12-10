@@ -4979,3 +4979,50 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP145 — DOKUZUNCU RUST PİLOTU (remote.mobile, alt ajan Step 5 Preview): 20/20 kapı yeşil, 1841/1841 birebir
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-10, CP144
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü; bu
+  pisti Step 5 Preview şeridi yaptı, koordinatör kapıları versions/
+  dizininden YENİDEN koşup doğruladı.
+- GERÇEK SONUÇ: `remote_mobile.py`'nin 17 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/remote-mobile-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 1841/1841 kayıt birebir (1041'i hata
+  vakası ve hata METİNLERİ de birebir); held-out 203 taze + 50 bozulmuş
+  girdi özgün; fmt, clippy, cargo test, unsafe, lockfile, advisories,
+  ported, size (1021 satır Rust / 345 satır Python), literals (2 tanesi
+  recorded-literal ile muaflıkta), runtime, spawns, tests, error cases
+  (hataya çalışan 7 fonksiyonun tamamında kayıtlı hatalı vaka), panics,
+  build, recording, api.
+- KAPSAM DÜRÜSTLÜĞÜ: 190 satırın 175'i (%92); çalıştırılmayan satırlar
+  eşleme-olmayan `translations` dalı (test/üretici paletinde böyle vaka
+  yok) ve `desktop_caption_gate`'in değer gardları — çağrılabilir bir
+  `gui_attached` asla çağrılabilir OLARAK köprüden geçmez: kaydedici onu
+  düz `{"$object": "function", …}` işaretçi sözlüğü olarak verir, orijinal
+  de GÖRDÜĞÜ şey budur; bu yüzden kaydedilen davranışın kendisi
+  bağlanmamış RuntimeError'udur ve port bunu birebir üretir (portun
+  `callable()` dokümanı).
+- BU TURDA DÜZELTİLEN SEMANTİK (portta bastırma YOK): kaydedicinin özel
+  float kodlaması truthiness, type_name, str(), karşılaştırmalar ve
+  int() boyunca; `snapshot_answer` (varsayılanlı tek fonksiyon) elle
+  bağlayıcıyla bağlanır — eksik argüman donmu varsayılanı alır
+  (streaming=False, mode="phone", kalanı None) ama açık None None kalır,
+  iki şekil de kayıtta; donmu `and`/`or` kısa devre (is_live /
+  should_expire / video_enable_gates karşılaştırmaları yalnızca truthy
+  servis kimliğinden sonra çalışır), `is not None`, kesin
+  `type(x) is int/bool/str` kontrolleri ve int/float arası `==`; str(),
+  int(), dict()/list()/yineleme, karakter dilimleme sınırları ve
+  str.upper()'ın tam Unicode eşlemesi, anahtar sırasını koruyan sonuç
+  eşlemleriyle.
+- SINIRLAR (sahte iddia YOK): DBus, soket, sunucu, oynatıcı, GUI, ağ ve
+  KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının birebir
+  hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-remote-mobile-cp145-20261210.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): remote.mobile UNVERIFIED kalır; iki küresel
+  bayrak false, data_fixture_verified false; ağırlıklı ölçüm %30,51
+  (18,0/59).
+- Kapılar: remote-mobile gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
