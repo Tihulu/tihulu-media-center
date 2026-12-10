@@ -5094,3 +5094,44 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP148 — ON İKİNCİ RUST PİLOTU (ai.model.market, alt ajan GPT-6.2 Astra): 20/20 kapı yeşili, 3280/3280 birebir
+
+- SAHİP TALİMATI ("GPT 6.2 Astra GLM 5.3 step 5 preview modelleriyle
+  subagentlar calistirabilirsin devam et", 2026-12-10, CP147 devamı):
+  bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü; bu pisti
+  GPT-6.2 Astra şeridi yaptı, koordinatör kapıları versions/ dizininden
+  YENİDEN koşup doğruladı.
+- GERÇEK SONUÇ: `model_market.py`'nin 32 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/model-market-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 3280/3280 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 272 taze + 168
+  bozulmuş girdi özgün; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (480 satır Rust / 506 satır Python), runtime,
+  spawns, tests, error cases, panics, build, recording, api.
+- KAPSAM DÜRÜSTLÜĞÜ: 233 satırın 223'ü (%95); çalıştırılmayan satırlar
+  uzak listeleme dalı ve test/üretici paletinin ulaşmadığı iki gard
+  (model_market.py 270-274, 636-637, 639-640, 652).
+- LİTERALS DURUMU (dürüst): donmu modül üç reddin cümlesini bitişik
+  literal parçalarıyla yazar; port HER ÜÇÜNÜ aynı parçalardan kurar —
+  hiçbir cümle uydurulmadı, kısaltılmadı veya yeniden yazılmadı (3280
+  vaka hata metinleriyle birebir olduğu için bu kanıtlanır). İki tanesi
+  `// recorded-literal:` işaretçisiyle muaflıkta (kapı en fazla iki
+  tanir); üçüncüsü kapının TOLERE ETTİĞİ tek danışma değeri olarak kalır
+  ("compute it unless the original takes it from a library" notuyla) —
+  çünkü donmu modülün kendi parçalarından birebir kurulmuştur.
+- KOORDİNATÖR NOTU: literals işaretçisi concat! ifadesinin İÇİNE
+  konulmalıdır — satır sonuna konan işaretçi kendi sabitini DEĞİL
+  sonraki bildirimi muaf tutar (alt ajanın ilk denemesi bu yüzden
+  başarısız oldu); düzeltmeden sonra kapı geçti.
+- SINIRLAR (sahte iddia YOK): model indirme, kurulum, dosya yazma, ağ ve
+  KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının birebir
+  hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-model-market-cp148-20261210.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): ai.model.market UNVERIFIED kalır; iki
+  küresel bayrak false, data_fixture_verified false; ağırlıklı ölçüm
+  %30,51 (18,0/59).
+- Kapılar: model-market gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
