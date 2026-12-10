@@ -1,0 +1,61 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "translation.market Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the translation-market surface proven byte-identical",
+  "date": "2026-12-10",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "dd883a1",
+  "head_at_finish": "dd883a1",
+  "head_note": "the commit carrying this evidence records itself; dd883a1 (CP145) is the verified head at evidence-write time, as in CP122-CP145",
+  "autonomy": "owner instruction 'GPT 6.2 Astra modelinde subagentlar calistirabilirsin' (2026-12-10): the byte-identical Rust proof continues with parallel subagents, now including GPT-6.2 Astra lanes; this pilot was executed by the GPT-6.2 Astra subagent lane and re-verified by the coordinator. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP147",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/translation-market-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-translation-market-cp147-20261210.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/translation_market.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the translation.market surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/translation_market.py (32 exported functions) is byte-identical on all 2277 recorded cases, error messages included; the unit's own 75 tests also pass against the Rust exports",
+    "unit": "portable/analysis/translation_market.py (the frozen decision surface: the language/token mappings, the install and self-test refusals, the download and checkpoint guards, the shared-embedding decisions and the removal outcomes)",
+    "crate": "translation-market-rs under versions/v0.3.0-portable-next-20261210 (501 lines of Rust for 478 counted Python lines, 1.0x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages plus the unit's own tests (2277 cases; all 75 unit tests pass with the Rust exports substituted)",
+    "coverage_note": "220 of 227 original lines (96%); the unexercised lines are the tokenizer branch the test/generator palette does not reach (translation_market.py 301-303, 305-308)",
+    "semantics_fixed_this_round": [
+      "the interpreter's str()/repr() spellings (Unicode dict/list repr, the float spelling, the quote choice and escapes) and int()'s string/bytes/float rules, so a substituted value prints exactly as the frozen .arg()/format would print it",
+      "the strict `type(x) is int/bool/str` checks, `==` across int/float, `is not None` and the and/or short-circuit that keeps the guards in the frozen order",
+      "dict()/list()/iteration with the interpreter's error spellings, character-slicing caps, min/max keeping the winning operand and key-order-preserving result maps",
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} honoured through truthiness, type_name, str(), the comparisons and int()",
+      "the frozen sentence the module spells as adjacent literal pieces is rebuilt from the same pieces (1 value exempted via `// recorded-literal:`)"
+    ],
+    "not_claimed": [
+      "no model download, no install, no file write, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "openai/openai/gpt-6.2-astra (subagent lane: port.rs/lib.rs, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished, and added the recorded-literal marker on the sentence the frozen module spells as adjacent literal pieces so the literals check reports it as exempted rather than unspelled"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate translation-market-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (1 exempted via recorded-literal), runtime, spawns, tests, error cases (all 3 raising functions have recorded failing cases), panics, build, recording (2277 cases unchanged), coverage 220 of 227 original lines (96%), api (all 32 exports), behavior 2277/2277, held-out 137 fresh + 90 perturbed",
+    "unit_tests": "the frozen unit's own 75 tests pass with the Rust exports substituted (subagent verification)",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): translation.market keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

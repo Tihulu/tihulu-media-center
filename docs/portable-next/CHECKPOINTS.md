@@ -5026,3 +5026,71 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP146 — ONUNCU RUST PİLOTU (settings.channels, alt ajan GPT-6.2 Astra): 20/20 kapı yeşil, 3328/3328 birebir
+
+- SAHİP TALİMATI ("GPT 6.2 Astra modelinde subagentlar calistirabilirsin",
+  2026-12-10, CP145 devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA
+  sürdürüldü; bu pisti GPT-6.2 Astra şeridi yaptı, koordinatör kapıları
+  versions/ dizininden YENİDEN koşup doğruladı.
+- GERÇEK SONUÇ: `channel_prefs.py`'nin 27 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/channel-prefs-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 3328/3328 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 530 taze + 550
+  bozulmuş girdi özgün; birimizin KENDİ 38 testi de Rust ihraçlarıyla
+  GEÇİYOR; fmt, clippy, cargo test, unsafe, lockfile, advisories, ported,
+  size (385 satır Rust / 519 satır Python), literals (yok), runtime,
+  spawns, tests, error cases (hataya çalışan 6 fonksiyonun tamamında kayıtlı
+  hatalı vaka), panics, build, recording, api.
+- KAPSAM DÜRÜSTLÜĞÜ: 241 satırın 216'sı (%89); çalıştırılmayan satırlar
+  test/üretici paletinin ulaşmadığı dosya-adı politikası dalı ve
+  `visible_curated_rows` — çağrılabilir bir biçimlendirici çağırdığı için
+  (çağrılabilir asla köprüden geçmez) Python'da kalır, tıpkı birimizin
+  kendi testinin belirttiği gibi.
+- SINIRLAR (sahte iddia YOK): Qt, ayar dosyası, HOME okuma/yazma, GUI, ağ
+  ve KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının birebir
+  hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-channel-prefs-cp146-20261210.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): settings.channels UNVERIFIED kalır; iki
+  küresel bayrak false, data_fixture_verified false; ağırlıklı ölçüm
+  %30,51 (18,0/59).
+- Kapılar: channel-prefs gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP147 — ON BİRİNCİ RUST PİLOTU (translation.market, alt ajan GPT-6.2 Astra): 20/20 kapı yeşil, 2277/2277 birebir
+
+- SAHİP TALİMATI ("GPT 6.2 Astra modelinde subagentlar calistirabilirsin",
+  2026-12-10, CP146 devamı): aynı çoklu alt ajan düzeni; bu pisti de
+  GPT-6.2 Astra şeridi yaptı, koordinatör kapıları versions/ dizininden
+  YENİDEN koşup doğruladı.
+- GERÇEK SONUÇ: `translation_market.py`'nin 32 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/translation-market-rs`)
+  rust-anything kapılardan TAMAMEN geçti (exit 0): 2277/2277 kayıt
+  birebir VE `--messages` ile hata metinleri de birebir; held-out 137 taze
+  + 90 bozulmuş girdi özgün; birimizin KENDİ 75 testi de Rust
+  ihraçlarıyla GEÇİYOR; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (501 satır Rust / 478 satır Python), literals
+  (1 tanesi recorded-literal ile muaflıkta), runtime, spawns, tests, error
+  cases (hataya çalışan 3 fonksiyonun tamamında kayıtlı hatalı vaka),
+  panics, build, recording, api.
+- KAPSAM DÜRÜSTLÜĞÜ: 227 satırın 220'si (%96); çalıştırılmayan satırlar
+  tokenizer dalı (test/üretici paletinin ulaşmadığı, translation_market.py
+  301-303, 305-308).
+- KOORDİNATÖR MÜDAHALESİ: alt ajan bitirdiğinde literals kontrolü donmu
+  modülün bitişik literal parçalarıyla yazdığı bir cümleyi "hiç
+  yazılmamış" olarak bildiriyordu; coordinatör o cümleye `recorded-literal`
+  işaretçisini ekleyip kapıyı yeniden koştu — kontrol artık onu
+  "muaflıkta" olarak raporluyor, exit 0.
+- SINIRLAR (sahte iddia YOK): model indirme, kurulum, dosya yazma, ağ ve
+  KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının birebir
+  hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-translation-market-cp147-20261210.json`.
+  Registry DEĞİŞMEDİ (CP133 politikası): translation.market UNVERIFIED
+  kalır; iki küresel bayrak false, data_fixture_verified false; ağırlıklı
+  ölçüm %30,51 (18,0/59).
+- Kapılar: translation-market gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
