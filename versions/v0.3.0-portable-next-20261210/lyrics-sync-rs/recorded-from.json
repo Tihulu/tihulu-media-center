@@ -1,0 +1,27 @@
+{
+  "unit": "lyrics_sync.py",
+  "files": 1,
+  "fingerprint": "4aa80959e8617322",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 1658,
+  "cases_hash": "3a5e6aeb32947c7b",
+  "coverage": {
+    "lines": 405,
+    "reached": 256,
+    "files": [
+      {
+        "file": "lyrics_sync.py",
+        "lines": 405,
+        "reached": 256,
+        "missed": "213-217, 220-221, 291-292, 377, 417, 450-451, 454-458, 478-495, 499-502, 506-511, 515-518, 520-524, 534-541, 543-560, 564-572, 576-579, 581-592, 594-607, 609-612, 615-639"
+      }
+    ]
+  },
+  "generated": 1658,
+  "dropped": 0,
+  "inapplicable": 0
+}

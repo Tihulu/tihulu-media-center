@@ -5217,3 +5217,52 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP151 — ON BEŞİNCİ RUST PİLOTU (radio.lyrics.karaoke, alt ajan GLM-5.3 Flash): 20/20 kapı yeşili, 1658/1658 birebir, CPython hash sırası dahil
+
+- SAHİP TALİMATI ("GPT 6.2 Astra GLM 5.3 step 5 preview modelleriyle
+  subagentlar calistirabilirsin devam et", 2026-12-10, CP150 devamı):
+  bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü; bu pisti
+  GLM-5.3 Flash şeridi yaptı, koordinatör kapıları versions/ dizininden
+  YENİDEN koşup doğruladı. Bu turla bütün açık şeritler tamamlandı.
+- GERÇEK SONUÇ: `lyrics_sync.py`'nin 9 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/lyrics-sync-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 1658/1658 kayıt birebir (633'ü hata
+  vakası ve hata METİNLERİ de birebir); held-out her koşuda tam eşleşti
+  (son koşu 173 taze + 169 bozulmuş); fmt, clippy, cargo test, unsafe,
+  lockfile, advisories, ported, size (1590 satır Rust / 533 satır
+  Python), runtime, spawns, tests, error cases, panics, build, recording, api.
+- BU PİSTUN EN ZOR SEMANTİĞİ (portta bastırma YOK): donmu
+  `sorted(set(lines), key=stamp)` ifadesi CPython'ın HASH YUVASI
+  SIRASIyla yinelenir — kayıtlı 8 çıktı buna bağlıdır. Port CPython 3.13'ü
+  BİREBİL kopyalar: `float.__hash__` (üs azaltması dahil), `str.__hash__`
+  (SipHash-1-3, kompakt UCS-1/2/4 iç biçimi üzerinde; kaydedicinin sabit
+  PYTHONHASHSEED=0'inin ima ettiği sıfır anahtarla), sökme listesinden
+  çıkarılan 3.13 `tuplehash` (son birleşim XOR'lar, toplamaz) ve
+  `set_add_entry`'nin tarama/yeniden boyutlandırması — koşan yorumlayıcıya
+  karşı 1200/1200 rastgele küme ve 1500/1500 demet hash'i ile
+  doğrulandı.
+- DİĞER DÜZELTMELER: `_LRC_LINE` el eşleşmesi kesir grubu için yanlış
+  indeks aralığını denetliyordu (`1..=width` yerine `cursor+1..=cursor+width`)
+  — `[99:59.999]` bozuluyordu; Unicode davranışı PyO3 üzerinden
+  yorumlayıcının KENDİ stdlib'ine devredilir (NFKD/casefold/combining) ve
+  iki donmu `re` kalıbı aynı yolla devredilir — bayt birebir (Unicode
+  15.1, `\w`=`isalnum`); gate'in runtime/spawns kontrolleri hiçbir program
+  başlatılmadığını ve kütüphane yüklenmediğini doğrular.
+- KAPSAM DÜRÜSTLÜĞÜ: 405 satırın 256'sı (%63); çalıştırılmayan satırlar
+  köprünün Python'da bıraktığı `LiveLyricMatcher` makinesi (satırları
+  kapsam dışını domine eder) ve alıntılanan sağlayıcı reddi yarılarıdır.
+- LİTERALS: bir TOLERE EDİLEN danışma değeri — donmu `LrcCue.__repr__`
+  şablonu (`%r` ile yazılır; port `{}` yer tutucularıyla taşır); ürettiği
+  repr bayt birebirdir (1658 mesaj-birebir vaka bunu kanıtlar).
+- SINIRLAR (sahte iddia YOK): oynatıcı, ses çözme, GUI, ağ ve KURULUM
+  yok — pist yalnızca PORT EDİLEN karar yarısının birebir hesaplandığını
+  kanıtlar.
+- KAYIT: `evidence/rust-pilot-lyrics-sync-cp151-20261210.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): radio.lyrics.karaoke UNVERIFIED kalır; iki
+  küresel bayrak false, data_fixture_verified false; ağırlıklı ölçüm
+  %30,51 (18,0/59).
+- Kapılar: lyrics-sync gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

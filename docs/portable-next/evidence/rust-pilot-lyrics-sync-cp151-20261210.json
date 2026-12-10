@@ -1,0 +1,61 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.lyrics.karaoke Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the lyrics-sync surface proven byte-identical, CPython hash-order included",
+  "date": "2026-12-10",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "80cb186",
+  "head_at_finish": "80cb186",
+  "head_note": "the commit carrying this evidence records itself; 80cb186 (CP150) is the verified head at evidence-write time, as in CP122-CP150",
+  "autonomy": "owner instruction 'GPT 6.2 Astra GLM 5.3 step 5 preview modelleriyle subagentlar calistirabilirsin devam et' (2026-12-10): the byte-identical Rust proof continues with parallel subagents; this pilot was executed by the GLM-5.3 Flash subagent lane and re-verified by the coordinator. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP151",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/lyrics-sync-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-lyrics-sync-cp151-20261210.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/lyrics_sync.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the radio.lyrics.karaoke surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests (including its randomized parity tests). The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/lyrics_sync.py (9 exported functions) is byte-identical on all 1658 recorded cases (633 of them error cases, error TEXT compared), and the held-out draw matched on every run",
+    "unit": "portable/analysis/lyrics_sync.py (the frozen decision surface: the LRC parse and cue lookup, the karaoke word anchors, the metadata/matching keys, the plain-text cleaning, the token split, the SRT timestamp and the cue blocks)",
+    "crate": "lyrics-sync-rs under versions/v0.3.0-portable-next-20261210 (1590 lines of Rust for 533 counted Python lines, 3.0x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded via `record --messages --from-tests -- python3 -m unittest test_lyrics_sync` (1658 cases: 568 from the unit's own tests including its randomized parity tests, 1090 generated)",
+    "hardest_semantics_fixed_this_round": [
+      "the frozen `sorted(set(lines), key=stamp)` iterates in CPython HASH-SLOT ORDER, so 8 recorded outputs depend on it: the port replicates CPython 3.13 exactly — `float.__hash__` (including the exponent reduction), `str.__hash__` (SipHash-1-3 over the compact UCS-1/2/4 internal form with the zero key the recorder's fixed PYTHONHASHSEED=0 implies), the disassembly-derived 3.13 `tuplehash` (whose final combine XORs, not adds) and `set_add_entry`'s probing and resize — validated 1200/1200 random sets and 1500/1500 tuple hashes against the running interpreter",
+      "the `_LRC_LINE` hand-match checked the wrong index range for the fraction group (`1..=width` instead of `cursor+1..=cursor+width`), which broke `[99:59.999]`",
+      "Unicode behaviour delegates to the interpreter's own stdlib through PyO3 (`unicodedata` NFKD/casefold/combining) and the two frozen `re` patterns are delegated the same way, so the port is byte-exact (Unicode 15.1, `\\w` = `isalnum`) without re-implementing them; the gate's runtime and spawns checks confirm no program is started and no library is loaded",
+      "the recorder's LrcCue objects cross as its `{\"$repr\": \"LrcCue\", \"text\": …}` encoding, and `parse_lrc`'s `provenance` distinguishes an absent argument (\"local\") from an explicit None"
+    ],
+    "coverage_note": "256 of 405 original lines (63%); the unexercised lines are the Python-retained `LiveLyricMatcher` machine (its own scoping keeps it in Python, and its lines dominate the uncovered ones) and the quoted provider-refusal halves",
+    "literals_note": "the literals check reports one tolerated advisory value: the frozen `LrcCue.__repr__` template, which the frozen class spells with `%r` and the port carries with `{}` placeholders (the repr it produces is byte-identical, which the 1658 message-exact cases prove)",
+    "not_claimed": [
+      "no player, no audio decode, no GUI, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/z-ai/glm-5.3-flash (subagent lane: port.rs/lib.rs, the CPython hash replication, the regex and Unicode delegation, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate lyrics-sync-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (1 tolerated advisory value: the frozen repr template), runtime, spawns, tests, error cases (the raising function has a recorded failing case), panics, build, recording (1658 cases unchanged), coverage 256 of 405 original lines (63%; the LiveLyricMatcher machine stays in Python), api (all 9 exports), behavior 1658/1658, held-out 173 fresh + 169 perturbed",
+    "subagent_verification": "the hash replication was validated 1200/1200 random sets and 1500/1500 tuple hashes against the running interpreter; the held-out draw matched on every run (174+175, 158+178, 159+173, 170+173, 163+171 and 173+169 in the coordinator's re-run)",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): radio.lyrics.karaoke keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}
