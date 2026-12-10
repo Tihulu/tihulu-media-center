@@ -1,0 +1,62 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.speakers.sound Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the speakers/sound surface proven byte-identical",
+  "date": "2026-12-10",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "88eb5e8",
+  "head_at_finish": "88eb5e8",
+  "head_note": "the commit carrying this evidence records itself; 88eb5e8 (CP148) is the verified head at evidence-write time, as in CP122-CP148",
+  "autonomy": "owner instruction 'GPT 6.2 Astra GLM 5.3 step 5 preview modelleriyle subagentlar calistirabilirsin devam et' (2026-12-10): the byte-identical Rust proof continues with parallel subagents. This lane was first attempted by a Step 5 Preview subagent, which died twice to the same infrastructure error ('OpenAI Chat stream ended without finish_reason'); it was then executed by a GPT-6.2 Astra subagent from the same on-disk state and re-verified by the coordinator. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP149",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/speakers-sound-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-speakers-sound-cp149-20261210.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/speakers_sound.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the asr.speakers.sound surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/speakers_sound.py (16 exported functions) is byte-identical on all 1643 recorded cases, error messages included; the unit's own 93 tests also pass against the Rust exports",
+    "unit": "portable/analysis/speakers_sound.py (the frozen decision surface: the PCM gates, the separation/acoustic guards, the sound-label and speaker-label decisions and the voice-type rows)",
+    "crate": "speakers-sound-rs under versions/v0.3.0-portable-next-20261210 (604 lines of Rust for 677 counted Python lines, 0.9x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages plus the unit's own tests (1643 cases; all 93 unit tests pass with the Rust exports substituted)",
+    "coverage_note": "310 of 444 original lines (69%); the unexercised lines are the class methods the bridge keeps in Python (the frozen module's own object surface), which is why the honest coverage is 69% while every bridged decision is covered",
+    "literals_note": "the literals check reports two tolerated advisory values, both the module's own strings used exactly as the frozen module uses them: the sound-label source the original spells with a unicode escape (\"AST AudioSet \\u00b7 approximate clip\") and the speaker label the port builds at runtime exactly as the frozen f-string does (\"[Voice {} · provisional]\"); the gate passes with them and no sentence was invented",
+    "semantics_fixed_this_round": [
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} honoured through truthiness, type_name, str(), the comparisons and int()",
+      "the interpreter's str()/repr() spellings (Unicode dict/list repr, the float spelling, the quote choice and escapes) and int()'s string/bytes/float rules, so a substituted value prints exactly as the frozen .arg()/format would print it",
+      "the strict `type(x) is int/bool/str` checks, `==` across int/float, `is not None` and the and/or short-circuit that keeps the guards in the frozen order",
+      "dict()/list()/iteration with the interpreter's error spellings, character-slicing caps, min/max keeping the winning operand and key-order-preserving result maps",
+      "the frozen label formatting is reproduced from the same pieces (the sound-label source with the frozen middle dot, the per-speaker label with the frozen separator and the 1-based index)"
+    ],
+    "not_claimed": [
+      "no Whisper run, no separation model, no audio device, no GUI, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "openai/openai/gpt-6.2-astra (subagent lane, resumed from the on-disk state a Step 5 Preview lane left after two infrastructure failures: port.rs/lib.rs, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate speakers-sound-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (two tolerated advisory values, both the module's own strings used exactly as the frozen module uses them), runtime, spawns, tests, error cases (all 5 raising functions have recorded failing cases), panics, build, recording (1643 cases unchanged), coverage 310 of 444 original lines (69%; the classes stay in Python), api (all 16 exports), behavior 1643/1643, held-out 124 fresh + 208 perturbed",
+    "unit_tests": "the frozen unit's own 93 tests pass with the Rust exports substituted (subagent verification)",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): asr.speakers.sound keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

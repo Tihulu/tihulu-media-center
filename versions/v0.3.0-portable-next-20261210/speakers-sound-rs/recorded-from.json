@@ -1,0 +1,27 @@
+{
+  "unit": "speakers_sound.py",
+  "files": 1,
+  "fingerprint": "0f44c20874dc2fb7",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 1643,
+  "cases_hash": "a02012a6b86f1e0a",
+  "coverage": {
+    "lines": 444,
+    "reached": 310,
+    "files": [
+      {
+        "file": "speakers_sound.py",
+        "lines": 444,
+        "reached": 310,
+        "missed": "224, 322-326, 329-331, 334-368, 380-381, 384-389, 391-392, 442-443, 446-449, 456, 468, 479, 489-490, 495-496, 501-502, 575, 644, 715-719, 723, 727-729, 739-740, 744, 756-760, 774-780, 782-783, 794-801, 812-816, 819-822, 825-832, 834-839, 844-849"
+      }
+    ]
+  },
+  "generated": 1643,
+  "dropped": 0,
+  "inapplicable": 0
+}
