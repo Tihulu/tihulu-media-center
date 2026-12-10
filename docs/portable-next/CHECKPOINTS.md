@@ -4744,3 +4744,32 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest portable/analysis + portable/host -> 1918 passed,
   20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP140 — versions/ ALTINDA SÜRÜM DİZİNİ: v0.3.0-portable-next-20261210 (dört pilot taşındı, kapılar yeni konumdan geçti)
+
+- SAHİP TALİMATI (2026-12-10): "yeni bi dir ac versions diye buna version
+  diri yarat onun altinda ekleyelim pushlari" — versions/ altında yeni
+  sürüm dizini açıldı ve push'lanan işlerin altına alındı.
+- YAPILAN: `versions/v0.3.0-portable-next-20261210/` açıldı; dört Rust
+  pilotu (record-ai-subtitles-rs, tv-epg-rs, tv-timeshift-rs, singing-rs)
+  ve `audit.jsonl` buraya TAŞINDI; her crate'nin `rust-anything.json`
+  kök yolu yeni konuma göre düzeltildi (`../../../portable/analysis`);
+  kök .gitignore kalıpları yeni yola göre güncellendi (target/ ve
+  *.abi3.so yine ignore).
+- YENİ KONUMDAN GERÇEK KANIT: dördünün `rust-anything gate`'i bu dizinden
+  yeniden çalıştırıldı ve TAMAMINI geçti (exit 0, 20/20): 908/908,
+  351/351, 722/722 ve 341/341 kayıt birebir; diff kontrolleri de yeni
+  konumdan exact (stale-recording kontrolü de çalışır durumda).
+- DİZİN İÇERİĞİ: manifest.json (dört pilotun kapı sonuçları, kasa
+  sayıları, kapsam ve HOLD notu) ve README.md (tekrarlama komutları,
+  iddia EDİLMEYENLER). versions/INDEX.md'ye DÜRÜST satır eklendi: bu
+  sürüm KURULUNABİLİR bir release DEĞİL (install.sh/tag/SHA256SUMS yok),
+  çünkü release HOLD; mevcut en son kurulabilir sürüm v1.1-round3
+  olarak kaldı.
+- SINIRLAR (sahte iddia YOK): yeni dizin bir KURULUM üretmez; hiçbir
+  uygulama artefaktı, indirici veya etiket oluşturulmadı. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59); pilotlar ek kanıt,
+  satır terfisi DEĞİL (CP133 politikası).
+- Kapılar: dört gate (yeni konumdan) exit 0; pytest portable/analysis +
+  portable/host -> 1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

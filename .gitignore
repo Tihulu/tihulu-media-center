@@ -18,7 +18,7 @@
 .env*
 __pycache__/
 
-# Rust pilots (portable/analysis/rust): sources and recordings only,
-# never build output
-portable/analysis/rust/**/target/
-portable/analysis/rust/**/*.abi3.so
+# Rust pilots (versions/.../): sources and recordings only, never build
+# output
+versions/**/target/
+versions/**/*.abi3.so

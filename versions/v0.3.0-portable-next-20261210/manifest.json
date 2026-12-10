@@ -1,0 +1,91 @@
+{
+  "schema": "portable-next-version-manifest/1",
+  "version": "v0.3.0-portable-next-20261210",
+  "name": "portable-next Rust pilot checkpoints",
+  "date": "2026-12-10",
+  "branch": "feat/portable-next",
+  "head": "b4a18b4",
+  "kind": "verified-work checkpoint line (NOT an installable release)",
+  "release_status": "HOLD",
+  "release_note": "the versions/ convention publishes installable versions with their own one-line installer; this directory deliberately carries NO install.sh, no tag and no SHA256SUMS of an app artifact, because public releases, install and platform acceptance remain HOLD. It holds the byte-identical Rust pilots and their gate evidence only.",
+  "purpose": "a version directory for the portable-next feature-preservation line: every frozen decision half that now has a byte-identical Rust port lives here with its recording, its diff and its gate result, so the parity evidence is versioned and replayable.",
+  "toolchain": {
+    "tool": "rust-anything 5.2.0",
+    "rust": "RUSTUP_TOOLCHAIN=1.97",
+    "recording": "--messages (error text compared, not only the class), with the units' own tests via --from-tests where they exist"
+  },
+  "pilots": [
+    {
+      "unit": "portable/analysis/record_ai_subtitles.py",
+      "crate": "record-ai-subtitles-rs",
+      "feature": "record.ai.subtitles",
+      "exports": 38,
+      "rust_lines": 914,
+      "python_lines": 586,
+      "cases": 908,
+      "behavior": "908/908 recorded cases match",
+      "held_out": "995 fresh and 199 perturbed inputs match the original",
+      "coverage": "218 of 235 original lines (92%)",
+      "gate": "passed (exit 0, 20 of 20 checks)",
+      "checkpoint": "CP136",
+      "evidence": "docs/portable-next/evidence/rust-pilot-cp136-20261209.json"
+    },
+    {
+      "unit": "portable/analysis/tv_epg.py",
+      "crate": "tv-epg-rs",
+      "feature": "tv.epg",
+      "exports": 7,
+      "rust_lines": 443,
+      "python_lines": 409,
+      "cases": 351,
+      "behavior": "351/351 recorded cases match",
+      "held_out": "nothing new to try this run; the ported decision half is covered",
+      "coverage": "129 of 133 original lines (96%)",
+      "gate": "passed (exit 0, 20 of 20 checks)",
+      "checkpoint": "CP137",
+      "evidence": "docs/portable-next/evidence/rust-pilot-tv-epg-cp137-20261209.json"
+    },
+    {
+      "unit": "portable/analysis/tv_timeshift.py",
+      "crate": "tv-timeshift-rs",
+      "feature": "tv.timeshift",
+      "exports": 4,
+      "rust_lines": 292,
+      "python_lines": 242,
+      "cases": 722,
+      "behavior": "722/722 recorded cases match",
+      "held_out": "53 fresh and 50 perturbed inputs match the original",
+      "coverage": "93 of 93 original lines (100%)",
+      "gate": "passed (exit 0, 20 of 20 checks)",
+      "checkpoint": "CP138",
+      "evidence": "docs/portable-next/evidence/rust-pilot-tv-timeshift-cp138-20261209.json"
+    },
+    {
+      "unit": "portable/analysis/singing.py",
+      "crate": "singing-rs",
+      "feature": "asr.singing",
+      "exports": 2,
+      "rust_lines": 92,
+      "python_lines": 167,
+      "cases": 341,
+      "behavior": "341/341 recorded cases match",
+      "held_out": "nothing new to try this run; the ported decision half is covered",
+      "coverage": "34 of 53 original lines (64%; the rest is the ASRDecodeVariant class, which the bridge leaves in Python)",
+      "gate": "passed (exit 0, 20 of 20 checks)",
+      "checkpoint": "CP139",
+      "evidence": "docs/portable-next/evidence/rust-pilot-singing-cp139-20261210.json"
+    }
+  ],
+  "registry": {
+    "changed": false,
+    "weighted_metric": "30.51% (18.0/59); 18 PARTIAL, 36 UNVERIFIED, 5 MISSING",
+    "note": "the feature registry is deliberately unchanged (CP133 policy): a byte-identical Rust port is additional proof, never a row promotion. tv.epg and tv.timeshift stay MISSING (the frozen snapshot carries no EPG implementation and no timeshift controller or recorder), record.ai.subtitles stays PARTIAL/parity_verified, asr.singing stays UNVERIFIED; the two global claims and data_fixture_verified stay false."
+  },
+  "gates": {
+    "repo": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped",
+    "guard": "portable/preservation/guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)",
+    "replay": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate <crate> from this directory re-runs each recording against the original and re-draws the held-out inputs"
+  },
+  "build_artifacts": "target/ and the abi3 .so are gitignored; the sources, the recordings (cases.jsonl), the test-derived inputs (test-inputs.jsonl) and the bridge description (rust-anything.json) are committed",
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}
