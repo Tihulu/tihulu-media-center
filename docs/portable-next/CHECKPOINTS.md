@@ -5135,3 +5135,45 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP149 — ON ÜÇÜNCÜ RUST PİLOTU (asr.speakers.sound, alt ajan GPT-6.2 Astra): 20/20 kapı yeşili, 1643/1643 birebir
+
+- SAHİP TALİMATI ("GPT 6.2 Astra GLM 5.3 step 5 preview modelleriyle
+  subagentlar calistirabilirsin devam et", 2026-12-10, CP148 devamı):
+  bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü.
+- ŞERİT TARİHİ (dürüst): bu pisti önce Step 5 Preview şeridi denedi ve
+  iki kez ÜST ÜSTE aynı altyapı hatasıyla düştü ("OpenAI Chat stream
+  ended without finish_reason" — kod hatası değil); kayıt tamamdı
+  (1643 vaka). Pist aynı disk durumundan GPT-6.2 Astra şeridiyle
+  tamamlandı; koordinatör kapıları versions/ dizininden YENİDEN koşup
+  doğruladı.
+- GERÇEK SONUÇ: `speakers_sound.py`'nin 16 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/speakers-sound-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 1643/1643 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 124 taze + 208
+  bozulmuş girdi özgün; birimizin KENDİ 93 testi de Rust ihraçlarıyla
+  GEÇİYOR; fmt, clippy, cargo test, unsafe, lockfile, advisories, ported,
+  size (604 satır Rust / 677 satır Python), runtime, spawns, tests, error
+  cases (hataya çalışan 5 fonksiyonun tamamında kayıtlı hatalı vaka),
+  panics, build, recording, api.
+- KAPSAM DÜRÜSTLÜĞÜ: 444 satırın 310'u (%69); çalıştırılmayan satırlar
+  köprünün Python'da bıraktığı sınıf metotlarıdır (donmu modülün kendi
+  nesne yüzeyi) — bu yüzden dürüst kapsam %69, KÖPRÜLENEN her karar
+  tam kapsamlıdır.
+- LİTERALS DURUMU (dürüst): literals kontrolü iki TOLERE EDİLEN danışma
+  değeri bildirir; ikisi de donmu modülün kendi metinleridir ve donmu
+  modülün kullandığı gibi kullanılır — biri orijinalin unicode kaçışıyla
+  yazdığı ses-etiketi kaynağı ("AST AudioSet · approximate clip"),
+  diğeri portun donmu f-string gibi çalışma zamanında kurduğu konuşmacı
+  etiketi ("[Voice {} · provisional]"); hiçbir cümle uydurulmadı.
+- SINIRLAR (sahte iddia YOK): Whisper çALIŞTIRMA, ayrıştırma modeli, ses
+  cihazı, GUI, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar
+  yarısının birebir hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-speakers-sound-cp149-20261210.json`.
+  Registry DEĞİŞMEDİ (CP133 politikası): asr.speakers.sound UNVERIFIED
+  kalır; iki küresel bayrak false, data_fixture_verified false; ağırlıklı
+  ölçüm %30,51 (18,0/59).
+- Kapılar: speakers-sound gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

@@ -1,0 +1,407 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../portable/analysis",
+  "unit": "speakers_sound.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "speakers-sound-rs",
+  "exports": [
+    {
+      "name": "decode_mono_wave",
+      "file": "speakers_sound.py",
+      "line": 227,
+      "params": [
+        {
+          "name": "pcm",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rms",
+      "file": "speakers_sound.py",
+      "line": 253,
+      "params": [
+        {
+          "name": "segment",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "vad_ok",
+      "file": "speakers_sound.py",
+      "line": 270,
+      "params": [
+        {
+          "name": "segment",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scan_voice_windows",
+      "file": "speakers_sound.py",
+      "line": 280,
+      "params": [
+        {
+          "name": "wave",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "seconds",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cluster_windows",
+      "file": "speakers_sound.py",
+      "line": 371,
+      "params": [
+        {
+          "name": "windows",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tracker",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "channel",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "max_seconds",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "speaker_pcm_ok",
+      "file": "speakers_sound.py",
+      "line": 399,
+      "params": [
+        {
+          "name": "pcm",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "speaker_pcm_gate",
+      "file": "speakers_sound.py",
+      "line": 406,
+      "params": [
+        {
+          "name": "pcm",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "separation_pcm_gate",
+      "file": "speakers_sound.py",
+      "line": 417,
+      "params": [
+        {
+          "name": "pcm",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "acoustic_pcm_gate",
+      "file": "speakers_sound.py",
+      "line": 426,
+      "params": [
+        {
+          "name": "pcm",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "speaker_provider",
+      "file": "speakers_sound.py",
+      "line": 452,
+      "params": [
+        {
+          "name": "provider",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "classify_event_scores",
+      "file": "speakers_sound.py",
+      "line": 508,
+      "params": [
+        {
+          "name": "pairs",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "voice_prediction",
+      "file": "speakers_sound.py",
+      "line": 528,
+      "params": [
+        {
+          "name": "probabilities",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "age_score",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sound_prefix",
+      "file": "speakers_sound.py",
+      "line": 558,
+      "params": [
+        {
+          "name": "events",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "language",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "\"en\""
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decorate_caption",
+      "file": "speakers_sound.py",
+      "line": 579,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "events",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "language",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decorate_result",
+      "file": "speakers_sound.py",
+      "line": 591,
+      "params": [
+        {
+          "name": "result",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "enabled",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "accept_two_transcripts",
+      "file": "speakers_sound.py",
+      "line": 628,
+      "params": [
+        {
+          "name": "results",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "acoustic_model_dir",
+      "file": "speakers_sound.py",
+      "line": 435,
+      "reason": "reads the environment (`Path.home`): the recording would hold this machine's value"
+    },
+    {
+      "name": "diarize_with_pyannote",
+      "file": "speakers_sound.py",
+      "line": 459,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "diarize_clip",
+      "file": "speakers_sound.py",
+      "line": 471,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "detect_sound_events",
+      "file": "speakers_sound.py",
+      "line": 482,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "detect_voice_type",
+      "file": "speakers_sound.py",
+      "line": 493,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "separate_tracks",
+      "file": "speakers_sound.py",
+      "line": 499,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "VoiceClusters",
+      "file": "speakers_sound.py",
+      "line": 314,
+      "reason": "class: public attribute `centroids`, public attribute `channel`, public attribute `counts`, public attribute `maximum`, public attribute `threshold`"
+    },
+    {
+      "name": "SpeakerSoundSurface",
+      "file": "speakers_sound.py",
+      "line": 688,
+      "reason": "class: public attribute `channel`, public attribute `overlap_separation`, public attribute `provider`, public attribute `show_sound_events`, public attribute `show_voice_types`, public attribute `speaker_enabled`"
+    }
+  ],
+  "messages": true
+}
