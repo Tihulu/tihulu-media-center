@@ -1,0 +1,108 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../portable/analysis",
+  "unit": "queue_integrity.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "queue-integrity-rs",
+  "exports": [
+    {
+      "name": "accepted_whisper_segments",
+      "file": "queue_integrity.py",
+      "line": 229,
+      "params": [
+        {
+          "name": "segments",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "source_language",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "\"auto\"",
+          "keyword_only": true
+        },
+        {
+          "name": "detected_probability",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        },
+        {
+          "name": "music_mode",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        },
+        {
+          "name": "speech_priority",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "strip_test_page_artifact",
+      "file": "queue_integrity.py",
+      "line": 314,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "broadcaster",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "CaptionPacketGuard",
+      "file": "queue_integrity.py",
+      "line": 75,
+      "reason": "class: public attribute `cc`, public attribute `last_payload`"
+    },
+    {
+      "name": "TransportContinuityMeter",
+      "file": "queue_integrity.py",
+      "line": 142,
+      "reason": "class: public attribute `continuity_gaps`, public attribute `discontinuity_signals`, public attribute `duplicated_payload_packets`, public attribute `invalid_packets`, public attribute `last_payload_cc`, public attribute `packets`"
+    },
+    {
+      "name": "CaptionQueueIntegrity",
+      "file": "queue_integrity.py",
+      "line": 330,
+      "reason": "class: public attribute `guard`, public attribute `meter`, public attribute `overflow_events`, public attribute `refused_datagrams`"
+    }
+  ],
+  "messages": true
+}
