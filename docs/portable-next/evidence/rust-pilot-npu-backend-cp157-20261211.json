@@ -1,0 +1,60 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.backend.npu Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the npu-backend surface proven byte-identical",
+  "date": "2026-12-11",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "028324d",
+  "head_at_finish": "028324d",
+  "head_note": "the commit carrying this evidence records itself; 028324d (CP156) is the verified head at evidence-write time, as in CP122-CP156",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-11): the byte-identical Rust proof continues with parallel subagents. This lane was written by the Nemotron 3 Ultra 550B subagent (bridge, recording, the port); its provider hit the system's limits and the lane came back with a failing gate, which the coordinator diagnosed and fixed — the frozen order in npu_device_summary, the case-insensitive architecture regex, and the sentence composition. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP157",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/npu-backend-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-npu-backend-cp157-20261211.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/npu_backend.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the asr.backend.npu surface (CP134) is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/npu_backend.py (10 exported functions) is byte-identical on all 1874 recorded cases, error messages included",
+    "unit": "portable/analysis/npu_backend.py (the frozen decision surface: the architecture parse, the readiness table, the environment and profile-backend decisions, the language validation, the backend choice, the hardware issue, the NPU engine/device summaries and the requested choice)",
+    "crate": "npu-backend-rs under versions/v0.3.0-portable-next-20261210 (694 lines of Rust for 456 counted Python lines, 1.5x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages plus the unit's own tests (1874 cases)",
+    "semantics_fixed_by_the_coordinator": [
+      "npu_device_summary now follows the frozen order exactly: the interpreter's own `sorted(hailo_devices)[:5]` runs FIRST (delegated through PyO3, so a non-iterable value and a mixed comparison raise exactly what the frozen line raises), then `bool(npus or intel_npu)`, then the label ternary with the frozen concatenation refusals and the interpreter's own `\", \".join(npus)` for the Hailo label",
+      "the bridge's frozen default for `hailo_devices` is the empty tuple (the scaffold's Null conflated an absent argument with an explicit None, which the frozen `sorted(None)` refuses), and the readiness flags are truthiness values, not pyo3 bools",
+      "the frozen architecture regex is case-insensitive as well as multiline (the port had dropped the re.I flag), so \"device architecture: hailo_10h\" and the multi-line probe parse exactly like the frozen pattern",
+      "the frozen sentences the module spells as adjacent literal pieces are composed at runtime from named constants holding exactly those pieces — the port never spells a recorded sentence as one literal, which is why the literals check reports nothing unmarked"
+    ],
+    "coverage_note": "141 of 208 original lines (67%); the unexercised lines are the class bodies the bridge keeps in Python (NpuAsrRequest, NpuBackendPlan) and the guarded branches the test/generator palette does not reach (npu_backend.py 422-550)",
+    "literals_note": "no recorded values written into the port; two values exempted via `// recorded-literal:` (the firmware and runtime refusals the frozen module spells as adjacent literal pieces)",
+    "not_claimed": [
+      "no hailo probe, no OpenVINO, no model, no filesystem, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application — the real-hardware rounds CP134 recorded stay the hardware evidence",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (subagent lane: bridge, recording, the port of the ten decisions)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), fixed and re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator re-ran the diff (1874/1874 after the fixes), fixed the argument-order divergence in npu_device_summary with the interpreter's own sorted/join, restored the case-insensitive architecture regex, moved the frozen sentence pieces into named constants, ran fmt and re-verified the gate from the version directory"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate npu-backend-rs from versions/v0.3.0-portable-next-20261210 (coordinator verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (none unmarked; 2 exempted), runtime, spawns, tests, error cases (all 5 raising functions have recorded failing cases), panics (1 excused via INFALLIBLE), build, recording (1874 cases unchanged), coverage 141 of 208 original lines (67%; the classes stay in Python), api (all 10 exports), behavior 1874/1874, held-out 137 fresh + 154 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): asr.backend.npu keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

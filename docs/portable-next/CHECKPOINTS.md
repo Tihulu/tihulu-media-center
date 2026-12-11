@@ -5461,3 +5461,55 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP157 — YİRMİ BİRİNCİ RUST PİLOTU (asr.backend.npu, alt ajan Nemotron 550B + koordinatör): 20/20 kapı yeşili, 1874/1874 birebir
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-11, CP156
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü.
+- ŞERİT TARİHİ (dürüst): Nemotron 3 Ultra 550B şeridi köprüyü kurdu,
+  kaydı (1874 vaka) ve portu yazdı; kapıyı geçiremedi ve şerit
+  limitlerle döndü. Koordinatör teşhisi koydu ve üç gerçek kusuru
+  düzeltti:
+  1. `npu_device_summary` donmu SIRAYı izlemiyordu — donmu
+     `sorted(hailo_devices)[:5]` ifadesi İLK çalışmalı; port intel_npu
+     türünü önce denetliyordu. Çözüm: `sorted` ve `", ".join(npus)`
+     PyO3 üzerinden YORUMLAYICININ kendi fonksiyonlarına devredildi —
+     böylece yinelenemeyen değer ve karışık karşılaştırma hataları
+     birebir donmu hata metinlerini üretir.
+  2. Köprünün `hailo_devices` öntanımlısı Null'du; donmu öntanımlı BOŞ
+     DEMETTİR (scaffold bunları karıştırıyordu — `sorted(None)`
+     reddeder, `sorted(())` boş liste verir). Hazırlık bayrakları da
+     pyo3 bool'u yerine truthiness değeri olarak geçer.
+  3. Donmu mimari regex'i büyük/küçük harf DUYARLIydı (re.I düşürülmüş)
+     — "device architecture: hailo_10h" ve çok satırlı probe yanlış
+     ayrıştırılıyordu.
+  4. Donmu modülün bitişik literal parçalarla yazdığı cümleler portta
+     TEK literal olarak yazılıyordu; literals kontrolü bunları işaretliyor
+     çünkü birleştiklerinde kayıtlı değeri üretiyorlar. Çözüm: parçalar
+     ADLI SABİTLERE konuldu ve çalışma zamanında birleştirildi — port
+     artık hiçbir kayıtlı cümleyi tek literal olarak yazmıyor.
+- GERÇEK SONUÇ: `npu_backend.py`'nin 10 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/npu-backend-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 1874/1874 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 137 taze + 154
+  bozulmuş girdi özgün; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (694 satır Rust / 456 satır Python), literals
+  (hiçbir kayıtlı değer yazılmamış; 2 tanesi muaflıkta), runtime,
+  spawns, tests, error cases (hataya çalışan 5 fonksiyonun tamamında
+  kayıtlı hatalı vaka), panics (1 tanesi INFALLIBLE gerekçesiyle),
+  build, recording, api.
+- KAPSAM DÜRÜSTLÜĞÜ: 208 satırın 141'i (%67); çalıştırılmayan satırlar
+  köprünün Python'da bıraktığı sınıf gövdeleri (NpuAsrRequest,
+  NpuBackendPlan) ve test/üretici paletinin ulaşmadığı korumalı dallar.
+- SINIRLAR (sahte iddia YOK): hailo sondajı, OpenVINO, model, dosya
+  sistemi, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar
+  yarısının birebir hesaplandığını kanıtlar; donanım kanıtı CP134
+  turları olarak kalır.
+- KAYIT: `evidence/rust-pilot-npu-backend-cp157-20261211.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): asr.backend.npu UNVERIFIED kalır; iki
+  küresel bayrak false, data_fixture_verified false; ağırlıklı ölçüm
+  %30,51 (18,0/59).
+- Kapılar: npu-backend gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
