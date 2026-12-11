@@ -5553,3 +5553,40 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP159 — YİRMİ ÜÇÜNCÜ RUST PİLOTU (tv.scan, alt ajan GLM-5.3 Flash): 20/20 kapı yeşili, 1591/1591 birebir — bu turun dördüncü şeridi de tamamlandı
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-11, CP158
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü; bu
+  pisti GLM-5.3 Flash şeridi yaptı, koordinatör kapıları versions/
+  dizininden YENİDEN koşup doğruladı. Bu turun (radio.rf.lab, tv.scan,
+  npu_backend, tv.teletext) dördüncü ve son şeridi de böylece bitti.
+- GERÇEK SONUÇ: `tv_scan.py`'nin 19 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/tv-scan-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 1591/1591 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; coverage 158/158 satır
+  (%100); held-out 189 taze + 100 bozulmuş girdi özgün; fmt, clippy,
+  cargo test, unsafe, lockfile, advisories, ported, size (752 satır
+  Rust / 510 satır Python), literals (yok), runtime, spawns, tests, error
+  cases, panics, build, recording, api.
+- DÜRÜST NOTLAR: (1) kapının hata-yolu dedektörü
+  `scan_dialog_open_decision`'nin docstring'ındaki "raise" kelimesine
+  takılıyor (tv_scan.py 530) — orijinalin ASLA çalıştıramadığı bir hata
+  yolu; şerit bunu fonksiyonun beklenmeyen anahtar sözcük argümanındaki
+  GERÇEK TypeError'ını kaydederek çözdü ve port onu pyo3 bağlamasıyla
+  bayt birebir üretir (bastırma yok, known-diffs kaydı yok). (2) Üç
+  donmu reddin cümlesi orijinalde bitişik literal parçalarla yazılmış;
+  port her parçayı aynen kendi sabiti olarak tutup çalışma zamanında
+  birleştirir — tıpkı donmu derlemenin yaptığı gibi. (3) Audit kaydı
+  şeridin üç başarısız kapı yinelemesini de dürüstçe gösterir.
+- SINIRLAR (sahte iddia YOK): tarayıcı, Qt, w_scan_cpp/dvbv5-scan alt
+  süreci, DVB cihazı, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN
+  karar yarısının birebir hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-tv-scan-cp159-20261211.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): tv.scan UNVERIFIED kalır; iki küresel
+  bayrak false, data_fixture_verified false; ağırlıklı ölçüm %30,51
+  (18,0/59).
+- Kapılar: tv-scan gate (versions/ dizininden, koordinatör doğrulaması)
+  exit 0; pytest portable/analysis + portable/host -> 1918 passed,
+  20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
