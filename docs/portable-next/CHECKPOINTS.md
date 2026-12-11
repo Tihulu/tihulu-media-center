@@ -5513,3 +5513,43 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP158 — YİRMİ İKİNCİ RUST PİLOTU (tv.teletext, alt ajan Step 5 Preview + koordinatör): 20/20 kapı yeşili, 1333/1333 birebir
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-11, CP157
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü.
+- ŞERİT TARİHİ (dürüst): Step 5 Preview şeridi köprüyü kurdu, kaydı
+  (1333 vaka) ve portu yazdı; sağlayıcısı HTTP 429 ile düştü ve 420
+  vakada hâlâ uyuşmazlık vardı. Koordinatör tek bir gerçek kusur
+  buldu ve düzeltti: `speech_tokens` için kurulan devredilmiş
+  `re.findall(…)[:MAX_SPEECH_TOKENS` ifadesi KAPATMA PARANTEZİ
+  eksiktiği için her jeton çağrısı "SyntaxError: '[' was never closed"
+  üretiyordu (322 vaka ve onu çağıran 98 compare_text vakası).
+  Parantez geri konulunca diff 1333/1333 birebir oldu.
+- GERÇEK SONUÇ: `tv_teletext.py`'nin 7 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/tv-teletext-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 1333/1333 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 50 taze + 0
+  bozulmuş girdi özgün; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (569 satır Rust / 755 satır Python), literals
+  (yok), runtime, spawns, tests, error cases, panics, build, recording, api.
+- DEVREDİLEN stdlib YARILARI (dürüst): donmu NFKC normalizasyonu,
+  case-fold ve `[^\W_]+` Unicode sözcük sınıfı PyO3 üzerinden
+  yorumlayıcının KENDİ `unicodedata`/`re` modüllerine devredilir —
+  bayt birebir (lyrics-sync pisti kalıbı); gate'in runtime/spawns
+  kontrolleri program başlatma/kütüphane yükleme olmadığını doğrular.
+- KAPSAM DÜRÜSTLÜĞÜ: 501 satırın 207'si (%41); çalıştırılmayan
+  satırlar köprünün Python'da bıraktığı sınıf gövdeleri ve
+  test/üretici paletinin ulaşmadığı korumalı dallar.
+- SINIRLAR (sahte iddia YOK): libzvbi, ffmpeg, DVB cihazı, MPEG-TS
+  akışı, soket, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar
+  yarısının birebir hesaplandığını kanıtlar; gerçek teletext çözümü
+  ayrı bir sahip yetkili kabul kapısıdır.
+- KAYIT: `evidence/rust-pilot-tv-teletext-cp158-20261211.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): tv.teletext UNVERIFIED kalır; iki
+  küresel bayrak false, data_fixture_verified false; ağırlıklı ölçüm
+  %30,51 (18,0/59).
+- Kapılar: tv-teletext gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

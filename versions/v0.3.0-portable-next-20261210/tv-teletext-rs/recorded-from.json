@@ -1,0 +1,27 @@
+{
+  "unit": "tv_teletext.py",
+  "files": 1,
+  "fingerprint": "0bbe2473e03c53de",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 1333,
+  "cases_hash": "604e6a7f297f23c5",
+  "coverage": {
+    "lines": 501,
+    "reached": 207,
+    "files": [
+      {
+        "file": "tv_teletext.py",
+        "lines": 501,
+        "reached": 207,
+        "missed": "386-393, 396-406, 410, 415-418, 421-427, 433-436, 439-440, 444-458, 460-487, 491-510, 512-515, 563, 567-568, 571-574, 591-596, 627-632, 635-640, 643, 646, 652-693, 696-721, 724-744, 747-755, 758-788, 791-796, 799-816, 819-828"
+      }
+    ]
+  },
+  "generated": 1333,
+  "dropped": 0,
+  "inapplicable": 0
+}

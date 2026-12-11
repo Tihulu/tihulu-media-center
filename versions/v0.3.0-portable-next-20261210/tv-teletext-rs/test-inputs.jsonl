@@ -1,0 +1,955 @@
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Wetter morgen sonnig und warm", "deu", "auto"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Wetter morgen sonnig und warm", "deu", "und"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Wetter morgen sonnig und warm", "de", "auto"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Wetter morgen sonnig und warm", "de", "und"]}
+{"fn": "compare_text", "args": ["und der die das mit von aus fuer im", "in am an zum zur fuer ist sind war und", "deu", "de"]}
+{"fn": "compare_text", "args": ["The weather tomorrow is sunny", "Wetter morgen sonnig und warm", "eng", "de"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Wetter morgen sonnig und warm", "deu", "de"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm in der Region", "Bundesliga Ergebnisse vom Wochenende im Sueden", "deu", "de"]}
+{"fn": "compare_text", "args": ["Es regnet", "Es schneit", "deu", "de"]}
+{"fn": "compare_text", "args": ["", "Wetter morgen sonnig und warm", "deu", "de"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Tabelle Ergebnisse Sueden", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "deu", "de"]}
+{"fn": "compare_text", "args": ["The weather tomorrow is sunny and warm", "Wetter morgen sonnig und warm", "eng", "de"]}
+{"fn": "compare_text", "args": ["Es regnet", "Es schneit heute", "deu", "de"]}
+{"fn": "compare_text", "args": ["tabelle sonnig wetter dort tabelle schnee berge wolken nordsee region ergebnisse fussball", "wetter wochenende heute regen wetter warm sonnig", "zz", "tr"]}
+{"fn": "compare_text", "args": ["wetter wolken nacht schnee nordsee morgen", "morgen dort nordsee", "deu_Latn", "ger"]}
+{"fn": "compare_text", "args": ["ergebnisse nordsee dort nordsee dort tabelle sueden dort sonnig", "bundesliga wind dort regen nacht bundesliga bundesliga", "ger", null]}
+{"fn": "compare_text", "args": ["wolken ergebnisse dort warm sonnig", "schnee", "deu", "auto"]}
+{"fn": "compare_text", "args": ["dort fussball dort sueden", "nordsee", "eng", null]}
+{"fn": "compare_text", "args": ["regen hier ergebnisse fussball", "warm heute", "de", "zz"]}
+{"fn": "compare_text", "args": ["wind wochenende sueden hier region dort warm berge bundesliga regen morgen morgen", "schnee berge wetter bundesliga wochenende wetter wochenende morgen hier regen", "zz", "de"]}
+{"fn": "compare_text", "args": ["wetter berge wind ergebnisse morgen", "fussball", "tr", null]}
+{"fn": "compare_text", "args": ["regen tabelle ergebnisse", "warm", null, null]}
+{"fn": "compare_text", "args": ["bundesliga hier hier wochenende fussball warm schnee bundesliga wetter regen", "sueden schnee bundesliga heute schnee sonnig nacht wochenende hier tabelle schnee schnee", "eng", null]}
+{"fn": "compare_text", "args": ["hier morgen tabelle warm wetter nacht region sueden hier", "schnee wochenende bundesliga sonnig sueden hier hier warm wochenende hier wind", "tr", "zz"]}
+{"fn": "compare_text", "args": ["wetter sueden berge wetter", "region berge ergebnisse wetter bundesliga nacht regen schnee sonnig schnee fussball wind", "auto", "zz"]}
+{"fn": "compare_text", "args": ["hier bundesliga wolken hier tabelle fussball sonnig wochenende", "", "tr", "tur"]}
+{"fn": "compare_text", "args": ["wetter regen heute schnee tabelle sueden schnee nordsee tabelle fussball sueden bundesliga", "morgen schnee wind hier fussball hier", "eng", "zz"]}
+{"fn": "compare_text", "args": ["berge", "fussball region wolken", "fr", "de"]}
+{"fn": "compare_text", "args": ["regen warm fussball dort regen wetter morgen fussball warm", "dort nacht wind", "deu", "tur"]}
+{"fn": "compare_text", "args": ["sonnig fussball ergebnisse nordsee dort region heute sonnig bundesliga wolken berge heute", "nordsee tabelle sonnig heute nacht heute bundesliga morgen warm bundesliga", "deu", "ger"]}
+{"fn": "compare_text", "args": ["region tabelle wind tabelle dort morgen morgen heute dort", "sueden", "deu", "ger"]}
+{"fn": "compare_text", "args": ["sonnig bundesliga ergebnisse ergebnisse schnee", "heute wochenende hier dort schnee", "deu_Latn", "fr"]}
+{"fn": "compare_text", "args": ["nacht wochenende hier tabelle regen nacht region nordsee", "tabelle morgen wind berge nordsee ergebnisse", "deu_Latn", null]}
+{"fn": "compare_text", "args": ["ergebnisse sueden", "schnee morgen morgen sueden schnee wind", "ger", "auto"]}
+{"fn": "compare_text", "args": ["nordsee wochenende sueden morgen tabelle regen", "berge nordsee", "auto", "tr"]}
+{"fn": "compare_text", "args": ["", "heute nacht schnee heute bundesliga regen ergebnisse schnee", "de", "tr"]}
+{"fn": "compare_text", "args": ["", "nacht berge fussball morgen morgen schnee", "tur", "fr"]}
+{"fn": "compare_text", "args": ["fussball bundesliga region heute sonnig dort wolken regen hier warm sonnig", "wind region nacht tabelle warm heute", "deu", null]}
+{"fn": "compare_text", "args": ["ergebnisse hier nacht ergebnisse nordsee tabelle fussball tabelle schnee", "hier hier tabelle sueden wetter wochenende dort", null, "ger"]}
+{"fn": "compare_text", "args": ["region", "warm tabelle fussball warm dort sonnig sonnig morgen wind nacht", "deu", null]}
+{"fn": "compare_text", "args": ["fussball hier dort schnee", "nacht wetter ergebnisse sonnig region bundesliga ergebnisse wind morgen region", "eng", "deu"]}
+{"fn": "compare_text", "args": ["berge morgen dort dort schnee morgen nacht wetter region", "wetter nordsee", "deu_Latn", "auto"]}
+{"fn": "compare_text", "args": ["hier schnee wetter wind sonnig regen sueden tabelle", "heute morgen bundesliga ergebnisse tabelle warm region bundesliga region dort", "deu_Latn", "de"]}
+{"fn": "compare_text", "args": ["schnee wolken ergebnisse bundesliga wolken hier nacht dort heute", "ergebnisse sonnig fussball heute warm dort region warm wolken schnee nordsee sonnig", "en", "deu_Latn"]}
+{"fn": "compare_text", "args": ["berge sueden warm wochenende region nordsee nacht schnee", "ergebnisse bundesliga hier hier wochenende sueden morgen", "auto", "auto"]}
+{"fn": "compare_text", "args": ["region", "region sonnig hier nordsee nacht morgen morgen regen morgen bundesliga fussball", "fr", "zz"]}
+{"fn": "compare_text", "args": ["regen sueden tabelle", "schnee", "tr", "de"]}
+{"fn": "compare_text", "args": ["hier berge berge nacht wetter bundesliga", "nacht sonnig wetter morgen sueden region warm nacht nacht", "fr", "tur"]}
+{"fn": "compare_text", "args": ["region schnee tabelle region wolken fussball wolken hier heute nacht", "heute dort heute nacht wolken berge bundesliga heute fussball berge sueden region", "deu", "fr"]}
+{"fn": "compare_text", "args": ["tabelle hier sonnig wind wind nordsee morgen schnee sonnig fussball bundesliga warm", "", "auto", "auto"]}
+{"fn": "compare_text", "args": ["nordsee schnee wochenende", "sonnig nacht wolken fussball fussball ergebnisse ergebnisse bundesliga hier", "ger", "tr"]}
+{"fn": "compare_text", "args": ["sueden schnee sueden nordsee hier wochenende dort schnee morgen berge sueden", "warm sonnig morgen region warm bundesliga warm schnee tabelle", "ger", "fr"]}
+{"fn": "compare_text", "args": ["warm nordsee", "tabelle dort regen heute ergebnisse", "auto", "tur"]}
+{"fn": "compare_text", "args": ["heute tabelle wolken morgen nacht bundesliga nacht morgen regen", "berge nacht nacht morgen region wind wetter nordsee", "deu_Latn", "tr"]}
+{"fn": "compare_text", "args": ["wochenende hier region ergebnisse morgen fussball dort ergebnisse warm tabelle wind dort", "wetter fussball fussball wind wolken wind bundesliga heute schnee schnee ergebnisse warm", "zz", "en"]}
+{"fn": "compare_text", "args": ["wetter schnee warm fussball bundesliga fussball", "ergebnisse wochenende wetter", "deu_Latn", "deu_Latn"]}
+{"fn": "compare_text", "args": ["wolken ergebnisse schnee sonnig", "schnee ergebnisse", "en", "deu"]}
+{"fn": "compare_text", "args": ["hier ergebnisse sonnig wetter wetter bundesliga nordsee morgen dort wetter wolken schnee", "sueden dort wind nacht sonnig wochenende fussball morgen region wetter warm", "deu", "en"]}
+{"fn": "compare_text", "args": ["sonnig", "region sonnig regen", null, "eng"]}
+{"fn": "compare_text", "args": ["wind wolken morgen morgen hier bundesliga wetter", "wolken heute wind wetter dort", "tur", "en"]}
+{"fn": "compare_text", "args": ["heute dort morgen sueden wolken", "wolken bundesliga wind nordsee sonnig ergebnisse tabelle sueden", "deu_Latn", "deu_Latn"]}
+{"fn": "compare_text", "args": ["tabelle tabelle wochenende schnee wochenende nacht morgen morgen sonnig", "berge nacht dort berge schnee", "en", "auto"]}
+{"fn": "compare_text", "args": ["wolken", "wochenende ergebnisse", "tur", "zz"]}
+{"fn": "compare_text", "args": ["hier", "regen", "auto", "deu_Latn"]}
+{"fn": "compare_text", "args": ["", "fussball sonnig berge warm wolken wochenende morgen", "fr", "ger"]}
+{"fn": "compare_text", "args": ["berge morgen wolken fussball bundesliga ergebnisse sueden region", "hier bundesliga", "fr", "zz"]}
+{"fn": "compare_text", "args": ["wind bundesliga berge wetter morgen ergebnisse hier schnee wochenende dort ergebnisse", "region regen wetter dort hier", "auto", "zz"]}
+{"fn": "compare_text", "args": ["ergebnisse wochenende hier regen hier regen sonnig", "regen", "fr", "deu_Latn"]}
+{"fn": "compare_text", "args": ["hier schnee sueden sonnig wochenende sueden bundesliga tabelle sueden ergebnisse wetter nordsee", "regen tabelle heute wochenende ergebnisse sonnig bundesliga heute morgen", "deu", "fr"]}
+{"fn": "compare_text", "args": ["wochenende", "hier", "de", "en"]}
+{"fn": "compare_text", "args": ["wolken warm sueden wochenende sueden heute", "warm wochenende nordsee sueden region dort wochenende regen region tabelle fussball", "de", "fr"]}
+{"fn": "compare_text", "args": ["wind wochenende bundesliga dort schnee hier dort fussball wolken ergebnisse heute", "heute berge", "auto", "tur"]}
+{"fn": "compare_text", "args": ["schnee tabelle bundesliga berge wetter wind warm dort sonnig", "sonnig wetter tabelle heute bundesliga wetter schnee region wind", "zz", "fr"]}
+{"fn": "compare_text", "args": ["tabelle dort nacht nordsee berge fussball", "nordsee ergebnisse berge region nacht schnee sueden berge wochenende region warm", "zz", "zz"]}
+{"fn": "compare_text", "args": ["region nordsee wetter berge schnee nacht", "sonnig bundesliga wetter regen fussball sonnig wochenende dort", "deu", "ger"]}
+{"fn": "compare_text", "args": ["dort dort tabelle nordsee warm dort wochenende wind fussball warm", "wochenende schnee wind regen wetter ergebnisse regen", "fr", "tr"]}
+{"fn": "compare_text", "args": ["sonnig", "schnee region sonnig", "fr", null]}
+{"fn": "compare_text", "args": ["", "warm fussball nacht wetter wolken warm heute ergebnisse dort nordsee ergebnisse wind", "auto", null]}
+{"fn": "compare_text", "args": ["sueden region wochenende nordsee dort", "", "en", "eng"]}
+{"fn": "compare_text", "args": ["wetter regen wolken wochenende bundesliga wetter", "warm wolken wolken regen hier nacht region wolken berge schnee", "eng", "deu_Latn"]}
+{"fn": "compare_text", "args": ["regen sonnig sueden wochenende dort morgen nacht morgen hier nordsee", "berge", null, "tr"]}
+{"fn": "compare_text", "args": ["ergebnisse region wochenende", "regen warm", "eng", null]}
+{"fn": "compare_text", "args": ["fussball wind morgen warm", "", "tr", "eng"]}
+{"fn": "compare_text", "args": ["nacht dort nordsee nordsee heute wochenende nordsee", "", "deu_Latn", "en"]}
+{"fn": "compare_text", "args": ["hier berge regen sonnig wetter heute schnee schnee morgen sonnig hier wolken", "sueden bundesliga dort nacht region tabelle wind", "de", "deu"]}
+{"fn": "compare_text", "args": ["", "tabelle morgen wind wind nordsee", "fr", "deu"]}
+{"fn": "compare_text", "args": ["regen wetter tabelle dort wochenende hier sueden sonnig morgen sonnig wochenende", "dort wochenende hier", "eng", "tur"]}
+{"fn": "compare_text", "args": ["regen regen morgen morgen", "warm region sueden", "auto", "eng"]}
+{"fn": "compare_text", "args": ["wochenende sonnig sueden sueden regen", "", "ger", "tur"]}
+{"fn": "compare_text", "args": ["nordsee dort wochenende region schnee fussball bundesliga sonnig region", "sonnig tabelle wochenende schnee wolken fussball", "deu_Latn", "auto"]}
+{"fn": "compare_text", "args": ["morgen sueden sueden wolken schnee sueden wochenende tabelle wetter ergebnisse fussball morgen", "wochenende wind bundesliga morgen wolken heute regen warm", "ger", "zz"]}
+{"fn": "compare_text", "args": ["wetter ergebnisse", "schnee regen nordsee wolken", "deu_Latn", "auto"]}
+{"fn": "compare_text", "args": ["schnee dort berge wind sueden tabelle nordsee", "berge sonnig morgen fussball warm nordsee fussball nordsee", "deu_Latn", "deu"]}
+{"fn": "compare_text", "args": ["sueden region hier wind regen heute fussball sueden fussball wolken tabelle", "nacht hier bundesliga sonnig schnee bundesliga bundesliga tabelle wind", "ger", "ger"]}
+{"fn": "compare_text", "args": ["heute nordsee heute wolken wolken", "schnee berge ergebnisse hier nordsee hier wolken bundesliga morgen region", "zz", "de"]}
+{"fn": "compare_text", "args": ["", "regen ergebnisse bundesliga regen", "tr", "tr"]}
+{"fn": "compare_text", "args": ["", "berge nacht bundesliga hier morgen bundesliga wochenende warm", "fr", "de"]}
+{"fn": "compare_text", "args": ["wetter wetter dort wolken region heute fussball", "fussball morgen tabelle wind schnee nacht sonnig dort sonnig", "ger", "de"]}
+{"fn": "compare_text", "args": ["fussball ergebnisse dort bundesliga wolken sueden hier nordsee dort tabelle", "nordsee", "deu", "ger"]}
+{"fn": "compare_text", "args": ["tabelle heute region fussball nacht wind wetter wind wochenende warm sueden", "sueden", "tr", "zz"]}
+{"fn": "compare_text", "args": ["berge nacht nordsee heute tabelle sueden sueden nordsee fussball wochenende region wolken", "hier ergebnisse nordsee", "de", "tur"]}
+{"fn": "compare_text", "args": ["", "ergebnisse warm region", "tr", "auto"]}
+{"fn": "compare_text", "args": ["wochenende hier nacht dort schnee nordsee sonnig warm region", "tabelle sonnig sueden bundesliga wetter", "tur", "fr"]}
+{"fn": "compare_text", "args": ["nacht hier wetter region nacht berge", "", null, "ger"]}
+{"fn": "compare_text", "args": ["bundesliga schnee heute bundesliga wind wochenende regen morgen sonnig nacht", "fussball bundesliga regen schnee wind wochenende", "tur", "fr"]}
+{"fn": "compare_text", "args": ["tabelle sonnig heute warm", "wetter", "zz", "tur"]}
+{"fn": "compare_text", "args": ["bundesliga dort heute bundesliga wolken heute wind sueden fussball sueden heute sueden", "morgen wochenende wolken", "de", "de"]}
+{"fn": "compare_text", "args": ["wetter region dort tabelle hier heute regen heute", "region region nacht bundesliga wochenende warm regen sonnig warm wetter morgen ergebnisse", "en", "deu_Latn"]}
+{"fn": "compare_text", "args": ["wolken morgen morgen region wetter sueden region berge bundesliga", "dort nacht nacht tabelle fussball ergebnisse morgen region bundesliga sueden wolken fussball", "tr", null]}
+{"fn": "compare_text", "args": ["schnee wetter sueden ergebnisse dort dort wind", "wolken hier wind tabelle region wind berge", "auto", "deu_Latn"]}
+{"fn": "compare_text", "args": ["hier region sueden wolken dort", "wetter berge tabelle berge", "tur", "tur"]}
+{"fn": "compare_text", "args": ["fussball wetter regen", "", "deu_Latn", "de"]}
+{"fn": "compare_text", "args": ["", "wetter wetter heute sonnig wind dort nordsee bundesliga regen nordsee hier", "de", "zz"]}
+{"fn": "compare_text", "args": ["wind wetter wetter wolken", "hier ergebnisse sonnig wochenende warm wetter wochenende sonnig", "deu", "deu_Latn"]}
+{"fn": "compare_text", "args": ["regen wetter dort wolken", "sueden morgen wolken fussball bundesliga berge dort", "eng", "de"]}
+{"fn": "compare_text", "args": ["wolken sonnig warm morgen warm dort wolken wolken", "berge heute", "fr", "eng"]}
+{"fn": "compare_text", "args": ["dort hier heute schnee wind nacht nordsee", "fussball", "ger", "en"]}
+{"fn": "compare_text", "args": ["wind wind wolken wetter bundesliga region ergebnisse sonnig ergebnisse", "region berge region sueden wolken wind tabelle regen hier schnee", "deu_Latn", "en"]}
+{"fn": "compare_text", "args": ["hier wind morgen nordsee", "berge ergebnisse wochenende region", "fr", "fr"]}
+{"fn": "compare_text", "args": ["wetter nacht regen regen sueden schnee", "nacht schnee wolken wolken wetter dort wind nordsee dort berge schnee", "tr", null]}
+{"fn": "compare_text", "args": ["schnee dort regen nordsee heute wind regen wolken regen", "regen sueden tabelle sonnig wind sonnig", "tr", "ger"]}
+{"fn": "compare_text", "args": ["sonnig region nordsee region berge sonnig wind nacht heute region", "dort", "deu", "deu_Latn"]}
+{"fn": "compare_text", "args": ["sueden fussball nacht wolken region region wolken heute sueden wind", "wetter sonnig schnee warm wetter wetter berge wochenende tabelle", null, "zz"]}
+{"fn": "compare_text", "args": ["regen sonnig schnee wolken", "wolken ergebnisse ergebnisse ergebnisse nordsee berge wind", null, "deu"]}
+{"fn": "compare_text", "args": ["dort warm", "morgen", null, "eng"]}
+{"fn": "compare_text", "args": ["", "bundesliga fussball regen fussball wochenende", "de", "tur"]}
+{"fn": "compare_text", "args": ["wolken hier tabelle wetter wind", "berge schnee wochenende morgen ergebnisse sueden sueden morgen fussball wetter schnee", "tr", "auto"]}
+{"fn": "compare_text", "args": ["wochenende tabelle wetter wetter", "bundesliga hier berge sonnig hier warm dort wolken nacht", "eng", "eng"]}
+{"fn": "compare_text", "args": ["bundesliga hier morgen wetter dort tabelle wochenende tabelle tabelle", "", "zz", "ger"]}
+{"fn": "compare_text", "args": ["bundesliga nordsee wochenende wind fussball", "sueden sueden berge wolken wetter schnee", "ger", "deu_Latn"]}
+{"fn": "compare_text", "args": ["heute ergebnisse nordsee nordsee schnee tabelle regen wochenende bundesliga", "ergebnisse wolken sueden warm region regen fussball regen tabelle", "de", "deu_Latn"]}
+{"fn": "compare_text", "args": ["", "wochenende wolken wolken tabelle regen berge warm nacht", "en", "ger"]}
+{"fn": "compare_text", "args": ["nordsee tabelle dort nordsee region dort wind schnee bundesliga sonnig morgen fussball", "warm berge", "de", "auto"]}
+{"fn": "compare_text", "args": ["wetter schnee region", "", "tur", "de"]}
+{"fn": "compare_text", "args": ["wind", "wochenende wolken warm regen schnee", "deu_Latn", "deu"]}
+{"fn": "compare_text", "args": ["bundesliga dort schnee", "sueden heute sonnig heute fussball ergebnisse bundesliga berge", "eng", "en"]}
+{"fn": "compare_text", "args": ["wolken berge sueden heute sueden dort", "sueden wind wolken wolken morgen wind regen ergebnisse dort fussball schnee", "ger", "fr"]}
+{"fn": "compare_text", "args": ["tabelle", "sonnig morgen wolken nordsee nordsee nordsee warm berge heute nordsee", "deu_Latn", "deu_Latn"]}
+{"fn": "compare_text", "args": ["warm wolken regen regen region nacht", "sonnig ergebnisse wolken dort fussball sonnig bundesliga wetter fussball dort nordsee", "eng", "eng"]}
+{"fn": "compare_text", "args": ["wolken morgen region sonnig bundesliga", "wetter regen nordsee sonnig nordsee morgen tabelle heute bundesliga tabelle", "auto", "tr"]}
+{"fn": "compare_text", "args": ["", "ergebnisse region", null, null]}
+{"fn": "compare_text", "args": ["", "dort nordsee nordsee warm heute hier nordsee wolken", "ger", "tr"]}
+{"fn": "compare_text", "args": ["bundesliga bundesliga heute region", "tabelle sonnig", "en", "deu"]}
+{"fn": "compare_text", "args": ["sueden tabelle schnee regen wolken wind nordsee", "", "fr", "eng"]}
+{"fn": "compare_text", "args": ["tabelle berge", "schnee fussball schnee nordsee", null, "ger"]}
+{"fn": "compare_text", "args": ["hier heute wetter fussball regen wolken hier nacht", "", "deu_Latn", "en"]}
+{"fn": "compare_text", "args": ["region schnee wolken dort berge bundesliga nordsee", "wetter hier nacht", "zz", "tr"]}
+{"fn": "compare_text", "args": ["nacht regen morgen ergebnisse", "schnee dort nordsee heute nordsee ergebnisse sueden schnee bundesliga bundesliga", "auto", "deu"]}
+{"fn": "compare_text", "args": ["regen region", "fussball wochenende heute schnee regen nordsee", "deu", "auto"]}
+{"fn": "compare_text", "args": ["wochenende", "region schnee schnee dort dort region bundesliga regen warm", "de", "tur"]}
+{"fn": "compare_text", "args": ["ergebnisse schnee wind heute bundesliga nacht nordsee bundesliga ergebnisse", "hier hier nacht bundesliga wetter sonnig wochenende nordsee morgen sonnig regen hier", "auto", null]}
+{"fn": "compare_text", "args": ["sonnig heute regen wolken wind wochenende tabelle wochenende wetter tabelle", "regen warm wind berge schnee heute", "zz", "deu"]}
+{"fn": "compare_text", "args": ["wetter nordsee heute wind schnee wetter wetter", "wetter wolken wolken nordsee schnee regen nordsee sueden bundesliga regen", "ger", "zz"]}
+{"fn": "compare_text", "args": ["dort sueden sueden wind", "region", "de", "en"]}
+{"fn": "compare_text", "args": ["tabelle ergebnisse regen wetter wetter wochenende sonnig dort regen hier wochenende bundesliga", "dort fussball nacht hier schnee", "de", "deu_Latn"]}
+{"fn": "compare_text", "args": ["schnee wetter regen sueden berge hier bundesliga wochenende warm wind", "sonnig tabelle fussball dort bundesliga heute nordsee sonnig heute schnee", "ger", "deu"]}
+{"fn": "compare_text", "args": ["schnee schnee nacht sonnig morgen schnee ergebnisse fussball fussball", "dort sonnig sueden region heute morgen bundesliga berge nacht", "fr", "de"]}
+{"fn": "compare_text", "args": ["wetter dort wind morgen schnee dort fussball", "warm wind sueden sueden hier", "ger", "tur"]}
+{"fn": "compare_text", "args": ["sonnig wochenende sueden hier wolken region wochenende dort", "bundesliga nordsee nordsee wolken", "tur", "auto"]}
+{"fn": "compare_text", "args": ["nordsee dort schnee tabelle dort nordsee wetter berge bundesliga", "ergebnisse hier sueden schnee fussball nordsee sueden dort", "eng", "eng"]}
+{"fn": "compare_text", "args": ["regen regen regen ergebnisse nacht heute", "warm schnee", "deu", "zz"]}
+{"fn": "compare_text", "args": ["", "heute hier dort morgen bundesliga region region wochenende tabelle", "fr", null]}
+{"fn": "compare_text", "args": ["sueden hier sueden nacht heute", "sueden sueden fussball fussball hier berge sonnig morgen nordsee", "ger", "deu_Latn"]}
+{"fn": "compare_text", "args": ["berge heute bundesliga bundesliga nacht", "morgen", "eng", null]}
+{"fn": "compare_text", "args": ["warm fussball sueden wolken wolken wetter wochenende region nordsee ergebnisse region", "schnee wetter dort regen", "fr", "deu"]}
+{"fn": "compare_text", "args": ["wind heute", "wetter nordsee bundesliga wind fussball wetter region berge warm tabelle", "fr", "ger"]}
+{"fn": "compare_text", "args": ["", "tabelle tabelle hier tabelle hier nacht ergebnisse region bundesliga hier", "en", "eng"]}
+{"fn": "compare_text", "args": ["sonnig heute warm bundesliga region", "wolken berge region nacht", "auto", "tr"]}
+{"fn": "compare_text", "args": ["wolken nordsee wind wochenende sueden sueden heute regen sueden warm ergebnisse nacht", "", "zz", "de"]}
+{"fn": "compare_text", "args": ["nacht regen fussball nordsee wochenende warm nacht nacht heute sonnig", "berge wolken regen morgen berge sueden", "tur", "de"]}
+{"fn": "compare_text", "args": ["wolken wolken wetter wochenende wolken", "morgen wind sueden wetter wind", "tur", null]}
+{"fn": "compare_text", "args": ["wolken sueden tabelle bundesliga region berge morgen schnee wetter ergebnisse", "dort sueden", "zz", "eng"]}
+{"fn": "compare_text", "args": ["sueden nacht region schnee nacht sonnig wind wetter sonnig heute schnee", "morgen wetter nacht nacht berge hier wolken regen sonnig sonnig", "ger", "deu_Latn"]}
+{"fn": "compare_text", "args": ["sueden schnee tabelle", "dort regen sueden bundesliga schnee regen sonnig wetter morgen", "deu", "ger"]}
+{"fn": "compare_text", "args": ["hier region bundesliga hier sueden warm wolken", "sueden", "de", "eng"]}
+{"fn": "compare_text", "args": ["wolken sueden wind wolken", "nacht wind nordsee sueden sonnig regen fussball sueden", "de", "tr"]}
+{"fn": "compare_text", "args": ["nacht regen schnee ergebnisse region berge wind hier berge morgen nacht", "regen tabelle regen regen regen bundesliga", "en", "eng"]}
+{"fn": "compare_text", "args": ["regen wetter heute warm sonnig nordsee wetter nordsee berge", "warm regen", "ger", "en"]}
+{"fn": "compare_text", "args": ["dort", "wind nordsee wochenende", "auto", "eng"]}
+{"fn": "compare_text", "args": ["ergebnisse", "regen heute nordsee wochenende bundesliga wetter sueden morgen regen morgen warm berge", "eng", "tur"]}
+{"fn": "compare_text", "args": ["heute sueden hier warm bundesliga tabelle region nacht berge", "sonnig", "tr", "deu_Latn"]}
+{"fn": "compare_text", "args": ["region", "heute schnee region sueden heute ergebnisse warm morgen nordsee warm nacht schnee", "de", "deu_Latn"]}
+{"fn": "compare_text", "args": ["wochenende nordsee fussball warm wetter wetter nacht heute", "sonnig morgen regen heute sonnig morgen dort sueden warm heute", null, "deu"]}
+{"fn": "compare_text", "args": ["region heute dort berge region wind", "ergebnisse wolken sueden nacht region wolken", "ger", "en"]}
+{"fn": "compare_text", "args": ["", "", "en", "zz"]}
+{"fn": "compare_text", "args": ["bundesliga ergebnisse tabelle morgen heute schnee dort regen", "warm ergebnisse schnee fussball region tabelle fussball", "zz", "de"]}
+{"fn": "compare_text", "args": ["wolken schnee", "sonnig", "ger", "zz"]}
+{"fn": "compare_text", "args": ["bundesliga regen morgen wetter tabelle region wind hier wind dort schnee morgen", "heute nacht morgen tabelle sueden berge dort wochenende wolken morgen heute nacht", "deu", "tr"]}
+{"fn": "compare_text", "args": ["wochenende region dort heute warm fussball warm ergebnisse berge", "wochenende bundesliga wolken", "deu", "auto"]}
+{"fn": "compare_text", "args": ["morgen hier berge tabelle heute", "wetter warm schnee sonnig wetter morgen nacht hier fussball", "zz", "tur"]}
+{"fn": "compare_text", "args": ["wind wind warm warm wetter sonnig", "region", "zz", "tur"]}
+{"fn": "compare_text", "args": ["wetter nacht ergebnisse warm tabelle sueden ergebnisse wind bundesliga nordsee bundesliga", "morgen dort wetter ergebnisse", "deu_Latn", "deu_Latn"]}
+{"fn": "compare_text", "args": ["sonnig nordsee", "wochenende wochenende region nacht hier sonnig", "de", "auto"]}
+{"fn": "compare_text", "args": ["morgen sueden wolken sonnig dort nacht region bundesliga heute sonnig", "sueden morgen", "de", "tr"]}
+{"fn": "compare_text", "args": ["berge heute bundesliga hier bundesliga sonnig tabelle morgen wetter sueden dort", "hier bundesliga dort schnee regen warm fussball regen berge sueden wind", "deu", "tr"]}
+{"fn": "compare_text", "args": ["fussball berge morgen region schnee region morgen warm", "", "de", "tur"]}
+{"fn": "compare_text", "args": ["wochenende fussball fussball ergebnisse morgen region sonnig wetter wochenende morgen wind", "regen hier", "auto", null]}
+{"fn": "compare_text", "args": ["region nacht ergebnisse fussball morgen wind wochenende morgen dort", "wind morgen ergebnisse nordsee tabelle", "de", null]}
+{"fn": "compare_text", "args": ["fussball wolken nordsee nacht schnee wochenende bundesliga", "ergebnisse ergebnisse regen wind berge schnee nacht berge regen", "en", "de"]}
+{"fn": "compare_text", "args": ["sonnig tabelle schnee heute bundesliga tabelle sonnig", "", "zz", null]}
+{"fn": "compare_text", "args": ["hier ergebnisse sueden fussball sueden berge warm warm wochenende regen dort", "hier sonnig wolken morgen", "fr", "de"]}
+{"fn": "compare_text", "args": ["", "region wind ergebnisse", "zz", "eng"]}
+{"fn": "compare_text", "args": ["bundesliga wind berge bundesliga morgen wochenende wind sueden schnee dort nordsee ergebnisse", "sueden nacht warm hier tabelle ergebnisse berge wind nordsee hier", "de", "en"]}
+{"fn": "compare_text", "args": ["ergebnisse regen wind wolken nacht wind schnee berge sueden nacht", "nordsee bundesliga region regen", "ger", "deu"]}
+{"fn": "compare_text", "args": ["regen wolken dort wetter nordsee wochenende", "wolken warm heute", "auto", "fr"]}
+{"fn": "compare_text", "args": ["tabelle tabelle nordsee heute", "ergebnisse wetter ergebnisse heute sueden wind wochenende heute ergebnisse sueden regen regen", "de", "en"]}
+{"fn": "compare_text", "args": ["nacht heute nacht wind dort fussball regen dort warm region bundesliga region", "wolken wochenende hier morgen ergebnisse tabelle warm fussball nordsee schnee tabelle wochenende", "fr", "eng"]}
+{"fn": "compare_text", "args": ["schnee schnee regen", "wetter region dort", "de", "tr"]}
+{"fn": "compare_text", "args": ["morgen wochenende", "wind wetter ergebnisse wind schnee nacht wind warm", "zz", "de"]}
+{"fn": "compare_text", "args": ["wetter wind hier dort heute tabelle berge region", "dort wolken tabelle wolken berge sonnig schnee bundesliga nordsee nordsee", "tur", "deu_Latn"]}
+{"fn": "compare_text", "args": ["ergebnisse", "heute tabelle tabelle bundesliga schnee wetter wochenende", "zz", "tr"]}
+{"fn": "compare_text", "args": ["wochenende region fussball hier ergebnisse sonnig tabelle wetter schnee tabelle tabelle", "warm wetter warm schnee wind nacht tabelle dort", "auto", "ger"]}
+{"fn": "compare_text", "args": ["wolken dort sueden morgen heute", "wochenende region dort", "tr", "ger"]}
+{"fn": "compare_text", "args": ["wind tabelle sonnig hier sonnig wind nordsee fussball", "berge berge regen fussball schnee morgen wolken regen", "en", "deu_Latn"]}
+{"fn": "compare_text", "args": ["region", "region sonnig warm wochenende", "deu", "en"]}
+{"fn": "compare_text", "args": ["morgen dort wetter", "heute nordsee ergebnisse", "auto", "en"]}
+{"fn": "compare_text", "args": ["schnee bundesliga nacht schnee", "wetter hier region fussball tabelle berge bundesliga regen sonnig regen", "tr", "deu"]}
+{"fn": "compare_text", "args": ["hier ergebnisse tabelle sonnig regen warm schnee", "", "en", "en"]}
+{"fn": "compare_text", "args": ["wetter warm wochenende ergebnisse ergebnisse warm hier schnee heute tabelle", "ergebnisse ergebnisse sonnig wolken nacht regen bundesliga region", "tur", "auto"]}
+{"fn": "compare_text", "args": ["ergebnisse sueden dort nacht wind morgen sonnig wind dort hier tabelle wetter", "warm tabelle wetter berge wolken wind", "de", "de"]}
+{"fn": "compare_text", "args": ["dort", "sueden nacht morgen", "fr", "fr"]}
+{"fn": "compare_text", "args": ["nacht sonnig warm fussball sueden wochenende heute", "tabelle sonnig nordsee wochenende wolken regen schnee region", "auto", "tr"]}
+{"fn": "compare_text", "args": ["wochenende fussball bundesliga nacht nordsee fussball sonnig schnee ergebnisse wind", "hier wind wolken dort wochenende wochenende wolken hier ergebnisse nacht sueden", null, "deu_Latn"]}
+{"fn": "compare_text", "args": ["nacht schnee region sonnig sonnig nordsee ergebnisse bundesliga schnee", "fussball heute wetter tabelle regen sueden", "fr", "fr"]}
+{"fn": "compare_text", "args": ["regen schnee morgen ergebnisse sonnig morgen morgen ergebnisse wochenende wind", "region heute region morgen dort tabelle wolken sonnig dort", "tr", "deu_Latn"]}
+{"fn": "compare_text", "args": ["nordsee wetter sueden sonnig hier nacht wetter tabelle bundesliga", "bundesliga sonnig ergebnisse wolken", "tur", "de"]}
+{"fn": "compare_text", "args": ["hier hier wochenende nordsee wetter region wochenende bundesliga sueden nacht tabelle regen", "nacht hier ergebnisse bundesliga schnee", "auto", "ger"]}
+{"fn": "compare_text", "args": ["bundesliga warm wochenende wind regen", "ergebnisse morgen dort nordsee berge heute wolken nacht sonnig", null, "auto"]}
+{"fn": "compare_text", "args": ["tabelle warm berge region nacht nacht wetter", "regen nordsee wolken", null, "de"]}
+{"fn": "compare_text", "args": ["sonnig sonnig bundesliga fussball nordsee bundesliga dort nordsee heute", "morgen wochenende bundesliga dort morgen sueden wind", "ger", "tur"]}
+{"fn": "compare_text", "args": ["sonnig tabelle warm fussball ergebnisse", "schnee sonnig region hier sonnig nacht", "fr", "en"]}
+{"fn": "compare_text", "args": ["schnee fussball tabelle warm wetter sonnig berge region sonnig fussball region wochenende", "regen fussball schnee bundesliga wolken hier wochenende", null, null]}
+{"fn": "compare_text", "args": ["sonnig hier schnee hier sonnig nordsee", "schnee schnee nacht morgen nordsee", "deu_Latn", "zz"]}
+{"fn": "compare_text", "args": ["sonnig wetter wolken warm wetter morgen", "", "fr", "en"]}
+{"fn": "compare_text", "args": ["nacht heute morgen nacht", "bundesliga warm hier wetter", null, null]}
+{"fn": "compare_text", "args": ["sonnig", "wochenende morgen ergebnisse ergebnisse ergebnisse wochenende schnee sonnig wolken sueden hier", "deu", "en"]}
+{"fn": "compare_text", "args": ["nacht wind fussball sueden berge wind ergebnisse tabelle heute hier heute", "regen morgen region heute warm regen nordsee schnee heute", "tr", "de"]}
+{"fn": "compare_text", "args": ["morgen heute nacht morgen regen wind", "warm regen heute sueden wetter wetter warm wind fussball tabelle warm wind", "deu_Latn", "en"]}
+{"fn": "compare_text", "args": ["hier sueden schnee", "sonnig", "deu_Latn", "auto"]}
+{"fn": "compare_text", "args": ["wolken", "wochenende regen wolken hier dort wetter wetter", "auto", "ger"]}
+{"fn": "compare_text", "args": ["sueden region", "morgen berge heute region schnee tabelle berge wetter", "zz", "zz"]}
+{"fn": "compare_text", "args": ["region sueden wind nacht berge", "bundesliga", null, "ger"]}
+{"fn": "compare_text", "args": ["sueden warm region schnee hier regen wetter fussball nordsee", "regen sonnig ergebnisse schnee tabelle hier regen region morgen tabelle", "ger", "deu_Latn"]}
+{"fn": "compare_text", "args": ["hier dort hier morgen wind wind heute berge wetter morgen", "hier berge schnee warm fussball nordsee warm wochenende", "eng", "ger"]}
+{"fn": "compare_text", "args": ["schnee sueden heute tabelle warm", "sueden nordsee berge morgen nordsee bundesliga dort nordsee berge wetter", "tr", "eng"]}
+{"fn": "compare_text", "args": ["fussball", "schnee wetter hier regen tabelle sonnig nordsee regen sueden hier", "eng", "zz"]}
+{"fn": "compare_text", "args": ["hier sonnig wolken schnee ergebnisse hier", "warm regen region wochenende", "tr", "auto"]}
+{"fn": "compare_text", "args": ["ergebnisse bundesliga region dort", "ergebnisse", "auto", "eng"]}
+{"fn": "compare_text", "args": ["fussball sonnig bundesliga wolken", "bundesliga fussball ergebnisse heute sueden heute nordsee ergebnisse sueden sonnig nacht", "de", "eng"]}
+{"fn": "compare_text", "args": ["wolken morgen ergebnisse tabelle", "region region hier region bundesliga berge hier wochenende sueden wochenende", "deu", "fr"]}
+{"fn": "compare_text", "args": ["heute dort nacht bundesliga regen wochenende berge hier wind berge schnee morgen", "regen morgen wind wind ergebnisse nordsee dort berge", "en", "en"]}
+{"fn": "compare_text", "args": ["schnee nordsee fussball", "wolken heute", "eng", "tr"]}
+{"fn": "compare_text", "args": ["warm wolken nordsee schnee", "dort", "tur", "en"]}
+{"fn": "compare_text", "args": ["hier sueden sueden morgen sonnig wind wolken schnee heute berge heute", "ergebnisse nordsee", "eng", "deu_Latn"]}
+{"fn": "compare_text", "args": ["hier morgen regen wind hier schnee warm region tabelle heute morgen", "dort sueden sonnig warm", "deu", "deu"]}
+{"fn": "compare_text", "args": ["warm dort sueden sonnig nordsee hier dort ergebnisse wochenende wochenende nacht", "berge nordsee fussball sonnig wolken hier wolken sonnig wolken sueden", "deu_Latn", "ger"]}
+{"fn": "compare_text", "args": ["wochenende fussball hier wind fussball morgen heute", "wind sonnig schnee ergebnisse", "deu_Latn", "ger"]}
+{"fn": "compare_text", "args": ["wochenende bundesliga ergebnisse schnee nordsee", "wolken ergebnisse berge wind bundesliga bundesliga", "zz", "en"]}
+{"fn": "compare_text", "args": ["hier", "fussball hier ergebnisse tabelle", "de", "deu"]}
+{"fn": "compare_text", "args": ["region dort", "dort", "en", "auto"]}
+{"fn": "compare_text", "args": ["tabelle fussball region wochenende", "bundesliga fussball schnee wolken nordsee ergebnisse warm berge region wochenende", "de", "tur"]}
+{"fn": "compare_text", "args": ["nacht ergebnisse schnee schnee morgen nordsee bundesliga wochenende nordsee bundesliga heute", "", "deu_Latn", "deu"]}
+{"fn": "compare_text", "args": ["tabelle morgen warm wochenende warm sonnig", "", "deu", "de"]}
+{"fn": "compare_text", "args": ["kurz", "knapp", "deu", "de"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Tabelle Ergebnisse Sueden heute", "Wetter morgen sonnig und warm in der Region", "deu", "de"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm in der Region", "Fussball Bundesliga Tabelle Ergebnisse Sueden heute", "deu", "de"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm in der Region", "Wetter morgen sonnig und warm in der Region", "deu", "de"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Tabelle Ergebnisse Sueden heute", "Fussball Bundesliga Tabelle Ergebnisse Sueden heute", "deu", "de"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Fussball Bundesliga Ergebnisse Sueden", "de", "de"]}
+{"fn": "compare_text", "args": ["Regen und Schnee morgen in Berlin", "Die Sonne scheint heute ueber der Region", "de", "auto"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Kurz", "en", "auto"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Wetter morgen sonnig und warm", null, "de"]}
+{"fn": "compare_text", "args": ["Regen und Schnee morgen in Berlin", "Die Sonne scheint heute ueber der Region", "en", "auto"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Regen und Schnee morgen in Berlin", "ger", null]}
+{"fn": "compare_text", "args": ["", "Regen und Schnee morgen in Berlin", "deu", "de"]}
+{"fn": "compare_text", "args": ["", "Wetter morgen sonnig und warm", "de", "auto"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Die Sonne scheint heute ueber der Region", "en", "ger"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Wetter morgen sonnig und warm", null, "en"]}
+{"fn": "compare_text", "args": ["Regen und Schnee morgen in Berlin", "Fussball Bundesliga Ergebnisse Sueden", "ger", "en"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Fussball Bundesliga Ergebnisse Sueden", "en", null]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "de", "deu"]}
+{"fn": "compare_text", "args": ["", "", "auto", null]}
+{"fn": "compare_text", "args": ["Kurz", "Wetter morgen sonnig und warm", "en", "ger"]}
+{"fn": "compare_text", "args": ["", "Die Sonne scheint heute ueber der Region", "de", "auto"]}
+{"fn": "compare_text", "args": ["Kurz", "", "de", "ger"]}
+{"fn": "compare_text", "args": ["Kurz", "Kurz", "deu", "deu"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Kurz", "en", "de"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "auto", "deu"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Wetter morgen sonnig und warm", "auto", "auto"]}
+{"fn": "compare_text", "args": ["Regen und Schnee morgen in Berlin", "Die Sonne scheint heute ueber der Region", "ger", "ger"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Kurz", "deu", "en"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Fussball Bundesliga Ergebnisse Sueden", "de", "de"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Fussball Bundesliga Ergebnisse Sueden", "en", "de"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Die Sonne scheint heute ueber der Region", "deu", "deu"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "", "deu", "de"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Wetter morgen sonnig und warm", null, null]}
+{"fn": "compare_text", "args": ["Regen und Schnee morgen in Berlin", "", "ger", "auto"]}
+{"fn": "compare_text", "args": ["Kurz", "Kurz", "auto", "en"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Regen und Schnee morgen in Berlin", "de", "ger"]}
+{"fn": "compare_text", "args": ["", "", "de", "auto"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Wetter morgen sonnig und warm", "ger", "auto"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Fussball Bundesliga Ergebnisse Sueden", "ger", "en"]}
+{"fn": "compare_text", "args": ["Kurz", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "ger", "en"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Die Sonne scheint heute ueber der Region", "deu", "de"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Fussball Bundesliga Ergebnisse Sueden", "ger", "ger"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Regen und Schnee morgen in Berlin", null, "de"]}
+{"fn": "compare_text", "args": ["", "Fussball Bundesliga Ergebnisse Sueden", "ger", "en"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Fussball Bundesliga Ergebnisse Sueden", "ger", "auto"]}
+{"fn": "compare_text", "args": ["", "Fussball Bundesliga Ergebnisse Sueden", "ger", "de"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "en", "ger"]}
+{"fn": "compare_text", "args": ["Kurz", "", "en", "en"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "", "auto", null]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Regen und Schnee morgen in Berlin", "ger", "de"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Regen und Schnee morgen in Berlin", null, "de"]}
+{"fn": "compare_text", "args": ["Regen und Schnee morgen in Berlin", "Die Sonne scheint heute ueber der Region", null, "de"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Regen und Schnee morgen in Berlin", "auto", "ger"]}
+{"fn": "compare_text", "args": ["", "Die Sonne scheint heute ueber der Region", "de", "ger"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Kurz", null, "deu"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "en", "en"]}
+{"fn": "compare_text", "args": ["Regen und Schnee morgen in Berlin", "Fussball Bundesliga Ergebnisse Sueden", null, "ger"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Regen und Schnee morgen in Berlin", "auto", "deu"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Fussball Bundesliga Ergebnisse Sueden", null, "de"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Die Sonne scheint heute ueber der Region", "ger", "en"]}
+{"fn": "compare_text", "args": ["Kurz", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "ger", "ger"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Regen und Schnee morgen in Berlin", "auto", "de"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "deu", "ger"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "deu", null]}
+{"fn": "compare_text", "args": ["Regen und Schnee morgen in Berlin", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "de", "auto"]}
+{"fn": "compare_text", "args": ["Kurz", "Die Sonne scheint heute ueber der Region", "auto", "ger"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Kurz", null, "deu"]}
+{"fn": "compare_text", "args": ["Kurz", "Fussball Bundesliga Ergebnisse Sueden", "auto", "deu"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "", "auto", "de"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Fussball Bundesliga Ergebnisse Sueden", "auto", null]}
+{"fn": "compare_text", "args": ["Kurz", "Fussball Bundesliga Ergebnisse Sueden", null, "deu"]}
+{"fn": "compare_text", "args": ["Kurz", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "ger", "auto"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "ger", "auto"]}
+{"fn": "compare_text", "args": ["Kurz", "Fussball Bundesliga Ergebnisse Sueden", "de", null]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Regen und Schnee morgen in Berlin", "deu", "deu"]}
+{"fn": "compare_text", "args": ["", "Kurz", "en", null]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "", "ger", "auto"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Kurz", "en", "en"]}
+{"fn": "compare_text", "args": ["", "Die Sonne scheint heute ueber der Region", "deu", "en"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Wetter morgen sonnig und warm", null, "auto"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "", "deu", "auto"]}
+{"fn": "compare_text", "args": ["", "Wetter morgen sonnig und warm", "auto", "ger"]}
+{"fn": "compare_text", "args": ["", "Die Sonne scheint heute ueber der Region", "ger", "auto"]}
+{"fn": "compare_text", "args": ["", "Regen und Schnee morgen in Berlin", "ger", "de"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Fussball Bundesliga Ergebnisse Sueden", "de", "de"]}
+{"fn": "compare_text", "args": ["Kurz", "Kurz", "en", null]}
+{"fn": "compare_text", "args": ["", "Kurz", "de", "en"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Regen und Schnee morgen in Berlin", "ger", "de"]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "", "auto", "deu"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Tabelle Sueden Bundesliga Fussball Ergebnisse", null, null]}
+{"fn": "compare_text", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "en", "de"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Fussball Bundesliga Ergebnisse Sueden", "en", "ger"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "en", "deu"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Fussball Bundesliga Ergebnisse Sueden", "de", "en"]}
+{"fn": "compare_text", "args": ["", "Wetter morgen sonnig und warm", "de", "ger"]}
+{"fn": "compare_text", "args": ["Kurz", "Kurz", "auto", "ger"]}
+{"fn": "compare_text", "args": ["Fussball Bundesliga Ergebnisse Sueden", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "de", "ger"]}
+{"fn": "compare_text", "args": ["Kurz", "Kurz", "deu", "de"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Regen und Schnee morgen in Berlin", "de", "auto"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Kurz", "de", "auto"]}
+{"fn": "compare_text", "args": ["", "Fussball Bundesliga Ergebnisse Sueden", "en", "en"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Regen und Schnee morgen in Berlin", "deu", "ger"]}
+{"fn": "compare_text", "args": ["", "Die Sonne scheint heute ueber der Region", "deu", "deu"]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Fussball Bundesliga Ergebnisse Sueden", "auto", "de"]}
+{"fn": "compare_text", "args": ["Regen und Schnee morgen in Berlin", "Wetter morgen sonnig und warm", "de", null]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Fussball Bundesliga Ergebnisse Sueden", null, "deu"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "auto", null]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Fussball Bundesliga Ergebnisse Sueden", "de", "deu"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "deu", "deu"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Fussball Bundesliga Ergebnisse Sueden", "deu", "deu"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Tabelle Sueden Bundesliga Fussball Ergebnisse", "de", "deu"]}
+{"fn": "compare_text", "args": ["", "Die Sonne scheint heute ueber der Region", "ger", "deu"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Wetter morgen sonnig und warm", "auto", "de"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "", "ger", null]}
+{"fn": "compare_text", "args": ["Die Sonne scheint heute ueber der Region", "Die Sonne scheint heute ueber der Region", "ger", "auto"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Fussball Bundesliga Ergebnisse Sueden", "en", "de"]}
+{"fn": "compare_text", "args": ["Wetter morgen sonnig und warm", "Die Sonne scheint heute ueber der Region", "en", "auto"]}
+{"fn": "language_code", "args": ["deu"]}
+{"fn": "language_code", "args": ["auto"]}
+{"fn": "language_code", "args": ["und"]}
+{"fn": "language_code", "args": ["de"]}
+{"fn": "language_code", "args": ["eng"]}
+{"fn": "language_code", "args": ["zz"]}
+{"fn": "language_code", "args": ["tr"]}
+{"fn": "language_code", "args": ["ger"]}
+{"fn": "language_code", "args": ["tur"]}
+{"fn": "language_code", "args": ["fr"]}
+{"fn": "language_code", "args": ["en"]}
+{"fn": "language_code", "args": ["fra"]}
+{"fn": "language_code", "args": ["fre"]}
+{"fn": "language_code", "args": ["spa"]}
+{"fn": "language_code", "args": ["ita"]}
+{"fn": "language_code", "args": ["nld"]}
+{"fn": "language_code", "args": ["dut"]}
+{"fn": "language_code", "args": ["pol"]}
+{"fn": "language_code", "args": ["por"]}
+{"fn": "language_code", "args": ["rus"]}
+{"fn": "language_code", "args": ["ukr"]}
+{"fn": "language_code", "args": ["ara"]}
+{"fn": "language_code", "args": ["zho"]}
+{"fn": "language_code", "args": ["chi"]}
+{"fn": "language_code", "args": ["jpn"]}
+{"fn": "language_code", "args": ["kor"]}
+{"fn": "language_code", "args": ["hin"]}
+{"fn": "language_code", "args": ["x"]}
+{"fn": "language_code", "args": ["d"]}
+{"fn": "language_code", "args": ["eng_Latn"]}
+{"fn": "language_code", "args": ["e1"]}
+{"fn": "language_code", "args": ["de1"]}
+{"fn": "language_code", "args": [""]}
+{"fn": "language_code", "args": ["  "]}
+{"fn": "language_code", "args": ["de-"]}
+{"fn": "language_code", "args": ["-de"]}
+{"fn": "language_code", "args": [null]}
+{"fn": "language_code", "args": [5]}
+{"fn": "language_code", "args": [true]}
+{"fn": "language_code", "args": [1.5]}
+{"fn": "language_code", "args": [[]]}
+{"fn": "language_code", "args": [{}]}
+{"fn": "language_code", "args": ["DE"]}
+{"fn": "language_code", "args": ["DEU"]}
+{"fn": "language_code", "args": ["de "]}
+{"fn": "language_code", "args": [" fr"]}
+{"fn": "language_code", "args": ["zh"]}
+{"fn": "language_code", "args": ["ja"]}
+{"fn": "language_code", "args": ["de_u"]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [49, 50, 51, 52, 53, 54, 55, 56, 57]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [7, 109, 156, 242, 21, 130, 17, 156, 217, 49, 63, 100, 161, 92, 183, 240, 53, 50, 182, 212, 180, 96, 82, 235, 37, 36, 206, 35, 65, 20, 88, 39, 113, 217, 228, 223, 252, 247, 226, 29, 253, 144, 86, 24, 209, 192, 234, 9]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [112, 219, 179, 32, 66, 63, 47, 119, 95, 69, 112, 75, 191, 107, 85, 231, 189, 155, 185, 253, 254, 234, 238, 216, 229, 192, 181, 56, 134, 213, 162, 14, 117, 8, 90, 132, 56, 133, 16, 31, 83, 16, 138, 89, 163, 40, 51, 209, 79, 188, 64, 140, 47, 47, 111, 87, 37, 38, 8, 167, 85]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [117, 135, 38, 47, 62, 149, 14, 236, 148, 187, 145, 129, 140, 28, 80, 141, 223, 20, 157, 1, 146, 35, 73, 174, 244, 29, 120, 249, 230, 184, 25, 152, 229, 160, 157, 79, 184, 213, 35, 121, 26, 49, 66, 201, 6, 66, 71, 40, 160, 149, 23, 38, 191, 54, 57, 16, 59, 255, 29, 37, 43, 102, 33, 246]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [202, 137, 82, 197, 187, 59, 30, 41, 157, 103, 89, 38, 194, 50, 229, 33, 113, 195, 92, 67, 99, 144]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [218, 103, 33, 236, 202, 70, 159, 121, 176, 90, 82, 216, 19, 165, 249, 118, 107, 174, 139, 218, 228, 184, 28, 105, 176, 243, 24, 11, 58, 58, 200, 133, 74, 10, 183, 214, 216, 131, 160, 16, 32, 220, 252, 237, 127, 20, 136, 197, 4, 217, 4, 34, 169, 111, 36, 27, 2, 52, 19, 248, 18]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [48, 139, 53, 204, 248, 220, 67, 80, 16, 135, 8, 192, 216, 24, 189]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [58, 242, 174, 134, 8, 17, 133, 225, 142, 176, 218, 30, 51, 52, 86, 114, 161, 17]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [150, 73, 174, 140, 142, 220, 254, 60, 234, 105, 180, 12, 68, 212, 12, 117]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [145, 60, 204, 181, 160, 11, 52, 35, 19, 220, 250, 100, 73, 14, 84, 13, 239, 189, 148, 116, 147, 21, 113, 14, 226, 208, 221, 241, 44, 175, 251, 217, 137, 226, 168, 146, 142, 113, 197, 12, 174, 87, 133, 25]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [105, 173, 7, 39, 47, 55, 58, 241, 180, 45, 255, 43, 247, 123, 187, 136, 93, 175, 100, 68, 80, 83, 119, 219, 160, 114, 106, 39, 131, 58, 160, 195, 221, 246, 251, 12, 145, 146, 231, 114, 127, 11, 56, 124, 24, 201, 46, 74, 52, 209]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [29, 162, 198, 74, 127, 54, 97, 118, 171, 169, 64, 39, 101, 142, 34, 247, 76, 59, 108, 181, 163, 36, 192, 69, 229, 234, 205, 89, 73, 100, 168, 165, 32, 202, 45, 99, 93, 249, 176, 113, 125, 80, 128, 187, 248, 16, 101, 44, 9, 186, 94, 20, 61]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [58, 30, 22, 121, 159, 151, 83, 0, 150, 22, 123, 141, 211, 75, 161, 189, 89, 155]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [37, 156, 123, 69, 188, 176, 253, 125, 68, 207, 196, 217, 133, 192, 17, 50, 26, 107, 32, 162, 171, 119, 93, 34, 57, 12, 127, 215, 242, 226, 147, 174, 188, 40, 2, 41, 155, 166, 93, 13, 155, 13, 143, 140, 154, 99, 138, 50, 130, 57, 188, 116, 251, 179, 35]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [169, 204, 227, 38]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [7, 83, 12, 207, 241, 160, 36, 173, 99, 88, 182, 206, 92, 174, 168, 44, 104, 117, 160, 206, 67, 9, 85, 231, 109, 186, 197, 160, 1, 145, 78, 192, 197, 191, 9, 41, 2, 126, 34, 247, 164, 139, 152, 184, 226, 80, 176, 220]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [67, 217, 77, 254, 220, 164, 249, 65, 134, 92, 211, 4, 206, 12, 139, 209, 69]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [147, 250, 137, 227, 89, 16, 37, 86, 227, 2, 208, 97, 82, 67, 78, 186, 173]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [148, 113, 106, 137, 225, 93, 142, 154, 198, 132, 165, 7, 87]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [194, 143, 140, 222, 175, 241, 190, 206]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [193, 218, 155, 78, 105, 238, 177, 114, 112, 104, 186, 117, 29, 95, 159, 28, 88, 247, 211, 164, 13, 236, 220, 39, 140, 74, 181, 74, 157, 108, 127, 48, 235, 97, 118, 170, 236]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [77, 97, 240, 168, 165, 222, 246, 191, 66, 61, 186, 147, 29, 131, 99, 138, 105, 70, 238, 198, 59, 38, 109, 103, 126, 14, 76, 43, 127, 202, 61, 181, 74, 35, 235, 116, 211, 20, 50, 168, 175, 217, 225]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [112, 60, 55, 87, 21, 57, 197, 51, 55, 188, 93, 171, 3, 110, 72, 16, 48, 175, 78, 166, 99, 237, 105, 180, 94, 150, 152, 214, 84, 53, 224, 40, 47, 91]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [186, 229, 59, 245, 73, 140, 35, 17, 98, 22, 189, 53, 23, 189, 250, 70, 243, 183, 128, 149, 38, 238, 194, 10, 250, 229]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [82, 49, 136, 244, 112, 14, 74, 210, 84, 254, 205, 30, 77, 101, 220, 242, 197, 74, 217, 4, 246, 202, 139, 94, 187, 81, 30, 108, 113, 16, 75, 48, 189, 121, 105, 108, 243, 78, 202, 225, 150, 63, 251, 216]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [213, 55, 115, 149, 147, 45, 97, 195, 203, 191, 128, 65, 95, 104, 35, 147, 20, 233, 72, 72, 161, 68, 25, 13, 72, 8, 50, 151, 242, 203, 42]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [74, 168, 78, 237, 29, 246]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [208, 165, 134, 2, 34, 190, 82, 202, 198, 48, 206, 116, 126, 15, 194, 40, 170, 56, 245, 139, 179, 33, 43, 52, 87, 126, 79, 241, 234, 244, 211, 55, 43, 17, 51, 88, 221, 123, 245, 217, 7, 251, 106, 192, 84, 226, 110, 44, 236]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [62, 177, 184, 224, 200, 213, 213, 18, 24, 34, 45, 72, 96, 18, 190, 171, 173, 20, 189, 100, 154, 198, 195, 193, 111, 47, 3, 183, 1, 217, 46, 71, 254, 84, 50, 33, 198, 55, 145, 0, 55, 240, 178, 12, 25, 241, 36, 57, 197, 222, 130, 105, 232, 223, 158, 16, 180, 182, 88]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [23, 50, 164, 185, 110, 86, 164, 226, 151, 25, 20, 78, 158, 63, 112, 149, 178, 153, 160, 127, 245, 245, 189, 137, 152, 184, 190, 119, 247, 142, 37, 150, 170, 160, 32, 168, 126, 206, 195, 6, 118, 34, 132, 105, 141, 135, 202, 147, 26, 123, 246, 38, 76, 159, 53, 139, 8, 248, 228, 19, 11, 182]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [78, 149, 190, 46, 50, 16, 127, 6, 198, 6, 80, 240, 3, 111, 181, 244, 128, 239, 208]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": []}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [156, 73, 120, 172, 4, 10, 121, 208, 212, 28, 109, 52, 74, 195, 64, 138, 156, 123, 87, 78, 215, 255, 249, 214, 77, 146, 154, 225, 238, 72, 238, 130, 37, 140]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [172, 118, 203, 129, 227, 2, 169, 38, 49, 251, 108, 121, 10, 230, 80, 106, 33, 149, 150, 246, 78, 14, 159, 248, 111, 137, 146, 28, 217, 223]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [34, 88, 204, 170, 153, 155, 187, 62, 137, 145, 112]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [125, 128, 126, 163, 37, 30, 36, 138, 18, 93, 60, 115, 37, 206, 187, 84, 168, 91, 188, 218, 153, 57, 152, 211, 244, 204, 92, 224, 237, 208, 190, 107, 235, 70, 251, 172, 85, 191, 236, 7, 103, 178, 189, 26]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [62, 106, 29, 202, 43, 17, 187, 145, 242]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [32, 196, 46, 212, 33, 99, 204, 199]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [193, 177, 139, 194, 220, 141, 15, 115, 157, 127, 134, 214, 74, 200, 28, 101, 148, 240, 121, 101, 235, 134, 6, 39, 162, 81, 170, 214, 16]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [167, 212, 75, 192, 238, 242, 164, 117]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [114, 136, 33, 157, 163, 157, 219, 138, 211, 110, 28, 146, 110, 225, 11, 7, 126, 25, 115, 175, 214, 144, 37, 249]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [207, 135, 15, 113, 126, 1, 16, 182, 8, 186, 210, 132, 161, 136, 202, 151, 67, 108, 137, 138, 193, 172]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [95, 192, 92, 84, 23, 25, 163, 192]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [53, 243, 101, 120, 99, 254, 8, 110, 3, 45, 177, 38, 66, 246, 69, 33, 200, 183, 148, 166, 34, 13, 206, 137, 209, 88, 17, 141, 238, 231, 220, 119, 173, 121, 155, 77, 115, 124, 213, 178, 176, 187, 107, 145, 233, 148, 202, 180, 173, 230, 6, 73, 21, 232, 208, 160, 208, 20, 141, 242]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [87, 233, 70, 1, 59, 169, 236, 24]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [134, 9, 55, 236, 146, 86, 30, 150, 166, 42, 198, 161, 140, 128, 139, 119, 71, 65, 41, 34, 101]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [61, 181, 17, 76, 188, 105, 60, 104, 40, 95, 201, 83, 181, 237, 2, 186, 100, 151]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [94, 253, 115, 25, 8, 217, 177, 17]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [196, 156, 63, 122, 189, 227, 62, 3, 1, 225, 199, 74, 246]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [245, 109, 40, 76, 213, 126, 186, 43, 203, 219, 155, 196, 89, 127, 59, 177, 88, 33, 82, 90, 201, 134, 13, 241, 111, 4, 151, 13, 0, 14, 79, 4, 254, 45, 138, 210, 203, 136, 32, 202, 202, 82, 112, 68, 160, 83, 251]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [18, 199, 162, 200, 90, 233, 232, 13, 244, 223, 156, 166, 224, 190, 242, 210, 201, 237, 186]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [42, 124, 74, 19, 251, 37, 255, 222, 63, 3, 204, 10, 163, 29, 3]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [26, 9, 87, 14, 241, 219, 125, 89, 199, 41, 219, 228, 229, 5, 27, 75, 227, 219, 85, 132, 112, 241, 101, 25, 238, 111, 118, 193, 236, 213, 195, 83, 228, 236, 61, 126, 117]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [146, 7, 213, 98, 84, 59, 94, 178, 90, 6, 175, 140, 32, 72, 121, 11, 245, 43, 151, 149, 157, 160, 238, 206, 197, 251, 54, 240, 118, 133, 118, 184, 204, 123, 191, 66, 140, 122, 179, 127, 240, 139, 115, 185, 241, 183, 174, 123, 189, 236, 219, 119, 255, 32, 20, 42, 226, 120, 110, 12, 77, 220]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [136, 145, 127, 4, 171, 29, 84, 52, 205, 112, 211, 247, 18, 70, 103]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [49, 186, 213, 24, 40, 112, 169, 234, 219, 11, 198, 99, 233, 101, 207, 68, 72, 32, 2, 229, 146, 218, 222, 23, 2, 143, 53, 29, 221, 251, 144, 173, 237, 243, 67, 26, 107, 224, 92, 170, 69, 203]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [53, 9, 67, 24, 111, 88, 119, 99, 254, 36, 147, 244, 239, 88, 9, 39, 191, 50, 244, 99, 145, 118, 85, 215, 172, 41, 222, 105, 201, 102, 35, 24, 194, 109, 0, 99, 36, 185, 140, 237, 205, 43, 34, 235, 248, 46, 89, 217, 132, 19, 166, 253, 104, 80, 97, 121, 34]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [51, 62, 46, 10, 29, 146, 159, 3, 164, 224, 42, 14, 39, 207, 207, 4, 253, 104, 191, 155, 101, 88, 194, 24, 57, 25, 228, 99, 75, 241, 110, 118, 42, 203, 52, 12, 189, 7, 7, 51, 215, 109, 115, 185]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [15, 202, 111, 121, 31, 33, 152, 213, 143, 164, 48, 243, 238, 232, 160, 209, 160, 185, 66, 173, 163, 128, 95, 225, 81, 212, 5, 121, 223, 28, 12, 229, 89, 250, 23, 3, 166, 147, 139, 99, 255, 141]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [151, 244, 128, 59, 10, 226, 182, 179, 73, 91, 49, 128, 221, 242, 217, 179, 29, 55, 174, 158, 72, 79, 126, 57, 30, 106, 233, 224, 175, 254, 219, 85, 88, 222, 5, 237, 20, 23, 92, 37, 5, 228, 232, 60, 105, 253, 134, 126, 165, 151, 34]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [232, 44, 138, 255, 166, 151, 209, 42, 74, 205, 85, 145, 23, 92, 255, 176, 28, 62, 62, 115, 190, 24, 159, 229, 133, 132, 164, 88, 72, 202, 101, 219, 129, 136, 118, 140, 117, 110, 123, 11, 241, 169, 112, 134, 163, 159, 200, 144, 12, 106, 187, 44, 180, 216, 113, 235, 222, 33, 219, 64, 74, 103]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [252, 163, 64, 213, 137, 91, 54, 187, 89, 4, 107, 62, 245]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [58, 208, 43, 102, 175, 80, 202, 167, 138, 159, 8, 221, 15, 106, 240, 153, 213, 66, 162, 247, 68, 25, 32, 223, 250, 205, 171, 3, 168, 113, 17, 83, 103, 229, 55, 91, 224, 6, 153, 50, 168, 104, 90, 107, 155, 63, 248]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [185, 56, 27, 22, 138, 211, 152, 33, 61, 119, 88, 21, 177]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [247, 54, 220, 97, 180, 230, 43, 7, 30, 215, 179, 4, 72]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [198, 27, 96, 216, 125, 76, 249, 250, 36, 40, 6, 137, 73, 2, 155, 94, 146, 209, 176, 129, 48, 252, 45, 81, 232, 238, 233, 183, 249, 135, 102, 47, 173, 55, 71, 86]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [31, 8, 35, 89, 255, 141, 78, 42, 250, 69, 88, 52, 170, 214, 203, 75, 251, 74, 113, 41, 125, 201, 210, 137, 145]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [187, 154, 161, 233, 32, 156, 140, 164, 102, 130, 242, 44, 92, 85, 44, 14, 177, 22, 163, 241, 59, 240, 79, 0, 65, 160, 187, 182]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [53, 56, 6, 248, 175, 1, 189, 178, 158, 129, 58, 152, 254, 227, 31, 109, 5, 21, 228, 230, 183, 155, 188, 160, 236, 107, 137, 168, 52, 236, 232, 33, 27, 106, 210, 25, 140, 124, 93, 236, 138, 100, 140, 0, 241, 1, 15, 228, 233, 88]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [70, 137, 154, 44, 116, 26, 39, 141, 206, 176, 37, 117, 156, 0, 53, 191, 170, 177, 223, 52, 152, 92, 22, 112, 182, 186, 224, 140, 226, 58, 154]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [141, 119, 229, 107, 115, 148, 190, 110, 207, 114, 181, 109, 153, 33, 180, 5, 214, 224, 20, 117, 176, 39, 230, 5, 241, 50, 232, 84, 248, 11, 98, 18, 211, 119, 30, 114, 96, 23, 228, 54, 110, 203, 173, 191, 104, 36]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [238, 133, 192, 243, 159, 9, 102, 133, 173, 49, 206, 75, 252, 220, 111, 16, 120, 201, 176, 59, 152, 160, 110, 46, 2, 66, 29, 125, 178]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [209, 201, 176, 250, 8, 179, 233, 121, 129, 114, 53, 122, 188, 96, 175, 66, 36, 58, 167, 60, 180, 79, 191, 135, 68, 47, 59, 137, 61, 0, 47, 212, 15, 178, 141]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [16, 166, 150, 206, 125, 165, 231, 194, 197, 88, 28, 237, 93, 213, 29, 61, 208, 44, 9, 11, 57, 170, 12, 127, 213, 147, 47, 46, 115, 178, 189, 103, 138, 169, 15, 126, 29, 118, 77, 131, 194, 210, 233, 128, 27, 198, 57, 243, 15, 169, 253, 45, 167]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [177, 70, 158, 112]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [114, 106, 65, 207, 50, 34, 33, 207, 179, 45, 24, 247, 117, 58, 247, 111, 151, 42, 180, 251, 240, 103, 0, 224, 98, 54, 4, 148, 163, 11, 89, 174, 240, 233, 201]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [115, 131, 157, 153, 176, 251, 13, 37]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [231, 246, 35, 208, 64, 66, 43, 188, 178, 91, 175, 155, 129, 89, 70, 213, 146, 179, 172, 176, 53, 47, 55, 47, 252, 1, 58, 20, 22, 111, 61, 8, 57, 87, 176, 128, 51, 51]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [6, 132, 51, 10, 230, 189, 75, 118, 148, 26, 133, 210, 44, 213, 98, 129, 231, 254, 80, 3, 196, 156, 2, 89, 68, 116, 136, 69, 152, 246, 22, 106, 239, 55, 131, 4, 198, 182, 126, 216, 206, 79, 214, 121, 254, 193, 205, 35, 171, 203, 5, 135, 193, 68, 89, 64, 172, 216, 177, 186, 230]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [142, 92, 71, 141, 161, 42, 220, 55, 158, 228, 148, 108, 83, 202, 5, 155, 252, 199, 209, 113, 206, 115, 4, 86, 122, 58, 168, 254, 109, 251, 26, 164, 199, 251, 213, 112, 184, 85, 187, 127, 163, 242, 165, 251, 162]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [82, 53, 141, 48, 215, 135, 229, 228, 70, 86, 160, 226, 193, 242, 51, 25, 141, 131, 112, 3, 189]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [85, 98, 6, 134, 231, 17, 117, 56, 6, 100, 95, 75, 212, 96, 58, 194, 2, 91, 114, 154, 5, 197, 233, 95, 139, 100, 95, 69, 6, 119, 232, 11, 205, 45, 253, 207, 223, 83, 227, 199, 166, 7, 218, 145, 130, 58, 212, 243, 180, 129, 236, 251, 27]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [93, 60, 67, 4, 67, 114, 183, 164]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [178, 189, 148, 181, 228, 177, 235, 180, 8, 122, 157, 63, 57, 11, 242, 190, 234, 147, 89, 162, 141, 79, 43, 14, 235, 124, 255, 84, 143, 77, 174, 179, 32, 37, 52, 1, 77, 58, 219, 67, 201, 20, 120]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [65, 165, 195, 184, 170, 82, 35, 31, 10, 231]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [69, 197, 20, 204, 14, 207, 168, 29, 219, 208, 77, 83, 176, 35, 188, 174, 80, 47, 153, 172, 19, 148, 169, 89, 160, 81, 253, 193]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [9, 176, 140, 161, 11, 82, 241, 93, 130, 220, 195, 148, 149, 60, 220, 162, 41, 26, 30, 185, 179, 46, 60, 149, 25, 10, 206, 80, 159, 35, 37, 32, 68, 202, 78, 110, 215, 119, 84, 185]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [252, 220, 220, 183, 144, 152, 211, 81, 244, 241, 80, 1, 93, 241, 196, 163, 150, 1, 48, 13, 89, 120, 172, 149, 233, 88, 224, 229, 206, 122, 99, 120, 93, 208, 123, 9, 137, 3, 62, 37, 191, 247, 118, 120]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [77, 171, 214, 23, 233, 74, 42, 218, 43, 16, 114, 24, 36, 39, 211, 176, 79, 160, 178, 251, 180, 21]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [106, 28, 0, 220, 150, 43, 40, 84, 144, 232, 99, 69, 1, 199, 152, 131, 131, 41, 110, 108, 44, 12, 172, 145, 177, 169, 237, 69, 110, 220, 17, 244, 111, 162, 62, 134, 228, 9, 105, 69, 187, 4, 249, 181, 238, 149, 77, 238]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [66, 20, 244, 214, 203, 213, 2, 63, 179, 18, 101, 121, 72, 197, 42, 173, 28, 12, 97, 31, 7, 233, 63, 222, 9]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [217, 55, 132, 176, 75, 80, 126, 169, 142, 219, 22, 42, 110, 220, 81, 104, 188, 47, 72, 139, 234, 31, 3, 186, 149, 192, 56, 146, 106, 202, 111, 105, 28, 94, 200, 178, 171, 147, 56, 101, 91]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 40, 140, 253, 246, 60, 242, 63, 228, 205, 250, 10, 186]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [226, 120, 84, 155, 138, 230, 113, 65, 73, 201, 32, 42, 32, 143, 54, 42, 38, 222, 232, 111, 129, 150, 127, 25, 142, 30, 59, 8, 95, 33, 110, 72]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [63, 98, 121, 202, 250, 22, 185, 112, 112, 238, 220, 105, 220, 147, 19, 85, 178, 60, 4, 176, 200, 110, 50, 143, 22, 135, 32, 235, 137, 74, 213]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [129, 250, 245, 228, 73, 34, 15, 177, 56, 161, 1, 229, 73, 167, 208, 245, 241, 121, 190, 53, 21, 200, 90, 120]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [168, 82, 214, 9, 12, 191, 155, 249, 234, 182, 189, 53, 93, 254]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [222, 196, 42, 152, 70, 199, 11, 199, 151, 82, 231, 79, 173, 229, 5, 150, 19, 44, 14, 209, 157, 53, 105, 96, 208, 59, 186, 131, 191, 36]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [194, 55, 194, 84, 168, 220, 197, 96, 211, 163, 24, 247, 104, 207, 156, 74, 49, 47, 25, 255, 202, 20, 45, 67, 86, 110, 59, 233, 68, 45, 63, 145, 240, 199, 228, 206, 246, 9, 240, 59, 60, 246, 148, 209, 118, 91, 231, 147, 116, 3, 89, 203, 208, 234, 85, 13, 35, 150]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [183, 28, 173, 10, 122, 95, 245, 104, 95, 192, 49, 68, 22, 205, 107, 106, 230, 7, 179, 210, 39, 160, 139, 34, 78, 173, 178, 69, 176, 157, 68, 181, 76, 185, 92, 221, 155, 46, 224, 108, 148, 166, 53, 251, 36, 68, 86, 38, 215, 21, 136, 12, 218, 183, 221, 245, 97, 241, 53, 138, 75]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [37, 156, 32, 47, 27, 132, 150, 39, 26, 113, 216, 48, 14, 148, 170, 254, 249]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [134, 54, 127, 191, 38, 141, 228, 41, 126, 223, 196, 210]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [61, 65, 237, 237, 143, 148, 226, 62, 192, 85, 43, 136, 189, 171, 40]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [75, 102, 136, 159, 179, 169, 3, 81, 111, 113, 84, 251, 22, 155, 0, 118, 248, 196, 134, 45, 78, 110, 123, 146, 232, 174]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [129, 109, 255, 141, 37, 96, 126, 126, 208, 181, 109, 254, 37, 120, 173, 45, 44, 137, 87, 77, 89, 132, 135, 31, 6, 104, 52, 125, 34, 136, 213, 6, 202, 166, 69, 2, 254, 207, 55, 254, 42]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [71, 136, 164, 28, 152, 94, 211, 205, 38]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [115, 41, 185, 129, 17, 19, 52, 22]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [201, 255, 253, 99, 23, 211, 21, 118]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [72, 74, 220, 144, 51, 15, 30, 93, 139, 121, 20, 64, 65, 113, 230, 142, 235, 167, 33, 208, 62, 171]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [242, 92, 200, 131, 105, 60, 131, 32, 70, 244, 120, 194, 1, 34, 191, 199, 109, 78, 115, 254, 103, 189, 138, 153, 139, 140, 133, 239, 228, 177, 147, 68, 212, 9, 12, 224, 47]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [12, 141, 175, 187, 148]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [135, 252, 131, 148, 19, 164, 166, 58, 193, 211, 45, 196, 214]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [77, 164, 128, 30, 251, 229, 233, 131, 49, 75, 248, 20, 19, 95, 15]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [6, 206, 102, 243, 162, 24, 185, 151, 84, 82, 159, 170, 38, 10, 67, 150, 155, 34, 247, 47, 176, 61, 144, 129, 72, 216, 95, 169, 140, 187, 46, 194, 165, 198, 21, 45, 244, 218, 102, 212, 180, 76, 119, 250, 178, 148, 178, 200]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [61, 206, 223, 121, 228, 150]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [166, 230, 42, 56, 119, 245, 254, 255, 197, 192, 165, 228, 247, 112, 180, 135, 198, 84, 5, 112, 93, 253, 162, 30, 51, 37, 115, 172]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [128, 149, 124, 105, 95, 107, 168, 130, 181, 249, 105, 164, 8, 176, 190, 197, 96, 200, 138, 149, 232, 210, 130, 122, 76, 149, 99, 252, 239, 218, 161, 213, 113]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [6, 118, 221, 156, 164, 32, 158, 132, 160, 80, 117, 66, 185, 58, 106, 138, 51, 35, 227, 223, 64, 158, 50, 88, 154, 233, 110, 61, 203, 188, 77, 175, 196, 67, 107, 29, 235, 208, 232, 198, 126, 71, 202, 147, 0, 245]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [149, 151, 223, 59, 253, 227, 93, 84, 178, 208, 74, 203, 230, 17, 160, 157, 11, 16, 178, 148, 202, 64, 113]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [136, 2, 180, 20, 143, 20, 128, 253, 200, 218, 114, 106, 15, 49, 70, 120, 206, 156, 129, 187, 43, 38, 157, 138, 177, 254, 145]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [62, 101, 204, 232, 135, 183, 119, 38, 63, 168, 192, 24, 187, 71, 254, 94, 95, 104, 179, 33, 27, 152, 192]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [0, 192, 13, 0, 1, 193, 0, 0, 0, 100, 0, 200, 137, 91, 161, 131]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 50, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 17, 80, 6, 225, 2, 240, 9, 106, 1, 0, 10, 4, 100, 101, 117, 3, 4, 225, 3, 240, 6, 10, 4, 100, 101, 117, 3, 252, 29, 150, 32]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [0, 192, 13, 0, 1, 62, 0, 0, 0, 100, 0, 200, 137, 91, 161, 131]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [0, 192, 17, 0, 1, 193, 0, 0, 0, 100, 0, 200, 0, 101, 0, 201, 133, 136, 144, 192]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 25, 80, 180, 19, 144, 114]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 24, 153, 25, 73, 49, 56]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 24, 0, 30, 157, 250, 169]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 17, 0, 136, 103, 164, 176]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [0, 192, 21, 0, 1, 193, 0, 0, 0, 100, 0, 200, 0, 101, 0, 201, 0, 102, 0, 202, 28, 74, 97, 194]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 9, 136, 147, 209, 173, 48]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 18, 153, 6, 225, 2, 240, 7, 86, 5, 102, 114, 97, 8, 153, 6, 225, 3, 240, 7, 86, 5, 100, 101, 117, 9, 153, 218, 180, 96, 193]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 102, 114, 97, 25, 153, 168, 52, 150, 90]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 26, 80, 6, 225, 2, 240, 7, 86, 5, 100, 101, 117, 8, 153, 34, 214, 60, 64]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 13, 0, 100, 193, 0, 0, 31, 255, 0, 0, 194, 79, 15, 27]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 102, 114, 97, 42, 136, 6, 225, 2, 240, 7, 86, 5, 116, 117, 114, 9, 80, 95, 70, 128, 158]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 58, 1, 6, 225, 2, 240, 7, 86, 5, 101, 110, 103, 17, 80, 6, 225, 3, 240, 7, 86, 5, 100, 101, 117, 2, 153, 187, 72, 245, 208]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 24, 1, 6, 225, 2, 240, 7, 86, 5, 102, 114, 97, 8, 80, 6, 225, 3, 240, 7, 86, 5, 102, 114, 97, 24, 153, 14, 111, 248, 92]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 18, 153, 6, 225, 2, 240, 7, 86, 5, 116, 117, 114, 26, 0, 18, 167, 62, 4]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 102, 114, 97, 42, 136, 6, 225, 2, 240, 7, 86, 5, 101, 110, 103, 9, 80, 6, 225, 3, 240, 7, 86, 5, 100, 101, 117, 1, 1, 28, 3, 57, 138]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 18, 153, 6, 225, 2, 240, 7, 86, 5, 102, 114, 97, 9, 153, 6, 225, 3, 240, 7, 86, 5, 101, 110, 103, 24, 136, 93, 104, 87, 27]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 25, 80, 6, 225, 2, 240, 7, 86, 5, 100, 101, 117, 18, 136, 152, 245, 239, 138]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 102, 114, 97, 42, 153, 6, 225, 2, 240, 7, 86, 5, 101, 110, 103, 17, 80, 6, 225, 3, 240, 7, 86, 5, 101, 110, 103, 57, 0, 22, 210, 69, 230]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 116, 117, 114, 58, 153, 6, 225, 2, 240, 7, 86, 5, 100, 101, 117, 9, 1, 6, 225, 3, 240, 7, 86, 5, 100, 101, 117, 9, 153, 194, 202, 104, 189]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 57, 0, 236, 39, 13, 83]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 40, 136, 6, 225, 2, 240, 7, 86, 5, 100, 101, 117, 8, 153, 198, 178, 39, 136]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 17, 1, 140, 166, 185, 7]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 26, 80, 198, 248, 207, 161]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 1, 136, 6, 225, 2, 240, 7, 86, 5, 100, 101, 117, 41, 153, 6, 225, 3, 240, 7, 86, 5, 116, 117, 114, 1, 0, 11, 241, 58, 19]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 102, 114, 97, 10, 136, 130, 94, 148, 93]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 102, 114, 97, 42, 0, 6, 225, 2, 240, 7, 86, 5, 100, 101, 117, 24, 136, 33, 174, 145, 172]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 26, 0, 6, 225, 2, 240, 7, 86, 5, 102, 114, 97, 26, 0, 211, 57, 52, 251]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 24, 0, 6, 225, 2, 240, 7, 86, 5, 100, 101, 117, 18, 80, 140, 247, 125, 70]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 10, 153, 6, 225, 2, 240, 7, 86, 5, 100, 101, 117, 10, 0, 6, 225, 3, 240, 7, 86, 5, 101, 110, 103, 56, 136, 185, 58, 86, 120]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 8, 153, 6, 225, 2, 240, 7, 86, 5, 100, 101, 117, 8, 153, 1, 182, 222, 155]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 24, 153, 6, 225, 2, 240, 7, 86, 5, 116, 117, 114, 42, 153, 6, 225, 3, 240, 7, 86, 5, 102, 114, 97, 24, 80, 23, 81, 196, 103]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 102, 114, 97, 56, 153, 6, 225, 2, 240, 7, 86, 5, 101, 110, 103, 8, 136, 6, 225, 3, 240, 7, 86, 5, 100, 101, 117, 25, 0, 130, 163, 10, 127]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 2, 153, 237, 9, 171, 225]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 8, 153, 9, 24, 170, 43]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 102, 114, 97, 8, 136, 6, 225, 2, 240, 7, 86, 5, 101, 110, 103, 1, 0, 69, 225, 120, 124]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 102, 114, 97, 8, 0, 109, 168, 7, 4]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 116, 117, 114, 2, 153, 82, 111, 19, 76]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 116, 117, 114, 8, 1, 6, 225, 2, 240, 7, 86, 5, 100, 101, 117, 10, 153, 6, 225, 3, 240, 7, 86, 5, 102, 114, 97, 8, 153, 158, 133, 218, 6]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 8, 0, 192, 103, 189, 45]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 116, 117, 114, 1, 153, 32, 132, 76, 159]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 57, 153, 6, 225, 2, 240, 7, 86, 5, 102, 114, 97, 2, 80, 6, 225, 3, 240, 7, 86, 5, 116, 117, 114, 56, 80, 14, 179, 166, 157]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 58, 136, 6, 225, 2, 240, 7, 86, 5, 101, 110, 103, 24, 0, 252, 11, 172, 211]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 25, 0, 204, 132, 59, 117]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 116, 117, 114, 1, 153, 6, 225, 2, 240, 7, 86, 5, 102, 114, 97, 40, 153, 6, 225, 3, 240, 7, 86, 5, 102, 114, 97, 56, 0, 96, 70, 177, 28]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 116, 117, 114, 56, 0, 6, 225, 2, 240, 7, 86, 5, 102, 114, 97, 56, 136, 6, 225, 3, 240, 7, 86, 5, 100, 101, 117, 42, 0, 31, 42, 55, 242]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 49, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 8, 153, 6, 225, 2, 240, 7, 86, 5, 101, 110, 103, 9, 1, 6, 225, 3, 240, 7, 86, 5, 100, 101, 117, 58, 153, 190, 107, 111, 18]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 37, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 116, 117, 114, 25, 136, 6, 225, 2, 240, 7, 86, 5, 102, 114, 97, 18, 153, 188, 127, 97, 160]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 101, 110, 103, 8, 136, 143, 99, 176, 123]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 116, 117, 114, 18, 80, 61, 125, 232, 201]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 116, 117, 114, 40, 136, 16, 166, 62, 240]}]}
+{"fn": "mpeg_crc32", "args": [{"$bytes": [2, 192, 25, 0, 100, 193, 0, 0, 31, 255, 0, 0, 6, 225, 1, 240, 7, 86, 5, 100, 101, 117, 41, 80, 132, 225, 61, 71]}]}
+{"fn": "speech_tokens", "args": ["und der die das mit von aus fuer im"]}
+{"fn": "speech_tokens", "args": ["in am an zum zur fuer ist sind war und"]}
+{"fn": "speech_tokens", "args": ["Wetter morgen sonnig und warm"]}
+{"fn": "speech_tokens", "args": ["Wetter morgen sonnig und warm in der Region"]}
+{"fn": "speech_tokens", "args": ["Bundesliga Ergebnisse vom Wochenende im Sueden"]}
+{"fn": "speech_tokens", "args": ["Es regnet"]}
+{"fn": "speech_tokens", "args": ["Es schneit"]}
+{"fn": "speech_tokens", "args": [""]}
+{"fn": "speech_tokens", "args": ["Fussball Bundesliga Tabelle Ergebnisse Sueden"]}
+{"fn": "speech_tokens", "args": ["Tabelle Sueden Bundesliga Fussball Ergebnisse"]}
+{"fn": "speech_tokens", "args": ["Es schneit heute"]}
+{"fn": "speech_tokens", "args": ["wetter wolken nacht schnee nordsee morgen"]}
+{"fn": "speech_tokens", "args": ["morgen dort nordsee"]}
+{"fn": "speech_tokens", "args": ["hier bundesliga wolken hier tabelle fussball sonnig wochenende"]}
+{"fn": "speech_tokens", "args": ["sonnig fussball ergebnisse nordsee dort region heute sonnig bundesliga wolken berge heute"]}
+{"fn": "speech_tokens", "args": ["nordsee tabelle sonnig heute nacht heute bundesliga morgen warm bundesliga"]}
+{"fn": "speech_tokens", "args": ["region tabelle wind tabelle dort morgen morgen heute dort"]}
+{"fn": "speech_tokens", "args": ["sueden"]}
+{"fn": "speech_tokens", "args": ["hier schnee wetter wind sonnig regen sueden tabelle"]}
+{"fn": "speech_tokens", "args": ["heute morgen bundesliga ergebnisse tabelle warm region bundesliga region dort"]}
+{"fn": "speech_tokens", "args": ["wetter schnee warm fussball bundesliga fussball"]}
+{"fn": "speech_tokens", "args": ["ergebnisse wochenende wetter"]}
+{"fn": "speech_tokens", "args": ["heute dort morgen sueden wolken"]}
+{"fn": "speech_tokens", "args": ["wolken bundesliga wind nordsee sonnig ergebnisse tabelle sueden"]}
+{"fn": "speech_tokens", "args": ["region nordsee wetter berge schnee nacht"]}
+{"fn": "speech_tokens", "args": ["sonnig bundesliga wetter regen fussball sonnig wochenende dort"]}
+{"fn": "speech_tokens", "args": ["sueden region wochenende nordsee dort"]}
+{"fn": "speech_tokens", "args": ["hier berge regen sonnig wetter heute schnee schnee morgen sonnig hier wolken"]}
+{"fn": "speech_tokens", "args": ["sueden bundesliga dort nacht region tabelle wind"]}
+{"fn": "speech_tokens", "args": ["schnee dort berge wind sueden tabelle nordsee"]}
+{"fn": "speech_tokens", "args": ["berge sonnig morgen fussball warm nordsee fussball nordsee"]}
+{"fn": "speech_tokens", "args": ["sueden region hier wind regen heute fussball sueden fussball wolken tabelle"]}
+{"fn": "speech_tokens", "args": ["nacht hier bundesliga sonnig schnee bundesliga bundesliga tabelle wind"]}
+{"fn": "speech_tokens", "args": ["regen ergebnisse bundesliga regen"]}
+{"fn": "speech_tokens", "args": ["wetter wetter dort wolken region heute fussball"]}
+{"fn": "speech_tokens", "args": ["fussball morgen tabelle wind schnee nacht sonnig dort sonnig"]}
+{"fn": "speech_tokens", "args": ["fussball ergebnisse dort bundesliga wolken sueden hier nordsee dort tabelle"]}
+{"fn": "speech_tokens", "args": ["nordsee"]}
+{"fn": "speech_tokens", "args": ["bundesliga dort heute bundesliga wolken heute wind sueden fussball sueden heute sueden"]}
+{"fn": "speech_tokens", "args": ["morgen wochenende wolken"]}
+{"fn": "speech_tokens", "args": ["hier region sueden wolken dort"]}
+{"fn": "speech_tokens", "args": ["wetter berge tabelle berge"]}
+{"fn": "speech_tokens", "args": ["fussball wetter regen"]}
+{"fn": "speech_tokens", "args": ["wind wetter wetter wolken"]}
+{"fn": "speech_tokens", "args": ["hier ergebnisse sonnig wochenende warm wetter wochenende sonnig"]}
+{"fn": "speech_tokens", "args": ["hier wind morgen nordsee"]}
+{"fn": "speech_tokens", "args": ["berge ergebnisse wochenende region"]}
+{"fn": "speech_tokens", "args": ["sonnig region nordsee region berge sonnig wind nacht heute region"]}
+{"fn": "speech_tokens", "args": ["dort"]}
+{"fn": "speech_tokens", "args": ["wochenende tabelle wetter wetter"]}
+{"fn": "speech_tokens", "args": ["bundesliga hier berge sonnig hier warm dort wolken nacht"]}
+{"fn": "speech_tokens", "args": ["bundesliga nordsee wochenende wind fussball"]}
+{"fn": "speech_tokens", "args": ["sueden sueden berge wolken wetter schnee"]}
+{"fn": "speech_tokens", "args": ["heute ergebnisse nordsee nordsee schnee tabelle regen wochenende bundesliga"]}
+{"fn": "speech_tokens", "args": ["ergebnisse wolken sueden warm region regen fussball regen tabelle"]}
+{"fn": "speech_tokens", "args": ["wind"]}
+{"fn": "speech_tokens", "args": ["wochenende wolken warm regen schnee"]}
+{"fn": "speech_tokens", "args": ["bundesliga dort schnee"]}
+{"fn": "speech_tokens", "args": ["sueden heute sonnig heute fussball ergebnisse bundesliga berge"]}
+{"fn": "speech_tokens", "args": ["tabelle"]}
+{"fn": "speech_tokens", "args": ["sonnig morgen wolken nordsee nordsee nordsee warm berge heute nordsee"]}
+{"fn": "speech_tokens", "args": ["warm wolken regen regen region nacht"]}
+{"fn": "speech_tokens", "args": ["sonnig ergebnisse wolken dort fussball sonnig bundesliga wetter fussball dort nordsee"]}
+{"fn": "speech_tokens", "args": ["tabelle ergebnisse regen wetter wetter wochenende sonnig dort regen hier wochenende bundesliga"]}
+{"fn": "speech_tokens", "args": ["dort fussball nacht hier schnee"]}
+{"fn": "speech_tokens", "args": ["schnee wetter regen sueden berge hier bundesliga wochenende warm wind"]}
+{"fn": "speech_tokens", "args": ["sonnig tabelle fussball dort bundesliga heute nordsee sonnig heute schnee"]}
+{"fn": "speech_tokens", "args": ["nordsee dort schnee tabelle dort nordsee wetter berge bundesliga"]}
+{"fn": "speech_tokens", "args": ["ergebnisse hier sueden schnee fussball nordsee sueden dort"]}
+{"fn": "speech_tokens", "args": ["sueden hier sueden nacht heute"]}
+{"fn": "speech_tokens", "args": ["sueden sueden fussball fussball hier berge sonnig morgen nordsee"]}
+{"fn": "speech_tokens", "args": ["tabelle tabelle hier tabelle hier nacht ergebnisse region bundesliga hier"]}
+{"fn": "speech_tokens", "args": ["sueden nacht region schnee nacht sonnig wind wetter sonnig heute schnee"]}
+{"fn": "speech_tokens", "args": ["morgen wetter nacht nacht berge hier wolken regen sonnig sonnig"]}
+{"fn": "speech_tokens", "args": ["sueden schnee tabelle"]}
+{"fn": "speech_tokens", "args": ["dort regen sueden bundesliga schnee regen sonnig wetter morgen"]}
+{"fn": "speech_tokens", "args": ["nacht regen schnee ergebnisse region berge wind hier berge morgen nacht"]}
+{"fn": "speech_tokens", "args": ["regen tabelle regen regen regen bundesliga"]}
+{"fn": "speech_tokens", "args": ["region"]}
+{"fn": "speech_tokens", "args": ["heute schnee region sueden heute ergebnisse warm morgen nordsee warm nacht schnee"]}
+{"fn": "speech_tokens", "args": ["wetter nacht ergebnisse warm tabelle sueden ergebnisse wind bundesliga nordsee bundesliga"]}
+{"fn": "speech_tokens", "args": ["morgen dort wetter ergebnisse"]}
+{"fn": "speech_tokens", "args": ["ergebnisse regen wind wolken nacht wind schnee berge sueden nacht"]}
+{"fn": "speech_tokens", "args": ["nordsee bundesliga region regen"]}
+{"fn": "speech_tokens", "args": ["hier ergebnisse tabelle sonnig regen warm schnee"]}
+{"fn": "speech_tokens", "args": ["ergebnisse sueden dort nacht wind morgen sonnig wind dort hier tabelle wetter"]}
+{"fn": "speech_tokens", "args": ["warm tabelle wetter berge wolken wind"]}
+{"fn": "speech_tokens", "args": ["sueden nacht morgen"]}
+{"fn": "speech_tokens", "args": ["nacht schnee region sonnig sonnig nordsee ergebnisse bundesliga schnee"]}
+{"fn": "speech_tokens", "args": ["fussball heute wetter tabelle regen sueden"]}
+{"fn": "speech_tokens", "args": ["sueden warm region schnee hier regen wetter fussball nordsee"]}
+{"fn": "speech_tokens", "args": ["regen sonnig ergebnisse schnee tabelle hier regen region morgen tabelle"]}
+{"fn": "speech_tokens", "args": ["heute dort nacht bundesliga regen wochenende berge hier wind berge schnee morgen"]}
+{"fn": "speech_tokens", "args": ["regen morgen wind wind ergebnisse nordsee dort berge"]}
+{"fn": "speech_tokens", "args": ["hier morgen regen wind hier schnee warm region tabelle heute morgen"]}
+{"fn": "speech_tokens", "args": ["dort sueden sonnig warm"]}
+{"fn": "speech_tokens", "args": ["warm dort sueden sonnig nordsee hier dort ergebnisse wochenende wochenende nacht"]}
+{"fn": "speech_tokens", "args": ["berge nordsee fussball sonnig wolken hier wolken sonnig wolken sueden"]}
+{"fn": "speech_tokens", "args": ["wochenende fussball hier wind fussball morgen heute"]}
+{"fn": "speech_tokens", "args": ["wind sonnig schnee ergebnisse"]}
+{"fn": "speech_tokens", "args": ["hier"]}
+{"fn": "speech_tokens", "args": ["fussball hier ergebnisse tabelle"]}
+{"fn": "speech_tokens", "args": ["nacht ergebnisse schnee schnee morgen nordsee bundesliga wochenende nordsee bundesliga heute"]}
+{"fn": "speech_tokens", "args": ["tabelle morgen warm wochenende warm sonnig"]}
+{"fn": "speech_tokens", "args": ["kurz"]}
+{"fn": "speech_tokens", "args": ["knapp"]}
+{"fn": "speech_tokens", "args": [null]}
+{"fn": "speech_tokens", "args": ["Das Wetter, morgen!"]}
+{"fn": "speech_tokens", "args": ["ÉCOLE №5 café"]}
+{"fn": "speech_tokens", "args": ["café über café x die naïve Bundesliga und Fußball naïve"]}
+{"fn": "speech_tokens", "args": ["sonnig! №5 №5 und Fußball Wetter Wetter Region 3 café morgen, sonnig! Fußball Fußball und und über Wetter café über Fußball café 3 naïve Wetter Region №5 naïve über morgen, x Region"]}
+{"fn": "speech_tokens", "args": ["sonnig!"]}
+{"fn": "speech_tokens", "args": ["morgen, Fußball Wetter naïve sonnig!"]}
+{"fn": "speech_tokens", "args": ["über Region café naïve sonnig! sonnig! x Wetter naïve Bundesliga Bundesliga und morgen, Fußball und und x Fußball x Fußball Fußball 3 über morgen, morgen, №5 naïve №5 Bundesliga café und Region sonnig! №5 café"]}
+{"fn": "speech_tokens", "args": ["Region naïve №5 café Region naïve café die Wetter Bundesliga morgen, sonnig! über über naïve Wetter naïve morgen,"]}
+{"fn": "speech_tokens", "args": ["3 über №5 und 3 3 Region №5 3 morgen, sonnig! x sonnig! x Region Bundesliga Region Region Fußball 3 die und morgen, sonnig! morgen, Bundesliga sonnig! Fußball café Region sonnig! x Wetter x №5"]}
+{"fn": "speech_tokens", "args": ["café sonnig! über 3 Wetter Region naïve №5 café x und und sonnig! №5 morgen,"]}
+{"fn": "speech_tokens", "args": ["Fußball café Fußball über naïve Wetter Bundesliga die Wetter Bundesliga die x die Wetter café und sonnig! café morgen, Bundesliga Region x sonnig! sonnig! über über naïve Wetter"]}
+{"fn": "speech_tokens", "args": ["sonnig! x №5 über naïve Wetter und Bundesliga Region Fußball sonnig! Region 3 Fußball café naïve"]}
+{"fn": "speech_tokens", "args": ["Bundesliga naïve die sonnig! №5 3 die sonnig! Fußball über Wetter café x sonnig! über Wetter die 3 Region x und Bundesliga 3 café die x café Fußball Fußball sonnig! sonnig! sonnig! morgen, café morgen, sonnig! Wetter"]}
+{"fn": "speech_tokens", "args": ["Fußball sonnig! morgen, Bundesliga morgen, x die sonnig! die №5 Region café naïve und 3 sonnig! sonnig! sonnig! Bundesliga café und über über №5 Fußball Wetter 3 über"]}
+{"fn": "speech_tokens", "args": ["Bundesliga über Fußball Wetter Fußball Wetter café naïve Bundesliga morgen, café Fußball 3 sonnig! Bundesliga über und die über 3 Region über Wetter und café sonnig! die über die Bundesliga №5 Fußball"]}
+{"fn": "speech_tokens", "args": ["naïve 3 morgen, №5 3 Wetter №5 3 über Region №5 die die über 3 №5 Fußball №5 und morgen, 3 Bundesliga Region und Region morgen, Region x café morgen, Bundesliga morgen, x morgen, x"]}
+{"fn": "speech_tokens", "args": ["№5 3 Wetter x x über naïve naïve №5 №5 café café morgen, und Wetter Wetter x café Wetter und die über 3 Bundesliga café über café naïve"]}
+{"fn": "speech_tokens", "args": ["café café Region naïve und x x morgen, Wetter naïve sonnig! naïve Region über 3"]}
+{"fn": "speech_tokens", "args": ["Fußball naïve x x Fußball 3 x über Bundesliga 3 über Bundesliga x"]}
+{"fn": "speech_tokens", "args": ["und naïve naïve café die 3 café Bundesliga №5 über Wetter sonnig! Region und die café"]}
+{"fn": "speech_tokens", "args": ["morgen, №5 sonnig! morgen, №5 die 3 café über"]}
+{"fn": "speech_tokens", "args": ["morgen, sonnig! über café und x Region Region x 3 x und die morgen, Wetter Region №5 die Bundesliga sonnig! x №5 und und 3 über die über café"]}
+{"fn": "speech_tokens", "args": ["café naïve café café naïve 3 x die x sonnig!"]}
+{"fn": "speech_tokens", "args": ["3 die morgen, und und Wetter Region Fußball x Bundesliga über Region Wetter morgen, №5 3 Wetter café 3 naïve über naïve und Wetter"]}
+{"fn": "speech_tokens", "args": ["sonnig! morgen, die und naïve Region Wetter Region sonnig! sonnig! 3 Fußball Bundesliga café №5 Bundesliga Wetter die und café café №5 und und 3 Fußball Bundesliga Bundesliga 3 naïve Fußball Wetter x 3"]}
+{"fn": "speech_tokens", "args": ["morgen, café Bundesliga über"]}
+{"fn": "speech_tokens", "args": ["sonnig! Wetter naïve Bundesliga №5 3 №5 3 naïve naïve x Fußball"]}
+{"fn": "speech_tokens", "args": ["sonnig! die sonnig! Region die die x x Wetter Fußball morgen, x morgen, sonnig! №5 morgen, x Bundesliga und Region die"]}
+{"fn": "speech_tokens", "args": ["Wetter sonnig! Wetter 3 naïve die x Fußball x café sonnig! Wetter morgen, und Region №5 die café und über und über"]}
+{"fn": "speech_tokens", "args": ["café morgen, Region Bundesliga und und №5 Wetter über Region 3 №5 x x x sonnig! Wetter über Region naïve naïve sonnig! Bundesliga Bundesliga naïve Fußball Wetter die x Wetter und x Fußball"]}
+{"fn": "speech_tokens", "args": ["№5 3 morgen, die café und naïve über Fußball Region Wetter Region sonnig! 3 die 3 Wetter Fußball café x über sonnig! sonnig! №5 №5 café und und №5 №5 die Fußball naïve über Fußball Region morgen, und café"]}
+{"fn": "speech_tokens", "args": ["sonnig! Region №5 x Bundesliga Bundesliga Region 3 sonnig! Wetter café 3 Fußball Wetter x über und über morgen, und №5 №5 Region №5 die morgen, sonnig! und x café 3 x naïve Fußball naïve Fußball und x"]}
+{"fn": "speech_tokens", "args": ["die sonnig! café Bundesliga café und naïve naïve die Wetter №5 Bundesliga naïve"]}
+{"fn": "speech_tokens", "args": ["Wetter Fußball Bundesliga Region 3 naïve Fußball die über sonnig! über und sonnig!"]}
+{"fn": "speech_tokens", "args": ["sonnig! café Wetter Wetter Fußball x Bundesliga 3 die 3 Bundesliga naïve und naïve und Bundesliga über №5 Fußball Fußball naïve x Wetter Wetter"]}
+{"fn": "speech_tokens", "args": ["Bundesliga sonnig! naïve Region naïve Region café 3 x naïve 3 über über morgen, Bundesliga die Fußball morgen, Region x die über Fußball"]}
+{"fn": "speech_tokens", "args": ["Fußball morgen, und 3 Bundesliga Region Bundesliga morgen, über die und x sonnig! sonnig! Fußball Bundesliga die morgen, x 3 die x und №5 und sonnig! naïve Fußball über"]}
+{"fn": "speech_tokens", "args": ["und Wetter x Region x №5 Region Wetter und Bundesliga sonnig! die Wetter die über Bundesliga café Wetter morgen, Fußball 3 x №5 Wetter über und 3 über naïve naïve №5"]}
+{"fn": "speech_tokens", "args": ["№5 Region café x Wetter x Region sonnig! Region café Fußball naïve x x naïve über №5 3 und naïve Fußball und Wetter Bundesliga x naïve Bundesliga und Fußball 3 3 über morgen, Region"]}
+{"fn": "speech_tokens", "args": ["sonnig! sonnig! Wetter Fußball die Region über Region die und Wetter naïve sonnig! und sonnig! Wetter 3 sonnig! Bundesliga sonnig! und №5 morgen, sonnig! №5 x morgen, x café morgen, Fußball"]}
+{"fn": "speech_tokens", "args": ["und über über und №5 Wetter morgen,"]}
+{"fn": "speech_tokens", "args": ["und 3 3 morgen, und und café 3 Fußball Bundesliga №5 über x Bundesliga Wetter"]}
+{"fn": "speech_tokens", "args": ["die Region Fußball x Region Fußball café Wetter 3 naïve Wetter café Fußball Fußball 3 naïve sonnig! Wetter x morgen, Fußball die Fußball naïve über"]}
+{"fn": "speech_tokens", "args": ["№5 Bundesliga sonnig! die Region Region x naïve x die café Fußball die Wetter morgen, die"]}
+{"fn": "speech_tokens", "args": ["morgen, naïve Region Bundesliga Fußball sonnig! Fußball über sonnig! die die café morgen, die x x naïve und Wetter Region über Bundesliga Bundesliga café №5 über morgen, x naïve und №5 Region über und Wetter naïve x"]}
+{"fn": "speech_tokens", "args": ["3 Region café sonnig! Fußball Wetter café №5 und sonnig! Wetter und und sonnig! Bundesliga Region Wetter x Fußball"]}
+{"fn": "speech_tokens", "args": ["Bundesliga x naïve und über Region №5 Bundesliga café und die über 3 Bundesliga"]}
+{"fn": "speech_tokens", "args": ["über Region naïve sonnig! Region Region Bundesliga x sonnig! die x"]}
+{"fn": "speech_tokens", "args": ["Wetter und über die Region"]}
+{"fn": "speech_tokens", "args": ["café Bundesliga Fußball sonnig! über café Wetter x 3 die die und Fußball 3 Fußball über und Fußball morgen, Bundesliga Wetter und Bundesliga café und naïve x über x №5 und sonnig! x café café"]}
+{"fn": "speech_tokens", "args": ["Fußball sonnig! №5 café Wetter sonnig! über Wetter Fußball morgen, sonnig! naïve morgen, Fußball naïve Wetter morgen, x"]}
+{"fn": "speech_tokens", "args": ["morgen, sonnig! №5 3 die x naïve Bundesliga über die café Fußball café über №5 morgen, die Region Wetter über"]}
+{"fn": "speech_tokens", "args": ["Bundesliga Fußball die naïve x Region über die Bundesliga Region sonnig! №5 Region x x Region und x sonnig! Bundesliga morgen, die Fußball Fußball sonnig! Wetter"]}
+{"fn": "speech_tokens", "args": ["Wetter sonnig! Fußball Region über und №5 Wetter Wetter Fußball Wetter sonnig! Region 3 x №5 und Bundesliga sonnig! Bundesliga Region"]}
+{"fn": "speech_tokens", "args": ["über sonnig! 3 Fußball und morgen, sonnig! über die café die Region und über café café Fußball Fußball Bundesliga die über über Wetter und die Region und die Bundesliga café Fußball Bundesliga und morgen, 3 naïve naïve über über"]}
+{"fn": "speech_tokens", "args": ["sonnig! über 3 naïve Wetter café naïve morgen, über №5 naïve"]}
+{"fn": "speech_tokens", "args": ["Bundesliga №5 morgen, 3 Fußball Wetter über Fußball Wetter die"]}
+{"fn": "speech_tokens", "args": ["sonnig! über x Wetter x morgen, Bundesliga naïve morgen, 3 café Region 3 Bundesliga café Fußball naïve naïve über die sonnig! 3 die x Fußball und die morgen, sonnig! sonnig! café x Region"]}
+{"fn": "speech_tokens", "args": ["die Fußball Region café №5 über morgen, Region №5 №5 Wetter morgen, x und und naïve Region naïve die №5 Bundesliga und x №5 naïve die Fußball und x 3 Region Region 3 3 über"]}
+{"fn": "speech_tokens", "args": ["№5 café Fußball und x Bundesliga die und x sonnig! №5 №5 sonnig! morgen, über sonnig! die Bundesliga Fußball naïve café 3 №5 die und №5 die morgen, Bundesliga 3"]}
+{"fn": "speech_tokens", "args": ["morgen, Bundesliga die 3 morgen, und №5 sonnig! über Wetter №5 Fußball №5 №5 Fußball Fußball x und x café über café x Bundesliga x café die 3 über sonnig! café und Wetter über die café café und x x"]}
+{"fn": "speech_tokens", "args": ["über x x Bundesliga café naïve die 3 über und Wetter x Region die Region Region"]}
+{"fn": "speech_tokens", "args": ["café №5 Wetter die x sonnig! und Bundesliga sonnig! morgen, Region x Fußball und sonnig! Fußball 3 sonnig! Region 3 №5 über x 3 morgen, Wetter Wetter Bundesliga x naïve Bundesliga Bundesliga 3"]}
+{"fn": "speech_tokens", "args": ["sonnig! sonnig! café café Bundesliga die naïve Fußball Wetter sonnig! sonnig! sonnig! 3 café x x naïve sonnig! café Fußball café Region morgen, x x und x №5 Bundesliga sonnig! morgen, morgen, Region Wetter morgen, café Fußball x"]}
+{"fn": "speech_tokens", "args": ["№5 café Fußball über naïve die morgen, Fußball über café Wetter Fußball Fußball №5 3 die sonnig! Region №5 naïve morgen,"]}
+{"fn": "speech_tokens", "args": ["Bundesliga morgen, naïve café café x naïve Bundesliga naïve Fußball die 3 Fußball Wetter café und x Wetter Fußball Fußball"]}
+{"fn": "speech_tokens", "args": ["die und naïve die die 3 Fußball №5 café und Fußball über Fußball café café Region Fußball und Region Region Bundesliga Fußball die Fußball Bundesliga die x naïve Wetter x morgen, die morgen, x morgen, naïve"]}
+{"fn": "speech_tokens", "args": ["Region Fußball Bundesliga café Region café und №5 die morgen, Fußball Bundesliga sonnig! sonnig! №5 über morgen, und Region x café №5 №5 №5 café naïve morgen, №5 Fußball sonnig!"]}
+{"fn": "speech_tokens", "args": ["Fußball 3 café über naïve"]}
+{"fn": "speech_tokens", "args": ["café Fußball und und die Bundesliga und Wetter sonnig! x über und"]}
+{"fn": "speech_tokens", "args": ["Region 3 café"]}
+{"fn": "speech_tokens", "args": ["über über und 3 morgen, café die Bundesliga morgen, Bundesliga 3 die Fußball Wetter über Fußball Bundesliga Bundesliga und naïve Fußball café café Region Wetter Region naïve über x die Wetter Wetter №5 sonnig! Wetter naïve №5 3"]}
+{"fn": "speech_tokens", "args": ["Region über naïve über Fußball morgen, 3 Bundesliga die Bundesliga x x Wetter die über Region die sonnig! über Wetter sonnig! 3 sonnig! 3"]}
+{"fn": "speech_tokens", "args": ["Bundesliga die"]}
+{"fn": "speech_tokens", "args": ["Bundesliga sonnig! café 3 №5 und Fußball Wetter morgen, die café über x Fußball morgen, Fußball №5 Region café naïve naïve Fußball die morgen, naïve x über Bundesliga Region und №5 x"]}
+{"fn": "speech_tokens", "args": ["und Wetter sonnig! Fußball naïve über x x x café 3 sonnig! Wetter №5 Wetter naïve die morgen, sonnig! sonnig! die"]}
+{"fn": "speech_tokens", "args": ["sonnig! x"]}
+{"fn": "speech_tokens", "args": ["und naïve x x Bundesliga und und Region Bundesliga naïve Region Wetter Bundesliga sonnig! sonnig! x Region die café x die die Region café Region und Bundesliga Bundesliga 3 sonnig! Bundesliga Bundesliga Bundesliga Region Bundesliga №5"]}
+{"fn": "speech_tokens", "args": ["Fußball die"]}
+{"fn": "speech_tokens", "args": ["№5 die x №5 3 Bundesliga café und x 3 Region Region sonnig! №5 Wetter"]}
+{"fn": "speech_tokens", "args": ["Wetter 3 Wetter Fußball naïve sonnig! naïve x café naïve Bundesliga №5 sonnig! Bundesliga №5 café café x x und sonnig! №5 Bundesliga №5 №5 Wetter Region naïve morgen, №5 №5 café Region die café morgen, die Wetter"]}
+{"fn": "speech_tokens", "args": ["und die naïve Bundesliga x sonnig! morgen, Region Region naïve über x Region naïve sonnig! über"]}
+{"fn": "speech_tokens", "args": ["Region über Bundesliga naïve und Fußball x №5 sonnig! 3 Bundesliga und über 3 naïve Bundesliga 3 morgen, café sonnig! morgen, Region sonnig! Fußball naïve Fußball 3"]}
+{"fn": "speech_tokens", "args": ["№5 Bundesliga naïve café Region morgen, und café die 3 3 Bundesliga und №5 Wetter Fußball Region Region"]}
+{"fn": "speech_tokens", "args": ["x №5 Fußball Region 3 x Wetter sonnig! x Fußball Wetter café die naïve morgen, Fußball Fußball Bundesliga sonnig!"]}
+{"fn": "speech_tokens", "args": ["Wetter und und über"]}
+{"fn": "speech_tokens", "args": ["morgen, 3 x café sonnig! 3 und morgen, naïve Wetter 3 morgen, Fußball x naïve café 3 Wetter sonnig! naïve x café 3 und sonnig! Fußball x"]}
+{"fn": "speech_tokens", "args": ["3 über x"]}
+{"fn": "speech_tokens", "args": ["sonnig! Fußball und die Fußball 3 x Fußball Bundesliga Fußball №5 morgen, die sonnig! café Region über café morgen, über 3 die"]}
+{"fn": "speech_tokens", "args": ["№5 naïve café die x Wetter café und Wetter sonnig! die naïve x über naïve Bundesliga morgen, die x über Fußball №5 Region café über x №5 morgen, 3 Bundesliga Wetter die und naïve die"]}
+{"fn": "speech_tokens", "args": ["morgen, Bundesliga Region Wetter Bundesliga sonnig! Region №5 café Wetter Bundesliga über über x sonnig! Fußball die Region morgen, naïve café morgen, sonnig! Region Wetter und sonnig!"]}
+{"fn": "speech_tokens", "args": ["sonnig! naïve x 3 Fußball naïve №5 morgen, die naïve 3"]}
+{"fn": "speech_tokens", "args": ["sonnig! sonnig! Wetter Fußball Region morgen, café morgen, die Fußball Region x die Bundesliga Fußball morgen, und Region und 3 №5 naïve Region sonnig! naïve die morgen, Bundesliga die sonnig! café Fußball sonnig! café 3 café"]}
+{"fn": "speech_tokens", "args": ["x"]}
+{"fn": "speech_tokens", "args": ["Fußball №5 die und café 3 café №5 naïve x sonnig! Bundesliga x Fußball Bundesliga Bundesliga und"]}
+{"fn": "speech_tokens", "args": ["Fußball naïve naïve Region über"]}
+{"fn": "speech_tokens", "args": ["morgen, 3 Bundesliga Fußball die 3 morgen, die und und x x über morgen, morgen, und Wetter x 3 Region Wetter naïve Fußball morgen, №5 Bundesliga Region №5 №5"]}
+{"fn": "speech_tokens", "args": ["№5 morgen, Bundesliga und die Fußball 3 Fußball naïve Wetter Region über 3 x Bundesliga naïve sonnig! café Wetter Bundesliga und №5 №5 Bundesliga naïve Fußball und naïve Fußball sonnig! die und sonnig! Bundesliga und sonnig! sonnig! die Region"]}
+{"fn": "speech_tokens", "args": ["3 café Bundesliga №5 naïve Wetter Fußball №5 morgen, Bundesliga und"]}
+{"fn": "speech_tokens", "args": ["3 Bundesliga morgen, naïve morgen, Region sonnig! Region naïve und №5 3 Fußball 3 x Fußball naïve sonnig! morgen, Region Wetter 3 Wetter café x Wetter"]}
+{"fn": "speech_tokens", "args": ["Bundesliga sonnig! Wetter x Fußball sonnig! die über die die Region 3 №5 über sonnig! über und Fußball №5 die Region x café über №5 Wetter Region Wetter 3 Fußball über über café"]}
+{"fn": "speech_tokens", "args": ["Region morgen, 3 №5 die morgen, Region Region Wetter №5 naïve naïve über die café und morgen, morgen, und Wetter Wetter sonnig! Fußball morgen, Wetter naïve über über naïve"]}
+{"fn": "speech_tokens", "args": ["die café Fußball café café Bundesliga café x Bundesliga sonnig! sonnig! Bundesliga 3 morgen, 3 und №5 3 Bundesliga morgen, 3 und naïve Region und und über morgen, Wetter über morgen, café und über café café Wetter"]}
+{"fn": "speech_tokens", "args": ["Region №5 x café Fußball Fußball Fußball sonnig! sonnig! №5 morgen, naïve café 3 und"]}
+{"fn": "speech_tokens", "args": ["sonnig! morgen, morgen, naïve naïve morgen, morgen, 3 naïve Wetter naïve Wetter die Fußball sonnig! Fußball morgen, und 3 über sonnig! morgen, über №5 Bundesliga die die x über №5 naïve und und morgen,"]}
+{"fn": "speech_tokens", "args": ["Fußball café die naïve über 3 naïve naïve №5 und x Bundesliga x Bundesliga 3 3 3 Region Fußball Bundesliga x Bundesliga Region die 3 naïve Region x Bundesliga 3 №5 naïve Bundesliga Wetter Fußball sonnig! und"]}
+{"fn": "speech_tokens", "args": ["Region №5 morgen, Bundesliga Region die sonnig! café die №5 Fußball №5 morgen, morgen, №5 café Fußball und x die naïve naïve Region 3 Fußball 3 Wetter sonnig! morgen, sonnig! Bundesliga café Wetter über café sonnig! morgen,"]}
+{"fn": "speech_tokens", "args": ["naïve Region 3 café Bundesliga 3 Bundesliga Bundesliga café sonnig! naïve Wetter Fußball morgen, die №5 die morgen, Bundesliga café Bundesliga und Region Region Fußball morgen, und Bundesliga Fußball Wetter Bundesliga sonnig! Wetter Wetter und naïve 3 Region morgen, morgen,"]}
+{"fn": "speech_tokens", "args": ["die über über Bundesliga Region morgen, sonnig! naïve über sonnig! №5 morgen, die café sonnig! Region"]}
+{"fn": "speech_tokens", "args": ["über sonnig! naïve"]}
+{"fn": "speech_tokens", "args": ["Fußball x naïve"]}
+{"fn": "speech_tokens", "args": ["sonnig! №5"]}
+{"fn": "speech_tokens", "args": ["die morgen, über Wetter naïve und"]}
+{"fn": "speech_tokens", "args": ["über naïve Bundesliga sonnig! und Bundesliga"]}
+{"fn": "speech_tokens", "args": ["3 Fußball x 3 Fußball und Region №5 Fußball café Bundesliga die Wetter Bundesliga Wetter morgen, №5 Wetter Wetter café die naïve №5 sonnig!"]}
+{"fn": "speech_tokens", "args": ["Fußball Fußball 3 sonnig! Wetter naïve sonnig! über №5 naïve Fußball sonnig! Fußball Bundesliga Region №5 naïve Region Bundesliga x morgen, sonnig! x 3 naïve x 3"]}
+{"fn": "speech_tokens", "args": ["x morgen, Wetter Bundesliga morgen, und die morgen, über 3 Region sonnig! über Wetter x №5 Bundesliga über die Fußball Bundesliga café morgen, Fußball morgen, sonnig!"]}
+{"fn": "speech_tokens", "args": ["Bundesliga Region Fußball sonnig! sonnig! über Region morgen,"]}
+{"fn": "speech_tokens", "args": ["morgen, sonnig! x 3 Bundesliga Region Wetter Bundesliga 3 sonnig! Wetter x Fußball morgen, Region 3 3 Region x x morgen, café naïve Bundesliga №5 über Bundesliga die Wetter und die 3 Wetter über über Fußball und"]}
+{"fn": "speech_tokens", "args": ["sonnig! sonnig! Region café Fußball und naïve"]}
+{"fn": "speech_tokens", "args": ["Region x und Fußball café naïve die café Region sonnig! 3"]}
+{"fn": "speech_tokens", "args": ["3 Bundesliga sonnig! Region 3 morgen, Region Region naïve Fußball Fußball Bundesliga 3 café 3 naïve Region sonnig! und №5 über Bundesliga 3 und morgen,"]}
+{"fn": "speech_tokens", "args": ["und morgen, Fußball naïve naïve x und x Fußball und und naïve über über über morgen, 3 3 x x"]}
+{"fn": "speech_tokens", "args": ["Wetter und Bundesliga Fußball"]}
+{"fn": "speech_tokens", "args": ["sonnig! sonnig! x und café Bundesliga café und Region café Wetter Bundesliga und №5 x morgen, über Region x café die die 3 3 und die über Bundesliga"]}
+{"fn": "speech_tokens", "args": ["3 naïve morgen, Fußball morgen, 3 Bundesliga №5 Region"]}
+{"fn": "speech_tokens", "args": ["naïve Fußball №5 café über morgen, x Bundesliga Wetter №5 3"]}
+{"fn": "speech_tokens", "args": ["№5 Bundesliga die über über sonnig! naïve naïve Bundesliga 3 die morgen, Bundesliga"]}
+{"fn": "speech_tokens", "args": ["über Region und café über №5 Bundesliga über 3 über №5 x Wetter und x Fußball Bundesliga Fußball 3 Fußball die die Fußball Wetter naïve naïve Wetter 3 sonnig! Wetter morgen, über Fußball"]}
+{"fn": "speech_tokens", "args": ["Fußball 3 №5 Wetter café sonnig! Region café die Wetter über Region x №5 №5 sonnig! sonnig! sonnig! morgen, über naïve über Bundesliga №5 naïve Fußball über Fußball über"]}
+{"fn": "speech_tokens", "args": ["Fußball 3 №5 Region Wetter morgen, sonnig! Wetter die und Region und 3 Region naïve die Region sonnig! Fußball über café über über 3 sonnig!"]}
+{"fn": "speech_tokens", "args": ["Fußball morgen, №5 x №5 Bundesliga 3 naïve №5 über Bundesliga sonnig! sonnig! Bundesliga Region 3 Bundesliga und die"]}
+{"fn": "speech_tokens", "args": ["morgen, Bundesliga naïve Region die x über Wetter Region die café naïve 3 café die sonnig! die №5 über die Fußball naïve morgen, Bundesliga sonnig! №5 №5 sonnig! und die sonnig! Wetter morgen, naïve über Fußball die 3 und"]}
+{"fn": "speech_tokens", "args": ["morgen, Fußball Fußball naïve №5 und №5 die und Fußball №5 und morgen, morgen, №5 Region sonnig! über die x café café Bundesliga sonnig! und sonnig! über 3 morgen, naïve und №5 und über café 3 café Bundesliga sonnig! Region"]}
+{"fn": "speech_tokens", "args": ["morgen, Region morgen, №5 3 und über sonnig! Fußball über Bundesliga naïve die Wetter die café x Region Wetter über Wetter Region 3 sonnig! Fußball Bundesliga naïve 3 café und sonnig! x naïve"]}
+{"fn": "speech_tokens", "args": ["Region und Region Region sonnig! sonnig! naïve morgen, café Bundesliga morgen, café x über über über Bundesliga"]}
+{"fn": "speech_tokens", "args": ["café x Fußball und Fußball №5 Bundesliga"]}
+{"fn": "speech_tokens", "args": ["x morgen, über Wetter die 3 3 №5 morgen, x die morgen, Region Region über Fußball 3 Region Region über Wetter Wetter morgen, die die morgen, morgen, naïve die"]}
+{"fn": "speech_tokens", "args": ["und №5 №5 Bundesliga Wetter Bundesliga №5 x Wetter №5 Bundesliga 3 3"]}
+{"fn": "speech_tokens", "args": ["und café Bundesliga über Fußball die die Bundesliga Wetter und naïve Region und x sonnig!"]}
+{"fn": "speech_tokens", "args": ["Region die morgen, Fußball №5 Region Region Bundesliga die über über Bundesliga sonnig! №5 morgen, die Bundesliga"]}
+{"fn": "speech_tokens", "args": ["café Wetter naïve über sonnig! morgen, Region die Fußball naïve x Fußball café 3 morgen, café café 3 Region die über Bundesliga Fußball naïve Fußball №5 café"]}
+{"fn": "speech_tokens", "args": ["sonnig! Fußball Bundesliga Wetter №5 morgen, 3 x und morgen, café naïve x Wetter morgen, und x über Fußball und Bundesliga die sonnig!"]}
+{"fn": "speech_tokens", "args": ["Region café und Region die"]}
+{"fn": "speech_tokens", "args": ["Wetter die über №5 naïve 3 sonnig! 3 naïve café morgen, 3 morgen, №5 sonnig! die naïve Bundesliga morgen, Wetter über café und Wetter café über Wetter naïve №5 Fußball x 3 3 café morgen, x Bundesliga sonnig!"]}
+{"fn": "speech_tokens", "args": ["morgen, morgen, die x café morgen, über naïve 3 sonnig! die sonnig! morgen, naïve Wetter morgen,"]}
+{"fn": "speech_tokens", "args": ["Bundesliga Bundesliga Fußball die Bundesliga und die Wetter Bundesliga und morgen, morgen, Wetter naïve 3 №5 Wetter Wetter über 3 café die über café und Bundesliga Region Fußball Bundesliga Region"]}
+{"fn": "speech_tokens", "args": ["Fußball Fußball 3 №5 3"]}
+{"fn": "speech_tokens", "args": ["café 3 sonnig! Bundesliga №5 café №5 naïve café Fußball Wetter sonnig! 3 №5 №5 sonnig! morgen,"]}
+{"fn": "speech_tokens", "args": ["3 die und naïve über naïve Bundesliga Fußball №5 sonnig! morgen, №5 3 sonnig! sonnig! café"]}
+{"fn": "speech_tokens", "args": ["№5 naïve x Wetter und"]}
+{"fn": "speech_tokens", "args": ["Fußball №5 №5 und die 3 №5"]}
+{"fn": "speech_tokens", "args": ["x 3 3 naïve morgen, Bundesliga x und über Bundesliga Wetter über Fußball"]}
+{"fn": "speech_tokens", "args": ["über café №5 naïve №5 Wetter №5 x café sonnig! naïve Bundesliga Region morgen, №5 3 №5 Region Wetter Bundesliga"]}
+{"fn": "speech_tokens", "args": ["Bundesliga naïve und café Region sonnig! und"]}
+{"fn": "speech_tokens", "args": ["die und x Bundesliga naïve sonnig!"]}
+{"fn": "speech_tokens", "args": ["Fußball Fußball morgen, Fußball Bundesliga Region Fußball morgen, die café über naïve café und x über Bundesliga und sonnig! Bundesliga Wetter Fußball über naïve und die und naïve"]}
+{"fn": "speech_tokens", "args": ["sonnig! café die x und und morgen, und Bundesliga Bundesliga café"]}
+{"fn": "speech_tokens", "args": ["Fußball 3 №5 Fußball №5 über Wetter über Region Wetter und und x x 3 Region über Bundesliga Bundesliga morgen, x Fußball Wetter naïve Fußball №5 und naïve"]}
+{"fn": "speech_tokens", "args": ["x sonnig! café №5 Fußball x №5 Bundesliga naïve Wetter Fußball morgen, naïve die café die Wetter die Region Region café"]}
+{"fn": "speech_tokens", "args": ["№5 die sonnig! naïve Wetter die naïve Region Fußball und Fußball morgen, die Fußball x über naïve x naïve Region 3 Region Region morgen, №5 Region morgen, sonnig! sonnig! über Fußball naïve Region №5 Region"]}
+{"fn": "speech_tokens", "args": ["die naïve sonnig! 3 naïve Wetter sonnig! und x №5 3 x über 3 und über café Region 3 Fußball №5 café 3 Fußball Fußball №5 die Fußball die x"]}
+{"fn": "speech_tokens", "args": ["morgen, №5 Fußball Wetter morgen, №5 x Bundesliga 3 №5 morgen, über Fußball Region und morgen, Region Bundesliga naïve №5 3 №5 3 Wetter die x 3 naïve über sonnig! x"]}
+{"fn": "speech_tokens", "args": ["Wetter café Fußball Bundesliga Wetter morgen, Region №5 Region und Fußball morgen, Fußball №5 №5 und x Fußball Wetter №5"]}
+{"fn": "speech_tokens", "args": ["x naïve über Wetter die über die sonnig! sonnig! über und №5 Region morgen, x Bundesliga x Region Fußball Fußball Bundesliga über die"]}
+{"fn": "speech_tokens", "args": ["und Wetter morgen, sonnig! und x"]}
+{"fn": "speech_tokens", "args": ["3 und Fußball und Fußball Bundesliga Bundesliga sonnig! sonnig! Bundesliga über morgen, Fußball x 3"]}
+{"fn": "speech_tokens", "args": ["morgen, sonnig! naïve und sonnig! die Region morgen, die Region Bundesliga café über №5 die die №5 x Wetter Region Region und café Wetter über №5 Fußball x morgen, sonnig!"]}
+{"fn": "speech_tokens", "args": ["Fußball Wetter naïve über x Wetter café und Fußball Bundesliga 3 morgen, 3 naïve café café sonnig! Fußball die"]}
+{"fn": "speech_tokens", "args": ["über morgen, naïve morgen, №5 naïve x morgen, Region"]}
+{"fn": "speech_tokens", "args": ["naïve Fußball und 3 über"]}
+{"fn": "speech_tokens", "args": ["über x Wetter x café café 3 sonnig! sonnig! Bundesliga Bundesliga naïve x über №5 die Region café Wetter Region 3 Fußball Region morgen, №5 Bundesliga №5 Region 3 №5 Fußball sonnig!"]}
+{"fn": "speech_tokens", "args": ["und x Bundesliga die Bundesliga morgen, morgen, morgen, naïve sonnig! Region café sonnig! die Fußball und x Fußball café naïve sonnig! Bundesliga café"]}
+{"fn": "speech_tokens", "args": ["Bundesliga Bundesliga №5 über die café Wetter Bundesliga die №5 Region 3 Fußball x sonnig! Wetter Fußball morgen, naïve über Fußball Bundesliga naïve №5"]}
+{"fn": "speech_tokens", "args": ["sonnig! 3 3 morgen, café über Region über und Fußball 3 Bundesliga №5 №5 x 3 3 №5 Wetter über sonnig! über Wetter Wetter x und naïve Wetter Wetter Fußball über x Fußball"]}
+{"fn": "speech_tokens", "args": ["3 3 Wetter Wetter morgen, über №5 x Bundesliga Fußball naïve naïve Bundesliga Wetter café Wetter sonnig! morgen, №5 Region die und und"]}
+{"fn": "speech_tokens", "args": ["morgen, morgen, über x №5 Region sonnig! naïve x №5 x 3 die über"]}
+{"fn": "speech_tokens", "args": ["café Fußball Wetter Bundesliga Region №5 Wetter Region x über café 3 naïve über sonnig! 3 Wetter Fußball sonnig! über 3 №5 Region x naïve und die Fußball und Region naïve die die"]}
+{"fn": "speech_tokens", "args": ["Wetter und sonnig! x Wetter x Fußball und naïve sonnig!"]}
+{"fn": "speech_tokens", "args": ["x und Bundesliga 3 naïve über Fußball Wetter morgen, Fußball naïve café Wetter №5 x Wetter und Wetter №5 3 x die café morgen, naïve Bundesliga"]}
+{"fn": "speech_tokens", "args": ["Fußball morgen, morgen, Bundesliga Fußball 3 café 3 café café №5 café Fußball naïve Fußball naïve café sonnig! №5 №5 Bundesliga Bundesliga Bundesliga x 3 x naïve Bundesliga sonnig! Bundesliga café №5 Wetter x café Fußball"]}
+{"fn": "speech_tokens", "args": ["die morgen, x die die Fußball naïve die Wetter über Wetter №5 3 Region 3 sonnig! die Bundesliga Wetter 3 naïve №5 die über naïve Region und Wetter und Fußball"]}
+{"fn": "speech_tokens", "args": ["café und über 3 sonnig! x morgen, sonnig! über café 3 Fußball x Wetter und naïve №5 3 x und x über und über morgen, Bundesliga sonnig! morgen, Wetter Region café Bundesliga Fußball café sonnig! Wetter"]}
+{"fn": "speech_tokens", "args": ["Fußball Region über und Bundesliga Bundesliga Bundesliga die morgen, sonnig! x №5 Wetter Wetter café Fußball Wetter naïve"]}
+{"fn": "speech_tokens", "args": ["und morgen, x naïve naïve und die über Bundesliga café Fußball morgen, Wetter №5 x naïve über №5 über 3"]}
+{"fn": "speech_tokens", "args": ["sonnig! café die über naïve №5 naïve 3 Region und café sonnig! Region Bundesliga naïve"]}
+{"fn": "speech_tokens", "args": ["Region die Wetter №5 morgen, sonnig! Bundesliga und Region №5 die und x Region sonnig! sonnig! naïve №5"]}
+{"fn": "speech_tokens", "args": ["Region und Wetter café Bundesliga café 3 café Fußball x café Bundesliga 3 x morgen, 3 3 Region naïve und morgen, Region Wetter Wetter"]}
+{"fn": "speech_tokens", "args": ["3 Region Fußball Fußball Fußball Region café Bundesliga über café Region Region Fußball 3 morgen, Wetter 3 x Wetter Wetter №5 3"]}
+{"fn": "speech_tokens", "args": ["Wetter Wetter x die №5 Region Region №5 Fußball Bundesliga Region naïve und"]}
+{"fn": "speech_tokens", "args": ["café x Region und Bundesliga Wetter und Wetter café die Fußball über naïve Region morgen,"]}
+{"fn": "speech_tokens", "args": ["3 Region naïve №5 naïve Fußball 3 Wetter №5"]}
+{"fn": "speech_tokens", "args": ["naïve Fußball sonnig! naïve Fußball die naïve über und Bundesliga café und sonnig! Bundesliga und Wetter über und morgen, café und naïve und Region Wetter und naïve über №5 und 3"]}
+{"fn": "speech_tokens", "args": ["morgen, naïve über Wetter Wetter 3 über über №5 Fußball café die Region x naïve die Bundesliga sonnig! sonnig! 3 naïve Region x café 3 café café café Region naïve die Fußball"]}
+{"fn": "speech_tokens", "args": ["morgen, und naïve Region café Bundesliga 3 Bundesliga die sonnig! Region Wetter Fußball über Bundesliga Wetter Wetter"]}
+{"fn": "speech_tokens", "args": ["Region x sonnig! x naïve x und café café Bundesliga die und №5 über №5 naïve Bundesliga Bundesliga"]}
+{"fn": "speech_tokens", "args": ["Region und über 3 3 morgen, 3 über Bundesliga naïve morgen, café Fußball x x Fußball №5 Fußball die x Bundesliga"]}
+{"fn": "speech_tokens", "args": ["wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort wort"]}
+{"fn": "speech_tokens", "args": ["Fussball Bundesliga Tabelle Ergebnisse Sueden heute"]}
+{"fn": "speech_tokens", "args": ["Fussball Bundesliga Ergebnisse Sueden"]}
+{"fn": "speech_tokens", "args": ["Regen und Schnee morgen in Berlin"]}
+{"fn": "speech_tokens", "args": ["Kurz"]}
+{"fn": "speech_tokens", "args": ["Die Sonne scheint heute ueber der Region"]}
+{"fn": "spoken_language_code", "args": ["deu"]}
+{"fn": "spoken_language_code", "args": ["auto"]}
+{"fn": "spoken_language_code", "args": ["und"]}
+{"fn": "spoken_language_code", "args": ["de"]}
+{"fn": "spoken_language_code", "args": ["eng"]}
+{"fn": "spoken_language_code", "args": ["zz"]}
+{"fn": "spoken_language_code", "args": ["tr"]}
+{"fn": "spoken_language_code", "args": ["deu_Latn"]}
+{"fn": "spoken_language_code", "args": ["ger"]}
+{"fn": "spoken_language_code", "args": [null]}
+{"fn": "spoken_language_code", "args": ["tur"]}
+{"fn": "spoken_language_code", "args": ["fr"]}
+{"fn": "spoken_language_code", "args": ["en"]}
+{"fn": "spoken_language_code", "args": ["DEU "]}
+{"fn": "spoken_language_code", "args": [5]}
+{"fn": "spoken_language_code", "args": ["de_u"]}
+{"fn": "spoken_language_code", "args": [""]}
+{"fn": "spoken_language_code", "args": ["DEU"]}
+{"fn": "spoken_language_code", "args": [" "]}
+{"fn": "spoken_language_code", "args": ["fra"]}
+{"fn": "teletext_page_allowed", "args": [true]}
+{"fn": "teletext_page_allowed", "args": [false]}
+{"fn": "teletext_page_allowed", "args": [null]}
+{"fn": "teletext_page_allowed", "args": ["150"]}
+{"fn": "teletext_page_allowed", "args": [{"$float": "150.0"}]}
+{"fn": "teletext_page_allowed", "args": ["subtitle "]}
+{"fn": "teletext_page_allowed", "args": [99]}
+{"fn": "teletext_page_allowed", "args": [900]}
+{"fn": "teletext_page_allowed", "args": [0]}
+{"fn": "teletext_page_allowed", "args": [1000]}
+{"fn": "teletext_page_allowed", "args": ["subtitle"]}
+{"fn": "teletext_page_allowed", "args": [100]}
+{"fn": "teletext_page_allowed", "args": [899]}
+{"fn": "teletext_page_allowed", "args": [150]}
+{"fn": "teletext_stream_index", "args": [[{"index": 0, "codec_name": "h264"}, {"index": 3, "codec_name": "dvb_teletext", "id": "0x0101"}]]}
+{"fn": "teletext_stream_index", "args": [[{"index": 1, "codec_name": "dvb_teletext", "id": "0x0101"}, {"index": 5, "codec_name": "dvb_teletext", "id": "0x013f"}], 512]}
+{"fn": "teletext_stream_index", "args": [[{"index": 0, "codec_name": "h264"}, {"index": 1, "codec_name": "aac"}]]}
+{"fn": "teletext_stream_index", "args": [[]]}
+{"fn": "teletext_stream_index", "args": [[{"index": 1, "codec_name": "dvb_teletext", "id": "0x0101"}, {"index": 5, "codec_name": "dvb_teletext", "id": "0x013f"}], 319]}
+{"fn": "teletext_stream_index", "args": [[{"index": 1, "codec_name": "dvb_teletext", "id": "abc"}, {"index": 2, "codec_name": "dvb_teletext", "id": "0x0101"}], 257]}

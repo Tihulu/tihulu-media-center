@@ -1,0 +1,56 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.teletext Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the tv-teletext surface proven byte-identical",
+  "date": "2026-12-11",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "b6ca45b",
+  "head_at_finish": "b6ca45b",
+  "head_note": "the commit carrying this evidence records itself; b6ca45b (CP157) is the verified head at evidence-write time, as in CP122-CP157",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-11): the byte-identical Rust proof continues with parallel subagents. This lane was written by the Step 5 Preview subagent (bridge, recording, the port), whose provider died to HTTP 429 mid-iteration with 420 recorded cases still mismatching; the coordinator finished the lane — one real defect — and re-verified from the version directory. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP158",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/tv-teletext-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-tv-teletext-cp158-20261211.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/tv_teletext.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the tv.teletext surface (CP117) is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/tv_teletext.py (7 exported functions) is byte-identical on all 1333 recorded cases, error messages included",
+    "unit": "portable/analysis/tv_teletext.py (the frozen decision surface: the page-row decisions, the language codes, the speech tokens and the text verdict)",
+    "crate": "tv-teletext-rs under versions/v0.3.0-portable-next-20261210 (569 lines of Rust for 755 counted Python lines, 0.8x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages plus the unit's own tests (1333 cases)",
+    "defect_fixed_by_the_coordinator": "the delegated `re.findall(…)[:MAX_SPEECH_TOKENS` expression the port builds for `speech_tokens` was missing its closing bracket, so every tokens call raised the interpreter's \"SyntaxError: '[' was never closed\" instead of returning the frozen token list — 322 recorded cases (and the 98 compare_text cases that call it) mismatched. With the bracket restored the diff is exact",
+    "delegation_note": "the frozen `unicodedata.normalize(\"NFKC\", …).casefold()` and the `re.findall(r\"[^\\W_]+\", …, flags=re.UNICODE)` token split are delegated to the interpreter's own modules through PyO3, so the NFKC normalization, the case-folding and the Unicode word-character class are byte-exact by construction — the same pattern the lyrics-sync pilot uses",
+    "coverage_note": "207 of 501 original lines (41%); the unexercised lines are the class bodies the bridge keeps in Python and the guarded branches the test/generator palette does not reach (tv_teletext.py 386-393 through 6xx and 6xx-7xx)",
+    "literals_note": "no recorded values written into the port",
+    "not_claimed": [
+      "no libzvbi, no ffmpeg, no DVB device, no MPEG-TS stream, no socket, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent lane: bridge, recording, the port of the seven decisions and the delegated token split)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), fixed and re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator found the diff at 913/1333 with one distinct cause (the unclosed bracket in the delegated regex expression), restored it, re-ran the diff to 1333/1333 and the gate to green, moved the crate under the version directory with the corrected root and re-verified the gate there"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate tv-teletext-rs from versions/v0.3.0-portable-next-20261210 (coordinator verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (none), runtime, spawns, tests, error cases (the raising function has a recorded failing case), panics, build, recording (1333 cases unchanged), coverage 207 of 501 original lines (41%; the classes stay in Python), api (all 7 exports), behavior 1333/1333, held-out 50 fresh + 0 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): tv.teletext keeps its UNVERIFIED row with data_fixture_verified false (real teletext decode remains a separate owner-authorized acceptance gate); this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}
