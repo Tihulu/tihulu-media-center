@@ -5590,3 +5590,37 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   exit 0; pytest portable/analysis + portable/host -> 1918 passed,
   20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP160 — YİRMİ DÖRDÜNCÜ RUST PİLOTU (radio.rds.dls, alt ajan GPT-6.2 Astra): 20/20 kapı yeşili, 2920/2920 birebir
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-11, CP159
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü; bu
+  pisti GPT-6.2 Astra şeridi yaptı, koordinatör kapıları versions/
+  dizininden YENİDEN koşup doğruladı.
+- GERÇEK SONUÇ: `fm_rds.py`'nin 13 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/fm-rds-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 2920/2920 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir (düşen vaka yok); held-out
+  262 taze + 228 bozulmuş girdi özgün; birimizin KENDİ 96 testi de Rust
+  ihraçlarıyla GEÇİYOR; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (360 satır Rust / 414 satır Python), literals
+  (yok), runtime, spawns, tests, error cases, panics, build, recording, api.
+- SAAT SABİTLEME (dürüst): donmu modül saat okuyor (çağıran-veya-şimdi
+  damgası); kayıt `--pin` ile sabitlendi, port kayıtlı damgayı sabit
+  yardımcıdan üretir ve SAAT UYDURMAZ; held-out her koşuda yeniden
+  çizildiği hâlde eşleşiyor.
+- KAPSAM DÜRÜSTLÜĞÜ: 165 satırın 145'i (%87); çalıştırılmayan satırlar
+  test/üretici paletinin ulaşmadığı beş dal (fm_rds.py 231, 274-288,
+  332-334, 488); `CaptureRefusal` sınıfı köprüde Python'da kalıyor.
+- SINIRLAR (sahte iddia YOK): RDS çözme, tuner, SDR cihazı, soket, ağ ve
+  KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının birebir
+  hesaplandığını kanıtlar; gerçek RDS alımı ayrı bir sahip yetkili kabul
+  kapısıdır.
+- KAYIT: `evidence/rust-pilot-fm-rds-cp160-20261211.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): radio.rds.dls UNVERIFIED kalır; iki
+  küresel bayrak false, data_fixture_verified false; ağırlıklı ölçüm
+  %30,51 (18,0/59).
+- Kapılar: fm-rds gate (versions/ dizininden, koordinatör doğrulaması)
+  exit 0; pytest portable/analysis + portable/host -> 1918 passed,
+  20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
