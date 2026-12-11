@@ -5662,3 +5662,92 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   exit 0; pytest portable/analysis + portable/host -> 1918 passed,
   20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP162 — YİRMİ ALTINCI RUST PİLOTU (tv.web.tv, alt ajan GLM-5.3 Flash + koordinatör): 20/20 kapı yeşili, 564/564 birebir
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-11, CP161
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü.
+- ŞERİT TARİHİ (dürüst): GLM-5.3 Flash şeridi köprüyü kurdu, kaydı (564
+  vaka) ve portu yazdı — diff'i zaten 564/564 birebir yapmıştı;
+  sağlayıcısı kapıyı parlatırken HTTP 429 ile düştü. Koordinatör dört
+  mekanik bulguyu düzeltti (kullanılmayan Map importu, FROZEN_REF için
+  allow(dead_code), `('a'..='z')` → `is_ascii_lowercase`, elle dilim →
+  `strip_prefix`), fmt koştu, crate'ı versions/ dizinine taşıyıp kök
+  yolu düzeltti ve kapıyı ORADA yeniden koştu.
+- GERÇEK SONUÇ: `tv_web_tv.py`'nin 11 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/tv-web-tv-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 564/564 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 100 bozulmuş
+  girdi özgün (kayıt dışında taze girdi kalmadı); fmt, clippy, cargo
+  test, unsafe, lockfile, advisories, ported, size (701 satır Rust /
+  236 satır Python), literals (yok), runtime, spawns, tests, error cases,
+  panics, build, recording, api. COVERAGE 107/107 satır (%100).
+- SINIRLAR (sahte iddia YOK): HTTP isteği, $HOME yazma, alt süreç, ağ ve
+  KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının birebir
+  hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-tv-web-tv-cp162-20261211.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): tv.web.tv UNVERIFIED kalır; iki küresel
+  bayrak false, data_fixture_verified false; ağırlıklı ölçüm %30,51
+  (18,0/59).
+- Kapılar: tv-web-tv gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP163 — YİRMİ YEDİNCİ RUST PİLOTU (asr.live.whisper + asr.word.cues, alt ajan Step 5 Preview): 20/20 kapı yeşili, 3628/3628 birebir
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-11, CP162
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü; bu
+  pist en büyük kalan birimdi (canlı ASR işçisi) ve Step 5 Preview
+  şeridi yaptı, koordinatör kapıları versions/ dizininden YENİDEN koşup
+  doğruladı.
+- GERÇEK SONUÇ: `worker.py`'nin 27 modül fonksiyonundan 23'ünün Rust
+  portu (`versions/v0.3.0-portable-next-20261210/worker-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 3628/3628 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir (864'ü hata vakası; üretilen
+  3628, düşen 0); held-out 274 taze + 660 bozulmuş girdi özgün; fmt,
+  clippy, cargo test, unsafe, lockfile, advisories, ported, size (1022
+  satır Rust / 1358 satır Python), literals (yok), runtime, spawns, tests,
+  error cases, panics, build, recording, api. Kayıt tam test keşfi +
+  438 elle yazılmış girdi (gerçek okunabilir dosya, çalıştırılabilir,
+  dizin, sabit whisper.cpp girdisi, geçerli kimlik, yeniden-deneme
+  penceresi sınırları; üreticinin ulaşmadığı hata yolları: ofset şekli,
+  hatalı metin tipleri, surrogate/400-bayt sınırı, MAX_CUES/MAX_WORDS,
+  kendi cueliğinin dışındaki sözcük, bool-float ofsetleri, demet-liste
+  jetonları).
+- PYTHON'DA KALAN DÖRT FONKSİYON (dürüst, gerekçeli): `elapsed_ms`,
+  `latency_fields`, `with_latency` — `time.monotonic()` okuyorlar ve
+  `record --pin` bunu sabitlemiyor (sadece time.time/time_ns/datetime/
+  random sabitlenir); şerit aynı girdinin iki koşuda iki farklı değer
+  kaydolduğunu ÖLÇTÜ (34613183 ve 36100495) — hiçbir port kayıtlı bir
+  değeri üretemez, held-out doğal olarak kararsız olurdu;
+  `load_backend` — kararı tembel import, başarıda köprünün taşıyamayacağı
+  canlı bir WhisperModel nesnesi döndürüyor.
+- PORTTA DÜZELTİLEN DOKUS GERÇEK UYUŞMAZLIKLAR (9 adet, iki diff turunda):
+  bayt/dizi işaretçileri için len(), sözcük düzeyi arity (3,4), tokens'un
+  demet değil LİSTE olması, str + int'ın kendi birleşim yazımı, sonlu
+  olmayan sözcük zamanlamaları, cueliğinin dışına yuvarlanan bir sözcük,
+  sabitlenmiş ofset şekli.
+- PORTTA DOKÜMANTE SINIRLAR: i128 ötesinde bir int i128::MAX'ta durur
+  (64 bit ötesi tamsayılar {"$int": digits} ile geçer; karşılaştırılan
+  her sınır bundan çok küçük); int-float sıralaması f64 üzerinden gider;
+  dize olmayan anahtarlı bir sözlük ($dict) bir dize aramasını, yorumlayıcının
+  olmayan anahtarda yaptığı gibi KeyError ile yanıtlar.
+- KAPSAM DÜRÜSTLÜĞÜ: 1039 satırın 403'ü (%38); kapsanmayan her satır
+  alıntılanan canlı Python yarısıdır (sınıflar, CLI, alt süreç/iş
+  parçacığı/pipe makinesi, docstring'ler), iki istisna: worker.py 890
+  (resolve_decoder'ın no_decoder'ı — ffmpeg kurulu) ve 968-969
+  (_segment_words'un float() çevresindeki savunmacı except — değer zaten
+  int/float tiplemeli).
+- SINIRLAR (sahte iddia YOK): Whisper çALIŞTIRMA, model yükleme, ffmpeg,
+  alt süreç, pipe, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar
+  yarısının birebir hesaplandığını kanıtlar; gerçek transkripsiyon ayrı
+  bir sahip yetkili kabul kapısıdır.
+- KAYIT: `evidence/rust-pilot-worker-cp163-20261211.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): asr.live.whisper ve asr.word.cues
+  UNVERIFIED kalır; iki küresel bayrak false, data_fixture_verified
+  false; ağırlıklı ölçüm %30,51 (18,0/59).
+- Kapılar: worker gate (versions/ dizininden, koordinatör doğrulaması)
+  exit 0; pytest portable/analysis + portable/host -> 1918 passed,
+  20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
