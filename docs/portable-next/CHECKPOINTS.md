@@ -5298,3 +5298,39 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   exit 0; pytest portable/analysis + portable/host -> 1918 passed,
   20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP153 — ON YEDİNCİ RUST PİLOTU (tv.tune, alt ajan Nemotron 550B + koordinatör): 20/20 kapı yeşili, 3341/3341 birebir
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-11, CP152
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü.
+- ŞERİT TARİHİ (dürüst): bu pisti Nemotron 3 Ultra 550B şeridi yaptı —
+  kayıt (3341 vaka) ve portun tamamı onun elinden; sağlayıcısı kapı
+  adımında HTTP 429 (Too Many Requests) ile düştü. Koordinatör devam
+  etti: diff zaten birebirdi (3341/3341), iki clippy bulgusunu düzeltti
+  (manuel aralık içerme, katlanabilir if), kapıyı yeşile taşıdı, crate'ı
+  versions/ dizinine taşıyıp kök yolu düzeltti ve kapıyı ORADA yeniden
+  koştu.
+- GERÇEK SONUÇ: `tv_tune.py`'nin 29 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/tv-tune-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 3341/3341 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 379 taze + 50
+  bozulmuş girdi özgün; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (978 satır Rust / 703 satır Python), literals
+  (1 toleranslı danışma değeri — donmu modülün kendi parçalarından
+  kurulmuş cümle), runtime, spawns, tests, error cases (hataya çalışan 4
+  fonksiyonun tamamında kayıtlı hatalı vaka), panics (4 tanesi INFALLIBLE
+  gerekçesiyle), build, recording, api.
+- KAPSAM DÜRÜSTLÜĞÜ: 291 satırın 287'si (%98); çalıştırılmayan satırlar
+  test/üretici paletinin ulaşmadığı dört dal (tv_tune.py 442, 446, 782,
+  907).
+- SINIRLAR (sahte iddia YOK): tuner, DVB cihazı, soket, alt süreç,
+  ffmpeg, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının
+  birebir hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-tv-tune-cp153-20261211.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): tv.tune UNVERIFIED kalır; iki küresel
+  bayrak false, data_fixture_verified false; ağırlıklı ölçüm %30,51
+  (18,0/59).
+- Kapılar: tv-tune gate (versions/ dizininden, koordinatör doğrulaması)
+  exit 0; pytest portable/analysis + portable/host -> 1918 passed,
+  20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
