@@ -5425,3 +5425,39 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP156 — YİRMİNCİ RUST PİLOTU (radio.rf.lab, alt ajan GPT-6.2 Astra): 20/20 kapı yeşili, 3468/3468 birebir
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-11, CP155
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü; bu
+  pisti GPT-6.2 Astra şeridi yaptı, koordinatör kapıları versions/
+  dizininden YENİDEN koşup doğruladı.
+- GERÇEK SONUÇ: `radio_rf_lab.py`'nin 25 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/radio-rf-lab-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 3468/3468 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 402 taze + 617
+  bozulmuş girdi özgün; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (448 satır Rust / 485 satır Python), literals
+  (2 toleranslı danışma değeri — donmu modülün kendi dürüstlük
+  cümleleri), runtime, spawns, tests, error cases (hataya çalışan iki
+  fonksiyonun tamamında kayıtlı hatalı vaka), panics, build, recording,
+  api.
+- KAPSAM DÜRÜSTLÜĞÜ: 242 satırın 239'u (%98); çalıştırılmayan satırlar
+  test/üretici paletinin ulaşmadığı üç dal (radio_rf_lab.py 379-380,
+  384).
+- BAĞLAM (dürüst): bu pist, CP126 ve CP135'in GERÇEK makine kabul
+  turlarının yanına BAYT-BİREBİRLİK kanıtını ekler — yani donmu survey
+  kararlarının Rust portu da aynı şekilde hesaplar. Gerçek RF hâlâ ayrı
+  bir sahip yetkili kabul kapısıdır ve hiçbir istasyon adı/RF iddiası
+  yapılmaz.
+- SINIRLAR (sahte iddia YOK): rtl_power çALIŞTIRMA, tuner, SDR cihazı,
+  alt süreç, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar
+  yarısının birebir hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-radio-rf-lab-cp156-20261211.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): radio.rf.lab UNVERIFIED kalır; iki
+  küresel bayrak false, data_fixture_verified false; ağırlıklı ölçüm
+  %30,51 (18,0/59).
+- Kapılar: radio-rf-lab gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
