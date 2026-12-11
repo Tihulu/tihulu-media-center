@@ -1,0 +1,63 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.live.whisper + asr.word.cues Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the worker surface proven byte-identical",
+  "date": "2026-12-11",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "e62242a",
+  "head_at_finish": "e62242a",
+  "head_note": "the commit carrying this evidence records itself; e62242a (CP161) is the verified head at evidence-write time, as in CP122-CP161",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-11): the byte-identical Rust proof continues with parallel subagents; this pilot was executed by the Step 5 Preview subagent lane and re-verified by the coordinator. This was the largest remaining unit (the live ASR worker). No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP163",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/worker-rs/**",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-tv-web-tv-cp162-20261211.json",
+      "docs/portable-next/evidence/rust-pilot-worker-cp163-20261211.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/worker.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the worker surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's full test discovery and 438 hand-written curated inputs (valid paths — a real readable file, an executable, a directory, a pinned whisper.cpp entry, a valid identity, the retry window's bounds — and the error paths the generator never reaches). The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/worker.py (23 of the unit's 27 module-level functions) is byte-identical on all 3628 recorded cases, error messages included",
+    "unit": "portable/analysis/worker.py (the frozen decision surface: the whisper.cpp entry/token/word mapping, the strict request/source/identity guards, the path validators, the response builders and the cue mapping)",
+    "crate": "worker-rs under versions/v0.3.0-portable-next-20261210 (1022 lines of Rust for 1358 counted Python lines, 0.8x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages over full test discovery (python3 -m unittest test_worker) plus the curated inputs (3628 cases, 864 of them error cases; 3628 generated, 0 dropped)",
+    "kept_in_python_with_reasons": [
+      "elapsed_ms, latency_fields, with_latency — they read time.monotonic(), which record --pin does not pin (it pins time.time/time_ns/datetime/random only); the lane measured the same input recording two different values on two runs (34613183 and 36100495), so no port could reproduce a recorded value and the held-out check would be flaky by construction",
+      "load_backend — its decision is a lazy import; on success it hands back a live WhisperModel the bridge cannot hold"
+    ],
+    "divergences_fixed_in_the_port": [
+      "len() of the byte/sequence markers; the word-level arity (3,4); tokens must be a list not a tuple",
+      "str + int's own concatenation spelling; non-finite word timings; a word that rounds outside its cue; the pinned offsets shape"
+    ],
+    "documented_limits_inside_the_port": "an int beyond i128 stands at i128::MAX (ints beyond 64 bits cross as {\"$int\": digits}; every bound compared against is far below it); int-vs-float ordering goes through f64; a dict with non-string keys ($dict) answers KeyError to a string lookup, as the interpreter does for an absent key",
+    "coverage_note": "403 of 1039 original lines (38%); every uncovered line is the quoted live Python half (classes, CLI, subprocess/thread/pipe machinery, docstrings) except two lines in ported functions that no input can reach here: worker.py 890 (resolve_decoder's no_decoder — ffmpeg is installed) and 968-969 (_segment_words' defensive except around float() of a value already typed int/float)",
+    "literals_note": "no recorded values written into the port; zero `// recorded-literal:` markers and zero `// INFALLIBLE:` were needed",
+    "not_claimed": [
+      "no Whisper run, no model load, no ffmpeg, no subprocess, no pipe, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application — real transcription remains a separate owner-authorized acceptance gate",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent lane: bridge, recording, the port of the twenty-three decisions, the four kept-in-Python with reasons, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate worker-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (none), runtime, spawns, tests, error cases, panics, build, recording (3628 cases unchanged), coverage 403 of 1039 original lines (38%; the live half stays quoted in Python), api (all 23 exports), behavior 3628/3628, held-out 274 fresh + 660 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): asr.live.whisper and asr.word.cues keep their UNVERIFIED rows with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

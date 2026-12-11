@@ -1,0 +1,602 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../portable/analysis",
+  "unit": "worker.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "worker-rs",
+  "exports": [
+    {
+      "name": "bounded_ms",
+      "file": "worker.py",
+      "line": 163,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "decimal_str",
+      "file": "worker.py",
+      "line": 273,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "u64_str",
+      "file": "worker.py",
+      "line": 278,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "u32_str",
+      "file": "worker.py",
+      "line": 284,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "position_str",
+      "file": "worker.py",
+      "line": 291,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "valid_source",
+      "file": "worker.py",
+      "line": 298,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parse_identity_argument",
+      "file": "worker.py",
+      "line": 304,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "validate_media_file",
+      "file": "worker.py",
+      "line": 326,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "validate_executable",
+      "file": "worker.py",
+      "line": 337,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "validate_model_dir",
+      "file": "worker.py",
+      "line": 348,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "validate_device",
+      "file": "worker.py",
+      "line": 358,
+      "params": [
+        {
+          "name": "device",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "validate_backend",
+      "file": "worker.py",
+      "line": 362,
+      "params": [
+        {
+          "name": "backend",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "validate_whisper_cli",
+      "file": "worker.py",
+      "line": 367,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "validate_model_file",
+      "file": "worker.py",
+      "line": 378,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "whisper_entry",
+      "file": "worker.py",
+      "line": 389,
+      "params": [
+        {
+          "name": "entry",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "is_non_speech_marker",
+      "file": "worker.py",
+      "line": 421,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "whisper_word",
+      "file": "worker.py",
+      "line": 437,
+      "params": [
+        {
+          "name": "token",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "whisper_words",
+      "file": "worker.py",
+      "line": 469,
+      "params": [
+        {
+          "name": "entry",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolve_decoder",
+      "file": "worker.py",
+      "line": 885,
+      "params": [
+        {
+          "name": "ffmpeg",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "error_response",
+      "file": "worker.py",
+      "line": 906,
+      "params": [
+        {
+          "name": "code",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "request_id",
+          "ts_type": "string | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        },
+        {
+          "name": "identity",
+          "ts_type": "dict | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        },
+        {
+          "name": "retry_window_ms",
+          "ts_type": "int | undefined",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "bounded_text",
+      "file": "worker.py",
+      "line": 930,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cue_response",
+      "file": "worker.py",
+      "line": 1009,
+      "params": [
+        {
+          "name": "request_id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "identity",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "position_ms",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "decoded_pcm",
+          "ts_type": "pybytes",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "window_ms",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "segments",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "word_times",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "startup_error",
+      "file": "worker.py",
+      "line": 1456,
+      "params": [
+        {
+          "name": "code",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "prints": true
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "elapsed_ms",
+      "file": "worker.py",
+      "line": 146,
+      "reason": "reads time.monotonic(), which record --pin-clock does not pin, so its recorded value cannot be reproduced"
+    },
+    {
+      "name": "latency_fields",
+      "file": "worker.py",
+      "line": 177,
+      "reason": "publishes the clock-read total_ms, so a measured response cannot be reproduced"
+    },
+    {
+      "name": "with_latency",
+      "file": "worker.py",
+      "line": 193,
+      "reason": "attaches the clock-read latency fields, so a measured response cannot be reproduced"
+    },
+    {
+      "name": "load_backend",
+      "file": "worker.py",
+      "line": 880,
+      "reason": "builds a live Faster-Whisper model object that cannot cross the bridge"
+    },
+    {
+      "name": "validate_segment_shape",
+      "file": "worker.py",
+      "line": 1003,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "main",
+      "file": "worker.py",
+      "line": 1462,
+      "reason": "a command-line entry point: it stays in Python, and `app front-door` takes the command line over when the whole app moves"
+    },
+    {
+      "name": "WorkerError",
+      "file": "worker.py",
+      "line": 207,
+      "reason": "class: inherits from Exception, public attribute `code`"
+    },
+    {
+      "name": "WorkerStop",
+      "file": "worker.py",
+      "line": 215,
+      "reason": "class: inherits from Exception"
+    },
+    {
+      "name": "ChildCancelled",
+      "file": "worker.py",
+      "line": 219,
+      "reason": "class: inherits from Exception"
+    },
+    {
+      "name": "DecoderError",
+      "file": "worker.py",
+      "line": 252,
+      "reason": "class: inherits from WorkerError"
+    },
+    {
+      "name": "BackendError",
+      "file": "worker.py",
+      "line": 256,
+      "reason": "class: inherits from WorkerError"
+    },
+    {
+      "name": "AudioWindowExceeded",
+      "file": "worker.py",
+      "line": 260,
+      "reason": "class: inherits from BackendError"
+    },
+    {
+      "name": "BackendUnavailable",
+      "file": "worker.py",
+      "line": 264,
+      "reason": "class: inherits from BackendError"
+    },
+    {
+      "name": "FfmpegDecoder",
+      "file": "worker.py",
+      "line": 481,
+      "reason": "class: public attribute `exit_wait_s`, public attribute `ffmpeg`, public attribute `media`, public attribute `output_limit`, public attribute `stop`, public attribute `timeout_s`"
+    },
+    {
+      "name": "FasterWhisperBackend",
+      "file": "worker.py",
+      "line": 629,
+      "reason": "class: async or generator method `transcribe`"
+    },
+    {
+      "name": "StubBackend",
+      "file": "worker.py",
+      "line": 655,
+      "reason": "class: public attribute `calls`"
+    },
+    {
+      "name": "WhisperCppBackend",
+      "file": "worker.py",
+      "line": 692,
+      "reason": "class: async or generator method `transcribe`, public attribute `cli`, public attribute `exit_wait_s`, public attribute `model`, public attribute `output_limit`, public attribute `stop`, public attribute `timeout_s`, public attribute `word_times`"
+    },
+    {
+      "name": "Worker",
+      "file": "worker.py",
+      "line": 1098,
+      "reason": "class: public attribute `backend`, public attribute `decoder`, public attribute `latency`, public attribute `word_times`"
+    },
+    {
+      "name": "FullFileSession",
+      "file": "worker.py",
+      "line": 1271,
+      "reason": "class: `@property` method `language`, public attribute `backend`, public attribute `chunk_ms`, public attribute `decoder`, public attribute `identity`, public attribute `latency`, public attribute `max_chunks`, public attribute `source`, public attribute `stop`, public attribute `word_times`"
+    }
+  ],
+  "messages": true
+}
