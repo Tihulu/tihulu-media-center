@@ -1,0 +1,26 @@
+{
+  "scope": "Feature inventory/schema/reference integrity only; not runtime parity",
+  "locked_feature_ids": 59,
+  "baseline_table_unique_ids": 59,
+  "literal_sha_qualified_baseline_anchors_checked": 44,
+  "unresolved_literal_sha_qualified_anchors": 0,
+  "guard_tests": 28,
+  "registry_integrity_exit_code": 0,
+  "require_ready_exit_code": 3,
+  "ready": false,
+  "replacement_blockers": 120,
+  "baseline_statuses": {"SOURCE": 10, "DOC_ONLY": 45, "UNRESOLVED": 3, "UNKNOWN": 1},
+  "candidate_statuses": {"PARTIAL": 10, "MISSING": 46, "UNVERIFIED": 3, "PRESERVED": 0},
+  "verified_data_fixture_rows": 0,
+  "baseline_identity_verified": false,
+  "runtime_parity_verified": false,
+  "local_application_gate": {"stages": 20, "passed": true, "seconds": 59.11, "replacement_readiness_evaluated": false},
+  "ui_notice_dom_tests": 69,
+  "limits": [
+    "Frozen legacy source variants are not a proven installed-binary match",
+    "Documented capability claims are not runtime acceptance",
+    "Anchor blob existence is checked; line numbers are syntax-only metadata",
+    "The current frozen-review schema cannot authorize replacement",
+    "No data migration, installation, release or hardware test performed"
+  ]
+}

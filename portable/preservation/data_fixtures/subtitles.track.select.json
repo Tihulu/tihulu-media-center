@@ -1,0 +1,91 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "subtitles.track.select",
+  "purpose": "CP81 data fixture attempt: the baseline claim 'selected PID/page is persisted' has NO located persisted store in the frozen source, so this row stays unverified.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "none",
+    "store": null,
+    "keys": [],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/subtitle_tracks.py",
+        "line": 21,
+        "match": "class TeletextTrack:",
+        "note": "registry baseline anchor (class D) for this row"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/caption_timing.py",
+        "line": 57,
+        "match": "page: int = 150",
+        "note": "the located page surface is a per-clip CaptionConfig default, not a persisted store"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/caption_timing.py",
+        "line": 58,
+        "match": "teletext_pid: int | None = None",
+        "note": "same: a runtime option field"
+      }
+    ],
+    "negative_evidence": {
+      "path": "source/installed-package/kaffeine_next/subtitle_tracks.py",
+      "persistence_writes": [],
+      "note": "The COMPLETE enumeration of persistence writes in the anchor implementation file is EMPTY: TeletextTrack parses broadcaster descriptors and keeps no store. The exhaustive QSettings write set of the frozen tree names no subtitle page/PID key; the only write near the caption config (caption_timing.py:888) is the private XDG_RUNTIME_DIR IPC file, which is runtime session data, not user data."
+    }
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/app.js",
+      "portable/ui/state.js",
+      "portable/ui/index.html"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/app.js",
+          "portable/ui/state.js",
+          "portable/ui/index.html"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": null,
+    "session_state": {
+      "textTracks": [
+        "synthetic-track-de",
+        "synthetic-track-en"
+      ],
+      "enabledTrack": "synthetic-track-de",
+      "note": "CP75 session-only caption-track select state"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate is session-only (verified), but NO legacy persisted surface was located for this row, so coexistence of a persisted PID/page selection cannot be demonstrated either way.",
+    "procedure": [
+      "re-derive the persistence-write enumeration of the anchor implementation file (empty) and confirm the frozen tree names no subtitle page/PID key",
+      "cross-check the candidate sources for browser storage APIs (session-only verified)",
+      "record that the data-preservation question for this row is OPEN, not satisfied"
+    ]
+  },
+  "rollback": {
+    "claim": "No rollback can be replayed against an unlocated store; the honest fixture therefore verifies nothing and claims nothing.",
+    "procedure": [
+      "materialize an empty test-owned store dir",
+      "assert no legacy store exists to restore"
+    ]
+  },
+  "verified_outcome": false,
+  "blocker_reason": "legacy_persisted_surface_unlocated: the baseline documentation claims a persisted selected PID/page, but the exhaustive write enumeration of the anchor file is empty and the only located surface is a per-clip runtime option (caption_timing.py:57-58). The registry flag stays false.",
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate session-only behaviour IS verified by this harness; the row stays false because the LEGACY side could not be located",
+      "a real PAT/PMT broadcaster PID/page store, if one exists in the installed build, is out of scope: the frozen source is the only allowed evidence"
+    ]
+  }
+}

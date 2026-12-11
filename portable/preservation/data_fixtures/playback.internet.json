@@ -1,0 +1,105 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "playback.internet",
+  "purpose": "CP81 data fixture: the legacy WebTV favorites QSettings surface vs a bounded session-only Internet source list.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "qsettings",
+    "store": "QSettings(\"TIHULU\", \"WebTV\")",
+    "keys": [
+      "favorites"
+    ],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/native_web_tv_dialog.h",
+        "line": 32,
+        "match": "TihuluWebTvDialog",
+        "note": "registry baseline anchor (class S) for this row"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/native_web_tv_dialog.h",
+        "line": 84,
+        "match": "QSettings settings(QLatin1String(\"TIHULU\"),QLatin1String(\"WebTV\"))",
+        "note": "the WebTV settings group is opened to read favorites"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/native_web_tv_dialog.h",
+        "line": 85,
+        "match": "settings.value(QLatin1String(\"favorites\")).toStringList()",
+        "note": "grep-exact favorites READ"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/native_web_tv_dialog.h",
+        "line": 121,
+        "match": "settings.setValue(QLatin1String(\"favorites\")",
+        "note": "grep-exact favorites WRITE"
+      }
+    ],
+    "negative_evidence": null
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/index.html",
+      "portable/ui/state.js",
+      "portable/ui/app.js"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/index.html",
+          "portable/ui/state.js",
+          "portable/ui/app.js"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": {
+      "format": "qsettings-ini",
+      "file": "synthetic-webtv.conf",
+      "groups": {
+        "WebTV": {
+          "favorites": "synthetic-tv-a.example.invalid/live.mpd,synthetic-tv-b.example.invalid/stream.mp4",
+          "syntheticMarker": "synthetic-internet-favorites-marker"
+        }
+      }
+    },
+    "session_state": {
+      "internet": {
+        "sources": [
+          "synthetic-tv-a.example.invalid/live.mpd",
+          "synthetic-tv-b.example.invalid/stream.mp4"
+        ]
+      },
+      "note": "CP80 bounded session list (max 8); resetState() clears it"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate session list never reads or writes the WebTV QSettings group and exposes no storage API, so the synthetic favorites store survives a candidate session byte-identically.",
+    "procedure": [
+      "materialize the synthetic WebTV INI store in a test-owned temp dir and hash it",
+      "cross-check the candidate sources for browser storage APIs",
+      "re-hash the store after a no-op session replay: identical"
+    ]
+  },
+  "rollback": {
+    "claim": "Restoring the synthetic favorites store from its backup reproduces the original bytes exactly.",
+    "procedure": [
+      "copy the synthetic store to a test-owned backup file",
+      "discard the in-memory session list",
+      "restore the backup over the store and assert byte-identity with the original hash"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate does not IMPORT the legacy favorites; favorites persistence stays unimplemented (recorded in the PARTIAL candidate reason)",
+      "the legacy catalog download (iptv-org M3U) is not part of this fixture"
+    ]
+  }
+}

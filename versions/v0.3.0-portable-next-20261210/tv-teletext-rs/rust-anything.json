@@ -1,0 +1,189 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../portable/analysis",
+  "unit": "tv_teletext.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "tv-teletext-rs",
+  "exports": [
+    {
+      "name": "language_code",
+      "file": "tv_teletext.py",
+      "line": 272,
+      "params": [
+        {
+          "name": "code",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "speech_tokens",
+      "file": "tv_teletext.py",
+      "line": 301,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "spoken_language_code",
+      "file": "tv_teletext.py",
+      "line": 313,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "compare_text",
+      "file": "tv_teletext.py",
+      "line": 334,
+      "params": [
+        {
+          "name": "teletext",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "spoken",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "teletext_language",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "spoken_language",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mpeg_crc32",
+      "file": "tv_teletext.py",
+      "line": 600,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "teletext_page_allowed",
+      "file": "tv_teletext.py",
+      "line": 843,
+      "params": [
+        {
+          "name": "page",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "teletext_stream_index",
+      "file": "tv_teletext.py",
+      "line": 859,
+      "params": [
+        {
+          "name": "streams",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "teletext_pid",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "TeletextAudit",
+      "file": "tv_teletext.py",
+      "line": 373,
+      "reason": "class: public attribute `maximum`, public attribute `probe_interval`, public attribute `required_conflicts`, public attribute `required_recoveries`"
+    },
+    {
+      "name": "TeletextTrack",
+      "file": "tv_teletext.py",
+      "line": 554,
+      "reason": "class: `@property` method `display`, `@property` method `language_hint`, decorated with `@dataclass`, public class attribute `hearing_impaired`, public class attribute `language`, public class attribute `page`, public class attribute `pid`"
+    },
+    {
+      "name": "BroadcastAudioTrack",
+      "file": "tv_teletext.py",
+      "line": 578,
+      "reason": "class: decorated with `@dataclass`, public class attribute `language`, public class attribute `pid`, public class attribute `visual_impaired`"
+    },
+    {
+      "name": "TeletextSubtitleDiscovery",
+      "file": "tv_teletext.py",
+      "line": 616,
+      "reason": "class: public attribute `audio_tracks`, public attribute `pmt_pid`, public attribute `service_id`, public attribute `tracks`"
+    }
+  ],
+  "messages": true
+}

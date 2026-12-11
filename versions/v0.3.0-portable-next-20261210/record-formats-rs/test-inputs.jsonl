@@ -1,0 +1,67 @@
+{"fn": "fm_encode_argv", "args": ["ffmpeg"]}
+{"fn": "fm_encoder_refusal", "args": [false, false]}
+{"fn": "fm_encoder_refusal", "args": [true, false]}
+{"fn": "fm_encoder_refusal", "args": [true, true]}
+{"fn": "fm_record_flags_allowed", "args": [true, false]}
+{"fn": "fm_record_flags_allowed", "args": [1, false]}
+{"fn": "fm_record_flags_allowed", "args": [true, "yes"]}
+{"fn": "fm_record_flags_allowed", "args": [null, false]}
+{"fn": "fm_record_write", "args": [1073741824, 1]}
+{"fn": "fm_record_write", "args": [1073741819, 6]}
+{"fn": "fm_record_write", "args": [100, 50]}
+{"fn": "fm_recording_allowed", "args": ["20261207T090501Z-FM-101500000-abcdef0123.mp3"]}
+{"fn": "fm_recording_allowed", "args": ["20261207T090501Z-TV-ch-7777777777.mp4"]}
+{"fn": "fm_recording_allowed", "args": ["../x-FM-1.mp3"]}
+{"fn": "fm_recording_allowed", "args": ["a/FM-x.mp3"]}
+{"fn": "fm_recording_allowed", "args": ["x-FM-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn": "fm_recording_allowed", "args": [42]}
+{"fn": "fm_recording_name", "args": [true, 101500000, "abcdef0123456789", {"$datetime": "2026-12-07T09:05:01.314159+00:00"}]}
+{"fn": "fm_recording_name", "args": [false, 0, "", {"$datetime": "2026-12-07T09:05:01.314159+00:00"}]}
+{"fn": "fm_recording_name", "args": [false, 1, "s", {"$datetime": "2026-12-07T09:05:01.314159+00:00"}]}
+{"fn": "fm_recording_name", "args": [true, 1, "s", {"$datetime": "2026-12-07T09:05:01.314159+00:00"}]}
+{"fn": "fm_recording_name", "args": [false, 101500000, "abcdef0123456789", {"$datetime": "2026-12-07T09:05:01.314159+00:00"}]}
+{"fn": "fm_recording_name", "args": [true, 87500000, "ssssssssssssssssssss", {"$datetime": "2026-12-07T09:05:01.314159+00:00"}]}
+{"fn": "fm_recordings_listed", "args": [[{"name": "20261207T090501Z-FM-101500000-abcdef0123.mp3", "bytes": 3}, {"name": "20261206T090501Z-FM-101500000-9999999999.mp3", "bytes": 0}, {"name": "20261205T090501Z-FM-101500000-8888888888.mp3", "bytes": 5}, {"name": "notes.txt", "bytes": 9}, {"name": "20261204T090501Z-TV-ch-7777777777.mp4", "bytes": 7}]]}
+{"fn": "fm_recordings_listed", "args": [[{"name": "20261201T090501Z-FM-1-abcdef0123.mp3", "bytes": 0}, {"name": "20261202T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "20261203T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "20261204T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "20261205T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "20261206T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "20261207T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "20261208T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "20261209T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612010T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612011T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612012T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612013T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612014T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612015T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612016T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612017T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612018T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612019T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612020T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612021T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612022T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612023T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612024T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612025T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612026T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612027T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612028T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612029T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612030T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612031T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612032T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612033T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612034T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612035T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612036T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612037T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612038T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612039T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612040T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612041T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612042T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612043T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612044T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612045T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612046T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612047T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612048T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612049T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612050T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612051T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612052T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612053T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612054T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612055T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612056T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612057T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612058T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612059T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612060T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612061T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612062T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612063T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612064T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612065T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612066T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612067T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612068T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612069T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612070T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612071T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612072T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612073T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612074T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612075T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612076T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612077T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612078T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612079T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612080T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612081T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612082T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612083T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612084T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612085T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612086T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612087T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612088T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612089T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612090T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612091T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612092T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612093T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612094T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612095T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612096T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612097T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612098T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "202612099T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "2026120100T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "2026120101T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}, {"name": "2026120102T090501Z-FM-1-abcdef0123.mp3", "bytes": 1}]]}
+{"fn": "medium_backend", "args": ["radio"]}
+{"fn": "medium_format", "args": ["radio"]}
+{"fn": "recording_name", "args": ["radio", true, "s", "s", {"$datetime": "2026-12-07T09:05:01.314159+00:00"}]}
+{"fn": "recording_name_guard", "args": ["radio", "x.mp3"]}
+{"fn": "recording_size_ok", "args": [0, 1]}
+{"fn": "recording_size_ok", "args": [1073741823, 1]}
+{"fn": "recording_size_ok", "args": [1073741823, 2]}
+{"fn": "recording_size_ok", "args": [1073741824, 0]}
+{"fn": "recording_size_ok", "args": [1073741824, 1]}
+{"fn": "recording_size_ok", "args": [1073741819, 6]}
+{"fn": "recording_size_ok", "args": [100, 50]}
+{"fn": "recording_size_ok", "args": [1073741814, 10]}
+{"fn": "recording_size_ok", "args": [1073741814, 11]}
+{"fn": "recording_size_ok", "args": [0, 0]}
+{"fn": "recording_write", "args": ["radio", 0, 1]}
+{"fn": "session_prefix", "args": ["abcdef0123456789"]}
+{"fn": "tv_encode_argv", "args": ["ffmpeg", "u", 3]}
+{"fn": "tv_encode_argv", "args": ["ffmpeg", "u"]}
+{"fn": "tv_encode_argv", "args": ["ffmpeg", "http://127.0.0.1:9000/1.ts"]}
+{"fn": "tv_encode_argv", "args": ["ffmpeg", "http://127.0.0.1:9000/stream/das-erste", 3]}
+{"fn": "tv_encode_argv", "args": ["ffmpeg", "http://127.0.0.1:9000/stream/das-erste"]}
+{"fn": "tv_encoder_refusal", "args": [false]}
+{"fn": "tv_encoder_refusal", "args": [true]}
+{"fn": "tv_pcm_tap_argv", "args": [null]}
+{"fn": "tv_pcm_tap_argv", "args": [3]}
+{"fn": "tv_record_flags_allowed", "args": [true, false, true]}
+{"fn": "tv_record_flags_allowed", "args": [0, false, true]}
+{"fn": "tv_record_flags_allowed", "args": [true, 1, true]}
+{"fn": "tv_record_flags_allowed", "args": [true, false, "y"]}
+{"fn": "tv_record_write", "args": [1073741824, 1]}
+{"fn": "tv_recording_allowed", "args": ["20261204T090501Z-TV-ch-7777777777.mp4"]}
+{"fn": "tv_recording_allowed", "args": ["20261207T090501Z-FM-101500000-abcdef0123.mp3"]}
+{"fn": "tv_recording_allowed", "args": ["..\\x-TV-1.mp4"]}
+{"fn": "tv_recording_allowed", "args": ["x-TV-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn": "tv_recording_allowed", "args": [null]}
+{"fn": "tv_recording_name", "args": [true, "das-erste", "session-abcdef0123456789", {"$datetime": "2026-12-07T09:05:01.314159+00:00"}]}
+{"fn": "tv_recording_name", "args": [false, "", "", {"$datetime": "2026-12-07T09:05:01.314159+00:00"}]}
+{"fn": "tv_recording_name", "args": [false, "das-erste", "session-abcdef0123456789", {"$datetime": "2026-12-07T09:05:01.314159+00:00"}]}
+{"fn": "tv_recordings_listed", "args": [[], false]}
+{"fn": "tv_recordings_listed", "args": [[{"name": "20261204T090501Z-TV-ch-7777777777.mp4", "bytes": 7}]]}
+{"fn": "tv_tuner_lease_refusal", "args": [true]}
+{"fn": "tv_tuner_lease_refusal", "args": [false]}

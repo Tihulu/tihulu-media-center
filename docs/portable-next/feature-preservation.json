@@ -1,0 +1,1643 @@
+{
+  "accepted_ref": "c12128a2a534e2ef8c3fda4cadcc5e431d9ad583",
+  "baseline_identity_verified": false,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "features": [
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 36,
+            "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/host/server.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/qt-shell-gesture-20261130.json"
+        ],
+        "reason": "playback.open, transport and seek exercised in browser-contract and Qt-window runs; opaque handle serving proven; no file browser parity",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "media.open.local",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 36,
+            "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/ui/media-audio.js",
+          "portable/core/src/hold.rs"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
+          "portable/ui/media-audio.test.js",
+          "docs/portable-next/evidence/native-media-audio-20261201.json",
+          "docs/portable-next/evidence/transport-stop-20261202.json"
+        ],
+        "reason": "transport + Qt play/pause CP40; volume/mute CP62; user-facing transport Stop CP70 (pause+rewind+STOPPED+ASR/translation cancel, media stays loaded); transport/data parity incomplete",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "playback.transport",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 36,
+            "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/bridge/src/lib.rs"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/qt-shell-gesture-20261130.json",
+          "docs/portable-next/evidence/qt-inference-seek-20261130.json"
+        ],
+        "reason": "seek contracts CP8/CP12, Qt-window seek CP40, native seek CP46",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "playback.seek",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/ui/state.js",
+          "portable/ui/index.html"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/playlist-queue-20261202.json",
+          "portable/ui/playlist.test.js"
+        ],
+        "reason": "CP74: visible playlist queue with exact-bounds next/previous and paused-only loading; without persistent queue file, drag reorder, modes or Qt/native acceptance",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "playback.playlist",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/state.js",
+          "portable/ui/app.js"
+        ],
+        "evidence": [
+          "portable/ui/internet-source.test.js",
+          "docs/portable-next/evidence/internet-source-20261202.json"
+        ],
+        "reason": "CP80: bounded session-only Internet source list (max 8) fed by an owner-typed sanitized http(s) URL; no catalog download, no favorites persistence, no Qt/native acceptance",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "playback.internet",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [],
+        "reason": "doc_only_surface_no_implementation",
+        "status": "UNRESOLVED"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/surface-mode-20261202.json",
+          "portable/ui/surface-mode.test.js"
+        ],
+        "reason": "CP84: session-only normal/theater/split CSS layout modes on the EXISTING media panel; one window, no popup or fullscreen request, playback never disturbed; legacy window surface UNRESOLVED",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "playback.surface",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 25,
+            "path": "source/installed-package/kaffeine_next/track_preferences.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ],
+        "evidence": [
+          "portable/ui/audio-track.test.js",
+          "portable/ui/dom-contract.test.js",
+          "docs/portable-next/evidence/audio-track-select-20261202.json"
+        ],
+        "reason": "CP77: audio-track selector fed by the element audioTracks API; selection enables the picked track and disables the others; single-track stays disabled; a source change retires the list",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "media.audio.track",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [],
+        "reason": "no_source_evidence",
+        "status": "UNKNOWN"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/state.js",
+          "portable/ui/app.js",
+          "portable/ui/index.html"
+        ],
+        "evidence": [
+          "portable/ui/media-codecs.test.js",
+          "docs/portable-next/evidence/media-codecs-capability-20261203.json",
+          "docs/portable-next/evidence/format-capabilities-20261203.json"
+        ],
+        "reason": "CP92+CP93: ONE surface since CP93 — 13-pair canPlayType report via the registry on the SHIPPED element; can/maybe/cannot, no API = unknown; CP91 retired; no file probe; UNVERIFIED (CP83 fixture rule)",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "media.codecs",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 39,
+            "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/host/analysis.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/real-asr-continuous-20261130.json"
+        ],
+        "reason": "ASR-only caption path accepted; teletext modes absent",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "captions.source.modes",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 52,
+            "path": "source/installed-package/kaffeine_next/caption_timing.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
+        ],
+        "reason": "appearance overlay accepted in CP50 Qt-window run",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "captions.appearance",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 52,
+            "path": "source/installed-package/kaffeine_next/caption_timing.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ],
+        "evidence": [
+          "portable/ui/reading-comfort.test.js",
+          "docs/portable-next/evidence/reading-comfort-20261202.json"
+        ],
+        "reason": "CP79: comfort controls in the EXISTING appearance panel: FONT SIZE extended with size-scale steps plus weight, max-width and line-spacing options; bounded pending/applied state; shipped preview/cancel",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "captions.reading.comfort",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 47,
+            "path": "source/installed-package/kaffeine_next/caption_timing.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/translation/worker.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/real-translation-20261130.json"
+        ],
+        "reason": "one explicit source/target pair; up to three targets absent",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "captions.language.targets",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 22,
+            "path": "source/installed-package/tv_center/performance_lab.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py",
+          "portable/host/analysis.py"
+        ],
+        "evidence": [
+          "portable/analysis/test_worker.py",
+          "portable/host/test_analysis.py",
+          "docs/portable-next/evidence/captions-latency-cp98-20261204.json"
+        ],
+        "reason": "CP98: opt-in bounded latency measurement on the whole-file route: worker --latency stamps bounded decode/infer/total ms, host validates; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "captions.latency",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 21,
+            "path": "source/installed-package/kaffeine_next/subtitle_tracks.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/ui/state.js",
+          "portable/ui/index.html"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/subtitle-track-select-20261202.json",
+          "portable/ui/external-subtitle.test.js"
+        ],
+        "reason": "CP75: enabled caption-track select fed by the element textTracks API plus an owner-picked .srt/.vtt file parsed into bounded cues; no broadcaster PID/Teletext channel or Qt acceptance",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "subtitles.track.select",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 32,
+            "path": "source/installed-package/kaffeine_next/live_srt.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/app.js",
+          "portable/ui/state.js",
+          "portable/ui/index.html"
+        ],
+        "evidence": [
+          "portable/ui/srt-export.test.js",
+          "docs/portable-next/evidence/srt-export-cp97-20261204.json"
+        ],
+        "reason": "CP97: in-memory SRT export of the SHIPPED whole-file cue snapshot only (nothing invented, repaired or fetched); browser download, no sidecar/remux; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "subtitles.srt.export",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 16,
+            "path": "source/installed-package/kaffeine_next/continuous_captions.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/real-asr-continuous-20261130.json"
+        ],
+        "reason": "bounded live native ASR accepted CP21-CP24; not full live parity",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.live.whisper",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 35,
+            "path": "source/installed-package/tv_center/media_ai.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py",
+          "portable/host/analysis.py",
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/analysis-client.js"
+        ],
+        "evidence": [
+          "portable/analysis/test_worker.py",
+          "portable/analysis/test_worker_native.py",
+          "portable/host/test_analysis.py",
+          "portable/host/test_server.py",
+          "portable/ui/fullfile-client.test.js",
+          "portable/ui/fullfile-wiring.test.js",
+          "portable/shell/pytest_qt_spike.py",
+          "docs/portable-next/evidence/fullfile-prepass-20261202.json"
+        ],
+        "reason": "explicit user-triggered full-file pre-pass (UI + bounded start/cancel/poll, no auto); real CPU Qt fixture acceptance: cancel+reap, ready, full monotonic cues, then playback; install/release HOLD",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.fullfile",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 11,
+            "path": "source/installed-package/kaffeine_next/ts_capture_integrity.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/queue_integrity.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-queue-integrity-cp101-20261204.json"
+        ],
+        "reason": "CP101: offline ports of frozen TS packet guards and ASR quality gate on synthetic datagrams; no live DVB TS source in prototype",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.queue.integrity",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 27,
+            "path": "source/installed-package/kaffeine_next/word_cues.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py",
+          "portable/host/analysis.py"
+        ],
+        "evidence": [
+          "portable/analysis/test_worker.py",
+          "portable/analysis/test_worker_native.py",
+          "portable/host/test_analysis.py",
+          "docs/portable-next/evidence/word-cues-20261202.json",
+          "docs/portable-next/evidence/word-cues-cp98-20261204.json"
+        ],
+        "reason": "CP98: word-level timing ships and is tested on the explicit whole-file native CPU route (--word-times, bounded strictly validated words[] per cue); UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.word.cues",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 29,
+            "path": "source/installed-package/tv_center/free_speakers.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/speakers_sound.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-speakers-sound-cp103-20261205.json"
+        ],
+        "reason": "CP103: offline ports of frozen voice clustering, sound-event display and two-source contracts with parity tests and frozen refusals",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.speakers.sound",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 22,
+            "path": "source/installed-package/tv_center/speech_focus.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/singing.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-singing-cp102-20261204.json"
+        ],
+        "reason": "CP102: exact offline ports of frozen dialogue-focus filter splice and bounded VAD profiles with frozen caller derivation",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.singing",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 29,
+            "path": "source/installed-package/tv_center/cuda_faster_whisper.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py"
+        ],
+        "evidence": [
+          "portable/analysis/test_worker.py"
+        ],
+        "reason": "explicit CUDA Faster-Whisper worker path exists; no GPU inference, VRAM-release or native GPU acceptance",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.backend.gpu",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 23,
+            "path": "source/installed-package/tv_center/whisper_engine.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/worker.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/real-asr-seek-20261130.json"
+        ],
+        "reason": "native whisper.cpp CPU path accepted on generated fixtures only",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.backend.cpu",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 33,
+            "path": "source/installed-package/tv_center/pi_hailo.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/npu_backend.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-backend-npu-cp104-20261205.json"
+        ],
+        "reason": "CP104: offline ports of frozen Hailo-10H readiness table, firmware parse, environment mapping and backend-choice contracts with parity tests",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.backend.npu",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 24,
+            "path": "source/installed-package/tv_center/remote_gpu.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "source_implementation",
+        "status": "SOURCE"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/remote_gpu.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-remote-gpu-cp105-20261205.json"
+        ],
+        "reason": "CP105: offline ports of frozen remote-GPU endpoint, request, response, token and worker contracts with parity tests and frozen refusals",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "asr.remote.gpu",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 17,
+            "path": "source/installed-package/kaffeine_next/tv_tune_state.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/channel_handoff.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/asr-channel-handoff-cp106-20261205.json"
+        ],
+        "reason": "CP106: offline ports of frozen owner-tune observation to ASR invalidation chain with blob-executed parity tests; live DVB switch untested",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.channel.handoff",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 16,
+            "path": "source/installed-package/kaffeine_next/caption_control.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          },
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/host/analysis.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/qt-appearance-translation-stop-20261201.json"
+        ],
+        "reason": "Stop cancels and reaps; accepted in CP46/CP53 gates",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "asr.captions.stop",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 57,
+            "path": "source/installed-package/tv_center/translation_service.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/translation/backend.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/real-translation-20261130.json"
+        ],
+        "reason": "offline Argos only; no failover, NLLB or DeepL",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "translation.engines",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 59,
+            "path": "source/installed-package/tv_center/translation_market.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/translation_market.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/translation-market-cp107-20261205.json"
+        ],
+        "reason": "CP107: offline ports of frozen NLLB translation model market contracts (language validation, install/remove guards, refusals, self-test classification, download verification)",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "translation.market",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 13,
+            "path": "source/installed-package/tv_center/ai_profiles.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/host/analysis.py",
+          "portable/host/server.py"
+        ],
+        "evidence": [
+          "portable/host/test_analysis.py",
+          "docs/portable-next/evidence/ai-profiles-cp97-20261204.json"
+        ],
+        "reason": "CP97: named profiles on the EXISTING CPU analysis slot (287b6d8): shipped validator as the only judge, 2048-byte route, names+selection over GET only, host-only; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "ai.profiles",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 37,
+            "path": "source/installed-package/tv_center/model_market.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/model_market.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/ai-model-market-cp108-20261205.json"
+        ],
+        "reason": "CP108: offline ports of frozen model-market catalog, manifest, download/remove and Argos contracts with blob-imported and blob-executed parity tests",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "ai.model.market",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 18,
+            "path": "source/installed-package/tv_center/ai_settings.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js",
+          "portable/ui/analysis-client.js"
+        ],
+        "evidence": [
+          "portable/ui/ai-settings.test.js",
+          "docs/portable-next/evidence/ai-settings-cp97-20261204.json"
+        ],
+        "reason": "CP97: shipped READ-ONLY settings panel over the two EXISTING host endpoints via the shipped client - bounded tokens, no new route, no form, no storage; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "ai.settings",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 11,
+            "path": "source/installed-package/tv_center/ai_diagnostics.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/host/server.py",
+          "portable/host/analysis.py"
+        ],
+        "evidence": [
+          "portable/host/test_analysis.py",
+          "docs/portable-next/evidence/ai-diagnostics-20261202.json",
+          "docs/portable-next/evidence/ai-diagnostics-cp99-20261204.json"
+        ],
+        "reason": "CP99: shipped read-only GET /api/analysis/diagnostics reports effective config + model presence; no RF access, no download, no inference; detected_devices always empty",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "ai.diagnostics",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 25,
+            "path": "source/installed-package/tv_center/installed_languages.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ],
+        "evidence": [
+          "portable/ui/language-catalog.test.js",
+          "docs/portable-next/evidence/ai-languages-catalog-20261202.json"
+        ],
+        "reason": "CP78: bounded en/tr/de UI language catalog with a FULL shipped string map; visibility-preserving selector, no autodetection, session-only choice; installed packs and settings persistence unimplemented",
+        "status": "PARTIAL",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "ai.languages",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 26,
+            "path": "source/installed-package/tv_center/ai_provision.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/analysis-client.js",
+          "portable/ui/app.js"
+        ],
+        "evidence": [
+          "portable/ui/readiness-panel.test.js",
+          "portable/ui/analysis-client.test.js",
+          "docs/portable-next/evidence/ai-provision-readiness-20261202.json",
+          "docs/portable-next/evidence/ai-provision-cp99-20261204.json"
+        ],
+        "reason": "CP99: shipped UI readiness panel reports ASR runtime + Argos state from existing host endpoints, provisions nothing; no starter exists; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "ai.provision",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 1,
+            "path": "source/installed-package/textcenter/dab_bridge.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/dab_radio.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-dab-cp109-20261205.json"
+        ],
+        "reason": "CP109: offline ports of frozen read-only DAB bridge contracts (labels, sid/time shapes, channel presets, mux refusals, archive plan) with parity tests",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "radio.dab",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 16,
+            "path": "source/installed-package/tv_center/radio_capture.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/radio_capture.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-fm-am-lw-cp111-20261205.json"
+        ],
+        "reason": "CP111: offline ports of frozen bounded radio audio-drain contracts (budget, window lengths, overlap carry, bounded admission, EOF) with the frozen reader executed verbatim",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "radio.fm.am.lw",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 49,
+            "path": "source/installed-package/textcenter/fm_rds.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/fm_rds.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-rds-dls-cp110-20261205.json"
+        ],
+        "reason": "CP110: offline ports of frozen FM RDS capture contracts (request validation, command construction, group decode, loop dedup, RDS2 image path) with parity tests",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "radio.rds.dls",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 81,
+            "path": "source/installed-package/tv_center/radio_ai.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/radio_rf_lab.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-rf-lab-cp126-20261207.json"
+        ],
+        "reason": "CP126: offline ports of the frozen FM spectrum-survey decisions (band presets, rtl_power command, CSV peak parse, readiness gates) with the frozen Python module executed verbatim",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "radio.rf.lab",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 30,
+            "path": "source/installed-package/tv_center/lyrics_sync.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/lyrics_sync.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-lyrics-karaoke-cp112-20261205.json"
+        ],
+        "reason": "CP112: offline ports of frozen lyrics sync contracts (LRC parse and cues, karaoke anchors, conservative matcher, SRT layout) with frozen-parity tests",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "radio.lyrics.karaoke",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 20,
+            "path": "source/installed-package/tv_center/radio_language.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/radio_language.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-language-cp113-20261206.json"
+        ],
+        "reason": "CP113: offline port of the frozen RadioLanguageLock.observe decision with frozen-parity tests; the anchor's 2-3 letter tag rule is preserved verbatim",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "radio.language",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [],
+        "reason": "doc_only_radio_buffer_no_implementation",
+        "status": "UNRESOLVED"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/radio_buffer.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/radio-buffer-cp114-20261206.json"
+        ],
+        "reason": "CP114: offline ports of frozen per-station buffer decision (bounds, slider conversion, opt-in gate, apply decision, advisory estimate, validation guards) with the frozen guards executed verbatim",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "radio.buffer",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/tv_tune.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-tune-cp115-20261206.json"
+        ],
+        "reason": "CP115: offline ports of frozen DVB-T2 tune decisions (scan source, multiplexes, frontend inventory, reacquire, refusals, marker gate, relay guard) with frozen anchors executed",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "tv.tune",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/tv_scan.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-scan-cp116-20261206.json"
+        ],
+        "reason": "CP116: offline ports of frozen native antenna-scan decisions (full-scan branch order, confirmation gate, single-owner dialog, refusals, callback guards) with the frozen anchor executed",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "tv.scan",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/tv_epg.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-epg-cp118-20261206.json"
+        ],
+        "reason": "CP118: no frozen EPG implementation exists (460 blobs searched); the candidate surface only ports the genre-table patch and the readiness decisions; real EIT evidence is still required",
+        "status": "MISSING",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "tv.epg",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 39,
+            "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/tv_teletext.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-teletext-cp117-20261206.json"
+        ],
+        "reason": "CP117: offline ports of the frozen DVB teletext decisions (page gate, stream selection, PAT/PMT descriptor discovery, bounded speech audit) with the frozen anchors executed",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "tv.teletext",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/tv_timeshift.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-timeshift-cp119-20261206.json"
+        ],
+        "reason": "CP119: no frozen timeshift controller/recorder exists; the candidate surface only ports the applied-delay and second-FIFO guard decisions; real recording evidence is still required",
+        "status": "MISSING",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "tv.timeshift",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 32,
+            "path": "source/installed-package/kaffeine_next/native_web_tv_dialog.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/tv_web_tv.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/tv-web-tv-cp120-20261206.json"
+        ],
+        "reason": "CP120: offline ports of the frozen Internet-TV catalogue decisions (country gate, M3U parse gates, URL/play gates, caps and refusals) with the frozen C++ anchor quoted verbatim and order-checked",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "tv.web.tv",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 42,
+            "path": "source/installed-package/kaffeine_next/native_hardware_tab.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ],
+        "evidence": [
+          "portable/ui/hardware-panel.test.js",
+          "docs/portable-next/evidence/tv-hardware-panel-cp100-20261204.json"
+        ],
+        "reason": "CP100: session-only read-only hardware inventory over the existing readiness publications; absent hardware is a fixed statement; UNVERIFIED under the CP83 fixture rule",
+        "status": "UNVERIFIED",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "tv.hardware.panel",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 47,
+            "path": "source/installed-package/kaffeine_next/native_unified_recorder.h",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/record_unified.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/record-unified-cp124-20261207.json"
+        ],
+        "reason": "CP124: offline ports of the frozen unified-recorder decisions (input/live gates, start guard order, finalize/destructor, capture/AI/mux finish, library/folder) with the frozen C++ header",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "record.unified",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/record_formats.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/record-formats-cp125-20261207.json"
+        ],
+        "reason": "CP125: offline ports of the frozen textcenter recording-format decisions (MP3/fragmented-MP4 encoders, naming, size-cap, listing guards) with the frozen Python modules executed verbatim",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "record.formats",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/record_ai_subtitles.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/record-ai-subtitles-cp127-20261207.json"
+        ],
+        "reason": "CP127: offline ports of the frozen post-record subtitle decisions (job bounds, start guard walk, worker gates, SRT/VTT export) with the frozen Python modules executed verbatim",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "record.ai.subtitles",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [
+          "docs/portable-next/evidence/record-library-cp128-20261207.json"
+        ],
+        "reason": "CP128 negative finding: no separate frozen recordings-library implementation; the library decisions are already ported in CP124 (openLibrary/addToLibrary) and CP125 (archive listings)",
+        "status": "MISSING",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "record.library",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 47,
+            "path": "source/installed-package/tv_center/remote_hub.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/remote_hub.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/remote-hub-cp121-20261206.json"
+        ],
+        "reason": "CP121: offline ports of the frozen paired-hub gates (constructor, catalog, DAB entry, image sniff, pairing, session, request, HLS, start, control, bind) executed verbatim",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "remote.hub",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 14,
+            "path": "source/installed-package/kaffeine_next/mobile.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/remote_mobile.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/remote-mobile-cp122-20261206.json"
+        ],
+        "reason": "CP122: offline ports of the frozen paired-phone decisions (service change, liveness, snapshot, caption publishing, command gates) with the frozen Python module executed verbatim",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "remote.mobile",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "line": 29,
+            "path": "source/installed-package/tv_center/channel_prefs.py",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/channel_prefs.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/settings-channels-cp123-20261206.json"
+        ],
+        "reason": "CP123: offline ports of the frozen channel-preference decisions (profile keys, row build, save/merge guards, update actions, visibility) with the frozen Python module executed verbatim",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "settings.channels",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [
+          "portable/analysis/install_oneline.py"
+        ],
+        "evidence": [
+          "docs/portable-next/evidence/install-oneline-cp129-20261207.json"
+        ],
+        "reason": "CP129: offline ports of the frozen one-line installer decisions (platform/distro/root gates, coexistence, pins, launcher) with the frozen bash script quoted verbatim",
+        "status": "UNVERIFIED",
+        "parity_verified": true
+      },
+      "data_fixture_verified": false,
+      "id": "install.oneline",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [
+          {
+            "path": "source/installed-package/kaffeine_next/README.md",
+            "ref": "7821769eb7aed576dd426ec18ffce3696d93a00d"
+          }
+        ],
+        "reason": "documentation_only_not_implementation",
+        "status": "DOC_ONLY"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [
+          "docs/portable-next/evidence/install-preservation-cp130-20261207.json"
+        ],
+        "reason": "CP130 cross-reference: no separate frozen install-coexistence implementation; the README anchor is documentation and the coexistence decisions are already ported in CP129 (install_oneline.py)",
+        "status": "MISSING",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "install.preservation",
+      "required": true
+    },
+    {
+      "baseline": {
+        "anchors": [],
+        "reason": "doc_only_installer_tag_no_implementation",
+        "status": "UNRESOLVED"
+      },
+      "candidate": {
+        "entrypoint": [],
+        "evidence": [
+          "docs/portable-next/evidence/install-rollback-cp131-20261207.json"
+        ],
+        "reason": "CP131 negative finding: the named versions/ table does not exist at the frozen ref; the rollback-adjacent pins are already ported in CP129",
+        "status": "MISSING",
+        "parity_verified": false
+      },
+      "data_fixture_verified": false,
+      "id": "install.rollback",
+      "required": true
+    }
+  ],
+  "runtime_parity_verified": false,
+  "schema": "portable-next-feature-preservation/2",
+  "owner_review": {
+    "date": "2026-12-09",
+    "decision": "parity_evidence_not_a_blocker",
+    "authorized_by": "owner",
+    "schema_from": "portable-next-feature-preservation/1"
+  }
+}

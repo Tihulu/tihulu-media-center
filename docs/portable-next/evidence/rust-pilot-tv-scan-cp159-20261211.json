@@ -1,0 +1,62 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.scan Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the tv-scan surface proven byte-identical",
+  "date": "2026-12-11",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "41a65fa",
+  "head_at_finish": "41a65fa",
+  "head_note": "the commit carrying this evidence records itself; 41a65fa (CP158) is the verified head at evidence-write time, as in CP122-CP158",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-11): the byte-identical Rust proof continues with parallel subagents; this pilot was executed by the GLM-5.3 Flash subagent lane and re-verified by the coordinator. This closes the fourth and last lane of the round. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP159",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/tv-scan-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-tv-scan-cp159-20261211.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/tv_scan.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the tv.scan surface (CP116) is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests and one curated error-path input. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/tv_scan.py (19 exported functions) is byte-identical on all 1591 recorded cases, error messages included",
+    "unit": "portable/analysis/tv_scan.py (the frozen decision surface: the scan menu surface, the confirmation-protected full scanner, the single-owner scan dialog and its owned refusals, the teardown/queued-callback ordering, the AUTO-T2-Normal default source and the fail-closed fix_sql_free_key import guard)",
+    "crate": "tv-scan-rs under versions/v0.3.0-portable-next-20261210 (752 lines of Rust for 510 counted Python lines, 1.5x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOTCHAIN=1.97; recorded with --messages plus the unit's own tests and one curated error-path input (1591 cases; the frozen string pieces were verified against the original through Python's own tokenizer, so every Rust literal piece appears verbatim in tv_scan.py)",
+    "semantics_fixed_this_round": [
+      "the manual (*args, **kwargs) bind_args binder for the two functions with Python defaults (full_scan_plan's answer=\"no\" and scan_owner_refusal's checked=True), so an absent argument gets the frozen default while an explicit None stays None",
+      "Value semantics everywhere else: Python truthiness, the `and`/`or` deciding-operand order and cross-type `==`",
+      "int() reproduces the interpreter's exact spellings (TypeError: int() argument must be a string, a bytes-like object or a real number, not 'dict'; ValueError: invalid literal for int() with base 10: 'x') with the recorder's $int marker beyond 64 bits",
+      "the three frozen refusal sentences are spelled as adjacent literal pieces in the original, so the port keeps each piece verbatim as its own const and joins them at run time, exactly as the frozen compilation does"
+    ],
+    "honest_notes": [
+      "the gate's error-path detector matches the word \"raise\" inside scan_dialog_open_decision's docstring (tv_scan.py 530), an error path the original can never execute; the lane satisfied it by recording the function's real TypeError on an unexpected keyword argument, which the port reproduces byte-identically through the pyo3 binding — no suppression, no known-diffs entry",
+      "the audit log honestly records the lane's three failed gate iterations before the three passing ones"
+    ],
+    "not_claimed": [
+      "no scanner, no Qt, no w_scan_cpp/dvbv5-scan subprocess, no DVB device, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/z-ai/glm-5.3-flash (subagent lane: port.rs/lib.rs, the binder, the tokenizer-verified literal pieces, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate tv-scan-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (none), runtime, spawns, tests, error cases (both raising functions have recorded failing cases), panics, build, recording (1591 cases unchanged), coverage 158 of 158 original lines (100%), api (all 19 exports), behavior 1591/1591, held-out 189 fresh + 100 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): tv.scan keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

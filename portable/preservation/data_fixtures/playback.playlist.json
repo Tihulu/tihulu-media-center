@@ -1,0 +1,90 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "playback.playlist",
+  "purpose": "CP81 data fixture: the legacy playlist is a documentation-only persisted surface (tracked MediaSource URL and per-user recording-path settings); the candidate queue is session-only.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "documented-setting",
+    "store": "Kaffeine-tracked Current MediaSource URL for playlist items plus the per-user TIHULU/UnifiedRecordings settings paths (documentation-only, class D)",
+    "keys": [
+      "Current MediaSource URL",
+      "TIHULU/UnifiedRecordings"
+    ],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
+        "line": 35,
+        "match": "| Playlist item | Current MediaSource URL tracked by Kaffeine |",
+        "note": "grep-exact documentation line for the tracked playlist item state"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md",
+        "line": 50,
+        "match": "TIHULU/UnifiedRecordings",
+        "note": "grep-exact documentation line for the persisted per-user path settings"
+      }
+    ],
+    "negative_evidence": null
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/index.html",
+      "portable/ui/state.js",
+      "portable/ui/app.js"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/index.html",
+          "portable/ui/state.js",
+          "portable/ui/app.js"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": {
+      "format": "tracked-urls-json",
+      "file": "synthetic-playlist.json",
+      "entries": [
+        "synthetic-file.example.invalid/clip-1.mkv",
+        "synthetic-http.example.invalid/stream-2.mpd"
+      ]
+    },
+    "session_state": {
+      "playlist": [
+        "synthetic-file.example.invalid/clip-1.mkv",
+        "synthetic-http.example.invalid/stream-2.mpd"
+      ],
+      "note": "the candidate queue is in-memory (CP74: no persistent queue file)"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate keeps a session-only queue and exposes no storage API, so the synthetic tracked-URL store survives a candidate session byte-identically.",
+    "procedure": [
+      "materialize the synthetic tracked-URL JSON store in a test-owned temp dir and hash it",
+      "cross-check the candidate sources for browser storage APIs",
+      "re-hash the store after a no-op session replay: identical"
+    ]
+  },
+  "rollback": {
+    "claim": "Restoring the synthetic store from its backup reproduces the original bytes exactly.",
+    "procedure": [
+      "copy the synthetic store to a test-owned backup file",
+      "discard the in-memory session queue",
+      "restore the backup over the store and assert byte-identity with the original hash"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the legacy playlist surface is DOCUMENTATION-ONLY (class D): the tracked URL is Kaffeine-internal and no Portable Next persistence exists; the fixture proves coexistence, not a completed migration",
+      "queue persistence, drag reorder and Qt/native acceptance remain unimplemented (recorded in the PARTIAL candidate reason)"
+    ]
+  }
+}

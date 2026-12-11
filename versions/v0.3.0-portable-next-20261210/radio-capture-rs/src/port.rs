@@ -1,0 +1,563 @@
+//! The Rust port of `radio_capture.py`.
+//!
+//! Every function is a faithful port of the frozen decision surface:
+//! identical guard order, identical thresholds, identical shapes. The
+//! Python semantics that matter here (Python truthiness, `and`/`or`
+//! returning the deciding operand, the comparison chains, the arithmetic
+//! operators, iteration, negative slicing and the interpreter's error
+//! spellings) are reproduced in the helpers below.
+
+#![forbid(unsafe_code)]
+
+use serde_json::{Value, json};
+
+// ---------------------------------------------------------------------------
+// Frozen constants (quoted verbatim from radio_capture.py)
+// ---------------------------------------------------------------------------
+
+/// The frozen queue-size bound (line 19): a capture budget is only a real
+/// budget inside this window.
+const MIN_QUEUE_SIZE: i64 = 2;
+const MAX_QUEUE_SIZE: i64 = 16;
+
+/// The frozen per-window read lengths (line 41): the first window is six
+/// seconds of fresh audio, every later hop reads five seconds.
+const FIRST_WINDOW_SECONDS: i64 = 6;
+const HOP_SECONDS: i64 = 5;
+
+/// The frozen budget refusal (line 20), quoted verbatim.
+const CAPTURE_BUDGET_REFUSAL: &str = "Invalid radio capture budget";
+
+// ---------------------------------------------------------------------------
+// Python semantics helpers
+// ---------------------------------------------------------------------------
+
+/// The recorder's encoding of the bytes JSON cannot hold, as a plain
+/// one-key mapping.
+fn bytes_of(v: &Value) -> Option<Vec<u8>> {
+    let o = match v {
+        Value::Object(o) if o.len() == 1 => o,
+        _ => return None,
+    };
+    let items = o.get("$bytes")?.as_array()?;
+    let mut out = Vec::with_capacity(items.len());
+    for item in items {
+        out.push(item.as_u64().map(|n| n as u8)?);
+    }
+    Some(out)
+}
+
+fn to_bytes(bytes: &[u8]) -> Value {
+    json!({"$bytes": bytes})
+}
+
+/// Python truthiness of the JSON-decoded value.
+fn truthy(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().map(|f| f != 0.0).unwrap_or(false),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => match crate::pyconv::special_float(v) {
+            // The special floats keep Python's truthiness: NaN is truthy,
+            // the infinities are truthy and -0.0 is falsy.
+            Some(f) => f != 0.0,
+            None => !o.is_empty(),
+        },
+    }
+}
+
+/// The number as f64, Python-comparable: a bool is an int in Python, and
+/// the special floats are the numbers they stand for.
+fn num(v: &Value) -> Option<f64> {
+    match v {
+        Value::Bool(b) => Some(if *b { 1.0 } else { 0.0 }),
+        Value::Object(_) => crate::pyconv::special_float(v),
+        other => other.as_f64(),
+    }
+}
+
+/// The integer a Python int-compatible value carries: a JSON int, a bool
+/// (which is an int) and a Python int too large for JSON, which crosses as
+/// the recorder's `$int` marker.
+fn int_of(v: &Value) -> Option<i64> {
+    match v {
+        Value::Bool(b) => Some(i64::from(*b)),
+        Value::Number(n) if !n.is_f64() => n.as_i64(),
+        Value::Object(o) if o.len() == 1 => o.get("$int")?.as_str()?.parse::<i64>().ok(),
+        _ => None,
+    }
+}
+
+fn type_name(v: &Value) -> String {
+    match v {
+        Value::Null => "NoneType".to_string(),
+        Value::Bool(_) => "bool".to_string(),
+        Value::Number(n) => {
+            if n.is_f64() {
+                "float".to_string()
+            } else {
+                "int".to_string()
+            }
+        }
+        Value::String(_) => "str".to_string(),
+        Value::Array(_) => "list".to_string(),
+        // The special floats stand for numbers, so they are named as floats.
+        Value::Object(_) if crate::pyconv::special_float(v).is_some() => "float".to_string(),
+        // The recorder's bytes marker stands for the bytes it encodes.
+        Value::Object(_) if bytes_of(v).is_some() => "bytes".to_string(),
+        Value::Object(_) => "dict".to_string(),
+    }
+}
+
+/// Python `==` on plain JSON values: numbers compare across int and float,
+/// lists and dicts structurally, and every other pair is unequal.
+fn py_eq(a: &Value, b: &Value) -> bool {
+    // Numbers compare across int, float and the special floats: NaN equals
+    // nothing, not even itself, and -0.0 equals 0.
+    if let (Some(x), Some(y)) = (num(a), num(b)) {
+        return x == y;
+    }
+    a == b
+}
+
+fn py_cmp_error(op: &str, left: &Value, right: &Value) -> String {
+    format!(
+        "TypeError: '{}' not supported between instances of '{}' and '{}'",
+        op,
+        type_name(left),
+        type_name(right)
+    )
+}
+
+/// Python `<` on plain JSON values, with the interpreter's rules.
+fn py_lt(a: &Value, b: &Value) -> Result<bool, String> {
+    if let (Some(x), Some(y)) = (num(a), num(b)) {
+        return Ok(x < y);
+    }
+    match (a, b) {
+        (Value::String(x), Value::String(y)) => Ok(x < y),
+        (Value::Array(x), Value::Array(y)) => {
+            for (xa, ya) in x.iter().zip(y.iter()) {
+                if !py_eq(xa, ya) {
+                    return py_lt(xa, ya);
+                }
+            }
+            Ok(x.len() < y.len())
+        }
+        _ => Err(py_cmp_error("<", a, b)),
+    }
+}
+
+/// Python `>=` on plain JSON values, with the interpreter's rules.
+fn py_ge(a: &Value, b: &Value) -> Result<bool, String> {
+    if let (Some(x), Some(y)) = (num(a), num(b)) {
+        return Ok(x >= y);
+    }
+    match (a, b) {
+        (Value::String(x), Value::String(y)) => Ok(x >= y),
+        (Value::Array(x), Value::Array(y)) => {
+            for (xa, ya) in x.iter().zip(y.iter()) {
+                if !py_eq(xa, ya) {
+                    return py_ge(xa, ya);
+                }
+            }
+            Ok(x.len() >= y.len())
+        }
+        _ => Err(py_cmp_error(">=", a, b)),
+    }
+}
+
+/// Python `>` on plain JSON values, with the interpreter's rules.
+fn py_gt(a: &Value, b: &Value) -> Result<bool, String> {
+    if let (Some(x), Some(y)) = (num(a), num(b)) {
+        return Ok(x > y);
+    }
+    match (a, b) {
+        (Value::String(x), Value::String(y)) => Ok(x > y),
+        (Value::Array(x), Value::Array(y)) => {
+            for (xa, ya) in x.iter().zip(y.iter()) {
+                if !py_eq(xa, ya) {
+                    return py_gt(xa, ya);
+                }
+            }
+            Ok(x.len() > y.len())
+        }
+        _ => Err(py_cmp_error(">", a, b)),
+    }
+}
+
+/// Python `a + b`: numbers add (int + int stays an int), strings, lists and
+/// the recorder's bytes concatenate, and every other pair raises the
+/// interpreter's operand TypeError named for the left operand.
+fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
+    if let (Some(x), Some(y)) = (int_of(a), int_of(b)) {
+        return Ok(match x.checked_add(y) {
+            Some(sum) => json!(sum),
+            None => json!(x as f64 + y as f64),
+        });
+    }
+    if let (Some(x), Some(y)) = (num(a), num(b)) {
+        return Ok(crate::pyconv::float(x + y));
+    }
+    match (a, b) {
+        (Value::String(x), Value::String(y)) => Ok(json!(format!("{}{}", x, y))),
+        (Value::Array(x), Value::Array(y)) => {
+            let mut joined = x.clone();
+            joined.extend(y.iter().cloned());
+            Ok(json!(joined))
+        }
+        (Value::Object(_), Value::Object(_)) => match (bytes_of(a), bytes_of(b)) {
+            (Some(mut x), Some(y)) => {
+                x.extend(y);
+                Ok(to_bytes(&x))
+            }
+            _ => Err(py_op_error("+", a, b)),
+        },
+        // A str, a list or bytes on the left spells its operand error as the
+        // interpreter's concatenation refusal, named for the left value; a
+        // dict (or anything else without +) raises the operand error.
+        (Value::String(_) | Value::Array(_), _) => Err(format!(
+            "TypeError: can only concatenate {} (not \"{}\") to {}",
+            type_name(a),
+            type_name(b),
+            type_name(a)
+        )),
+        (Value::Object(_), _) if bytes_of(a).is_some() => Err(format!(
+            "TypeError: can only concatenate bytes (not \"{}\") to bytes",
+            type_name(b)
+        )),
+        _ => Err(py_op_error("+", a, b)),
+    }
+}
+
+/// Python `a * b`: numbers multiply (int * int stays an int), a str, a list
+/// or bytes repeat by the integer operand, and every other pair raises the
+/// interpreter's operand TypeError.
+fn py_mul(a: &Value, b: &Value) -> Result<Value, String> {
+    if let (Some(x), Some(y)) = (int_of(a), int_of(b)) {
+        return Ok(match x.checked_mul(y) {
+            Some(product) => json!(product),
+            None => json!(x as f64 * y as f64),
+        });
+    }
+    if let (Some(x), Some(y)) = (num(a), num(b)) {
+        return Ok(crate::pyconv::float(x * y));
+    }
+    // A repetition repeats by the integer operand on EITHER side: a str, a
+    // list or bytes times an int, and an int times a str, a list or bytes.
+    // Any other pair is the operand TypeError.
+    let times_of =
+        |v: &Value| -> Option<usize> { int_of(v).map(|n| if n < 0 { 0 } else { n as usize }) };
+    let repeated = |items: &[u8], times: usize| -> Vec<u8> {
+        let mut out = Vec::with_capacity(items.len() * times);
+        for _ in 0..times {
+            out.extend_from_slice(items);
+        }
+        out
+    };
+    if let (Value::String(s), Some(times)) = (a, times_of(b)) {
+        return Ok(json!(s.repeat(times)));
+    }
+    if let (Some(times), Value::String(s)) = (times_of(a), b) {
+        return Ok(json!(s.repeat(times)));
+    }
+    if let (Value::Array(items), Some(times)) = (a, times_of(b)) {
+        let mut out = Vec::with_capacity(items.len() * times);
+        for _ in 0..times {
+            out.extend(items.iter().cloned());
+        }
+        return Ok(json!(out));
+    }
+    if let (Some(times), Value::Array(items)) = (times_of(a), b) {
+        let mut out = Vec::with_capacity(items.len() * times);
+        for _ in 0..times {
+            out.extend(items.iter().cloned());
+        }
+        return Ok(json!(out));
+    }
+    if let (Value::Object(_), Some(times)) = (a, times_of(b))
+        && let Some(bytes) = bytes_of(a)
+    {
+        return Ok(to_bytes(&repeated(&bytes, times)));
+    }
+    if let (Some(times), Value::Object(_)) = (times_of(a), b)
+        && let Some(bytes) = bytes_of(b)
+    {
+        return Ok(to_bytes(&repeated(&bytes, times)));
+    }
+    Err(py_op_error("*", a, b))
+}
+
+fn py_op_error(op: &str, left: &Value, right: &Value) -> String {
+    format!(
+        "TypeError: unsupported operand type(s) for {}: '{}' and '{}'",
+        op,
+        type_name(left),
+        type_name(right)
+    )
+}
+
+/// Python iteration over a plain JSON value: a dict yields its keys, a string
+/// its characters, a list its items, and anything else raises the
+/// interpreter's iteration error.
+fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
+    match items {
+        Value::Array(rows) => Ok(rows.clone()),
+        Value::String(s) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
+        Value::Object(o) if crate::pyconv::special_float(items).is_none() => {
+            Ok(o.keys().map(|k| json!(k.clone())).collect())
+        }
+        other => Err(format!(
+            "TypeError: '{}' object is not iterable",
+            type_name(other)
+        )),
+    }
+}
+
+/// Python `pcm[start:]` on code points, bytes or items: the open end reads
+/// to the end, the zero index reads the whole value (-0 is 0), and both a
+/// positive and a negative index select from their own start position.
+fn py_tail(v: &Value, count: &Value) -> Result<Value, String> {
+    let start = int_of(count).ok_or_else(|| py_cmp_error("<", v, &json!(0)))?;
+    if let Some(bytes) = bytes_of(v) {
+        let from = if start == 0 {
+            0
+        } else if start > 0 {
+            (start as usize).min(bytes.len())
+        } else {
+            (bytes.len() as i64 + start).max(0) as usize
+        };
+        return Ok(to_bytes(&bytes[from..]));
+    }
+    match v {
+        Value::String(text) => {
+            let chars: Vec<char> = text.chars().collect();
+            let from = if start == 0 {
+                0
+            } else if start > 0 {
+                (start as usize).min(chars.len())
+            } else {
+                (chars.len() as i64 + start).max(0) as usize
+            };
+            Ok(json!(chars[from..].iter().collect::<String>()))
+        }
+        Value::Array(items) => {
+            let from = if start == 0 {
+                0
+            } else if start > 0 {
+                (start as usize).min(items.len())
+            } else {
+                (items.len() as i64 + start).max(0) as usize
+            };
+            Ok(json!(items[from..].to_vec()))
+        }
+        other => Err(format!(
+            "TypeError: '{}' object is not subscriptable",
+            type_name(other)
+        )),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The ported decisions
+// ---------------------------------------------------------------------------
+
+/// Port of `validate_capture_budget` (`radio_capture.py:161`).
+pub fn validate_capture_budget(
+    samples_per_second: serde_json::Value,
+    queue_size: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    // The queue bound is evaluated FIRST and short-circuits, so an
+    // out-of-bound capacity is refused with the frozen message even when
+    // the sample rate would raise its own TypeError — the frozen `or`
+    // never reaches the rate comparison then.
+    if !(py_ge(&queue_size, &json!(MIN_QUEUE_SIZE))? && py_le(&queue_size, &json!(MAX_QUEUE_SIZE))?)
+    {
+        return Err(format!("ValueError: {}", CAPTURE_BUDGET_REFUSAL));
+    }
+    if py_le(&samples_per_second, &json!(0))? {
+        return Err(format!("ValueError: {}", CAPTURE_BUDGET_REFUSAL));
+    }
+    // Anything the frozen budget guard accepts is handed back unchanged.
+    Ok(json!({"$tuple": [samples_per_second, queue_size]}))
+}
+
+/// Python `<=` on plain JSON values, with the interpreter's rules.
+fn py_le(a: &Value, b: &Value) -> Result<bool, String> {
+    if let (Some(x), Some(y)) = (num(a), num(b)) {
+        return Ok(x <= y);
+    }
+    match (a, b) {
+        (Value::String(x), Value::String(y)) => Ok(x <= y),
+        (Value::Array(x), Value::Array(y)) => {
+            for (xa, ya) in x.iter().zip(y.iter()) {
+                if !py_eq(xa, ya) {
+                    return py_le(xa, ya);
+                }
+            }
+            Ok(x.len() <= y.len())
+        }
+        _ => Err(py_cmp_error("<=", a, b)),
+    }
+}
+
+/// Port of `window_seconds` (`radio_capture.py:184`).
+pub fn window_seconds(index: serde_json::Value) -> Result<serde_json::Value, String> {
+    // The first window of a capture reads six seconds of fresh audio; every
+    // following hop reads five seconds.
+    Ok(json!(if py_eq(&index, &json!(0)) {
+        FIRST_WINDOW_SECONDS
+    } else {
+        HOP_SECONDS
+    }))
+}
+
+/// Port of `fresh_bytes` (`radio_capture.py:196`).
+pub fn fresh_bytes(
+    index: serde_json::Value,
+    samples_per_second: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    // One read is the window length times the sample rate times two bytes
+    // per 16-bit sample.
+    let seconds = window_seconds(index)?;
+    let per_second = py_mul(&seconds, &samples_per_second)?;
+    py_mul(&per_second, &json!(2))
+}
+
+/// Port of `carry_bytes` (`radio_capture.py:208`).
+pub fn carry_bytes(samples_per_second: serde_json::Value) -> Result<serde_json::Value, String> {
+    // Exactly one second of 16-bit audio is carried from one window into
+    // the next.
+    py_mul(&samples_per_second, &json!(2))
+}
+
+/// Port of `is_short_read` (`radio_capture.py:218`).
+pub fn is_short_read(
+    length: serde_json::Value,
+    samples_per_second: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    // A read shorter than one second of 16-bit audio ends the reader.
+    let one_second = py_mul(&samples_per_second, &json!(2))?;
+    Ok(json!(py_lt(&length, &one_second)?))
+}
+
+/// Port of `reader_stops` (`radio_capture.py:229`).
+pub fn reader_stops(
+    stopping: serde_json::Value,
+    length: serde_json::Value,
+    samples_per_second: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    // The frozen loop breaks when the capture is stopping OR when the read
+    // came back short: `or` hands back the deciding operand itself.
+    if truthy(&stopping) {
+        return Ok(stopping);
+    }
+    is_short_read(length, samples_per_second)
+}
+
+/// Port of `compose_window` (`radio_capture.py:239`).
+pub fn compose_window(
+    overlap: serde_json::Value,
+    fresh: serde_json::Value,
+    samples_per_second: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    // A window is the carried overlap followed by the fresh read, and the
+    // next carry is the last second of the composed window. The frozen
+    // `-samples_per_second*2` applies the unary minus FIRST (it binds
+    // tighter than `*`), so a value the minus refuses is refused there.
+    let pcm = py_add(&overlap, &fresh)?;
+    let negated = negate(&samples_per_second)?;
+    let one_second = py_mul(&negated, &json!(2))?;
+    let next_overlap = py_tail(&pcm, &one_second)?;
+    Ok(json!({"$tuple": [pcm, next_overlap]}))
+}
+
+/// Python's unary minus on the frozen slice bound.
+fn negate(v: &Value) -> Result<Value, String> {
+    match int_of(v) {
+        Some(n) => Ok(json!(-n)),
+        None => match num(v) {
+            Some(f) => Ok(crate::pyconv::float(-f)),
+            None => Err(format!(
+                "TypeError: bad operand type for unary -: '{}'",
+                type_name(v)
+            )),
+        },
+    }
+}
+
+/// Port of `window_item` (`radio_capture.py:257`).
+pub fn window_item(
+    index: serde_json::Value,
+    pcm: serde_json::Value,
+    captured_at: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    // One captured window is the frozen triple: the absolute hop, the
+    // composed PCM and the capture stamp.
+    Ok(json!({"$tuple": [index, pcm, captured_at]}))
+}
+
+/// Port of `bounded_admission` (`radio_capture.py:270`).
+///
+/// `second_admission` defaults to `True` in the source.
+pub fn bounded_admission(
+    held: &mut serde_json::Value,
+    item: serde_json::Value,
+    capacity: serde_json::Value,
+    second_admission: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    // The frozen `held=list(held)` copies the queue model, so the caller's
+    // own list is never touched by this decision.
+    let mut queue = py_iter(held)?;
+    let below = py_lt(&json!(queue.len() as i64), &capacity)?;
+    if below {
+        queue.push(item);
+        return Ok(json!({"$tuple": [queue, 0]}));
+    }
+    // At capacity the OLDEST window is evicted, never the newest — and the
+    // frozen pop raises when the queue model is empty.
+    if queue.is_empty() {
+        return Err("IndexError: pop from empty list".to_string());
+    }
+    queue.remove(0);
+    let mut dropped_windows = 1;
+    if truthy(&second_admission) {
+        queue.push(item);
+    } else {
+        // The frozen second attempt failed too: the newest window is lost
+        // and counted, after the eviction already happened.
+        dropped_windows += 1;
+    }
+    Ok(json!({"$tuple": [queue, dropped_windows]}))
+}
+
+/// Port of `window_limit_reached` (`radio_capture.py:309`).
+pub fn window_limit_reached(
+    index: serde_json::Value,
+    max_windows: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    // A capture with a positive max_windows stops after that many produced
+    // windows; a bound of 0 leaves production unbounded.
+    let bounded = py_gt(&max_windows, &json!(0))?;
+    Ok(json!(bounded && py_ge(&index, &max_windows)?))
+}
+
+/// Port of `next_returns_none` (`radio_capture.py:320`).
+pub fn next_returns_none(
+    stopping: serde_json::Value,
+    finished: serde_json::Value,
+    empty: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    // `next` answers None exactly when the capture is stopped, or when the
+    // reader has finished AND the queue is drained; the frozen `or`/`and`
+    // hand back the deciding operand itself.
+    if truthy(&stopping) {
+        return Ok(stopping);
+    }
+    if !truthy(&finished) {
+        return Ok(finished);
+    }
+    Ok(empty)
+}

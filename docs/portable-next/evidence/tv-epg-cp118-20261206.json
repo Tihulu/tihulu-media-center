@@ -1,0 +1,80 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.epg",
+  "date": "2026-12-06",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "ecdfafe",
+  "head_at_finish": "ecdfafe",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP118",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/tv_epg.py",
+      "portable/analysis/test_tv_epg.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/tv-epg-cp118-20261206.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "finding": "NEGATIVE, VERIFIED: the frozen tree at 7821769eb7aed576dd426ec18ffce3696d93a00d contains NO real EPG implementation. git ls-tree -r lists 460 blobs; no path matches epg/guide/eit/programme/schedule in its name; git grep for dvbepg/EitSection/table_id 0x4e/event_id/epgEvent returns only patch_upstream.py string literals; the upstream src/dvb/dvbepg.cpp is referenced by the patch (PATHS line 20, line 2024) but is not a blob in the tree (verified with git cat-file -e). The registry row's MISSING candidate reason (\"no EPG source\") is accurate, and the candidate surface does not pretend otherwise",
+    "portable_contract": "the two real frozen pure decision halves that DO concern EPG, ported decision for decision: the four global EPG genre/category tables with the const qualifier rule, the declaration search text, the two refusals, the lazy function-local-static rewrite and the call-site rewrite (patch_upstream.py lines 2024-2048, the fix that stopped Kaffeine's static EPG genre translations from being built before the KDE translation domain was configured); the DAB+ EPG capability row and the scan readiness row (textcenter/capabilities.py and scan_catalog.py, the only EPG catalogue state in the frozen tree); the quoted dvbtab.h C++ patch constants; and the verbatim capability sentences from kaffeine_next/README.md, tv_center/README.md and patch_upstream.py",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/patch_upstream.py (blob e5de236e7c8fde637ea8d3264c6abd52a3d1d351, ref 7821769..., lines 2024-2048 the genre-table transform, lines 1884-1886 the dvbtab.h patch, lines 5-6 the ownership sentence, lines 2021-2023 the init-order comment)",
+      "source/installed-package/textcenter/capabilities.py (same ref, the dab_epg row and the hard-coded live_verified False)",
+      "source/installed-package/textcenter/scan_catalog.py (same ref, the dab_epg readiness branch, the DVB_FEATURES set and the reason suffixes)",
+      "source/installed-package/textcenter/fm_survey.py (same ref, the DAB band label, bounds and range)",
+      "source/installed-package/textcenter/conflicts.py, receivers.py and core.py (the frozen import chain materialised only in test temp files)",
+      "source/installed-package/kaffeine_next/README.md (blob 33f9224d48e3a01d2f9acec864f02eda4eee6031) and source/installed-package/tv_center/README.md (blob 7842729b336caee90d9cc43fd81de34e63c47b67), the capability sentences"
+    ],
+    "excluded_by_design": [
+      "src/dvb/dvbepg.cpp: not transcribed because it is not in the frozen tree; only its two string-literal references are quoted",
+      "the 16x16 genre string bodies: inventing genre labels would be fabrication",
+      "the EIT demux/filter, the DVB frontend, the EPG database and the record action: they belong to Kaffeine's native UI, recorded verbatim as the owner",
+      "the CP117 teletext surface, the CP115/CP116 tune/scan surfaces and the registry/guard: not duplicated; the one shared sentence (Kaffeine owns EPG) is recorded by a test instead of being hidden"
+    ],
+    "deliberate_offline_boundaries": [
+      "no tuner, no /dev/dvb, no welle-cli, no survey object, no socket, no subprocess, no HOME, no network",
+      "an EPG source is a plain string, an inventory is a plain mapping, an availability answer is a plain mapping"
+    ],
+    "honesty_rules": [
+      "a catalogue entry is never a working receiver (the frozen docstring is quoted verbatim)",
+      "an installed welle-cli is never a proven EPG: live_verified is the frozen hard-coded False",
+      "an energy survey is never decoding: can_decode_now is always False and the reason carries the energy-only suffix",
+      "no EIT parser, event model, now/next choice, schedule window or record-from-EPG decision is invented"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_db4af8413fferuHG3OWsdNSxQg, wrote the module and reported the negative finding; its stream ended before the report text arrived, the module itself was complete)",
+    "coordinator_writer_fix": "the coordinator wrote port/analysis/test_tv_epg.py after the writer stream ended, and corrected one candidate constant set: the quoted dvbtab.h patched strings now carry the frozen PYTHON ESCAPES (\\t, \\n) exactly as patch_upstream.py writes them, because the previous real-newline/real-tab constants were not verbatim in the blob",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (unavailable again this round: model not available; no silent omission, the coordinator's independent verification is recorded below)",
+    "reviewer_note": "the paired reviewer model stayed unreachable for the whole round; the frozen anchors were executed by the coordinator instead"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_tv_epg.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_tv_epg.py: 42 tests",
+    "writer_report": "module complete (585 lines) with the negative finding documented; the writer's report text did not arrive before its stream ended",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_tv_epg.py -q: 42 passed, twice (flakiness check); portable/run_tests.py portable/analysis: 1287 -> 1329 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the 767 UI tests and the bridge build; portable/preservation/guard.py --check: ok true",
+    "parity_method": "the frozen EPG patch block is EXTRACTED verbatim from patch_upstream.py between its own 'epg = \"src/dvb/dvbepg.cpp\"' and 'files[epg] = source_epg' line anchors and executed from that extracted text against a prepared files mapping: the rewritten source is compared BYTE-FOR-BYTE with the candidate on one fixed case and 40 randomized cases (shuffled table order, random value bodies), and every refusal message is compared exactly (missing table per table, unterminated last table); the frozen textcenter package (capabilities, scan_catalog, fm_survey plus the conflicts/receivers/core import chain) is imported from its own blobs in test-owned temp files and the frozen dab_epg capability row and scan row are compared key-for-key with the candidate, including the identical KeyError on a reason-less availability; 12 C++/escape constants and every capability sentence are asserted verbatim present in their sha1-verified blobs; the cited blob ids are re-resolved from the frozen tree"
+  },
+  "registry": {
+    "row": "tv.epg",
+    "changed": true,
+    "status": "MISSING",
+    "reason_recorded": "CP118: no frozen EPG implementation exists (460 blobs searched); the candidate surface only ports the genre-table patch and the readiness decisions; real EIT evidence is still required",
+    "why_not_promoted": "the feature itself (EPG browse / record from EPG) has no implementation in the frozen tree and none here; a negative finding is recorded, not a promotion; the row stays MISSING (weight 0) until the owner accepts real EIT evidence on real hardware",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the baseline row stays DOC_ONLY exactly as the guard recorded it; the negative finding is evidenced, the baseline status is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

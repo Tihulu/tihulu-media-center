@@ -1,0 +1,73 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "translation.market",
+  "date": "2026-12-05",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "004c71a",
+  "head_at_finish": "004c71a",
+  "autonomy": "isolated development worktree only; no hardware, no models, no downloads, no network, no HOME data, no install/merge/release; no git mutation by the writer",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP107",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/translation_market.py",
+      "portable/analysis/test_translation_market.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/translation-market-cp107-20261205.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: the frozen NLLB translation model market — language validation, the alias table and the NLLB escape hatch, the code/token decisions, the installed AND and status report, the install guard chain and every refusal/success string with its frozen truncation bound, the self-test classification, the download verification order and its floors, and the remove guard chain",
+    "frozen_anchors": [
+      "source/installed-package/tv_center/translation_market.py (blob 3476f1bb43941bf27182cd91aba5a7b0dcbed5ee, TranslationModelMarket line 59)",
+      "source/installed-package/tv_center/language_codes.py (blob d58cea32272eda7a63d6b991aa63b437db5ea736)"
+    ],
+    "coordinator_correction": "selftest_failure now uses the frozen 600-byte reason bound (SELFTEST_FAILURE_REASON_BYTES) instead of the 360-byte install-refusal bound; the coordinator's test caught the divergence and the implementation was corrected without changing any other decision",
+    "deliberate_offline_boundaries": [
+      "the install's runtime provisioning, pip call and download child process, the snapshot_download/safe_open file access, the status()/remove() is_file/is_symlink/rmtree calls and the selftest's child process are never performed or re-decided",
+      "every path fact, uid, captured-output detail and self-test payload is caller-supplied",
+      "the frozen meta-tensor repair path stays outside this market surface (quoted only)"
+    ],
+    "honesty_rules": [
+      "weights alone never report INSTALLED: the frozen three-fact AND is preserved",
+      "a mocked or truncated self-test payload never passes as a verified translation",
+      "no extra language, no second size floor, no fallback to Argos, no ready marker without every verification"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_dbb37cd2cffe6B0BqZnHcHLzj4)",
+    "reviewer": "nvidia/nvidia-nemotron-3-ultra-550b-a55b (launch failed with 'model not available')",
+    "interruption_log": "the writer subagent's stream terminated again ('OpenAI Chat stream ended without finish_reason') after producing the complete 643-line implementation; the coordinator wrote the test suite itself, following the CP101-CP106 pattern, and corrected one truncation-bound divergence the tests exposed"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_translation_market.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_translation_market.py: 75 tests (contract, frozen-parity and honesty layers)",
+    "parity_method": "the two frozen blobs are written into a test-owned tv_center package directory and imported as tv_center.<name>, so the frozen relative import (from .language_codes import language_code) resolves exactly as in the snapshot; only module-level code runs",
+    "parity_scope": "language_code over a 200+ case randomized matrix (ISO codes, aliases, placeholders, NLLB tokens, non-strings) with both nllb flags; translation_language; the exact ISO/alias/LANG tables; nllb_token_id over 60 randomized dict capabilities and the full convert-path token matrix; the install/remove/download guard orders verified against the frozen source positions; the two distinct reason bounds verified against the frozen source text; 43 frozen lines quoted verbatim",
+    "analysis_suite": "649 tests OK (was 574 before this feature)",
+    "host_suite": "203 tests OK",
+    "ui_suite": "767 pass / 0 fail",
+    "check_py": "portable/check.py: passed true",
+    "guard_check": "python3 portable/preservation/guard.py --check: ok true, exit 0"
+  },
+  "registry": {
+    "row": "translation.market",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP107: offline ports of frozen NLLB translation model market contracts (language validation, install/remove guards, refusals, self-test classification, download verification) with blob-imported parity tests",
+    "why_not_promoted": "a real install/remove cycle, the actual weights, GPU/CPU inference latency and the accuracy of the resulting translations are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_status_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

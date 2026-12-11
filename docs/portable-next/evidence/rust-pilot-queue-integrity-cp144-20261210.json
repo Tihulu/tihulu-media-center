@@ -1,0 +1,61 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.queue.integrity Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the caption-queue integrity surface proven byte-identical",
+  "date": "2026-12-10",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "36d9b08",
+  "head_at_finish": "36d9b08",
+  "head_note": "the commit carrying this evidence records itself; 36d9b08 (CP143) is the verified head at evidence-write time, as in CP122-CP143",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle' (2026-12-10): the byte-identical Rust proof continues with parallel subagents; this pilot was executed by the Nemotron 3 Ultra 550B subagent lane and re-verified by the coordinator. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP144",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/queue-integrity-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-queue-integrity-cp144-20261210.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/queue_integrity.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the asr.queue.integrity surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with the unit's own tests (--from-tests) plus --messages. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/queue_integrity.py's two module-level decisions (accepted_whisper_segments, strip_test_page_artifact) is byte-identical on all 499 recorded cases, error messages included",
+    "unit": "portable/analysis/queue_integrity.py (the frozen decision surface: which Whisper segment rows are accepted and the test-page artifact strip)",
+    "crate": "queue-integrity-rs under versions/v0.3.0-portable-next-20261210 (518 lines of Rust for 356 counted Python lines, 1.5x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded via `record --messages --from-tests -- python3 -m unittest test_queue_integrity` (499 cases)",
+    "classes_stay_in_python": [
+      "CaptionPacketGuard, TransportContinuityMeter and CaptionQueueIntegrity keep their public attributes, so the bridge preserves them in Python; their methods are outside the ported decision half, which is why the honest coverage is 58 of 242 lines (23%) — the bridged surface is fully covered"
+    ],
+    "semantics_fixed_this_round": [
+      "the frozen mixed parameter surface binds segments/text positionally and the rest keyword-only, transcribed through the manual (*args, **kwargs) binder",
+      "Python truthiness, `and`/`or` short-circuit, getattr on non-objects (the AttributeError named for the caller's own type) and iteration semantics (a dict yields its keys, a string its characters)",
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} read and written through the bridge library's own helpers (crate::pyconv::float/special_float)",
+      "the frozen regex classes ported exactly: a look-ahead the Rust regex crate does not support is reimplemented by hand for _SPELLED_TESTSEITE, and the case-insensitive flag of _TEST_PAGE_ONLY is honoured"
+    ],
+    "not_claimed": [
+      "no Whisper run, no SQLite, no queue, no caption store, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (subagent lane: port.rs/lib.rs, the binder, the regex patterns, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished; the three classes the bridge leaves in Python are the honest reason the line coverage is 23% while the bridged decisions are fully covered"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate queue-integrity-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (none), runtime, spawns, tests, error cases, panics, build, recording (499 cases unchanged), coverage 58 of 242 original lines (23%; the classes stay in Python), api (both exports), behavior 499/499, held-out 49 fresh + 53 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): asr.queue.integrity keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

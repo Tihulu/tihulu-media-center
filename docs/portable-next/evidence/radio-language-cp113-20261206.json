@@ -1,0 +1,73 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.language",
+  "date": "2026-12-06",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "b3dff82",
+  "head_at_finish": "b3dff82",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation by the writer",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP113",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/radio_language.py",
+      "portable/analysis/test_radio_language.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/radio-language-cp113-20261206.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blob is read only as TEST reference (bounded git cat-file at 7821769...); it is never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: the frozen RadioLanguageLock.observe decision — the tag validation, the und/auto rejection, the lowercasing, the float confidence coercion with its three failure modes and range rejection, the no-reliable-detection branch with candidate reset, the same-language confirmation, the candidate-run counting, the >=0.92 strong initial lock, the two-matching-windows confirmation and the pending/retained fallbacks, with the frozen reason strings and the frozen decision value",
+    "frozen_anchors": [
+      "source/installed-package/tv_center/radio_language.py (blob 86c6e2ca8a59f8452bd83c7ef882db1ee141dda4, RadioLanguageLock at line 20, observe at line 34)",
+      "source/installed-package/tv_center/radio_ai.py (the quoted caller, lines 368-378)",
+      "tv_center/radio_translation_status.py (the quoted translation-state companion)"
+    ],
+    "deliberate_offline_boundaries": [
+      "the caller's PCM capture, model selection, Whisper decode and float(detection.get('confidence') or 0.0) normalization are quoted through the frozen radio_ai code",
+      "the translation-state companion is asserted on the same synthetic input and never re-implemented",
+      "no Whisper, no tuner, no DLS reader, no ASR result, no translation result"
+    ],
+    "honesty_rules": [
+      "no reliable detection never steals or keeps a lock",
+      "a single contradiction never overrides a two-window confirmation",
+      "the disclosed frozen gap is preserved, not papered over: the frozen tag validation is a 2-3 alphabetic-character shape test, so a DAB DLS token of exactly two or three letters is indistinguishable from a language code BY THE ANCHOR'S OWN RULE; what keeps DLS out of the real pipeline is the caller, which is quoted and tested"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_db7984fe6ffemOKjbJedCsFC9P)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (launch failed with 'model not available')",
+    "interruption_log": "the writer iterated its own test file in public: the coordinator's independent runs observed 38/42 passing while the writer fixed its expectations; the final 43-passed state was independently re-verified by the coordinator (including -p no:cacheprovider runs and a co-located run with the other nine analysis suites)"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_radio_language.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_radio_language.py: 43 tests (4 detection-validation, 4 confidence-coercion, 11 lock-decision, 3 decision-value, 5 frozen-parity, 3 companion-quote, 3 frozen-quote, 10 honesty)",
+    "parity_method": "the frozen blob is loaded from a test-owned temp file through a bounded git cat-file (root-verified, 1 MB cap, 60 s timeout) and imported as a separate module; the same synthetic sequences drive both machines and every decision is compared field-for-field (tag validation, confidence coercion, lock/switch decisions in both directions, and the full internal state)",
+    "mutation_control": "the writer verified the suite is load-bearing with four deliberate mutations of the shipped candidate (0.72 to 0.70, 0.92 to 0.90, the dropped und/auto rejection, a renamed reason string and a guard-condition change), each producing 6-8 failures including parity failures; the restored file returns to 43 passed",
+    "analysis_suite": "998 tests OK (was 955 before this feature)",
+    "host_suite": "203 tests OK",
+    "ui_suite": "767 pass / 0 fail",
+    "check_py": "portable/check.py: passed true",
+    "guard_check": "python3 portable/preservation/guard.py --check: ok true, exit 0"
+  },
+  "registry": {
+    "row": "radio.language",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP113: offline port of the frozen RadioLanguageLock.observe decision with frozen-parity tests and the quoted caller/translation-state companions; the anchor's own 2-3 letter tag rule is preserved verbatim",
+    "why_not_promoted": "a real receiver, real broadcast metadata and the live translation-state behaviour are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_status_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

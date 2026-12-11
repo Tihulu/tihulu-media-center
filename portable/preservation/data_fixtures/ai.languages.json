@@ -1,0 +1,86 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "ai.languages",
+  "purpose": "CP81 data fixture attempt: the baseline claim 'UI language is a setting' has NO located persisted store in the frozen source, so this row stays unverified.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "none",
+    "store": null,
+    "keys": [],
+    "anchors": [
+      {
+        "path": "source/installed-package/tv_center/installed_languages.py",
+        "line": 25,
+        "match": "def catalog(*, installed_pairs=None",
+        "note": "registry baseline anchor (class D) for this row"
+      },
+      {
+        "path": "source/installed-package/tv_center/installed_languages.py",
+        "line": 117,
+        "match": "print(json.dumps(catalog(",
+        "note": "the only write-like call in the anchor file prints a catalog to stdout; there is no settings store"
+      }
+    ],
+    "negative_evidence": {
+      "path": "source/installed-package/tv_center/installed_languages.py",
+      "persistence_writes": [],
+      "note": "The COMPLETE enumeration of persistence writes in the anchor implementation file is EMPTY: installed_languages.py is a catalog printer and stores nothing. No UI-language settings key exists anywhere in the exhaustive frozen write set."
+    }
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/index.html",
+      "portable/ui/app.js",
+      "portable/ui/state.js"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": null,
+    "session_state": {
+      "uiLanguage": "synthetic-tr",
+      "catalog": [
+        "synthetic-en",
+        "synthetic-tr",
+        "synthetic-de"
+      ],
+      "note": "CP78 session-only language choice with a full shipped string map"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate is session-only (verified), but NO legacy persisted UI-language store was located for this row, so coexistence of a persisted UI language cannot be demonstrated either way.",
+    "procedure": [
+      "re-derive the persistence-write enumeration of the anchor implementation file (empty) and confirm the frozen tree has no UI-language settings key",
+      "cross-check the candidate sources for browser storage APIs (session-only verified)",
+      "record that the data-preservation question for this row is OPEN, not satisfied"
+    ]
+  },
+  "rollback": {
+    "claim": "No rollback can be replayed against an unlocated store; the honest fixture therefore verifies nothing and claims nothing.",
+    "procedure": [
+      "materialize an empty test-owned store dir",
+      "assert no legacy store exists to restore"
+    ]
+  },
+  "verified_outcome": false,
+  "blocker_reason": "legacy_persisted_surface_unlocated: the baseline documentation claims a persisted UI-language setting, but the exhaustive write enumeration of the anchor file is empty and no UI-language key exists in the frozen write set. The registry flag stays false.",
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate session-only behaviour IS verified by this harness; the row stays false because the LEGACY side could not be located",
+      "installed language packs and settings persistence remain unimplemented in the candidate (recorded in the PARTIAL candidate reason)"
+    ]
+  }
+}

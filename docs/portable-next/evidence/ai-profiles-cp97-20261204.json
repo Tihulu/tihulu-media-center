@@ -1,0 +1,69 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "ai.profiles",
+  "date": "2026-12-04",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "c19aa8c876c31eaa92417566107402eb00231513",
+  "head_at_finish": "c19aa8c876c31eaa92417566107402eb00231513",
+  "autonomy": "isolated development worktree only; registry/evidence/checkpoint documentation only — no code change, no git commit/push by another agent, no merge, no install, no hardware, no models, no HOME/data, no settings change, no non-loopback traffic, no subagents, no autoplay",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP97",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/feature-preservation.json",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/srt-export-cp97-20261204.json",
+      "docs/portable-next/evidence/ai-profiles-cp97-20261204.json",
+      "docs/portable-next/evidence/ai-settings-cp97-20261204.json"
+    ],
+    "unchanged_paths": [
+      "portable/**",
+      "source/**",
+      "installer/**",
+      "portable/preservation/**"
+    ],
+    "note": "CP97 records a surface that already shipped in 287b6d8 ('named AI configuration profiles on the CPU analysis slot', CP88). Nothing about the surface was re-implemented or modified here."
+  },
+  "surface": {
+    "shipped_commit": "287b6d8f24d0d6ab4ee3d25616fff30ce9f59a3c",
+    "entrypoints": {
+      "portable/host/analysis.py": "PROFILE_KEY_SET/PROFILE_NAME/MAX_PROFILES bounds, validate_profile_name, validate_profile and the controller's profile_snapshot/profile_create/profile_update/profile_delete/profile_select",
+      "portable/host/server.py": "the origin-protected /api/analysis/profiles route pair (GET names+selection, POST explicit bounded CRUD) with its own MAX_PROFILE_BODY_BYTES = 2048 body limit"
+    },
+    "scope_note": "the surface is HOST-ONLY: there is no UI file for profiles in portable/ui (analysis-client.js exposes no profile route and app.js has no profile element); the shipped UI surface for AI settings is ai.settings, recorded separately",
+    "contract": [
+      "a profile payload is EXACTLY the shipped AnalysisConfig field set; validate_analysis_config is its only judge, so a profile is accepted precisely when the equivalent direct configuration is",
+      "identity is never re-pointed: a profile for another media file is refused (bad_media)",
+      "GPU/NPU selections are refused (bad_device): existing CPU slots only",
+      "names are bounded (lowercase, separators only between alphanumerics, <= 32 chars) -> bad_profile_name",
+      "storage is capped at 8 profiles plus the undeletable default (too_many_profiles / default_profile / profile_active / profile_unknown / profile_exists)",
+      "selection only affects FUTURE spawns: nothing starts, arms, ACKs, releases or re-identifies on a select, and an in-flight worker keeps the command line it was spawned with",
+      "the dedicated POST route exists because a profile payload does not fit the frozen 256-byte analysis command body; NO global bound was raised and the frozen start/stop/fullfile_*/translation_* commands stay argument-free",
+      "GET returns names plus the active selection only — never a payload, model name, path, backend, decoder or interpreter"
+    ],
+    "storage": "in-memory, session-only: no private settings file, no HOME path, no persistence to disk"
+  },
+  "tests": {
+    "runner": "python3 -B -m pytest (unittest-based, loopback host with the real Rust bridge where built)",
+    "feature_suite": "python3 -B -m pytest portable/host/test_analysis.py::NamedProfileTests -q -> 6 passed in 0.19 s",
+    "feature_suite_covers": "names+active snapshot shape, create/select of a valid profile and default restore, payload never returning over HTTP, update, delete, the undeletable default, the 8+1 capacity cap, bad_profile_name, bad_media re-point refusal, bad_device GPU refusal, bad_profile extra-key refusal, profile_unknown select and the 404 for an unknown profile route",
+    "feature_module": "portable/host/test_analysis.py -> 103 passed in 24.09 s",
+    "host_suite": "python3 -B -m pytest portable/host -q -> 203 passed in 37.30 s",
+    "ui_suite_final": {"tests": 753, "suites": 141, "pass": 753, "fail": 0, "cancelled": 0, "skipped": 0, "todo": 0, "duration_ms": 411.7},
+    "per_module_syntax": "for f in portable/ui/*.js (non-test): node --check each file separately — all OK",
+    "preservation_suite": "python3 -B -m pytest portable/preservation -q -> 40 passed",
+    "check_py": "python3 -B portable/check.py -> passed: true (all stages exit 0)"
+  },
+  "registry": {
+    "row": "ai.profiles",
+    "changed": true,
+    "status_before": "MISSING",
+    "status_after": "UNVERIFIED",
+    "reason_before": "no AI-profile source",
+    "reason_after": "CP97: named profiles on the EXISTING CPU analysis slot (287b6d8) — shipped validator as the only judge, 2048-byte profile route, names+selection over GET only, in-memory; UNVERIFIED under the CP83 fixture rule",
+    "entrypoint_recorded": ["portable/host/analysis.py", "portable/host/server.py"],
+    "evidence_recorded": ["portable/host/test_analysis.py", "docs/portable-next/evidence/ai-profiles-cp97-20261204.json"],
+    "why_not_promoted": "PARTIAL promotion requires exactly one data fixture per PARTIAL row inside portable/preservation/** plus a real owner-side acceptance; the surface is also host-only with no UI, so a UI parity claim would be dishonest"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; no fixture added, no flag flipped, blockers unchanged at 120"
+}

@@ -1,0 +1,92 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "playback.transport",
+  "purpose": "CP81 data fixture: the transport row carries no persisted state on either side, proven by an exhaustive write enumeration of its frozen anchor file.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "none",
+    "store": null,
+    "keys": [],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+        "line": 36,
+        "match": "TihuluMediaPanel",
+        "note": "registry baseline anchor (class S) for this row"
+      }
+    ],
+    "negative_evidence": {
+      "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+      "persistence_writes": [
+        {
+          "line": 67,
+          "key": "transcribeBeforeOpen"
+        },
+        {
+          "line": 413,
+          "key": "fileCacheMs"
+        }
+      ],
+      "note": "The COMPLETE enumeration of persistence writes in this anchor file (re-derived by the harness from the frozen blob). Neither key is transport state, so the transport row has no persisted surface; the baseline concern column for this row is 'none (no persisted state)'."
+    }
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/app.js",
+      "portable/ui/media-audio.js",
+      "portable/core/src/hold.rs"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/app.js",
+          "portable/ui/media-audio.js"
+        ]
+      },
+      {
+        "check": "no_rust_fs_writes",
+        "sources": [
+          "portable/core/src/hold.rs"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": null,
+    "session_state": {
+      "transport": {
+        "state": "synthetic-playing",
+        "positionMs": 12000
+      },
+      "note": "transport position and state live in the session only; the legacy side persists nothing either"
+    }
+  },
+  "coexistence": {
+    "claim": "Neither side persists transport state: the frozen anchor file's complete write enumeration contains no transport key, and the candidate exposes no persistence API or file-write path.",
+    "procedure": [
+      "re-derive the persistence-write enumeration of the frozen anchor file and compare it with the fixture list (exhaustive, not sampled)",
+      "cross-check the candidate sources for storage APIs and filesystem writes",
+      "assert no legacy store exists to clobber: the enumeration is the only store surface of that file"
+    ]
+  },
+  "rollback": {
+    "claim": "Nothing needs restoring because nothing is persisted on either side; a rollback is a no-op and that is verified, not assumed.",
+    "procedure": [
+      "materialize an empty test-owned store dir",
+      "replay the session-only transport state and the candidate session",
+      "assert the store dir is unchanged (still empty) and the session state is discarded without any write"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "a negative claim (no persisted surface) is only as strong as the enumeration the harness re-derives from the frozen blob",
+      "no media clock or transport behaviour was exercised; that is runtime acceptance and is NOT claimed here"
+    ]
+  }
+}

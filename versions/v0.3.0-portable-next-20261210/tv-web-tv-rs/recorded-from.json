@@ -1,0 +1,27 @@
+{
+  "unit": "tv_web_tv.py",
+  "files": 1,
+  "fingerprint": "99bf7c27f8ce3a3b",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 564,
+  "cases_hash": "ad8e17e8d13005a2",
+  "coverage": {
+    "lines": 107,
+    "reached": 107,
+    "files": [
+      {
+        "file": "tv_web_tv.py",
+        "lines": 107,
+        "reached": 107,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 564,
+  "dropped": 0,
+  "inapplicable": 0
+}

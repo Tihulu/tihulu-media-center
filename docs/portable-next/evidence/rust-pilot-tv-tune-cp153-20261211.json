@@ -1,0 +1,61 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.tune Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the tv-tune surface proven byte-identical",
+  "date": "2026-12-11",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "7bd7c4b",
+  "head_at_finish": "7bd7c4b",
+  "head_note": "the commit carrying this evidence records itself; 7bd7c4b (CP152) is the verified head at evidence-write time, as in CP122-CP152",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-11): the byte-identical Rust proof continues with parallel subagents. This lane was executed by the Nemotron 3 Ultra 550B subagent (recording + full port), whose provider died to HTTP 429 at the gate step; the coordinator finished the gate iteration, the literals note and the relocation, and re-verified from the version directory. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP153",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/tv-tune-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-tv-tune-cp153-20261211.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/tv_tune.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the tv.tune surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/tv_tune.py (29 exported functions) is byte-identical on all 3341 recorded cases, error messages included",
+    "unit": "portable/analysis/tv_tune.py (the frozen decision surface: the URL/lease guards, the boolean-flag validation, the channel and cockpit state decisions and the tune-marker parsing)",
+    "crate": "tv-tune-rs under versions/v0.3.0-portable-next-20261210 (978 lines of Rust for 703 counted Python lines, 1.4x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages plus the unit's own tests (3341 cases)",
+    "coverage_note": "287 of 291 original lines (98%); the unexercised lines are the four branches the test/generator palette does not reach (tv_tune.py 442, 446, 782, 907)",
+    "literals_note": "one tolerated advisory value: the frozen module's \"No connected DVB television tuner is ...\" sentence, rebuilt from the frozen module's own pieces (the recording's message-exact cases prove the produced text is byte-identical); no other escape hatch was needed",
+    "semantics_fixed_this_round": [
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} honoured through truthiness, type_name, str(), the comparisons and int()",
+      "the interpreter's str()/repr() spellings (Unicode dict/list repr, the float spelling, the quote choice and escapes) and int()'s string/bytes/float rules, so a substituted value prints exactly as the frozen .arg()/format would print it",
+      "the strict `type(x) is int/bool/str` checks, `==` across int/float, `is not None` and the and/or short-circuit that keeps the guards in the frozen order",
+      "the interpreter's TypeError spellings for the operations the frozen lines perform (comparisons, subscripts, iteration) and the INFALLIBLE-excused positions the original also treats as impossible (4, each with a reason)",
+      "the manual (*args, **kwargs) binder where a frozen parameter carries a Python default, so an absent argument gets the frozen default while an explicit None stays None"
+    ],
+    "not_claimed": [
+      "no tuner, no DVB device, no socket, no subprocess, no ffmpeg, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (subagent lane: recording and the full port; its provider died to HTTP 429 at the gate step)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), completed and re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator found the diff already exact (3341/3341), fixed the two clippy findings (manual range contains, collapsible if), ran the gate to green, moved the crate under the version directory with the corrected root and re-verified the gate there"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate tv-tune-rs from versions/v0.3.0-portable-next-20261210 (coordinator verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (1 tolerated advisory value spelled from the frozen pieces), runtime, spawns, tests, error cases (all 4 raising functions have recorded failing cases), panics (4 excused via INFALLIBLE), build, recording (3341 cases unchanged), coverage 287 of 291 original lines (98%), api (all 29 exports), behavior 3341/3341, held-out 379 fresh + 50 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): tv.tune keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

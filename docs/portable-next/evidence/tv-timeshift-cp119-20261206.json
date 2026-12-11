@@ -1,0 +1,77 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.timeshift",
+  "date": "2026-12-06",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "82f2d7c",
+  "head_at_finish": "82f2d7c",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP119",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/tv_timeshift.py",
+      "portable/analysis/test_tv_timeshift.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/tv-timeshift-cp119-20261206.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "finding": "NEGATIVE FOR THE ROW'S FEATURE, VERIFIED: the frozen tree contains NO timeshift controller, NO playback recorder and NO recording scheduler. git ls-tree -r 7821769... lists no path matching dvbepg.cpp, dvbrecorder.cpp or timeshift; the README records verbatim that Kaffeine timeshift is already a separate playback mode and is not double-buffered. The only recorder blob in the tree (captions_overlay.py's live SRT caption recorder) belongs to the recording rows and is deliberately not ported. What the frozen tree DOES carry are the guard decisions around that native timeshift ownership, and they are ported",
+    "portable_contract": "the frozen applied-delay decision (caption_timing.py effective_cue_config, ported field-for-field with the frozen CaptionConfig shape: use the delay Kaffeine ACTUALLY applies after the 64-MiB FIFO shrinks for high-bitrate services, timeshift or recovery, never the requested-but-capped value; a status from an older user request is refused, a non-int or out-of-range delay is refused, and only an acknowledged fresh release measurement replaces the target); the frozen timeshift FIFO reset (patch_upstream.py lines 1084-1099: the delayed FIFO, its byte count, released age and released timestamp are cleared and the notifier disabled before the chunk is appended to Kaffeine's own timeshift file, so a second delayed FIFO is never concatenated); the frozen capped-delay presentation sentences with their branch order; and the verbatim capability sentences from kaffeine_next/README.md and the caption_timing docstring",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/caption_timing.py (blob d6c77a7cec408abeea9142dae25b4c43a1cb676d, lines 52-84 the CaptionConfig shape and 297-318 the effective_cue_config decision)",
+      "source/installed-package/kaffeine_next/patch_upstream.py (blob e5de236e7c8fde637ea8d3264c6abd52a3d1d351, lines 1084-1099 the timeshift FIFO guard and the searched/replacement branches)",
+      "source/installed-package/kaffeine_next/captions_overlay.py (same ref, the capped-delay tooltip and pinned status sentences)",
+      "source/installed-package/kaffeine_next/README.md (blob 33f9224d48e3a01d2f9acec864f02eda4eee6031, lines 79-80, 236-246 and 330-334, the capability sentences)"
+    ],
+    "excluded_by_design": [
+      "the timeshift file writer, the upstream recorder sources and the EPG recorder: none is a blob in the frozen tree (verified with git ls-tree -r and cat-file -e)",
+      "the live SRT caption recorder in captions_overlay.py: a different row (subtitle recording), deliberately not ported",
+      "the CP110 radio buffer row, the CP115/CP116 tune/scan rows, the CP117 teletext row and the CP118 EPG row: not duplicated; the registry and the guard are untouched"
+    ],
+    "deliberate_offline_boundaries": [
+      "no tuner, no /dev/dvb, no timeshift file, no recorder, no socket, no subprocess, no HOME, no network",
+      "a native delay status is a plain mapping, a caption config is a plain dataclass and a FIFO reset is a plain mapping"
+    ],
+    "honesty_rules": [
+      "a capped delay is warned about, the requested value is never presented as what the viewer is watching",
+      "a status from an older user request is never trusted (the C++ player may not have processed Apply)",
+      "only an acknowledged, fresh release measurement replaces the target duration, and libVLC's own output latency is not measured",
+      "no recording start/stop, no file rotation, no disk-space check, no schedule entry and no pause/resume toggle is invented"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_db4825b81ffe726eArLFbKGj29; its stream terminated with 'OpenAI Chat stream ended without finish_reason' before any file was written)",
+    "coordinator_writer_fix": "the coordinator searched the frozen tree itself, wrote port/analysis/tv_timeshift.py and port/analysis/test_tv_timeshift.py, and corrected two transcription defects found by its own tests: the quoted dvbtab-style C++ branches carry the frozen block's MIXED escape text (literal backslash-t tabs inside real newlines), and the module's negative-finding sentence no longer claims the tree has no recorder at all (the SRT caption recorder exists and belongs to the recording rows)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (unavailable again this round: model not available; no silent omission, the coordinator's independent verification is recorded below)",
+    "reviewer_note": "the paired reviewer model stayed unreachable for the whole round; the frozen anchors were executed by the coordinator instead"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_tv_timeshift.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_tv_timeshift.py: 29 tests",
+    "writer_report": "not available (the writer stream ended before any file or report was produced)",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_tv_timeshift.py -q: 29 passed, twice (flakiness check); portable/run_tests.py portable/analysis: 1329 -> 1358 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the 767 UI tests and the bridge build; portable/preservation/guard.py --check: ok true",
+    "parity_method": "the frozen kaffeine_next/caption_timing.py is materialised read-only through a bounded git cat-file (with tv_center/language_codes.py for its import) into test-owned temp files and imported under its real package name: the frozen CaptionConfig defaults and the frozen effective_cue_config are compared field-for-field and decision-for-decision on 9 fixed and 200 randomized synthetic (config, native status) pairs, including stale requests, non-int and out-of-range delays, acknowledgement/freshness combinations and malformed measurements; the frozen patch_upstream.py branches and the guard comment are asserted verbatim present in the sha1-verified blob (tabs-as-escapes and real newlines preserved), the searched branch is asserted to precede its replacement, the overlay sentences are asserted verbatim, the cited blob ids are re-resolved from the frozen tree, and the row's negative finding is verified with git ls-tree -r and cat-file -e; 3 positional order checks; the C++/Qt halves are quoted and order-checked, never executed, and that limitation is stated in the test docstring"
+  },
+  "registry": {
+    "row": "tv.timeshift",
+    "changed": true,
+    "status": "MISSING",
+    "reason_recorded": "CP119: no frozen timeshift controller/recorder exists; the candidate surface only ports the applied-delay and second-FIFO guard decisions; real recording evidence is still required",
+    "why_not_promoted": "the feature itself (DVR/timeshift) has no implementation in the frozen tree and none here; the ported halves are boundary guards around the native ownership, so the row stays MISSING (weight 0) until the owner accepts real recording evidence on real hardware",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the baseline row stays DOC_ONLY exactly as the guard recorded it; the baseline status is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

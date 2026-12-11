@@ -1,0 +1,16 @@
+{
+  "scope": "Failed native Qt EOF probe attempts retained before repair",
+  "attempts": [
+    {"shell_tests": 165, "native_exit_code": 5, "wall_seconds_including_fixed_smoke_timer": 44.907, "html_and_controller_eof_observed": true, "eof_overlays_cleared": true, "eof_identity_ok": false, "error": "eof_identity_mismatch", "recovery_attempted": false, "owned_host_reaped": true},
+    {"shell_tests": 167, "native_exit_code": 5, "wall_seconds_including_fixed_smoke_timer": 44.765, "eof_acceptance_flags_set": false, "error": "eof_identity_mismatch", "recovery_attempted": false, "owned_host_reaped": true},
+    {"shell_tests": 172, "native_exit_code": 5, "wall_seconds_including_fixed_smoke_timer": 44.571, "html_ended": true, "snapshot_issued_after_end": true, "controller_eof": true, "asr_control_identity_matches": true, "translation_identity_null": false, "both_sections_enabled": true, "error": "eof_identity_mismatch", "recovery_attempted": false, "owned_host_reaped": true}
+  ],
+  "review_findings": [
+    "Initial EOF probe compared the identity after a near-end seek against the older 24-second seek identity.",
+    "Revised probe required a non-null translation identity even for a newly sought silent window.",
+    "Several diagnostic flags were set only after the pending-translation guard, obscuring independent EOF observations.",
+    "The 172-test probe correctly permits absent terminal translation identity but still observed a non-null mismatching identity. Host invalidation at pump-boundary seek and owned EOF generation release is under production review."
+  ],
+  "status": "HOLD; neither process exit nor unit tests establish native recovery acceptance",
+  "unchanged": ["application host", "analysis worker", "translation worker", "accepted v0.2.4"]
+}

@@ -1,0 +1,82 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "record.ai.subtitles",
+  "date": "2026-12-07",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "8ba83eb",
+  "head_at_finish": "8ba83eb",
+  "head_note": "the commit carrying this evidence records itself; 8ba83eb is the verified head at evidence-write time, as in CP122-CP126",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP127",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/record_ai_subtitles.py",
+      "portable/analysis/test_record_ai_subtitles.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/record-ai-subtitles-cp127-20261207.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "finding": "REAL IMPLEMENTATION, and the registry candidate reason 'no post-record subtitle source' is FALSIFIED: source/installed-package/textcenter/postprocess.py (blob cd00553c6c3c6790305c9691fdb584433a3a48a9, 180 lines: MAX_OFFLINE_SECONDS/MAX_INPUT_BYTES at 24-25, PostProcessError at 28, decode_audio_command at 32, RecordingTranscriber at 38) — the explicit offline post-processing of a previously saved FM/TV recording into SRT/VTT. Its companions carry the quoted decisions: compute.py (blob d1db4fc8d9e81627e3eef660d29d3dc02ea2edc1: LANGUAGES 45, BACKENDS 48, choose_backend 227, validate_language 245), speech.py (blob 672ac7a9dff1bcff0a975a1120bc357a3a88f94e: SAMPLE_RATE/WINDOW_SECONDS/WINDOW_BYTES 23-25) and transcripts.py (blob d41c635c90ec38c3eb42d77e29d98a3b078a91d6: the caption-row guards 188-195, translate_later 230-252, _clock 253-258, export 260-278); http_app.py (blob 1364105e5410fa0801e0941856eda02a4ba9cf68: the constructor wiring at 79 and the three transcription routes at 208, 447-451, 453) is the entry, quoted",
+    "portable_contract": "the frozen post-record subtitle decisions: the job bounds (MAX_OFFLINE_SECONDS 600, MAX_INPUT_BYTES 1 GiB, the min(MAX_OFFLINE_SECONDS,max_seconds) clamp, the elapsed<max_seconds loop condition and the elapsed>=max_seconds limited decision, the len(pcm)/(SAMPLE_RATE*2) window arithmetic, the duration<0.4 short-window break, the end=min(max,elapsed+duration) segment clamp and the round(elapsed,2) seconds decision); the frozen decode_audio_command argument list (-hide_banner, -loglevel error, -nostdin, -i, -map 0:a:0, -vn, -ac 1, -ar 32000, -f s16le, pipe:1); the RecordingTranscriber.start guard walk in the frozen order (both language validations, the fm/dvb_tv medium guard, the 150-character filename guard, the _lookup_file targeting, the is_file decision, the size gate, the ffmpeg gate, the compute-row backend readiness with its reason-or-default refusal, the single-worker gate) with each frozen exception kind preserved (ValueError before PostProcessError); the frozen worker decisions (the isinstance-strip transcript gate, the target-if-translated gate, the saved_recording: source id, the Translation unavailable: note truncated at 170, and the cancelled/limited/error-with-Audio-decoder-exited/completed terminal status); the idle and running state shapes in the frozen field order; the frozen caption-row guards (the 32-hex session, the fm/dab/dvb_tv mediums, the language membership including the und marker, the 0<=start<end<86400 timing), the translate_later gate and the frozen engine labels; and the SRT/VTT export shapes (the Only SRT or VTT gate, the divmod clock arithmetic with the comma and dot separators, the WEBVTT header, the [UNTRANSLATED LANG] marker, the control-character strip, the SRT cue numbering and the 2000-row export limit)",
+    "frozen_anchors": [
+      "source/installed-package/textcenter/postprocess.py (blob cd00553c6c3c6790305c9691fdb584433a3a48a9, ref 7821769...: docstring 1-5, job bounds 24-25, PostProcessError 28, decode_audio_command 32-35, idle state 54-58, constructor clamp 49, _lookup_file 67-72, start guard walk 76-96, worker thread name 108, state 99-105, worker 112-171, loop 124, duration 130, short break 131-132, transcriber call 134, translation error 139, source id 142, segment end 144, seconds 149, terminal statuses 150-154)",
+      "source/installed-package/textcenter/transcripts.py (blob d41c635c90ec38c3eb42d77e29d98a3b078a91d6: caption guards 188-195, translate_later 230-252 with the engine label 245-247, _clock 253-258, export 260-278)",
+      "source/installed-package/textcenter/speech.py (blob 672ac7a9dff1bcff0a975a1120bc357a3a88f94e: SAMPLE_RATE/WINDOW_SECONDS/WINDOW_BYTES 23-25)",
+      "source/installed-package/textcenter/compute.py (blob d1db4fc8d9e81627e3eef660d29d3dc02ea2edc1: LANGUAGES 45, BACKENDS 48, the frozen reasons 229/238/242, validate_language refusal 247 — the selection decisions are the asr.backend.npu row's port and are quoted, not re-ported)",
+      "source/installed-package/textcenter/http_app.py (blob 1364105e5410fa0801e0941856eda02a4ba9cf68: wiring 79, status route 208, start route 447-451, stop route 453)",
+      "source/installed-package/kaffeine_next/live_srt.py (blob ea7fecebf2ca82f3cf61525027467c8ef77ad48b: the LIVE DVB subtitle-session recorder, quoted as a boundary only)"
+    ],
+    "excluded_by_design": [
+      "the compute row's choose_backend/validate_language decisions are ported in portable/analysis/npu_backend.py and consumed here as a plain selection mapping; this row never re-derives them",
+      "the frozen execution halves — the ffmpeg decode pipe, the whisper.cpp CLI and its timeout bounds, the Argos translation, the SQLite transcript store, the HTTP routes and the worker thread — are quoted, never executed: no FFmpeg is started, no pipe is opened, no model is loaded, no recording is read and no socket is served",
+      "the CP125 recorder name guards (record_formats.py) and the CP124 recorder header (record_unified.py) are separate rows; only their recording() lookup ROLE is targeted here",
+      "kaffeine_next/live_srt.py writes LIVE displayed DVB captions; this row is the POST-record surface and does not duplicate that live session recorder"
+    ],
+    "deliberate_offline_boundaries": [
+      "no ffmpeg, no whisper.cpp, no Argos, no SQLite, no model, no device, no HTTP server, no thread, no subprocess, no clock read, no HOME, no network",
+      "a recording path is a plain string, a selection is a plain mapping, a caption row is a plain mapping, a refusal is a plain sentence and an exception note is a plain value"
+    ],
+    "honesty_rules": [
+      "a failed translation never claims its target: the stored caption keeps target None and the job continues with the original text only",
+      "silence is never stored as a subtitle: the isinstance-strip transcript gate rejects empty and whitespace-only engine results",
+      "the job never claims a live stream: every caption carries the saved_recording: source id and the running state carries the medium, never a live marker",
+      "the frozen docstring's per-segment claim literally reads 30s? (an ASCII question mark in the frozen bytes): it is quoted, never resolved into an invented timeout number; the frozen chain's only per-segment execution bounds (speech.py timeout=65 and transcripts.py timeout=55) are named in the evidence, not ported"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (paired writer; this round the writer COMPLETED and reported the anchors, the machine-verified quotes and the validation output)",
+    "writer_report": "module complete (796 lines): the job bounds, the decode command, the start guard walk with the preserved exception kinds, the worker decisions, the state shapes, the caption-row guards, the translate-later gate and engine labels, and the SRT/VTT export shapes; 132 reported verifications with byte-diffs and parity-exec of decode_audio_command/_clock/export from the blobs; py_compile and import OK; only the new untracked module touched",
+    "coordinator_writer_fix": "the coordinator independently re-read all four frozen blobs and verified every cited line anchor and quote verbatim, then wrote portable/analysis/test_record_ai_subtitles.py. The corrections this round were the COORDINATOR'S OWN test expectations, not the candidate's: the frozen export slice must exclude its own def line (261-278) or the exec'd wrapper nests a second def and returns None, the export exec must bind re, the stub's _clock must be the frozen function executed from the blob, the frozen filename guard has no emptiness check (an empty string is a string within 150 and passes), the frozen control-character strip replaces each control character with its own space (so double spaces survive), the SRT export shows the translated text only when translated=True, the loop/limit lines read elapsed<self.max_seconds, and the merged-dict pattern is needed where keyword overrides collide with the accepted-walk dict. No candidate defect was found: the module shipped clean"
+  ,
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (the paired reviewer model RAN this round and completed its adversarial pre-review before the module existed: it re-resolved the postprocess blob, re-derived the frozen lines and published the guard order and the bounded-execution anchors)",
+    "reviewer_note": "the reviewer's frozen findings (the guard order, the bounds, the refusal sentences and the bounded loop) were verified verbatim by the coordinator against the blob"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_record_ai_subtitles.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_record_ai_subtitles.py: 62 tests",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_record_ai_subtitles.py -q: 62 passed (also 62 passed with -W error::ResourceWarning, so no ResourceWarning is hidden); portable/run_tests.py portable/analysis: 1620 -> 1682 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the UI tests and the bridge build; portable/preservation/guard.py --check: ran below",
+    "parity_method": "the frozen blobs are PYTHON modules whose relative imports cannot load here, so their pure decision slices are materialised read-only through a bounded git cat-file and REALLY EXECUTED: the frozen bounds and decode_audio_command (postprocess 24-25, 32-35 with the frozen SAMPLE_RATE bound), the frozen _clock (transcripts 253-258), the frozen export method body (transcripts 261-278 with a stub self whose list returns the synthetic rows and whose _clock is the frozen function) and the frozen loop/limit expressions are compared EXACTLY with the ported halves on synthetic input, for srt and vtt, translated and untranslated; in addition every quoted constant, docstring, refusal and note is asserted VERBATIM present in the sha1-verified blobs, the frozen start-guard ORDER is verified positionally inside the frozen walk with the ValueError-before-PostProcessError split, the cited blob ids are re-resolved from the frozen tree, and the AST-level honesty checks prove stdlib-only imports (__future__ and re) and no process/model/HOME/clock call. Limitation: the frozen execution halves (ffmpeg pipe, whisper CLI, Argos, SQLite, HTTP, thread) are quoted, never executed — stated here instead of being papered over"
+  },
+  "registry": {
+    "row": "record.ai.subtitles",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP127: offline ports of the frozen post-record subtitle decisions (job bounds, start guard walk, worker gates, SRT/VTT export) with the frozen Python modules executed verbatim",
+    "why_not_promoted": "a real transcription of a real saved recording, the real ffmpeg/whisper pipeline and the real transcript store are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the registry baseline anchor is the UNIFIED_RECORDING.md documentation row; the located real implementation (textcenter/postprocess.py and companions) is recorded in this evidence trail, and the baseline label itself is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

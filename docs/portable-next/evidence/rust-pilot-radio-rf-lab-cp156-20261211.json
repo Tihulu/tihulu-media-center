@@ -1,0 +1,60 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.rf.lab Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the radio-rf-lab surface proven byte-identical",
+  "date": "2026-12-11",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "90cbf74",
+  "head_at_finish": "90cbf74",
+  "head_note": "the commit carrying this evidence records itself; 90cbf74 (CP155) is the verified head at evidence-write time, as in CP122-CP155",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-11): the byte-identical Rust proof continues with parallel subagents; this pilot was executed by the GPT-6.2 Astra subagent lane and re-verified by the coordinator. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP156",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/radio-rf-lab-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-radio-rf-lab-cp156-20261211.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/radio_rf_lab.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the radio.rf.lab surface (CP126) is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/radio_rf_lab.py (25 exported functions) is byte-identical on all 3468 recorded cases, error messages included",
+    "unit": "portable/analysis/radio_rf_lab.py (the frozen decision surface: the survey band and command decisions, the power-CSV parse with its baseline/threshold/candidate decisions and the honesty notes)",
+    "crate": "radio-rf-lab-rs under versions/v0.3.0-portable-next-20261210 (448 lines of Rust for 485 counted Python lines, 0.9x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages plus the unit's own tests (3468 cases)",
+    "coverage_note": "239 of 242 original lines (98%); the unexercised lines are the three the test/generator palette does not reach (radio_rf_lab.py 379-380, 384)",
+    "literals_note": "the literals check reports two tolerated advisory values, both the frozen module's own honesty sentences (the candidate-energy note and the receiver-occupied note), rebuilt from the frozen module's own pieces; no sentence was invented",
+    "semantics_fixed_this_round": [
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} honoured through truthiness, type_name, str(), the comparisons and int()",
+      "the interpreter's str()/repr() spellings (Unicode dict/list repr, the float spelling, the quote choice and escapes) and int()'s string/bytes/float rules, so a substituted value prints exactly as the frozen .arg()/format would print it",
+      "the strict `type(x) is int/bool/str` checks, `==` across int/float, `is not None` and the and/or short-circuit that keeps the guards in the frozen order",
+      "dict()/list()/iteration with the interpreter's error spellings, character-slicing caps, min/max keeping the winning operand and key-order-preserving result maps"
+    ],
+    "not_claimed": [
+      "no rtl_power run, no tuner, no SDR device, no subprocess, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application — and this pilot adds the byte-identity proof beside the real-machine acceptance rounds CP126 and CP135 already recorded",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "openai/openai/gpt-6.2-astra (subagent lane: port.rs/lib.rs, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate radio-rf-lab-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (2 tolerated advisory values, both the frozen module's own honesty sentences), runtime, spawns, tests, error cases (both raising functions have recorded failing cases), panics, build, recording (3468 cases unchanged), coverage 239 of 242 original lines (98%), api (all 25 exports), behavior 3468/3468, held-out 402 fresh + 617 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): radio.rf.lab keeps its UNVERIFIED row with data_fixture_verified false (real RF remains a separate owner-authorized acceptance gate); this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

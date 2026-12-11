@@ -1,0 +1,74 @@
+{
+ "schema": "portable-next-evidence/1",
+ "feature": "subtitles.srt.export",
+ "date": "2026-12-02",
+ "worktree": "media-acceptance-fixes/worktrees/portable-next",
+ "branch": "feat/portable-next",
+ "head_at_start": "38cac3bdf7e8f83770e8ad3ded53dda9c1ecd307",
+ "head_at_finish": "38cac3bdf7e8f83770e8ad3ded53dda9c1ecd307",
+ "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no non-loopback traffic, no subagents, no autoplay",
+ "frozen_legacy_reference": {
+  "repo_snapshot": "7821769eb7aed576dd426ec18ffce3696d93a00d (stable-first-local-2026-11-12, frozen baseline)",
+  "captions_overlay.py": "file_job_export 'SRT only' behind the owner-chosen QFileDialog (getSaveFileName); export availability gated on existing cues",
+  "browser_port_boundary": "a page cannot write a sidecar next to a local file, so the SAME document shape is built in memory from the cues this UI already SHIPS and handed to the browser's own download"
+ },
+ "source_of_export": {
+  "queue": "the completed whole-file pre-pass snapshot only (analysis-client.js full-file cues {start_ms,end_ms,text}, decimal i64 strings, bounded at MAX_FULLFILE_CUES by the client)",
+  "windowed_cues": "never an export source; the live windowed queue is a partial transcript and exports nothing"
+ },
+ "implementation": {
+  "changed_paths": [
+   "portable/ui/state.js",
+   "portable/ui/app.js",
+   "portable/ui/index.html",
+   "portable/ui/srt-export.test.js",
+   "portable/ui/dom-contract.test.js",
+   "docs/portable-next/CHECKPOINTS.md",
+   "docs/portable-next/evidence/fullfile-srt-export-20261202.json"
+  ],
+  "controls": "explicit #export-srt-btn (hidden+disabled by default) + #export-srt-status; no autosave, no path writing, no native picker surface",
+  "rendering_gate": "visible only when configured media AND the whole-file pass reports status 'ready'; disabled unless its shipped cue queue is non-empty; the stale status note clears when the pass stops being ready",
+  "download": "in-memory Blob text/plain;charset=utf-8 from buildSrtExport(); URL.createObjectURL + anchor download='tihulu-subtitles.srt'; anchor.click(); revokeObjectURL in finally; the OWNER confirms or renames the location in the browser dialog",
+  "serializer": "buildSrtExport(): sequential in-memory numbering 1..N (host cue_id never echoed), HH:MM:SS,ms times, blank lines collapsed and embedded arrows escaped so cue text can never forge block structure, malformed/inverted/empty-text cues dropped, no cue invented, parameterized cue count optional bounds verified via 5000-cue bound test"
+ },
+ "tests": {
+  "runner": "node --test (browser-less contract/state tests only, node:test + node:assert)",
+  "baseline": {
+   "command": "node --test *.test.js",
+   "tests": 464,
+   "suites": 90,
+   "pass": 464,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0
+  },
+  "final": {
+   "command": "node --test *.test.js",
+   "tests": 484,
+   "suites": 94,
+   "pass": 484,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0,
+   "duration_ms": 382
+  },
+  "new_module": {
+   "command": "node --test srt-export.test.js",
+   "tests": 20,
+   "suites": 4,
+   "pass": 20,
+   "fail": 0
+  },
+  "per_module_syntax": "node --check run independently for state.js, app.js, srt-export.test.js, dom-contract.test.js: all OK",
+  "warnings": "no ResourceWarnings, no new warnings, normal process exit",
+  "defects_caught_by_the_new_bounds": [
+   "the millisecond field was zero-padded to 2 digits (',00' instead of ',000') — caught by the exact-text and round-trip tests, fixed",
+   "the missing state.js import of buildSrtExport in app.js — caught by the import wiring guard, fixed"
+  ]
+ },
+ "concurrent_edit_disclosure": "A parallel writer edited portable/ui/state.js and portable/ui/index.html in this same worktree during this session (an alternative SRT export scaffold with srt-export-btn/srt-copy-btn). That writer retracted its work; the final tree contains ONE implementation (export-srt-btn) plus the tests, and the collision is disclosed here rather than resolved by deleting either side silently.",
+ "limits": "no browser end-to-end download acceptance, no Qt/native acceptance, no registry re-audit performed",
+ "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

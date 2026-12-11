@@ -1,0 +1,73 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.buffer",
+  "date": "2026-12-06",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "d0da055",
+  "head_at_finish": "d0da055",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation by the writer",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP114",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/radio_buffer.py",
+      "portable/analysis/test_radio_buffer.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/radio-buffer-cp114-20261206.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: the frozen per-station radio buffer decision — the 0-60000 ms bounds and step, the slider 0-120 conversion with the legacy 12000 ms fallback, the opt-in gate, the preference chain, the persistence payload, the apply decision (unchanged/reopen/refused/deferred) with the SID guard, the advisory estimate (8-sample lag window, p80 index, the 500 ms rounding formula, 4-sample minimum, 30 s cooldown, 1500 ms delta), the two validation guards, the never-decrease rule and the capability constants",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/native_radio_tab.h (blob f9c8f705..., the DAB extra-buffer controls)",
+      "source/installed-package/tv_center/radio_ai.py (blob 3a66a854..., lines 105-107 host-cache guard; lines 774-775, 786 capability statements)",
+      "source/installed-package/tv_center/performance_lab.py (blob 780b1151..., lines 242-243 the Invalid buffer bound; lines 49-53 the never-decrease rule)",
+      "source/installed-package/kaffeine_next/RADIO_UX_SYNC_REVIEW.md (blob 6b9c63a8..., the documented ceiling and recommendation formula)"
+    ],
+    "deliberate_offline_boundaries": [
+      "the Qt widget, QSettings and libVLC reopen, the caption-restart and queue-clear mechanisms are live-tab effects this surface never performs",
+      "the frozen tooltips and comments that ARE the contract are quoted verbatim with their %1 placeholders preserved",
+      "the documented auto-restart variant is advisory-only at this ref and is quoted, not ported"
+    ],
+    "honesty_rules": [
+      "the advisory estimate never becomes an applied value",
+      "the reopen decision never clears a queue or restarts a caption worker here",
+      "no automatic restart is invented: the frozen code at this ref is advisory-only, and the surface matches it"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_db760e1ffffemKeNGEZEWEksDT)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (launch failed with 'model not available')",
+    "interruption_log": "the writer iterated its own test file in public: the coordinator's independent runs observed 49/57 passing while the writer fixed its expectations; the final 58-passed state was independently re-verified"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_radio_buffer.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_radio_buffer.py: 58 tests (contract, frozen-parity and honesty layers)",
+    "parity_method": "the frozen radio_ai host-cache guard and the frozen performance_lab Invalid-buffer guard are extracted line-verbatim from the blobs and executed, so the executed code IS the frozen code, compared on the same synthetic values; the frozen performance_lab.recommend is imported from the blob and executed on the same synthetic measurements, comparing the minimum_buffer_ms and the note; the Qt halves cannot execute in Python, so their parity is verbatim line presence in the blobs plus an arithmetic reference of the quoted qBound and C++-division expressions, stated explicitly in the suite",
+    "analysis_suite": "1056 tests OK (was 998 before this feature)",
+    "host_suite": "203 tests OK",
+    "ui_suite": "767 pass / 0 fail",
+    "check_py": "portable/check.py: passed true",
+    "guard_check": "python3 portable/preservation/guard.py --check: ok true, exit 0"
+  },
+  "registry": {
+    "row": "radio.buffer",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP114: offline ports of the frozen per-station buffer decision (bounds, slider conversion, opt-in gate, apply decision with the SID guard, advisory estimate, validation guards) with the frozen guards executed verbatim",
+    "why_not_promoted": "the Qt reopen effect, the live player caching and the real receiver measurement are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the baseline row was UNRESOLVED with no anchor; the frozen search found the real implementation in native_radio_tab.h and radio_ai.py, and the baseline status is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

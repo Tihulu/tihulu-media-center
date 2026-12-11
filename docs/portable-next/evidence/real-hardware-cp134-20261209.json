@@ -1,0 +1,83 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "multi-row real acceptance round (asr.backend.gpu, asr.backend.npu, asr.backend.cpu surface)",
+  "date": "2026-12-09",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "50f68f8",
+  "head_at_finish": "50f68f8",
+  "head_note": "the commit carrying this evidence records itself; 50f68f8 is the verified head at evidence-write time, as in CP122-CP133",
+  "autonomy": "owner-authorized acceptance round (option B): the coordinator executed the FROZEN compute decisions on the REAL machine. No model is downloaded, no inference is run, no installation, no merge, no release, no HOME data is read beyond what the frozen code itself expands (unset here), no process beyond the frozen probes is started",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP134",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/real-hardware-cp134-20261209.json"
+    ],
+    "unchanged_paths": [
+      "portable/**",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference through a bounded git cat-file into a test-owned package under /tmp/opencode (cp134_frozen, deleted after the run); nothing from the protected snapshot was imported at runtime"
+  },
+  "surface": {
+    "finding": "REAL ACCEPTANCE on real hardware: the frozen textcenter compute module was materialised read-only into a test-owned package and REALLY RUN — frozen detect_devices() on the real system and frozen choose_backend() on the real profile, compared EXACTLY with the ported decisions",
+    "real_environment": {
+      "cpu": "x86_64 (always available; the frozen CPU device entry with its 'speech model may be missing' detail)",
+      "gpu": "NVIDIA GeForce RTX 5080 — DETECTED by the real nvidia-smi probe, runtime_ready=false ('NVIDIA GPU detected; model/backend CUDA compatibility not verified')",
+      "npu": "No NPU detected (no /dev/hailo*, no OpenVINO device) — detected=false with the frozen reason",
+      "speech_engine": "whisper.cpp CLI, executable present, model NOT configured (ready_cpu=false) — the frozen note that a whisper.cpp model must already be installed",
+      "translation": "Argos python package presence probe only; installed pairs unverified per the frozen rule"
+    },
+    "real_auto_selection": {
+      "frozen": {"selected": "cpu", "ready": false,
+                 "detected_device": "x86_64",
+                 "reason": "No compatible installed speech executable/model"},
+      "ported": {"selected": "cpu", "ready": false,
+                 "detected_device": "x86_64",
+                 "reason": "No compatible installed speech executable/model"},
+      "result": "IDENTICAL (asserted in the run) — the frozen policy 'auto selects a VERIFIED runtime, never assumes an NPU/GPU can run arbitrary models' really executed on a machine that HAS a real RTX 5080"
+    },
+    "real_explicit_selections": {
+      "cpu": {"selected": "cpu", "ready": false, "detected_device": "x86_64",
+              "reason": "Selected hardware is detected only or model runtime is missing"},
+      "gpu": {"selected": "gpu", "ready": false,
+              "detected_device": "NVIDIA GeForce RTX 5080",
+              "reason": "Selected hardware is detected only or model runtime is missing"},
+      "npu": {"selected": "npu", "ready": false,
+              "detected_device": "No NPU detected",
+              "reason": "Selected hardware is detected only or model runtime is missing"},
+      "result": "frozen == ported for every explicit selection (asserted); the REAL GPU is detected and honestly NOT claimed ready"
+    },
+    "real_refusals": {
+      "choose_backend(profile,'tpu')": "Backend must be auto/cpu/gpu/npu (frozen and ported identical)",
+      "choose_backend(profile,'')": "Backend must be auto/cpu/gpu/npu (frozen and ported identical)",
+      "validate_language('xx')": "Not a language supported by the installed Whisper tokenizer (frozen and ported identical)"
+    },
+    "rows_with_a_real_acceptance_record": ["asr.backend.gpu", "asr.backend.npu",
+                                           "asr.backend.cpu (shared compute surface)"],
+    "what_was_NOT_done": [
+      "no Whisper inference (no model configured — an owner provision), so no recognition capability is claimed anywhere",
+      "no Argos translation run (no language pairs installed anywhere)",
+      "no GPU CUDA readiness claim: the real RTX 5080 is detected, and the frozen rule (device presence never implies model compatibility) is preserved",
+      "no model download, no network, no install"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (not used this round: the acceptance executed the already-shipped frozen-verified ports)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (not used this round)",
+    "coordinator_note": "the coordinator executed the acceptance and asserted every frozen-vs-ported equality inside the run (auto, cpu, gpu, npu selections and the three refusals); the script lives only under /tmp/opencode and the frozen package copy was deleted after the run"
+  },
+  "tests": {
+    "runner": "python3 /tmp/opencode/cp134_real.py (owner-authorized acceptance script, read-only against the repo)",
+    "assertions": "in-run assertEqual/assertTrue for: frozen==ported auto on the real profile; frozen==ported for the cpu/gpu/npu explicit selections; frozen and ported refusal sentences",
+    "result": "ALL CP134 REAL HARDWARE COMPARISONS PASSED",
+    "gates": "portable/run_tests.py portable/analysis 1735 OK (20 skipped); portable/run_tests.py portable/host 203 OK; portable/run_tests.py portable/preservation 48 OK; portable/check.py passed true; guard --check ok, --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (same policy as CP133): the two global claims must stay false, data_fixture_verified stays false, PRESERVED requires a verified data fixture, so these rows keep their status with this real acceptance record referenced; the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed"
+}

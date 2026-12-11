@@ -1,0 +1,77 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.teletext",
+  "date": "2026-12-06",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "ceed276",
+  "head_at_finish": "ceed276",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP117",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/tv_teletext.py",
+      "portable/analysis/test_tv_teletext.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/tv-teletext-cp117-20261206.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: the frozen DVB Teletext decision halves — the page gate (the 'subtitle' selector or a real int inside 100-899, never a bool/float/string digit), the stream selection (only a dvb_teletext stream of the SAME tuned service, only the selected PID, never a fallback), the broadcast-signalled PAT/PMT descriptor discovery (only descriptor type 2 or 5 pages, CRC and length guarded, a news page never offered as speech), the transcribed MPEG-2 CRC-32 and the bounded, hysteretic Teletext-versus-spoken-audio audit with its four statuses, refusals and reasons",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/teletext_match.py (blob f70b6a6fe511d75d73eed3190d900b3512f2bb72, ref 7821769..., the bounded compare/audit decisions)",
+      "source/installed-package/kaffeine_next/subtitle_tracks.py (same ref, the TeletextTrack/BroadcastAudioTrack shapes, mpeg_crc32 and TeletextSubtitleDiscovery)",
+      "source/installed-package/tv_center/language_codes.py (same ref, the transcribed language_code validator)",
+      "source/installed-package/tv_center/captions.py (same ref, teletext_from_clip page gate and _sub_stream, quoted verbatim with positional guard-order checks because it shells out to ffprobe and imports textcenter.compute)",
+      "source/installed-package/kaffeine_next/README.md, TV_CAPTION_CHANNEL_TRANSITIONS.md and patch_upstream.py (the capability sentences, quoted verbatim)"
+    ],
+    "excluded_by_design": [
+      "tv_center/captions.py's ffmpeg/libzvbi decode half and its choose_audio_stream decision: they read real captures, so they are never executed here",
+      "the CP106 owner-marker reader anchored at kaffeine_next/captions_overlay.py line 39: not duplicated, not re-tested; a test asserts this surface defines no marker reader of its own",
+      "the CP115/CP116 tuner and scan surfaces: the teletext surface only reads the signals those surfaces select"
+    ],
+    "deliberate_offline_boundaries": [
+      "no TS stream, no ffmpeg/ffprobe/libzvbi, no tuner, no /dev/dvb, no socket, no subprocess, no HOME, no network",
+      "PAT/PMT sections are synthetic byte strings built by the test; the frozen discovery parses exactly the same bytes"
+    ],
+    "honesty_rules": [
+      "a valid PID or matching timestamps never prove captions belong to the heard programme: comparison needs the same confirmed language and substantial lexical evidence",
+      "unrelated-language or translated subtitles stay UNKNOWN, never a false mismatch",
+      "the ASR latch never clears on one lucky matching phrase: two verified matching audio checks are required",
+      "repeated Teletext delay without a measured PTS correction ends in Whisper fallback, never in a fabricated correction"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (implementation subagent, stream terminated after the module was written; a second writer subagent produced only a placeholder test file and its stream also terminated)",
+    "coordinator_writer_fix": "the coordinator wrote port/analysis/test_tv_teletext.py itself after both writer streams ended, and corrected three candidate capability notes that were paraphrases: ONE_INTERFACE_NOTE, TELETEXT_DESCRIPTOR_NOTE and CAPTION_SOCKET_NOTE now quote the frozen blobs verbatim (Markdown emphasis and the C++ comment markers preserved)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (unavailable this round; the coordinator's independent verification below replaces the second review)",
+    "reviewer_note": "the paired reviewer model stayed unreachable (model not available) for the whole round; no silent omission: the coordinator ran the frozen anchors itself and recorded the numbers here"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_tv_teletext.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_tv_teletext.py: 66 tests",
+    "writer_report": "not available (both writer streams terminated without a report); the coordinator ran every gate independently",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_tv_teletext.py -q: 66 passed, twice (flakiness check); portable/run_tests.py portable/analysis: 1221 -> 1287 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the 767 UI tests and the bridge build; portable/preservation/guard.py --check: ok true, 59 features, candidate PARTIAL 18 / UNVERIFIED 27 / MISSING 14",
+    "parity_method": "the frozen Python anchors are materialised read-only through a bounded git cat-file into test-owned temp files and imported under their real package names (kaffeine_next.teletext_match, kaffeine_next.subtitle_tracks, tv_center.language_codes), sharing the whole-suite process by extending an already-registered package __path__ instead of replacing it: compare_text (6 fixed + 250 randomized same-lang/different-lang/language-sentinel cases), _tokens (200 randomized), _normalize_spoken_lang (150 randomized), language_code (fixed + alias + refusal cases), TeletextAudit (5 scenario chains and 40 randomized clip/observe/missing/reset sequences, comparing verdict, status, reason, prefer_asr, conflicts, delayed_count, attempts, clips, recoveries and needs_probe at every step), TeletextSubtitleDiscovery (synthetic PAT/PMT sections: single programme, multiplex refusal, descriptor kinds 2/3/5, window bounds, CRC corruption, oversized buffer, audio descriptors, and 60 randomized tables comparing snapshot, snapshot_audio and track dicts) and mpeg_crc32 (120 randomized plus the 0x0376e6e7 check value) are compared exactly with the frozen answers; tv_center/captions.py cannot be imported (ffprobe + textcenter.compute), so its page gate and _sub_stream are verified by verbatim quotes plus positional guard-order checks, stated explicitly in the test docstring"
+  },
+  "registry": {
+    "row": "tv.teletext",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP117: offline ports of the frozen DVB teletext decisions (page gate, stream selection, PAT/PMT descriptor discovery, bounded speech audit) with the frozen anchors executed",
+    "why_not_promoted": "a real broadcast capture, a real decoder and the audible/video PTS evidence are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the baseline row carried a captions_overlay.py documentation anchor; the frozen search found the real implementations in teletext_match.py and subtitle_tracks.py, and the baseline status is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

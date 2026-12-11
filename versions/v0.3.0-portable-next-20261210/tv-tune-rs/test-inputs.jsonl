@@ -1,0 +1,849 @@
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "Long", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": "One", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": "Two", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "good", "name": "Good", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "good", "name": "Good", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [null]}
+{"fn": "channel_entries_allowed", "args": ["string"]}
+{"fn": "channel_entries_allowed", "args": [[]]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": []}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": "no"}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": "News TV", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "good", "name": "   ", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "good", "name": "Good", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "c0", "name": "Name0", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c1", "name": "Name1", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c2", "name": "Name2", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c3", "name": "Name3", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c4", "name": "Name4", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c5", "name": "Name5", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c6", "name": "Name6", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c7", "name": "Name7", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c8", "name": "Name8", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c9", "name": "Name9", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c10", "name": "Name10", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c11", "name": "Name11", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c12", "name": "Name12", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c13", "name": "Name13", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c14", "name": "Name14", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c15", "name": "Name15", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c16", "name": "Name16", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c17", "name": "Name17", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c18", "name": "Name18", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c19", "name": "Name19", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c20", "name": "Name20", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c21", "name": "Name21", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c22", "name": "Name22", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c23", "name": "Name23", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c24", "name": "Name24", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c25", "name": "Name25", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c26", "name": "Name26", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c27", "name": "Name27", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c28", "name": "Name28", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c29", "name": "Name29", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c30", "name": "Name30", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c31", "name": "Name31", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c32", "name": "Name32", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c33", "name": "Name33", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c34", "name": "Name34", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c35", "name": "Name35", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c36", "name": "Name36", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c37", "name": "Name37", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c38", "name": "Name38", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c39", "name": "Name39", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c40", "name": "Name40", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c41", "name": "Name41", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c42", "name": "Name42", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c43", "name": "Name43", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c44", "name": "Name44", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c45", "name": "Name45", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c46", "name": "Name46", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c47", "name": "Name47", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c48", "name": "Name48", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c49", "name": "Name49", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c50", "name": "Name50", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c51", "name": "Name51", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c52", "name": "Name52", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c53", "name": "Name53", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c54", "name": "Name54", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c55", "name": "Name55", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c56", "name": "Name56", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c57", "name": "Name57", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c58", "name": "Name58", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c59", "name": "Name59", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c60", "name": "Name60", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c61", "name": "Name61", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c62", "name": "Name62", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c63", "name": "Name63", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c64", "name": "Name64", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c65", "name": "Name65", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c66", "name": "Name66", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c67", "name": "Name67", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c68", "name": "Name68", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c69", "name": "Name69", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c70", "name": "Name70", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "c71", "name": "Name71", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "good", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "music", "name": null, "url": null}, {"id": "news", "name": " ", "url": 5}, {"id": "music", "name": null, "url": null}, {"id": "music", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": "News", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "", "name": null, "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": "News", "url": null}, {"id": "", "name": null, "url": "https://example.com/x"}, {"id": "news", "name": null, "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": " ", "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": []}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "", "name": null, "url": "https://example.com/x"}, {"id": "dup", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": "News", "url": 5}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": " ", "url": "https://example.com/x"}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "news", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": "http://127.0.0.1/stream/a"}, {"id": "music", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": 5}, {"id": "", "name": "News", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "news", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": " ", "url": 5}, {"id": "news", "name": " ", "url": "https://example.com/x"}, {"id": "news", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "news", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": " ", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "https://example.com/x"}, {"id": "", "name": " ", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": null, "url": 5}, {"id": "music", "name": "News", "url": null}, {"id": "dup", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": " ", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": "News", "url": "https://example.com/x"}, {"id": "", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "dup", "name": "News", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": " ", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "dup", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": "News", "url": "http://127.0.0.1/stream/a"}, {"id": "", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "https://example.com/x"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": 5}, {"id": "", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "news", "name": " ", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "", "name": " ", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": " ", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": null, "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": null, "url": 5}, {"id": "dup", "name": null, "url": null}, {"id": "dup", "name": null, "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": "https://example.com/x"}, {"id": "news", "name": null, "url": null}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": "https://example.com/x"}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": " ", "url": null}, {"id": "", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "music", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "", "name": null, "url": "https://example.com/x"}, {"id": "", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "", "name": " ", "url": "https://example.com/x"}, {"id": "", "name": "News", "url": null}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": null}, {"id": "music", "name": "News", "url": 5}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "dup", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": null, "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": 5}, {"id": "dup", "name": "News", "url": "https://example.com/x"}, {"id": "music", "name": "News", "url": 5}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": " ", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": " ", "url": "https://example.com/x"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": "News", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "music", "name": " ", "url": null}, {"id": "music", "name": " ", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}, {"id": "music", "name": null, "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "", "name": " ", "url": "https://example.com/x"}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": null}, {"id": "news", "name": null, "url": "https://example.com/x"}, {"id": "dup", "name": " ", "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": null, "url": 5}, {"id": "news", "name": " ", "url": "https://example.com/x"}, {"id": "dup", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": "News", "url": null}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "music", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "music", "name": "News", "url": null}, {"id": "", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": "News", "url": null}, {"id": "", "name": null, "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": " ", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": "News", "url": "https://example.com/x"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": null, "url": "https://example.com/x"}, {"id": "", "name": " ", "url": null}, {"id": "news", "name": "News", "url": "http://127.0.0.1/stream/a"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": null, "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "news", "name": " ", "url": "https://example.com/x"}, {"id": "news", "name": "News", "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": null}, {"id": "", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": " ", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": " ", "url": 5}, {"id": "dup", "name": null, "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "news", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": null, "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": 5}, {"id": "news", "name": " ", "url": "https://example.com/x"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "", "name": " ", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": "News", "url": 5}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "", "name": " ", "url": "https://example.com/x"}, {"id": "music", "name": "News", "url": 5}, {"id": "dup", "name": "News", "url": "https://example.com/x"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": " ", "url": null}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": "https://example.com/x"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "https://example.com/x"}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}, {"id": "news", "name": "News", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": null}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "", "name": " ", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}, {"id": "news", "name": " ", "url": "https://example.com/x"}, {"id": "news", "name": " ", "url": null}, {"id": "", "name": null, "url": 5}, {"id": "dup", "name": null, "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "", "name": " ", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "dup", "name": null, "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": null}, {"id": "dup", "name": "News", "url": "http://127.0.0.1/stream/a"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": 5}, {"id": "", "name": null, "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "music", "name": "News", "url": "https://example.com/x"}, {"id": "", "name": "News", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": null, "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": null, "url": "https://example.com/x"}, {"id": "", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": null, "url": null}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "dup", "name": "News", "url": 5}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": " ", "url": null}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": null, "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": 5}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": null}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": 5}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "", "name": " ", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "music", "name": "News", "url": "https://example.com/x"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": null, "url": null}, {"id": "news", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": "News", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "dup", "name": "News", "url": "https://example.com/x"}, {"id": "dup", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "dup", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "", "name": " ", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": " ", "url": 5}, {"id": "", "name": " ", "url": null}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "", "name": null, "url": null}, {"id": "music", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": null, "url": "https://example.com/x"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "news", "name": null, "url": 5}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "dup", "name": " ", "url": "https://example.com/x"}, {"id": "music", "name": "News", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": " ", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": null}, {"id": "news", "name": "News", "url": null}, {"id": "news", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": " ", "url": null}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": "https://example.com/x"}, {"id": "dup", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": null}, {"id": "news", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": null, "url": "https://example.com/x"}, {"id": "", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "news", "name": " ", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "dup", "name": "News", "url": 5}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "News", "url": 5}, {"id": "music", "name": "News", "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "music", "name": " ", "url": "https://example.com/x"}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": "News", "url": "http://127.0.0.1/stream/a"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "", "name": null, "url": 5}, {"id": "", "name": null, "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "music", "name": "News", "url": "http://127.0.0.1/stream/a"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "", "name": "News", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": "News", "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "http://127.0.0.1:8443/stream/news"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": null, "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": "News", "url": 5}, {"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 2, "channels": [{"id": "music", "name": "News", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": " ", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "news", "name": " ", "url": "http://127.0.0.1/stream/a"}, {"id": "dup", "name": null, "url": null}, {"id": "news", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "https://example.com/x"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": "1", "channels": [{"id": "dup", "name": null, "url": 5}, {"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": 5}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "music", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}, {"id": "music", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": "http://127.0.0.1/stream/a"}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "dup", "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "url": 5}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": null, "url": "http://127.0.0.1/stream/a"}, {"id": "", "name": " ", "url": 5}, {"id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": " ", "url": null}, {"id": "", "name": "News", "url": null}]}]}
+{"fn": "channel_entries_allowed", "args": [{"version": 1, "channels": [{"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}]}]}
+{"fn": "connected_frontend_count", "args": [[{"device": "usb0", "configs": [{"name": "T"}]}, {"device": null, "configs": []}]]}
+{"fn": "connected_frontend_count", "args": [[{"device": "usb0", "configs": []}, {"device": "usb0", "configs": [{"name": "T"}]}]]}
+{"fn": "connected_frontend_count", "args": [[{"device": "usb0", "configs": []}, {"device": "usb0", "configs": [{"name": "T2"}]}]]}
+{"fn": "frontend_refusal_branch", "args": [false, 2, true]}
+{"fn": "frontend_refusal_branch", "args": [false, 2, false]}
+{"fn": "frontend_refusal_branch", "args": [true, 0, false]}
+{"fn": "frontend_refusal_branch", "args": [false, 0, true]}
+{"fn": "frontend_refusal_message", "args": [false, 2, true]}
+{"fn": "frontend_refusal_message", "args": [false, 2, false, "T-HD", ["T2", "Astra"]]}
+{"fn": "frontend_refusal_message", "args": [true, 0, false]}
+{"fn": "frontend_refusal_message", "args": [false, 0, true]}
+{"fn": "is_targeted_scan_source", "args": ["TIHULU tested: 538 / 586 / 626 MHz"]}
+{"fn": "is_targeted_scan_source", "args": ["TIHULU tested: 538 / 586 MHz"]}
+{"fn": "is_targeted_scan_source", "args": ["tihulu tested"]}
+{"fn": "is_targeted_scan_source", "args": [""]}
+{"fn": "is_targeted_scan_source", "args": ["Auto"]}
+{"fn": "is_targeted_scan_source", "args": ["TIHULU tested: 538 / 586 / 626 MHz extra"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["https://example.com/x"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:65536/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:8443/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:abc/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:65536/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:80/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:8443/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:80/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:8443/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:8443/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:/other"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:/other"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:abc/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:65536/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:65536/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:abc/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:80/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:8443/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:80/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:65536/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:65536/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:8443/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:8443/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:8443/other"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:/other"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:65536/other"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:80/other"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:abc/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:80/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:80/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://:80/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["https://:/other"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:8443/other"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:80/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:80/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:abc/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:abc/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:80/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:65536/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:80/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:80/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:80/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:8443/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:80/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:65536/"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:80/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:8443/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:80/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:8443/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:80/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:8443/other"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:80/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:abc/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:abc/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:abc/"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:abc/other"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:65536/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:80/other"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:8443/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:8443/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:80/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:65536/"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:80/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:8443/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:abc/"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:8443/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:65536/"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:abc/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:80/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:abc/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:80/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:8443/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:8443/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:8443/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:abc/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:abc/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:8443/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:/other"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:abc/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:80/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://:/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:abc/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:65536/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:65536/other"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:65536/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:80/other"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:8443/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:65536/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:abc/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:8443/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:abc/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:80/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:abc/"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:abc/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:65536/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://:65536/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:8443/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:65536/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:65536/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:65536/"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:abc/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:abc/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:80/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:80/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:8443/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:65536/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:65536/other"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:65536/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:abc/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:abc/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:80/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:65536/other"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:8443/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:65536/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:80/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://127.0.0.1:abc/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:80/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://localhost:65536/other"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://:/stream/a b"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:abc/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:abc/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://:/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["ftp://192.168.1.5:8443/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["https://192.168.1.5:8443/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:80/stream/a b?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:abc/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://localhost:8443/stream/news?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://:/stream/?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:80/stream/"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:8443/other?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:80/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:abc/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:80/stream/news"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:/other"]}
+{"fn": "local_tv_url_allowed", "args": ["http://localhost:abc/stream/"]}
+{"fn": "local_tv_url_allowed", "args": [null]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1/stream/a"]}
+{"fn": "local_tv_url_allowed", "args": [5]}
+{"fn": "local_tv_url_allowed", "args": ["http://192.168.1.5:8443/stream/a"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/stream/a?x=1"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/stream/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}
+{"fn": "local_tv_url_allowed", "args": [8443]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/stream/é"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/stream/a"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/other"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:80/stream/a"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:65536/stream/a"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/stream/a\n"]}
+{"fn": "local_tv_url_allowed", "args": ["https://127.0.0.1:8443/stream/a"]}
+{"fn": "local_tv_url_allowed", "args": ["http://user:pw@127.0.0.1:8443/stream/a"]}
+{"fn": "local_tv_url_allowed", "args": ["http://127.0.0.1:8443/stream/a#frag"]}
+{"fn": "marker_name_for_socket", "args": ["tihulu-dvb-1.sock", null]}
+{"fn": "marker_name_for_socket", "args": ["/x/y/other.sock", null]}
+{"fn": "marker_name_for_socket", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, null]}
+{"fn": "marker_name_for_socket", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, null]}
+{"fn": "marker_name_for_socket", "args": [{"$path": "/tmp/tihulu-parity-tgr5yjis/tihulu-dvb-7.sock"}, null]}
+{"fn": "marker_name_for_socket", "args": ["tihulu-dvb-1.sock"]}
+{"fn": "marker_name_for_socket", "args": ["/run/user/1000/other.sock"]}
+{"fn": "marker_name_for_socket", "args": ["/run/user/1000/tihulu-dvb-4242.sock", false]}
+{"fn": "marker_name_for_socket", "args": ["other.sock", null]}
+{"fn": "marker_name_for_socket", "args": ["/run/user/1000/tihulu-dvb-4242.sock", null]}
+{"fn": "marker_name_for_socket", "args": ["/run/user/1000/tihulu-dvb-4242.sock"]}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 12}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 11}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 6}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 5}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 9}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 3}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 4}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 7}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 0}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 99, "expected_uid": 1000, "size": 6}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": false, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 80}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 80}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": true, "owner_uid": 1000, "expected_uid": 1000, "size": 80}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1001, "expected_uid": 1000, "size": 80}}
+{"fn": "marker_read_allowed", "args": [], "kwargs": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 81}}
+{"fn": "observe_owner_marker", "args": ["tihulu-dvb-1.sock", {"$bytes": [49, 32, 49, 32, 49]}]}
+{"fn": "observe_owner_marker", "args": ["/x/y/other.sock", {"$bytes": [49, 32, 49, 32, 49]}]}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 51, 51, 57, 50, 49, 32, 49, 56, 52, 50, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 49, 57, 54, 48, 52, 32, 53, 52, 53, 50, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 51, 57, 50, 56, 49, 32, 32, 52, 51, 56, 50, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 50, 50, 51, 53, 52, 32, 32, 54, 49, 51, 48, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 49, 57, 48, 52, 49, 32, 32, 54, 48, 52, 55, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 52, 50, 52, 56, 51, 32, 32, 49, 49, 57, 50, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 54, 50, 51, 52, 51, 32, 49, 48, 56, 51, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 52, 52, 48, 48, 51, 32, 32, 49, 56, 48, 49, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 49, 56, 57, 55, 51, 32, 32, 54, 53, 53, 57, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 49, 50, 49, 55, 48, 32, 49, 57, 49, 49, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 52, 53, 55, 51, 50, 32, 50, 48, 57, 54, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 50, 50, 55, 50, 56, 32, 54, 51, 53, 51, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 54, 49, 55, 51, 50, 32, 52, 52, 56, 57, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 50, 55, 48, 50, 51, 32, 54, 54, 51, 56, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 51, 49, 51, 49, 51, 32, 52, 54, 55, 57, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 50, 49, 54, 49, 54, 32, 54, 54, 48, 55, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 51, 49, 55, 51, 49, 32, 32, 52, 56, 49, 54, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 49, 55, 53, 51, 49, 32, 52, 48, 54, 48, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 51, 56, 51, 57, 52, 32, 57, 49, 51, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 53, 54, 56, 57, 52, 32, 32, 53, 55, 52, 52, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 49, 54, 53, 51, 50, 32, 51, 49, 49, 49, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 54, 53, 50, 32, 32, 54, 56, 55, 48, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 50, 56, 50, 48, 52, 32, 51, 51, 49, 51, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 52, 51, 52, 54, 56, 32, 56, 49, 53, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 49, 53, 53, 49, 49, 32, 32, 53, 52, 51, 56, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 49, 51, 54, 54, 48, 32, 54, 54, 53, 57, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 49, 49, 51, 48, 54, 32, 32, 49, 56, 49, 49, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 51, 56, 48, 54, 32, 53, 55, 50, 56, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 50, 55, 51, 48, 49, 32, 32, 49, 55, 54, 48, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 50, 51, 54, 50, 32, 51, 54, 51, 50, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 53, 51, 53, 57, 53, 32, 51, 56, 48, 56, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 53, 55, 54, 57, 51, 32, 49, 55, 48, 48, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 53, 50, 49, 54, 32, 32, 52, 50, 56, 48, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 54, 50, 53, 52, 51, 32, 32, 53, 57, 53, 50, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 50, 51, 57, 56, 57, 32, 49, 55, 51, 54, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 54, 54, 56, 55, 53, 32, 32, 53, 51, 51, 49, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 53, 52, 55, 52, 57, 32, 51, 57, 56, 48, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 52, 51, 49, 55, 53, 32, 32, 53, 53, 48, 55, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 57, 50, 57, 57, 32, 32, 51, 53, 55, 48, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 54, 56, 49, 55, 32, 53, 50, 54, 49, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 54, 52, 49, 50, 48, 32, 32, 54, 52, 56, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 50, 53, 56, 54, 55, 32, 32, 50, 51, 56, 55, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 53, 57, 48, 54, 54, 32, 32, 50, 55, 50, 57, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 50, 53, 51, 56, 50, 32, 32, 49, 57, 54, 50, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 52, 56, 56, 52, 49, 32, 49, 54, 49, 54, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 50, 52, 48, 57, 56, 32, 32, 51, 53, 49, 52, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 51, 52, 53, 54, 51, 32, 53, 51, 57, 49, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 50, 54, 52, 54, 52, 32, 32, 50, 54, 55, 52, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 52, 48, 57, 55, 57, 32, 32, 53, 53, 48, 56, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 51, 53, 51, 55, 53, 32, 54, 50, 53, 49, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 50, 54, 55, 56, 54, 32, 50, 55, 52, 52, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 54, 54, 48, 48, 50, 32, 32, 54, 51, 51, 48, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 53, 49, 51, 50, 55, 32, 51, 54, 55, 57, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 53, 51, 51, 55, 57, 32, 32, 49, 54, 56, 57, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 54, 57, 57, 57, 48, 32, 52, 53, 53, 54, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 52, 48, 56, 50, 32, 32, 52, 56, 55, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 53, 49, 48, 48, 56, 32, 32, 49, 54, 57, 48, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 52, 50, 52, 53, 32, 54, 53, 56, 51, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 52, 52, 52, 52, 52, 32, 53, 48, 55, 56, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 51, 48, 50, 52, 48, 32, 32, 52, 52, 56, 56, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 50, 57, 48, 57, 52, 32, 52, 49, 55, 57, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 51, 52, 57, 32, 52, 49, 49, 52, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 12}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 53, 52, 48, 49, 50, 32, 53, 57, 55, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 52, 52, 54, 49, 52, 32, 54, 51, 51, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 49, 50, 56, 55, 50, 32, 51, 55, 56, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 56, 48, 53, 56, 32, 50, 51, 49, 53, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 53, 50, 56, 50, 56, 32, 32, 53, 53, 49, 48, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 50, 50, 51, 56, 53, 32, 32, 49, 56, 54, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 49, 49, 50, 57, 57, 32, 32, 54, 50, 55, 55, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 53, 57, 57, 49, 48, 32, 32, 53, 54, 49, 52, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 51, 48, 49, 54, 49, 32, 51, 51, 57, 55, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 51, 50, 51, 49, 51, 32, 32, 53, 48, 52, 55, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 53, 49, 50, 48, 48, 32, 51, 51, 50, 51, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 50, 50, 57, 48, 57, 32, 32, 49, 55, 54, 51, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 54, 56, 49, 56, 56, 32, 32, 51, 50, 55, 56, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 50, 48, 51, 48, 54, 32, 53, 57, 53, 54, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 50, 51, 54, 48, 49, 32, 32, 50, 56, 52, 50, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 50, 57, 48, 49, 32, 32, 49, 54, 53, 54, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 50, 50, 52, 57, 55, 32, 51, 53, 54, 53, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 52, 51, 54, 49, 56, 32, 49, 55, 51, 56, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 52, 50, 57, 55, 51, 32, 54, 50, 49, 54, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 49, 48, 51, 57, 56, 32, 54, 52, 48, 57, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 53, 48, 52, 55, 54, 32, 49, 48, 52, 57, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 53, 49, 54, 52, 57, 32, 32, 49, 53, 55, 53, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 51, 52, 50, 57, 55, 32, 50, 54, 51, 55, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 54, 48, 56, 53, 32, 32, 49, 48, 57, 50, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 52, 53, 49, 53, 56, 32, 32, 49, 52, 51, 51, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 54, 54, 48, 57, 32, 51, 53, 48, 50, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 54, 51, 54, 53, 52, 32, 50, 50, 52, 56, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 54, 55, 56, 48, 51, 32, 32, 50, 53, 57, 50, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 54, 53, 51, 57, 51, 32, 50, 55, 52, 51, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 52, 50, 51, 50, 51, 32, 32, 53, 52, 51, 53, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 55, 51, 57, 32, 51, 57, 51, 52, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 12}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 53, 54, 49, 57, 32, 32, 54, 53, 55, 55, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 52, 57, 57, 55, 52, 32, 52, 55, 57, 54, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 51, 56, 48, 52, 56, 32, 32, 51, 51, 57, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 53, 54, 53, 49, 55, 32, 32, 54, 54, 56, 54, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 49, 56, 53, 51, 49, 32, 52, 55, 50, 49, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 52, 53, 53, 48, 56, 32, 32, 54, 56, 56, 52, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 54, 52, 55, 54, 56, 32, 32, 52, 49, 56, 53, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 51, 49, 48, 57, 55, 32, 32, 50, 54, 52, 57, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 56, 52, 50, 52, 32, 52, 55, 56, 52, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 52, 53, 49, 56, 32, 51, 56, 51, 53, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 51, 55, 55, 50, 32, 50, 48, 56, 50, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 49, 53, 51, 49, 55, 32, 32, 50, 48, 55, 51, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 52, 52, 52, 48, 52, 32, 54, 50, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 12}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 49, 50, 48, 54, 50, 32, 32, 54, 49, 51, 48, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 51, 55, 52, 53, 55, 32, 54, 48, 53, 53, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 53, 56, 52, 52, 54, 32, 52, 48, 48, 50, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 52, 56, 56, 55, 54, 32, 51, 53, 54, 54, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 50, 56, 56, 48, 48, 32, 32, 49, 56, 51, 49, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 53, 48, 51, 56, 51, 32, 32, 54, 53, 48, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 52, 50, 48, 55, 52, 32, 49, 52, 50, 54, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 53, 57, 57, 53, 53, 32, 32, 52, 57, 56, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 51, 51, 48, 51, 48, 32, 53, 49, 54, 54, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 53, 54, 51, 51, 50, 32, 32, 51, 52, 55, 53, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 51, 48, 48, 48, 49, 32, 50, 49, 56, 51, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 54, 54, 51, 52, 48, 32, 53, 48, 50, 57, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 53, 56, 57, 55, 32, 32, 52, 50, 54, 55, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 51, 52, 57, 52, 50, 32, 53, 48, 55, 50, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 49, 56, 56, 50, 52, 32, 49, 51, 49, 54, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 54, 54, 48, 48, 55, 32, 32, 54, 53, 54, 48, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 53, 49, 52, 48, 53, 32, 32, 54, 54, 49, 53, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 54, 49, 48, 57, 56, 32, 52, 53, 50, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 50, 51, 52, 56, 52, 32, 51, 52, 55, 56, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 51, 55, 49, 53, 53, 32, 32, 54, 48, 55, 50, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 50, 50, 53, 51, 32, 50, 54, 53, 49, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 54, 54, 48, 55, 53, 32, 32, 54, 54, 49, 49, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 52, 51, 53, 50, 55, 32, 32, 52, 57, 56, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 50, 52, 56, 53, 54, 32, 32, 49, 48, 52, 52, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 53, 54, 53, 57, 32, 52, 49, 56, 48, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 51, 50, 55, 48, 32, 32, 54, 54, 53, 49, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 56, 52, 56, 51, 32, 32, 57, 52, 48, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 49, 57, 50, 50, 49, 32, 32, 50, 57, 52, 54, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 54, 54, 48, 51, 48, 32, 49, 52, 54, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 51, 56, 51, 54, 52, 32, 32, 50, 57, 54, 55, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 50, 55, 48, 56, 32, 52, 51, 56, 54, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 51, 52, 49, 51, 56, 32, 32, 49, 50, 57, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 49, 49, 57, 48, 32, 49, 56, 48, 55, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 50, 56, 54, 50, 54, 32, 51, 48, 57, 51, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 53, 54, 55, 56, 50, 32, 32, 50, 51, 57, 52, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 49, 57, 54, 55, 55, 32, 52, 50, 52, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 56, 32, 32, 49, 49, 53, 52, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 12}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 53, 56, 49, 55, 54, 32, 32, 54, 50, 52, 51, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 51, 54, 56, 53, 52, 32, 51, 54, 54, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 53, 51, 55, 55, 57, 32, 32, 49, 48, 56, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 53, 56, 52, 49, 48, 32, 32, 51, 53, 57, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 54, 56, 56, 48, 51, 32, 32, 54, 57, 48, 50, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 49, 56, 54, 57, 48, 32, 32, 51, 51, 54, 50, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 50, 54, 56, 48, 54, 32, 49, 50, 51, 53, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 50, 49, 57, 55, 32, 49, 56, 56, 57, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 50, 50, 48, 50, 57, 32, 32, 51, 53, 53, 54, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 53, 56, 51, 52, 50, 32, 32, 54, 57, 56, 55, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 50, 53, 55, 49, 54, 32, 52, 50, 50, 48, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 50, 51, 57, 55, 50, 32, 32, 49, 57, 57, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 52, 56, 51, 54, 51, 32, 32, 55, 52, 49, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 50, 49, 55, 52, 55, 32, 32, 53, 53, 55, 50, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 50, 50, 53, 50, 51, 32, 32, 49, 52, 52, 57, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 50, 49, 55, 51, 54, 32, 32, 52, 51, 57, 52, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 51, 53, 48, 51, 50, 32, 52, 49, 56, 54, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 56, 57, 56, 54, 32, 32, 52, 51, 51, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 54, 56, 53, 55, 52, 32, 32, 54, 54, 54, 54, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 54, 57, 50, 57, 57, 32, 50, 48, 49, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 13}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 50, 50, 57, 55, 50, 32, 49, 57, 48, 51, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 51, 56, 54, 50, 32, 32, 50, 56, 50, 56, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 54, 57, 54, 51, 54, 32, 52, 54, 50, 52, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 52, 52, 50, 57, 49, 32, 32, 50, 50, 54, 57, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 53, 53, 50, 53, 54, 32, 32, 56, 48, 55, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 49, 55, 55, 56, 51, 32, 32, 54, 51, 54, 50, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 54, 49, 56, 54, 53, 32, 32, 55, 51, 53, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 50, 51, 55, 55, 53, 32, 52, 56, 54, 55, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 52, 53, 49, 57, 50, 32, 50, 54, 57, 52, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 54, 55, 48, 52, 50, 32, 32, 52, 48, 49, 48, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 51, 52, 52, 52, 32, 32, 53, 52, 54, 50, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 53, 51, 49, 51, 54, 32, 54, 56, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 12}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 50, 51, 57, 54, 57, 32, 32, 57, 55, 53, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 54, 57, 52, 55, 54, 32, 50, 52, 55, 52, 52, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 50, 55, 52, 49, 48, 32, 32, 49, 51, 52, 53, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 52, 53, 57, 49, 57, 32, 50, 54, 53, 55, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 53, 55, 51, 54, 54, 32, 32, 49, 55, 48, 52, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 49, 56, 56, 49, 52, 32, 51, 54, 49, 51, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 53, 54, 51, 52, 57, 32, 32, 53, 57, 52, 48, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 51, 52, 57, 48, 52, 32, 51, 51, 51, 55, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 49, 49, 56, 52, 54, 32, 53, 55, 48, 56, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 54, 52, 54, 53, 53, 32, 32, 54, 52, 54, 51, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 54, 48, 48, 56, 55, 32, 52, 49, 54, 57, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 51, 48, 48, 53, 48, 32, 32, 49, 48, 50, 55, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 53, 55, 57, 53, 53, 32, 50, 50, 55, 52, 53, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 32, 51, 55, 56, 55, 50, 32, 32, 52, 57, 50, 50, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 51, 49, 49, 49, 49, 32, 54, 52, 51, 56, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 49, 52, 56, 54, 48, 32, 32, 50, 56, 49, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 52, 52, 55, 54, 50, 32, 52, 56, 52, 53, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 32, 54, 54, 55, 55, 53, 32, 32, 52, 49, 56, 51, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [51, 32, 50, 52, 51, 57, 57, 32, 50, 57, 57, 53, 56, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [50, 32, 32, 53, 48, 53, 55, 55, 32, 32, 54, 57, 53, 55, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 15}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [52, 32, 32, 51, 49, 57, 54, 49, 32, 32, 49, 48, 52, 52, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [48, 32, 53, 54, 56, 53, 57, 32, 49, 51, 56, 49, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 51, 49, 32, 50, 56, 50, 56, 51, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 11}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [53, 32, 32, 53, 52, 50, 53, 48, 32, 32, 53, 55, 55, 52, 57, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 16}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-xoqmr96a/tihulu-dvb-99.sock"}, {"$bytes": [49, 32, 32, 56, 54, 51, 51, 32, 32, 57, 53, 48, 54, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 14}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": [55, 32, 49, 48, 48, 49, 32, 50, 48, 48, 50, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 12}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": [49, 32, 48, 32, 48, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 6}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": [48, 32, 49, 32, 50]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 5}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": [49, 32, 54, 53, 53, 51, 54, 32, 50]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 9}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": [49, 32, 50, 32, 54, 53, 53, 51, 54]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 9}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": [49, 32, 48, 32, 50]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 5}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": [49, 32, 50]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 3}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": [49, 32, 32, 50, 32, 51]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 6}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": [116, 101, 120, 116]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 4}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": [49, 32, 50, 32, 51, 32, 52]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 7}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-aprp9nps/tihulu-dvb-4242.sock"}, {"$bytes": []}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 0}}}
+{"fn": "observe_owner_marker", "args": [{"$path": "/tmp/tihulu-parity-tgr5yjis/tihulu-dvb-7.sock"}, {"$bytes": [49, 32, 49, 32, 49, 10]}], "kwargs": {"file_facts": {"regular_file": true, "symlink": false, "owner_uid": 99, "expected_uid": 1000, "size": 6}}}
+{"fn": "observe_owner_marker", "args": ["other.sock", {"$bytes": [55, 32, 49, 48, 48, 49, 32, 50, 48, 48, 50, 10]}]}
+{"fn": "observe_owner_marker", "args": ["/run/user/1000/tihulu-dvb-4242.sock", {"$bytes": [55, 32, 49, 48, 48, 49, 32, 50, 48, 48, 50, 10]}], "kwargs": {"absolute_path": false}}
+{"fn": "observe_owner_marker", "args": ["/run/user/1000/tihulu-dvb-4242.sock", {"$bytes": [55, 32, 49, 48, 48, 49, 32, 50, 48, 48, 50, 10]}], "kwargs": {"file_facts": {"regular_file": false, "symlink": false, "owner_uid": 1000, "expected_uid": 1000, "size": 80}}}
+{"fn": "observe_owner_marker", "args": ["/run/user/1000/tihulu-dvb-4242.sock", {"$bytes": [48, 32, 49, 32, 50]}]}
+{"fn": "observe_owner_marker", "args": ["/run/user/1000/tihulu-dvb-4242.sock", {"$bytes": [55, 32, 49, 48, 48, 49, 32, 50, 48, 48, 50, 10]}]}
+{"fn": "reacquire_retry_delay_ms", "args": [1]}
+{"fn": "reacquire_retry_delay_ms", "args": [2]}
+{"fn": "reacquire_retry_delay_ms", "args": [3]}
+{"fn": "require_upstream_lease", "args": [false]}
+{"fn": "require_upstream_lease", "args": [true]}
+{"fn": "requires_boolean_flags", "args": [1, false, true]}
+{"fn": "requires_boolean_flags", "args": [false, "yes", true]}
+{"fn": "requires_boolean_flags", "args": [false, false, null]}
+{"fn": "requires_boolean_flags", "args": [true, false, true]}
+{"fn": "retry_still_valid", "args": [7, 7, true]}
+{"fn": "retry_still_valid", "args": [7, 7, ""]}
+{"fn": "retry_still_valid", "args": [7, 8, true]}
+{"fn": "retry_still_valid", "args": [7, 7, false]}
+{"fn": "retune_pending_note", "args": ["T-HD", 2]}
+{"fn": "scan_source_list", "args": [["Auto", "Astra 19.2E"], "DvbT2"]}
+{"fn": "scan_source_list", "args": [["Auto"], "DvbC"]}
+{"fn": "scan_source_list", "args": [["Auto"], "DvbS"]}
+{"fn": "scan_source_list", "args": [["Auto"], "DvbIP"]}
+{"fn": "scan_source_list", "args": [["Auto"], "ATSC"]}
+{"fn": "scan_source_list", "args": [["Auto"], "DvbT"]}
+{"fn": "selected_relay_channel", "args": [[{"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}], null]}
+{"fn": "selected_relay_channel", "args": [[{"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}], ""]}
+{"fn": "selected_relay_channel", "args": [[{"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}], "unknown"]}
+{"fn": "selected_relay_channel", "args": [[{"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}], "news"]}
+{"fn": "selected_relay_channel", "args": [[{"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}], "music"]}
+{"fn": "selected_relay_channel", "args": [[{"id": "news", "name": "News", "url": "http://127.0.0.1:8443/stream/news"}], "News"]}
+{"fn": "socket_owner_pid", "args": ["tihulu-dvb-1.sock"]}
+{"fn": "socket_owner_pid", "args": ["other.sock"]}
+{"fn": "socket_owner_pid", "args": ["tihulu-dvb-99.sock"]}
+{"fn": "socket_owner_pid", "args": ["tihulu-dvb-4242.sock"]}
+{"fn": "socket_owner_pid", "args": ["tihulu-dvb-7.sock"]}
+{"fn": "socket_owner_pid", "args": ["tihulu-dvb-.sock"]}
+{"fn": "socket_owner_pid", "args": ["tihulu-dvb-12345678901.sock"]}
+{"fn": "socket_owner_pid", "args": ["other-dvb-1.sock"]}
+{"fn": "socket_owner_pid", "args": ["tihulu-dvb-42.txt"]}
+{"fn": "socket_owner_pid", "args": [""]}
+{"fn": "socket_owner_pid", "args": ["dir/tihulu-dvb-1.sock"]}
+{"fn": "socket_owner_pid", "args": [null]}
+{"fn": "source_matches_connected", "args": ["T2", ["T-HD", "T2"]]}
+{"fn": "source_matches_connected", "args": ["t2", ["T-HD", "T2"]]}
+{"fn": "source_matches_connected", "args": ["T-HD-2", ["T-HD", "T2"]]}
+{"fn": "source_matches_connected", "args": ["T", ["T2"]]}
+{"fn": "source_matches_connected", "args": ["T2", ["T2"]]}
+{"fn": "t2_transponder_properties", "args": [538000000]}
+{"fn": "t2_transponder_properties", "args": [586000000]}
+{"fn": "t2_transponder_properties", "args": [626000000]}
+{"fn": "targeted_transponders", "args": []}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 51, 51, 57, 50, 49, 32, 49, 56, 52, 50, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 49, 57, 54, 48, 52, 32, 53, 52, 53, 50, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 51, 57, 50, 56, 49, 32, 32, 52, 51, 56, 50, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 50, 50, 51, 53, 52, 32, 32, 54, 49, 51, 48, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 49, 57, 48, 52, 49, 32, 32, 54, 48, 52, 55, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 52, 50, 52, 56, 51, 32, 32, 49, 49, 57, 50, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 54, 50, 51, 52, 51, 32, 49, 48, 56, 51, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 52, 52, 48, 48, 51, 32, 32, 49, 56, 48, 49, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 49, 56, 57, 55, 51, 32, 32, 54, 53, 53, 57, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 49, 50, 49, 55, 48, 32, 49, 57, 49, 49, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 52, 53, 55, 51, 50, 32, 50, 48, 57, 54, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 50, 50, 55, 50, 56, 32, 54, 51, 53, 51, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 54, 49, 55, 51, 50, 32, 52, 52, 56, 57, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 50, 55, 48, 50, 51, 32, 54, 54, 51, 56, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 51, 49, 51, 49, 51, 32, 52, 54, 55, 57, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 50, 49, 54, 49, 54, 32, 54, 54, 48, 55, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 51, 49, 55, 51, 49, 32, 32, 52, 56, 49, 54, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 49, 55, 53, 51, 49, 32, 52, 48, 54, 48, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 51, 56, 51, 57, 52, 32, 57, 49, 51, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 53, 54, 56, 57, 52, 32, 32, 53, 55, 52, 52, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 49, 54, 53, 51, 50, 32, 51, 49, 49, 49, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 54, 53, 50, 32, 32, 54, 56, 55, 48, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 50, 56, 50, 48, 52, 32, 51, 51, 49, 51, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 52, 51, 52, 54, 56, 32, 56, 49, 53, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 49, 53, 53, 49, 49, 32, 32, 53, 52, 51, 56, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 49, 51, 54, 54, 48, 32, 54, 54, 53, 57, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 49, 49, 51, 48, 54, 32, 32, 49, 56, 49, 49, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 51, 56, 48, 54, 32, 53, 55, 50, 56, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 50, 55, 51, 48, 49, 32, 32, 49, 55, 54, 48, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 50, 51, 54, 50, 32, 51, 54, 51, 50, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 53, 51, 53, 57, 53, 32, 51, 56, 48, 56, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 53, 55, 54, 57, 51, 32, 49, 55, 48, 48, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 53, 50, 49, 54, 32, 32, 52, 50, 56, 48, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 54, 50, 53, 52, 51, 32, 32, 53, 57, 53, 50, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 50, 51, 57, 56, 57, 32, 49, 55, 51, 54, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 54, 54, 56, 55, 53, 32, 32, 53, 51, 51, 49, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 53, 52, 55, 52, 57, 32, 51, 57, 56, 48, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 52, 51, 49, 55, 53, 32, 32, 53, 53, 48, 55, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 57, 50, 57, 57, 32, 32, 51, 53, 55, 48, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 54, 56, 49, 55, 32, 53, 50, 54, 49, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 54, 52, 49, 50, 48, 32, 32, 54, 52, 56, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 50, 53, 56, 54, 55, 32, 32, 50, 51, 56, 55, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 53, 57, 48, 54, 54, 32, 32, 50, 55, 50, 57, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 50, 53, 51, 56, 50, 32, 32, 49, 57, 54, 50, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 52, 56, 56, 52, 49, 32, 49, 54, 49, 54, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 50, 52, 48, 57, 56, 32, 32, 51, 53, 49, 52, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 51, 52, 53, 54, 51, 32, 53, 51, 57, 49, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 50, 54, 52, 54, 52, 32, 32, 50, 54, 55, 52, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 52, 48, 57, 55, 57, 32, 32, 53, 53, 48, 56, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 51, 53, 51, 55, 53, 32, 54, 50, 53, 49, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 50, 54, 55, 56, 54, 32, 50, 55, 52, 52, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 54, 54, 48, 48, 50, 32, 32, 54, 51, 51, 48, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 53, 49, 51, 50, 55, 32, 51, 54, 55, 57, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 53, 51, 51, 55, 57, 32, 32, 49, 54, 56, 57, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 54, 57, 57, 57, 48, 32, 52, 53, 53, 54, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 52, 48, 56, 50, 32, 32, 52, 56, 55, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 53, 49, 48, 48, 56, 32, 32, 49, 54, 57, 48, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 52, 50, 52, 53, 32, 54, 53, 56, 51, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 52, 52, 52, 52, 52, 32, 53, 48, 55, 56, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 51, 48, 50, 52, 48, 32, 32, 52, 52, 56, 56, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 50, 57, 48, 57, 52, 32, 52, 49, 55, 57, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 51, 52, 57, 32, 52, 49, 49, 52, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 53, 52, 48, 49, 50, 32, 53, 57, 55, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 52, 52, 54, 49, 52, 32, 54, 51, 51, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 49, 50, 56, 55, 50, 32, 51, 55, 56, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 56, 48, 53, 56, 32, 50, 51, 49, 53, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 53, 50, 56, 50, 56, 32, 32, 53, 53, 49, 48, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 50, 50, 51, 56, 53, 32, 32, 49, 56, 54, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 49, 49, 50, 57, 57, 32, 32, 54, 50, 55, 55, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 53, 57, 57, 49, 48, 32, 32, 53, 54, 49, 52, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 51, 48, 49, 54, 49, 32, 51, 51, 57, 55, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 51, 50, 51, 49, 51, 32, 32, 53, 48, 52, 55, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 53, 49, 50, 48, 48, 32, 51, 51, 50, 51, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 50, 50, 57, 48, 57, 32, 32, 49, 55, 54, 51, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 54, 56, 49, 56, 56, 32, 32, 51, 50, 55, 56, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 50, 48, 51, 48, 54, 32, 53, 57, 53, 54, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 50, 51, 54, 48, 49, 32, 32, 50, 56, 52, 50, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 50, 57, 48, 49, 32, 32, 49, 54, 53, 54, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 50, 50, 52, 57, 55, 32, 51, 53, 54, 53, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 52, 51, 54, 49, 56, 32, 49, 55, 51, 56, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 52, 50, 57, 55, 51, 32, 54, 50, 49, 54, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 49, 48, 51, 57, 56, 32, 54, 52, 48, 57, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 53, 48, 52, 55, 54, 32, 49, 48, 52, 57, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 53, 49, 54, 52, 57, 32, 32, 49, 53, 55, 53, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 51, 52, 50, 57, 55, 32, 50, 54, 51, 55, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 54, 48, 56, 53, 32, 32, 49, 48, 57, 50, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 52, 53, 49, 53, 56, 32, 32, 49, 52, 51, 51, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 54, 54, 48, 57, 32, 51, 53, 48, 50, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 54, 51, 54, 53, 52, 32, 50, 50, 52, 56, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 54, 55, 56, 48, 51, 32, 32, 50, 53, 57, 50, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 54, 53, 51, 57, 51, 32, 50, 55, 52, 51, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 52, 50, 51, 50, 51, 32, 32, 53, 52, 51, 53, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 55, 51, 57, 32, 51, 57, 51, 52, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 53, 54, 49, 57, 32, 32, 54, 53, 55, 55, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 52, 57, 57, 55, 52, 32, 52, 55, 57, 54, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 51, 56, 48, 52, 56, 32, 32, 51, 51, 57, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 53, 54, 53, 49, 55, 32, 32, 54, 54, 56, 54, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 49, 56, 53, 51, 49, 32, 52, 55, 50, 49, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 52, 53, 53, 48, 56, 32, 32, 54, 56, 56, 52, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 54, 52, 55, 54, 56, 32, 32, 52, 49, 56, 53, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 51, 49, 48, 57, 55, 32, 32, 50, 54, 52, 57, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 56, 52, 50, 52, 32, 52, 55, 56, 52, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 52, 53, 49, 56, 32, 51, 56, 51, 53, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 51, 55, 55, 50, 32, 50, 48, 56, 50, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 49, 53, 51, 49, 55, 32, 32, 50, 48, 55, 51, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 52, 52, 52, 48, 52, 32, 54, 50, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 49, 50, 48, 54, 50, 32, 32, 54, 49, 51, 48, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 51, 55, 52, 53, 55, 32, 54, 48, 53, 53, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 53, 56, 52, 52, 54, 32, 52, 48, 48, 50, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 52, 56, 56, 55, 54, 32, 51, 53, 54, 54, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 50, 56, 56, 48, 48, 32, 32, 49, 56, 51, 49, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 53, 48, 51, 56, 51, 32, 32, 54, 53, 48, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 52, 50, 48, 55, 52, 32, 49, 52, 50, 54, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 53, 57, 57, 53, 53, 32, 32, 52, 57, 56, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 51, 51, 48, 51, 48, 32, 53, 49, 54, 54, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 53, 54, 51, 51, 50, 32, 32, 51, 52, 55, 53, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 51, 48, 48, 48, 49, 32, 50, 49, 56, 51, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 54, 54, 51, 52, 48, 32, 53, 48, 50, 57, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 53, 56, 57, 55, 32, 32, 52, 50, 54, 55, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 51, 52, 57, 52, 50, 32, 53, 48, 55, 50, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 49, 56, 56, 50, 52, 32, 49, 51, 49, 54, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 54, 54, 48, 48, 55, 32, 32, 54, 53, 54, 48, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 53, 49, 52, 48, 53, 32, 32, 54, 54, 49, 53, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 54, 49, 48, 57, 56, 32, 52, 53, 50, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 50, 51, 52, 56, 52, 32, 51, 52, 55, 56, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 51, 55, 49, 53, 53, 32, 32, 54, 48, 55, 50, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 50, 50, 53, 51, 32, 50, 54, 53, 49, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 54, 54, 48, 55, 53, 32, 32, 54, 54, 49, 49, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 52, 51, 53, 50, 55, 32, 32, 52, 57, 56, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 50, 52, 56, 53, 54, 32, 32, 49, 48, 52, 52, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 53, 54, 53, 57, 32, 52, 49, 56, 48, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 51, 50, 55, 48, 32, 32, 54, 54, 53, 49, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 56, 52, 56, 51, 32, 32, 57, 52, 48, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 49, 57, 50, 50, 49, 32, 32, 50, 57, 52, 54, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 54, 54, 48, 51, 48, 32, 49, 52, 54, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 51, 56, 51, 54, 52, 32, 32, 50, 57, 54, 55, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 50, 55, 48, 56, 32, 52, 51, 56, 54, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 51, 52, 49, 51, 56, 32, 32, 49, 50, 57, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 49, 49, 57, 48, 32, 49, 56, 48, 55, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 50, 56, 54, 50, 54, 32, 51, 48, 57, 51, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 53, 54, 55, 56, 50, 32, 32, 50, 51, 57, 52, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 49, 57, 54, 55, 55, 32, 52, 50, 52, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 56, 32, 32, 49, 49, 53, 52, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 53, 56, 49, 55, 54, 32, 32, 54, 50, 52, 51, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 51, 54, 56, 53, 52, 32, 51, 54, 54, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 53, 51, 55, 55, 57, 32, 32, 49, 48, 56, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 53, 56, 52, 49, 48, 32, 32, 51, 53, 57, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 54, 56, 56, 48, 51, 32, 32, 54, 57, 48, 50, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 49, 56, 54, 57, 48, 32, 32, 51, 51, 54, 50, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 50, 54, 56, 48, 54, 32, 49, 50, 51, 53, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 50, 49, 57, 55, 32, 49, 56, 56, 57, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 50, 50, 48, 50, 57, 32, 32, 51, 53, 53, 54, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 53, 56, 51, 52, 50, 32, 32, 54, 57, 56, 55, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 50, 53, 55, 49, 54, 32, 52, 50, 50, 48, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 50, 51, 57, 55, 50, 32, 32, 49, 57, 57, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 52, 56, 51, 54, 51, 32, 32, 55, 52, 49, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 50, 49, 55, 52, 55, 32, 32, 53, 53, 55, 50, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 50, 50, 53, 50, 51, 32, 32, 49, 52, 52, 57, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 50, 49, 55, 51, 54, 32, 32, 52, 51, 57, 52, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 51, 53, 48, 51, 50, 32, 52, 49, 56, 54, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 56, 57, 56, 54, 32, 32, 52, 51, 51, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 54, 56, 53, 55, 52, 32, 32, 54, 54, 54, 54, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 54, 57, 50, 57, 57, 32, 50, 48, 49, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 50, 50, 57, 55, 50, 32, 49, 57, 48, 51, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 51, 56, 54, 50, 32, 32, 50, 56, 50, 56, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 54, 57, 54, 51, 54, 32, 52, 54, 50, 52, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 52, 52, 50, 57, 49, 32, 32, 50, 50, 54, 57, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 53, 53, 50, 53, 54, 32, 32, 56, 48, 55, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 49, 55, 55, 56, 51, 32, 32, 54, 51, 54, 50, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 54, 49, 56, 54, 53, 32, 32, 55, 51, 53, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 50, 51, 55, 55, 53, 32, 52, 56, 54, 55, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 52, 53, 49, 57, 50, 32, 50, 54, 57, 52, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 54, 55, 48, 52, 50, 32, 32, 52, 48, 49, 48, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 51, 52, 52, 52, 32, 32, 53, 52, 54, 50, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 53, 51, 49, 51, 54, 32, 54, 56, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 50, 51, 57, 54, 57, 32, 32, 57, 55, 53, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 54, 57, 52, 55, 54, 32, 50, 52, 55, 52, 52, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 50, 55, 52, 49, 48, 32, 32, 49, 51, 52, 53, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 52, 53, 57, 49, 57, 32, 50, 54, 53, 55, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 53, 55, 51, 54, 54, 32, 32, 49, 55, 48, 52, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 49, 56, 56, 49, 52, 32, 51, 54, 49, 51, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 53, 54, 51, 52, 57, 32, 32, 53, 57, 52, 48, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 51, 52, 57, 48, 52, 32, 51, 51, 51, 55, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 49, 49, 56, 52, 54, 32, 53, 55, 48, 56, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 54, 52, 54, 53, 53, 32, 32, 54, 52, 54, 51, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 54, 48, 48, 56, 55, 32, 52, 49, 54, 57, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 51, 48, 48, 53, 48, 32, 32, 49, 48, 50, 55, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 53, 55, 57, 53, 53, 32, 50, 50, 55, 52, 53, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 32, 51, 55, 56, 55, 50, 32, 32, 52, 57, 50, 50, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 51, 49, 49, 49, 49, 32, 54, 52, 51, 56, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 49, 52, 56, 54, 48, 32, 32, 50, 56, 49, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 52, 52, 55, 54, 50, 32, 52, 56, 52, 53, 49, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 32, 54, 54, 55, 55, 53, 32, 32, 52, 49, 56, 51, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [51, 32, 50, 52, 51, 57, 57, 32, 50, 57, 57, 53, 56, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [50, 32, 32, 53, 48, 53, 55, 55, 32, 32, 54, 57, 53, 55, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [52, 32, 32, 51, 49, 57, 54, 49, 32, 32, 49, 48, 52, 52, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 53, 54, 56, 53, 57, 32, 49, 51, 56, 49, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 51, 49, 32, 50, 56, 50, 56, 51, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [53, 32, 32, 53, 52, 50, 53, 48, 32, 32, 53, 55, 55, 52, 57, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 56, 54, 51, 51, 32, 32, 57, 53, 48, 54, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [55, 32, 49, 48, 48, 49, 32, 50, 48, 48, 50, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 48, 32, 48, 10]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [48, 32, 49, 32, 50]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 54, 53, 53, 51, 54, 32, 50]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 50, 32, 54, 53, 53, 51, 54]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 48, 32, 50]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 50]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 32, 50, 32, 51]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [116, 101, 120, 116]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 50, 32, 51, 32, 52]}]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": []}]}
+{"fn": "tune_marker_identity", "args": ["text"]}
+{"fn": "tune_marker_identity", "args": [null]}
+{"fn": "tune_marker_identity", "args": [{"$bytes": [49, 32, 50, 32, 51, 120]}]}
+{"fn": "tune_reacquire_decision", "args": [true, false, 0]}
+{"fn": "tune_reacquire_decision", "args": [true, false, 1]}
+{"fn": "tune_reacquire_decision", "args": [false, false, 0]}
+{"fn": "tune_reacquire_decision", "args": [true, true, 0]}
+{"fn": "tune_reacquire_decision", "args": [true, false, 2]}
+{"fn": "tune_reacquire_decision", "args": [true, false, 3]}
+{"fn": "tv_relay_availability", "args": [["http://127.0.0.1:8443/stream/news"], true, false]}
+{"fn": "tv_relay_availability", "args": [["http://127.0.0.1:8443/stream/news"], false, false]}
+{"fn": "tv_relay_availability", "args": [["http://127.0.0.1:8443/stream/news"], true, true]}
+{"fn": "tv_relay_availability", "args": [[], true, false]}
+{"fn": "unusable_frontend_note", "args": ["T-HD", 2, ["T2"], true, 2]}
+{"fn": "usable_source_names", "args": [[{"device": "usb0", "configs": "not a list"}, {"device": "usb0", "configs": [{"name": "T"}]}]]}
+{"fn": "usable_source_names", "args": [[{"device": "usb0"}, {"device": "usb0", "configs": [{"name": "T"}]}]]}
+{"fn": "usable_source_names", "args": [[{"device": "usb0", "configs": []}, {"device": "usb0", "configs": [{"name": "T2"}]}]]}
+{"fn": "usable_source_names", "args": [[{"device": "usb0", "configs": [{"name": "T"}, {"name": ""}, {"name": null}]}, {"device": null, "configs": [{"name": "T2"}]}]]}

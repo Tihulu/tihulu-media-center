@@ -1,0 +1,110 @@
+{
+ "schema": "portable-next-evidence/1",
+ "feature": "media.audio.track",
+ "date": "2026-12-02",
+ "worktree": "media-acceptance-fixes/worktrees/portable-next",
+ "branch": "feat/portable-next",
+ "head_at_start": "13e90a2",
+ "head_at_finish": "13e90a2",
+ "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no non-loopback traffic, no subagents",
+ "frozen_legacy_reference": {
+  "repo_snapshot": "7821769eb7aed576dd426ec18ffce3696d93a00d (stable-first-local-2026-11-12, frozen baseline)",
+  "track_preferences.py": "DVB audio/teletext descriptor selection: only a broadcaster-labelled unambiguous track is chosen, ambiguity stays manual",
+  "captions_overlay.py:1593-1608": "\"Whisper source audio channel\" QComboBox (Automatic + broadcaster audio elementary-stream PIDs) feeding the analysis",
+  "subtitle_tracks.py": "BroadcastAudioTrack descriptors (pid, language, visual_impaired) sorted for the picker",
+  "browser_port_boundary": "a browser has no PAT/PMT route; the element's SHIPPED audioTracks API is the only real audio-track source, and the selection enables the picked track and disables the others through that same API"
+ },
+ "tests": {
+  "runner": "node --test (browser-less contract/state tests only, node:test + node:assert)",
+  "baseline": {
+   "command": "node --test *.test.js",
+   "tests": 484,
+   "suites": 94,
+   "pass": 484,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0
+  },
+  "final": {
+   "command": "node --test *.test.js",
+   "tests": 508,
+   "suites": 97,
+   "pass": 508,
+   "fail": 0,
+   "cancelled": 0,
+   "skipped": 0,
+   "todo": 0,
+   "duration_ms": 389
+  },
+  "new_module": {
+   "command": "node --test audio-track.test.js",
+   "tests": 24,
+   "suites": 3,
+   "pass": 24,
+   "fail": 0
+  },
+  "per_module_syntax": "node --check run independently for state.js, app.js, media-audio.js, audio-track.test.js, dom-contract.test.js: all OK",
+  "warnings": "no ResourceWarnings from the new module and normal process exit; the two ExperimentalWarning MockTimers notices come from the pre-existing fullfile-client tests and are not new",
+  "end_to_end_smoke": {
+   "harness": "scratch fake-DOM integration smoke outside the repo (/tmp/opencode/audio-track-smoke.mjs) driving the SHIPPED app.js: initial hidden+disabled -> Open File load (paused) -> loadedmetadata with 3 real audioTracks -> track selection (only the picked track enabled) -> volume/mute unchanged alongside -> single-track disabled+stated -> no-API hidden -> second source retires the list -> new source republishes",
+   "result": "SMOKE OK",
+   "bugs_it_caught": [
+    "the smoke's first run proved the selector correctly stays disabled until a source is actually loaded (the honest !hasMedia rule); the harness sequencing was fixed, not the implementation",
+    "state.js labeled an unlabeled collected track 'Audio element:2' while app.js labeled it 'Audio 3' (the element's 1-based index); normalized in state.js and locked by the tests"
+   ],
+   "assertions": 45,
+   "play_calls": 0,
+   "network_calls": 0
+  }
+ },
+ "implementation": {
+  "state.js": "defaultState.audio = { tracks: [], activeTrack: null }; setAudioTracks publishes the BOUNDED real list (MAX_AUDIO_TRACKS=32 first entries, malformed entries dropped, label <= MAX_AUDIO_TRACK_LABEL_CHARS=200, language <= 32, unlabeled entries get the collector's 1-based 'Audio N' fallback), keeps a surviving selection else selects the FIRST track (the element default), and an empty list selects nothing; setAudioTrack selects only an id of the CURRENT list; all three loaders (loadMediaInternal, setExternalMediaSourceInternal, unloadMedia) retire tracks+selection (stale-select source guard)",
+  "app.js": "#audio-track select bound to collectAudioTracks (real element audioTracks API, guarded by the API check and addtrack/removetrack listeners mirroring captions), refreshAudioTracks on loadedmetadata, handleAudioTrackChange -> setAudioTrack + applyAudioTrackSelection (track.enabled on the picked track, the others disabled, refused setters caught), updateAudioTrackOptions rebuilds on track identity (never a stale count), render keeps the selector HIDDEN without the API or without real tracks and DISABLED for a loaded-but-single-track source (stated), enabled with 2+ tracks; value mirrors the state",
+  "index.html": "one <select id=\"audio-track\" aria-label=\"Audio track\" hidden disabled> with the 'No audio tracks' fallback inside the audio-controls group; volume/mute markup untouched",
+  "dom-contract.test.js": "'audio-track' added to the HTML/JS element-ID parity list"
+ },
+ "cp62_integration": "media-audio.js (volume/mute) is unchanged and still the single owner: audio-track.test.js asserts it has no audioTracks dependency and no imports, that app.js creates the controls exactly once, and that the new selector never writes volume, muted, playbackRate or setEnabled; the smoke confirms volume/mute keep working while the track selection runs",
+ "asr_translation_unchanged": "the generated ASR/whole-file and translation overlay render blocks, the user Stop path and the playlist queue are untouched; audio-track.test.js asserts their shipped anchors still exist and that the new block never references them",
+ "no_autoplay": "audio selection never plays; the shipped app.js had exactly one videoPlayer.play() call site before and after (the transport toggle), and the smoke counted zero play() calls across the whole flow",
+ "new_tests_added": 24,
+ "changed_paths": [
+  "portable/ui/state.js",
+  "portable/ui/app.js",
+  "portable/ui/index.html",
+  "portable/ui/dom-contract.test.js",
+  "portable/ui/audio-track.test.js",
+  "docs/portable-next/CHECKPOINTS.md",
+  "docs/portable-next/evidence/audio-track-select-20261202.json",
+  "docs/portable-next/feature-preservation.json"
+ ],
+ "unchanged_paths": [
+  "portable/ui/media-audio.js",
+  "portable/ui/media-audio.test.js",
+  "portable/ui/styles.css",
+  "portable/ui/bridge-client.js",
+  "portable/ui/analysis-client.js",
+  "portable/ui/analysis-adapter.js",
+  "portable/bridge/**",
+  "portable/host/**",
+  "installer/**, packaging/**, source/**, tools/**"
+ ],
+ "registry": {
+  "status_changed": true,
+  "feature": "media.audio.track",
+  "from": "MISSING",
+  "to": "PARTIAL",
+  "data_fixture_verified": false,
+  "blocker_count_unchanged": true,
+  "release_hold": true,
+  "guard_command": "python3 portable/preservation/guard.py --check",
+  "guard_result": "ok:true with candidate PARTIAL 13->14, MISSING 42->41"
+ },
+ "limitations": [
+  "browser-less contract/state tests plus a scratch fake-DOM smoke; no Qt window, no native acceptance and no physical-device acceptance",
+  "the browser audioTracks API is not universal (Firefox exposes none): the selector then stays hidden and no track is selectable — the honest empty state",
+  "a refused per-track enabled setter leaves the element's own track playing; the UI never claims a change the platform declined",
+  "the frozen legacy audio picker selects an analysis source channel (broadcaster PID) and persists a preference; this port has no PAT/PMT route and no settings persistence, so that half of the legacy feature is not covered",
+  "registry row is PARTIAL, not PRESERVED: no data fixture verified; final independent review and CI remain separate gates; installation, merge and release stay HOLD"
+ ]
+}

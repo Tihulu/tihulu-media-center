@@ -1,0 +1,109 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../portable/analysis",
+  "unit": "tv_timeshift.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "tv-timeshift-rs",
+  "exports": [
+    {
+      "name": "effective_cue_config",
+      "file": "tv_timeshift.py",
+      "line": 168,
+      "params": [
+        {
+          "name": "config",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "native_status",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "timeshift_write_fifo_reset",
+      "file": "tv_timeshift.py",
+      "line": 247,
+      "params": [],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "capped_tooltip",
+      "file": "tv_timeshift.py",
+      "line": 284,
+      "params": [
+        {
+          "name": "requested_ms",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "effective_ms",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "capped_status_suffix",
+      "file": "tv_timeshift.py",
+      "line": 297,
+      "params": [
+        {
+          "name": "effective_ms",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "requested_ms",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "capped",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "CaptionConfig",
+      "file": "tv_timeshift.py",
+      "line": 122,
+      "reason": "class: decorated with `@dataclass`, public class attribute `audio_language`, public class attribute `audio_pid`, public class attribute `automatic_sync`, public class attribute `background_color`, public class attribute `break_speaker_lines`, public class attribute `font_px`, public class attribute `live_priority`, public class attribute `mode`, public class attribute `music_transcription`, public class attribute `offset_ms`, public class attribute `on_video`, public class attribute `opacity`, public class attribute `page`, public class attribute `playback_delay_ms`, public class attribute `position`, public class attribute `readable_pacing`, public class attribute `render_mode`, public class attribute `revision`, public class attribute `separate_overlapping_voices`, public class attribute `show_original`, public class attribute `show_sound_events`, public class attribute `show_speaker_numbers`, public class attribute `show_translation`, public class attribute `show_voice_types`, public class attribute `source`, public class attribute `speaker_aliases`, public class attribute `speaker_enabled`, public class attribute `speaker_provider`, public class attribute `speech_priority`, public class attribute `spoken_auto`, public class attribute `target_languages`, public class attribute `target`, public class attribute `teletext_language`, public class attribute `teletext_pid`, public class attribute `text_color`, public class attribute `text_opacity`"
+    }
+  ],
+  "messages": true
+}

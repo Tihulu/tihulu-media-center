@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+[package]
+name = "tihulu-playback-core"
+version = "0.3.0-alpha.1"
+edition = "2021"
+description = "Platform-neutral playback hold, cue scheduling and typed media time core (alpha prototype, not wired to any application)"
+license = "GPL-2.0-or-later"
+repository = "https://github.com/Tihulu/tihulu-media-center"
+readme = "README.md"
+
+# Portable core is a pure library: no binaries, no OS paths, no GUI, no network,
+# no hardware and no external crate dependencies. Standard library only.
+[lib]
+path = "src/lib.rs"
+
+[dependencies]

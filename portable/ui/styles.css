@@ -1,0 +1,1060 @@
+/* Main Styles — TIHULU Portable UI */
+
+/* Robust hidden attribute — must override all author display declarations */
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  --bg-primary: #f5f5f5;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #eeeeee;
+  --text-primary: #1a1a1a;
+  --text-secondary: #4a4a4a;
+  --text-muted: #757575;
+  --accent: #1976d2;
+  --accent-hover: #1565c0;
+  --accent-focus: rgba(25, 118, 210, 0.25);
+  --border-color: #d0d0d0;
+  --disabled-bg: #f0f0f0;
+  --disabled-text: #9e9e9e;
+  --error-bg: #fdeaea;
+  --error-text: #c62828;
+  --error-border: #ef9a9a;
+  --status-ok: #2e7d32;
+  --status-warn: #f57f17;
+  --status-idle: #757575;
+  --panel-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --focus-ring: 0 0 0 3px var(--accent-focus);
+  --transition-fast: 120ms ease;
+  --transition-normal: 200ms ease;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-primary: #121212;
+    --bg-secondary: #1e1e1e;
+    --bg-tertiary: #2d2d2d;
+    --text-primary: #e0e0e0;
+    --text-secondary: #b0b0b0;
+    --text-muted: #888;
+    --accent: #64b5f6;
+    --accent-hover: #90caf9;
+    --accent-focus: rgba(100, 181, 246, 0.3);
+    --border-color: #444;
+    --disabled-bg: #2d2d2d;
+    --disabled-text: #666;
+    --error-bg: #3d1a1a;
+    --error-text: #ef9a9a;
+    --error-border: #5c2a2a;
+    --panel-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.app-header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  padding: var(--space-sm) var(--space-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  box-shadow: var(--panel-shadow);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.main-nav {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.nav-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.nav-btn:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.nav-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.nav-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+
+.nav-btn[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.nav-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.header-actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-left: auto;
+}
+
+/* Buttons */
+.primary-btn {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.primary-btn:hover {
+  background: var(--accent-hover);
+}
+
+.primary-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.secondary-btn {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.secondary-btn:hover:not(:disabled) {
+  background: var(--border-color);
+}
+
+.secondary-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.secondary-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.transport-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.transport-btn:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+}
+
+.transport-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.transport-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.transport-btn svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.primary-transport {
+  background: var(--accent);
+  color: white;
+  padding: var(--space-sm) var(--space-md);
+}
+
+.primary-transport:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.primary-transport:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* Main content */
+.app-main {
+  flex: 1;
+  padding: var(--space-md);
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.content-panel {
+  display: none;
+}
+
+.content-panel:not([hidden]) {
+  display: block;
+  animation: fadeIn var(--transition-normal);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content-panel:not([hidden]) {
+    animation: none;
+  }
+}
+
+/* Video container */
+.video-container {
+  background: #000;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  min-height: 300px;
+  margin-bottom: var(--space-md);
+}
+
+/* ------------------------------------------------------------------ *
+ * Playback surface modes (playback.surface, CP84)
+ *
+ * A SESSION-ONLY layout choice over the EXISTING panels only: every mode
+ * is ONE class on the shipped media panel, and no mode ever creates a
+ * window, a popup, an iframe or a fullscreen request. The <video> element,
+ * the caption overlays inside the video container and every control are
+ * the SAME nodes in all three modes — only the layout class differs, so a
+ * mode switch can never disturb playback.
+ * ------------------------------------------------------------------ */
+
+.surface-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.surface-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+#surface-notice {
+  margin-bottom: var(--space-md);
+}
+
+/* NORMAL: the shipped stacked layout (the class is applied for symmetry —
+   it carries no rules so the default rendering is byte-identical). */
+.surface-mode-normal {
+  /* intentionally empty: the shipped layout is the baseline */
+}
+
+/* THEATER: the video surface grows inside the same window; the caption
+   overlays scale with it. Nothing moves out of this document. */
+.surface-mode-theater > .video-container {
+  width: 100%;
+  min-height: 55vh;
+  aspect-ratio: 16 / 9;
+}
+
+.surface-mode-theater .caption-overlay,
+.surface-mode-theater .translated-overlay,
+.surface-mode-theater #external-subtitle-overlay {
+  font-size: clamp(1.1rem, 3.2vw, 2rem);
+}
+
+/* SPLIT: the video surface sits beside the caption controls in ONE window.
+   Every other child of the panel spans the full width below them, so the
+   transport bar, the audio row, the queues and the status bar keep their
+   shipped order and width. */
+.surface-mode-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(15rem, 1fr);
+  gap: var(--space-sm) var(--space-md);
+  align-items: start;
+}
+
+.surface-mode-split > * {
+  grid-column: 1 / -1;
+}
+
+.surface-mode-split > .video-container {
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: 0;
+}
+
+.surface-mode-split > .caption-controls {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+}
+
+@media (max-width: 768px) {
+  .surface-mode-split > .video-container,
+  .surface-mode-split > .caption-controls {
+    grid-column: 1 / -1;
+  }
+}
+
+.video-element {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.empty-state,
+.error-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-xl);
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.empty-state p {
+  font-size: 1.1rem;
+}
+
+.empty-hint {
+  font-size: 0.9rem !important;
+  color: var(--text-muted) !important;
+}
+
+.error-state {
+  background: var(--error-bg);
+  color: var(--error-text);
+  border: 1px solid var(--error-border);
+}
+
+.error-message {
+  max-width: 400px;
+}
+
+/* Transport controls */
+.transport-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.time-display {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  min-width: 120px;
+  justify-content: center;
+}
+
+.seek-slider {
+  flex: 1;
+  min-width: 200px;
+  max-width: 400px;
+  accent-color: var(--accent);
+}
+
+.seek-slider:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+/* Caption controls */
+.caption-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.caption-fieldset {
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.caption-fieldset legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.toggle-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.toggle-label input[type="checkbox"] {
+  appearance: none;
+  width: 36px;
+  height: 20px;
+  background: var(--disabled-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  position: relative;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.toggle-label input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.toggle-label input[type="checkbox"]::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  transition: transform var(--transition-fast);
+}
+
+.toggle-label input[type="checkbox"]:checked::after {
+  transform: translateX(16px);
+}
+
+.toggle-label input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.toggle-label input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.toggle-text {
+  user-select: none;
+}
+
+.caption-fieldset select {
+  padding: var(--space-xs) var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  min-width: 200px;
+}
+
+.caption-fieldset select:disabled {
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+}
+
+.caption-fieldset select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Options panel */
+.options-panel {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  margin-bottom: var(--space-md);
+  animation: slideDown var(--transition-normal);
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.appearance-fieldset {
+  border: none;
+}
+
+.appearance-fieldset legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-weight: 600;
+  margin-bottom: var(--space-md);
+}
+
+.demo-badge {
+  background: var(--accent);
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.demo-notice {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: var(--space-md);
+  font-style: italic;
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.option-row label {
+  min-width: 100px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.option-row input[type="range"] {
+  flex: 1;
+  min-width: 150px;
+  accent-color: var(--accent);
+}
+
+.option-row output {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  min-width: 50px;
+  text-align: right;
+}
+
+.option-row input[type="color"] {
+  width: 40px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.option-row select {
+  flex: 1;
+  min-width: 150px;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.option-row select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.demo-caption-preview {
+  margin-top: var(--space-md);
+  padding: var(--space-md);
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-color);
+}
+
+.demo-caption-preview .preview-text {
+  font-size: 1.1rem;
+  font-weight: 500;
+  text-align: center;
+  color: var(--caption-color, #fff);
+  font-family: var(--font-system);
+}
+
+/* Status bar */
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.status-item::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--status-idle);
+  flex-shrink: 0;
+}
+
+.status-item.playing::before {
+  background: var(--status-ok);
+}
+
+.status-item.paused::before {
+  background: var(--status-warn);
+}
+
+.analysis-status.active::before {
+  background: var(--accent);
+}
+
+.backend-status::before {
+  background: var(--text-muted);
+}
+
+.buffering-status::before {
+  background: var(--accent);
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buffering-status::before {
+    animation: none;
+  }
+}
+
+/* Unavailable notice */
+.unavailable-notice {
+  text-align: center;
+  padding: var(--space-xl);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.unavailable-notice h2 {
+  margin-bottom: var(--space-md);
+  color: var(--text-primary);
+}
+
+.unavailable-notice p {
+  color: var(--text-secondary);
+  margin-bottom: var(--space-sm);
+}
+
+.limitation-notice {
+  font-size: 0.85rem;
+  color: var(--text-muted) !important;
+  font-style: italic;
+}
+
+/* Footer */
+.app-footer {
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  padding: var(--space-md);
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.audio-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block: var(--space-sm);
+}
+
+.audio-controls input[type="range"] {
+  width: min(12rem, 45vw);
+  accent-color: var(--accent);
+}
+
+/* The visible playlist queue (legacy append semantics; nothing auto-plays). */
+.playlist-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-block: var(--space-sm);
+}
+
+.playlist-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.playlist-title {
+  font-weight: 600;
+  margin-inline-end: auto;
+}
+
+.playlist-items {
+  list-style: decimal inside;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: var(--space-sm);
+  max-height: 10rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+}
+
+.playlist-items li {
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.playlist-items li:hover {
+  background: var(--bg-tertiary);
+}
+
+.playlist-items li[aria-current="true"] {
+  background: var(--accent-focus);
+  font-weight: 600;
+}
+
+/* The format/codec capability report (media.codecs): ADVISORY answers from
+   the shipped element's own canPlayType over a fixed, bounded list. The rows
+   are a REPORT, never a selector: no pointer cursor, no activation, and the
+   playlist hover highlight is neutralised so nothing looks clickable. */
+#codec-report-rows {
+  list-style: none;
+}
+
+.playlist-items li.codec-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  cursor: default;
+}
+
+.playlist-items li.codec-row:hover {
+  background: transparent;
+}
+
+.playlist-items li.codec-row-empty {
+  cursor: default;
+  color: var(--text-muted);
+}
+
+.codec-row-name {
+  font-variant-numeric: tabular-nums;
+}
+
+.codec-row-state {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+/* One honest state, one color. The four states are never merged. */
+.codec-can { color: var(--status-ok); }
+.codec-maybe { color: var(--status-warn); }
+.codec-cannot { color: var(--error-text); }
+.codec-unknown { color: var(--text-muted); }
+
+@media (prefers-color-scheme: dark) {
+  /* The two status colors the dark theme does not carry would stay unreadable
+     on the dark surface; the dark theme carries its own readable pair. */
+  .codec-can { color: #66bb6a; }
+  .codec-maybe { color: #ffb74d; }
+}
+
+/* The session-only UI language selector (bounded en/tr/de catalog). */
+.language-select {
+  width: min(8rem, 30vw);
+  accent-color: var(--accent);
+}
+
+.footer-notice {
+  margin-top: var(--space-xs);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .app-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-actions {
+    margin-left: 0;
+    justify-content: center;
+  }
+
+  .main-nav {
+    justify-content: center;
+  }
+
+  .transport-controls {
+    justify-content: center;
+  }
+
+  .seek-slider {
+    max-width: none;
+    order: 99;
+    width: 100%;
+  }
+
+  .caption-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .caption-fieldset {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .option-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .option-row label {
+    min-width: auto;
+  }
+}
+
+/* Caption overlay - live, follows media clock, independent of processing state */
+.caption-overlay {
+  position: absolute;
+  bottom: var(--space-lg);
+  left: var(--space-md);
+  right: var(--space-md);
+  pointer-events: none;
+  z-index: 10;
+  text-align: center;
+  font-family: var(--font-system);
+  font-size: clamp(1rem, 3vw, 1.5rem);
+  font-weight: 500;
+  color: var(--caption-color, #fff);
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+  line-height: 1.4;
+  max-height: 40vh;
+  overflow: hidden;
+  transition: opacity var(--transition-fast);
+}
+
+.caption-overlay[hidden] {
+  display: none !important;
+}
+
+/* ASR button and status */
+.caption-controls {
+  gap: var(--space-sm);
+}
+
+#asr-btn {
+  flex-shrink: 0;
+}
+
+#asr-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+#asr-btn[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.asr-status {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  min-width: 140px;
+  text-align: center;
+}
+
+.asr-status.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.asr-status.error {
+  color: var(--error-text);
+  background: var(--error-bg);
+  border-color: var(--error-border);
+}
+
+@media (max-width: 768px) {
+  .caption-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-sm);
+  }
+
+  .caption-fieldset {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #asr-btn, #translation-btn {
+    width: 100%;
+  }
+
+  .asr-status, .translation-status {
+    text-align: center;
+  }
+}
+
+/* Translated caption overlay - separate from original, avoids overlap */
+/* Positioned above original caption overlay when both visible */
+.translated-overlay {
+  position: absolute;
+  top: var(--space-lg);
+  left: var(--space-md);
+  right: var(--space-md);
+  pointer-events: none;
+  z-index: 11; /* above caption-overlay */
+  text-align: center;
+  font-family: var(--font-system);
+  font-size: clamp(0.9rem, 2.5vw, 1.3rem);
+  font-weight: 500;
+  color: var(--caption-color, #fff);
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+  line-height: 1.4;
+  max-height: 30vh;
+  overflow: hidden;
+  transition: opacity var(--transition-fast);
+  opacity: 0.95; /* slightly transparent to distinguish from original */
+}
+
+.translated-overlay[hidden] {
+  display: none !important;
+}
+
+/* Translation button and status */
+#translation-btn {
+  flex-shrink: 0;
+}
+
+#translation-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+#translation-btn[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.translation-status {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  min-width: 180px;
+  text-align: center;
+}
+
+.translation-status.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.translation-status.error {
+  color: var(--error-text);
+  background: var(--error-bg);
+  border-color: var(--error-border);
+}

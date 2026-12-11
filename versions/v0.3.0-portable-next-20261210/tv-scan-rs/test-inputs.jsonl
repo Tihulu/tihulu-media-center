@@ -1,0 +1,271 @@
+{"fn": "auto_t2_normal_applies", "args": [true, "DvbT", ""]}
+{"fn": "auto_t2_normal_applies", "args": [true, "DvbT", "Astra 19.2E"]}
+{"fn": "auto_t2_normal_applies", "args": [true, "DvbT", "Channels / Antenna Scan"]}
+{"fn": "auto_t2_normal_applies", "args": [false, "DvbC", ""]}
+{"fn": "auto_t2_normal_applies", "args": [false, "DvbS", ""]}
+{"fn": "auto_t2_normal_applies", "args": [false, "DvbT", ""]}
+{"fn": "auto_t2_normal_applies", "args": [false, "ATSC", ""]}
+{"fn": "channels_menu_label", "args": []}
+{"fn": "default_scan_source_index", "args": [true, "DvbT", "", 0]}
+{"fn": "default_scan_source_index", "args": [true, "DvbT", "Astra 19.2E", 4]}
+{"fn": "default_scan_source_index", "args": [false, "DvbC", "", 2]}
+{"fn": "default_scan_source_index", "args": [false, "DvbS", "", 2]}
+{"fn": "default_scan_source_index", "args": [false, "DvbT", "", 2]}
+{"fn": "default_scan_source_index", "args": [false, "ATSC", "", 2]}
+{"fn": "default_scan_source_index", "args": [false, "DvbC", "", 4]}
+{"fn": "dialog_accepted_steps", "args": [false]}
+{"fn": "dialog_accepted_steps", "args": [true]}
+{"fn": "dvb_menu_actions", "args": []}
+{"fn": "found_channel_allowed", "args": [null]}
+{"fn": "found_channel_allowed", "args": ["channel"]}
+{"fn": "full_scan_confirmed", "args": ["no"]}
+{"fn": "full_scan_confirmed", "args": ["yes"]}
+{"fn": "full_scan_confirmed", "args": [""]}
+{"fn": "full_scan_confirmed", "args": [null]}
+{"fn": "full_scan_confirmed", "args": ["Yes"]}
+{"fn": "full_scan_confirmed", "args": ["YES"]}
+{"fn": "full_scan_confirmed", "args": [0]}
+{"fn": "full_scan_confirmed", "args": [false]}
+{"fn": "full_scan_confirmed", "args": ["yes\n"]}
+{"fn": "full_scan_confirmed", "args": ["No"]}
+{"fn": "full_scan_plan", "args": [false, true, "no"]}
+{"fn": "full_scan_plan", "args": [false, true, "yes"]}
+{"fn": "full_scan_plan", "args": [false, true, null]}
+{"fn": "full_scan_plan", "args": [false, true, ""]}
+{"fn": "full_scan_plan", "args": [false, false, "no"]}
+{"fn": "full_scan_plan", "args": [true, true, "no"]}
+{"fn": "full_scan_plan", "args": [false, true, "No"]}
+{"fn": "full_scan_plan", "args": [false, true, 0]}
+{"fn": "full_scan_plan", "args": [false, true, false]}
+{"fn": "full_scan_plan", "args": [true, true, "yes"]}
+{"fn": "full_scan_request_decision", "args": [false, true]}
+{"fn": "full_scan_request_decision", "args": [true, true]}
+{"fn": "full_scan_request_decision", "args": [true, false]}
+{"fn": "full_scan_request_decision", "args": [false, false]}
+{"fn": "full_scan_request_needs_confirmation", "args": [true]}
+{"fn": "full_scan_request_needs_confirmation", "args": [false]}
+{"fn": "is_scanning", "args": [false]}
+{"fn": "is_scanning", "args": [true]}
+{"fn": "is_scanning", "args": [null]}
+{"fn": "is_scanning", "args": ["DvbScan worker"]}
+{"fn": "release_settle_delay_ms", "args": []}
+{"fn": "scan_dialog_open_decision", "args": [false]}
+{"fn": "scan_dialog_open_decision", "args": [true]}
+{"fn": "scan_dialog_teardown_steps", "args": [null, false]}
+{"fn": "scan_dialog_teardown_steps", "args": [null, true]}
+{"fn": "scan_dialog_teardown_steps", "args": ["device0", true]}
+{"fn": "scan_dialog_teardown_steps", "args": ["device0", false]}
+{"fn": "scan_dialog_window_contract", "args": []}
+{"fn": "scan_finish_allowed", "args": [false]}
+{"fn": "scan_finish_allowed", "args": [true]}
+{"fn": "scan_owner_refusal", "args": ["tune_channel", true, false]}
+{"fn": "scan_owner_refusal", "args": ["instant_record", true, false, true]}
+{"fn": "scan_owner_refusal", "args": ["configure_dvb", true, false]}
+{"fn": "scan_owner_refusal", "args": ["tune_channel", true, true, true]}
+{"fn": "scan_owner_refusal", "args": ["instant_record", true, true, true]}
+{"fn": "scan_owner_refusal", "args": ["instant_record", true, true, false]}
+{"fn": "scan_owner_refusal", "args": ["", true, true]}
+{"fn": "scan_owner_refusal", "args": ["scan", true, true]}
+{"fn": "scan_owner_refusal", "args": ["play_channel", true, true]}
+{"fn": "scan_owner_refusal", "args": ["tune", true, true]}
+{"fn": "scan_owner_refusal", "args": [null, true, true]}
+{"fn": "scan_owner_refusal", "args": [1, true, true]}
+{"fn": "scan_owner_refusal", "args": ["configure_dvb", false, true]}
+{"fn": "scan_owner_refusal", "args": ["tune_channel", false, false]}
+{"fn": "scan_owner_refusal", "args": ["tune_channel", false, true]}
+{"fn": "scan_owner_refusal", "args": ["tune_channel", true, true]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n{\n    SqlKey sqlKey(1);\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey) || !sqlKey.isSqlKeyValid()) {\n            sqlKey = SqlKey(123);\n        }\n    }\n    return sqlKey;\n}\n"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n{\n    SqlKey sqlKey(1);\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        while (container.contains(sqlKey) || !sqlKey.isSqlKeyValid()) {\n            sqlKey = SqlKey(123);\n        }\n    }\n    return sqlKey;\n}\n"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n{\n    SqlKey sqlKey(1);\n    if (true) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey) || !sqlKey.isSqlKeyValid()) {\n            sqlKey = SqlKey(123);\n        }\n    }\n    return sqlKey;\n}\n"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n{\n    SqlKey sqlKey(1);\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::next(container.constEnd()).key().sqlKey + 1);\n        while (container.contains(sqlKey) || !sqlKey.isSqlKeyValid()) {\n            sqlKey = SqlKey(123);\n        }\n    }\n    return sqlKey;\n}\n"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n{\n    SqlKey sqlKey(1);\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1), std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey) || !sqlKey.isSqlKeyValid()) {\n            sqlKey = SqlKey(123);\n        }\n    }\n    return sqlKey;\n}\n"]}
+{"fn": "sql_free_key_fixed", "args": ["class Unrelated {};\n"]}
+{"fn": "sql_free_key_fixed", "args": [""]}
+{"fn": "sql_free_key_fixed", "args": ["sqlFindFreeKey(std::prev(container.constEnd()))"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n    }\n\n    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n{\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["\n        }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n        }\n    if (!container.isEmpty()) {\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n}\n        while (container.contains(sqlKey)) {\n    }\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n        while (container.contains(sqlKey)) {\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["}\n        }\n{\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n\n    return sqlKey;\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n\n        while (container.contains(sqlKey)) {\n    if (!container.isEmpty()) {\n        }\n{\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["}\n\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {\n\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n        while (container.contains(sqlKey)) {\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["\n    }\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["{\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);\n}\n\n    }"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        }"]}
+{"fn": "sql_free_key_fixed", "args": ["{"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n\n{\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n\n    return sqlKey;\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n        while (container.contains(sqlKey)) {\n    if (!container.isEmpty()) {\n{\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n}\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {\n\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n{\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    }\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n    return sqlKey;\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    SqlKey sqlKey(1);\n    }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n}\n    if (!container.isEmpty()) {\n    }"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        }"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n        while (container.contains(sqlKey)) {\n    }\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        }\n    return sqlKey;\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["{\n    }\n        }\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n\n    return sqlKey;\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {\n        }\n        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n{\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n}\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {\n        }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["\n    if (!container.isEmpty()) {\n}\n    return sqlKey;\n    SqlKey sqlKey(1);\n    }"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["\n    }"]}
+{"fn": "sql_free_key_fixed", "args": ["    }"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n    if (!container.isEmpty()) {\n    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n\n    SqlKey sqlKey(1);\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n}\n        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n}\n    return sqlKey;\n{\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n        while (container.contains(sqlKey)) {\n}\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n{\n        }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["{\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        }\n\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n    }\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["\n    return sqlKey;\n        while (container.contains(sqlKey)) {\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["}\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    }"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["}"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n        }\n    }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["\n    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n}\n    }\n\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n    return sqlKey;\n        }\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n\n{\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n        }\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n    return sqlKey;\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n}\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n\n    }"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    SqlKey sqlKey(1);\n    return sqlKey;\n}\n\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {\n        }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n\n    }\n    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["{\n}\n"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n\n    }\n}\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        }\n        while (container.contains(sqlKey)) {\n    return sqlKey;\n"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        }\n    if (!container.isEmpty()) {\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n        }\n    if (!container.isEmpty()) {\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["{\n    return sqlKey;\n    }\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["{\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["}\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    }\n    return sqlKey;\n    SqlKey sqlKey(1);\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["}\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    }\n{\n        }\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n\n        while (container.contains(sqlKey)) {\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n{\n        while (container.contains(sqlKey)) {\n    }\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n"]}
+{"fn": "sql_free_key_fixed", "args": ["        }"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {\n        while (container.contains(sqlKey)) {\n    }\n    return sqlKey;\n\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n}\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n    if (!container.isEmpty()) {\n\n    SqlKey sqlKey(1);\n    return sqlKey;\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n{\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["{\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        }\n    }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    return sqlKey;\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n{\n        }\n    }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    SqlKey sqlKey(1);\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    return sqlKey;\n        while (container.contains(sqlKey)) {\n    SqlKey sqlKey(1);\n    if (!container.isEmpty()) {\n        }\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n        while (container.contains(sqlKey)) {\n    if (!container.isEmpty()) {\n}\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["}\n    SqlKey sqlKey(1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["}\n    return sqlKey;\n\n    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n    return sqlKey;\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    }\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    }"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    }\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n\n    if (!container.isEmpty()) {\n        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    }\n{\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n{\n}\n\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        }"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    }"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    if (!container.isEmpty()) {\n        while (container.contains(sqlKey)) {\n        }\n    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n    }\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    SqlKey sqlKey(1);\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        }\n"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["    if (!container.isEmpty()) {\n    SqlKey sqlKey(1);\n    return sqlKey;\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n}\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    }\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n    return sqlKey;\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n{\n    SqlKey sqlKey(1);\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n{\n    if (!container.isEmpty()) {\n    SqlKey sqlKey(1);\n}\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n{\n}\n    if (!container.isEmpty()) {\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n{\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["{\n    SqlKey sqlKey(1);\n}\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n\n    }\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["}\n        }\n    return sqlKey;\n{\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["{\n    SqlKey sqlKey(1);\n    return sqlKey;\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n{\n    }\n\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        while (container.contains(sqlKey)) {\n    return sqlKey;\n        }\n    if (!container.isEmpty()) {\n}\n"]}
+{"fn": "sql_free_key_fixed", "args": ["}\n        while (container.contains(sqlKey)) {\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        }\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["\n    if (!container.isEmpty()) {\n{\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    return sqlKey;\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    return sqlKey;\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n    SqlKey sqlKey(1);\n{\n    if (!container.isEmpty()) {\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    }\n\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    }\n    if (!container.isEmpty()) {\n        }\n    SqlKey sqlKey(1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    }\n    return sqlKey;\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n    SqlKey sqlKey(1);\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["\n    return sqlKey;\n}\n        }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    }\n{\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n}\n    }\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["    return sqlKey;\n\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["\n        }\n    if (!container.isEmpty()) {\n        while (container.contains(sqlKey)) {\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    return sqlKey;\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n{\n"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n}\n    SqlKey sqlKey(1);\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n{\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["template<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n        }"]}
+{"fn": "sql_free_key_fixed", "args": ["{\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["    }\n    SqlKey sqlKey(1);\n{\n    if (!container.isEmpty()) {\n    return sqlKey;\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n{\n}\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n"]}
+{"fn": "sql_free_key_fixed", "args": ["\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        }\n    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    return sqlKey;\n{"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n\n    }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        }\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n}\n    return sqlKey;\n{\n        }"]}
+{"fn": "sql_free_key_fixed", "args": ["\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["\n    SqlKey sqlKey(1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n    return sqlKey;"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n        while (container.contains(sqlKey)) {\n    return sqlKey;\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n{\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    }\n        }\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    }\n    if (!container.isEmpty()) {\n{\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n        }\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["}\n    return sqlKey;\n    }\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        }\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n}\n    SqlKey sqlKey(1);\n        }\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n    return sqlKey;\n        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    SqlKey sqlKey(1);\n}\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    return sqlKey;\n        }\n    }"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n{\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    return sqlKey;\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n"]}
+{"fn": "sql_free_key_fixed", "args": ["}\n"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n{\n        }\n    if (!container.isEmpty()) {\n\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n}\n    if (!container.isEmpty()) {\n{\n        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    SqlKey sqlKey(1);\n    if (!container.isEmpty()) {"]}
+{"fn": "sql_free_key_fixed", "args": ["        }\n}"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    return sqlKey;\n{\n    if (!container.isEmpty()) {\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\n    }\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);\n    if (!container.isEmpty()) {\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const"]}
+{"fn": "sql_free_key_fixed", "args": ["    SqlKey sqlKey(1);\n    return sqlKey;\n        sqlKey = SqlKey(std::prev(container.constEnd(), -1).key().sqlKey + 1);\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {"]}
+{"fn": "sql_free_key_fixed", "args": ["{\ntemplate<class Container> SqlKey sqlFindFreeKey(const Container &container) const\n}\n        sqlKey = SqlKey(std::prev(container.constEnd()).key().sqlKey + 1);\n    if (!container.isEmpty()) {\n    }\n    return sqlKey;\n"]}
+{"fn": "sql_free_key_fixed", "args": ["        while (container.contains(sqlKey)) {\n        sqlKey = SqlKey(std::next(container.constEnd(), -1).key().sqlKey + 1);"]}
+{"fn": "status_tick_allowed", "args": [null]}
+{"fn": "status_tick_allowed", "args": ["device0"]}

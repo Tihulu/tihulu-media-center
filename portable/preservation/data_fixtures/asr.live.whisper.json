@@ -1,0 +1,75 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "asr.live.whisper",
+  "purpose": "CP81 data fixture: live queue depth/overflow is telemetry, not settings; no persisted surface exists on either side and every candidate write is confined to an owned temp tree.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "none",
+    "store": null,
+    "keys": [],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/continuous_captions.py",
+        "line": 16,
+        "match": "class CapturedClip:",
+        "note": "registry baseline anchor (class D) for this row"
+      }
+    ],
+    "negative_evidence": {
+      "path": "source/installed-package/kaffeine_next/continuous_captions.py",
+      "persistence_writes": [],
+      "note": "The COMPLETE enumeration of persistence writes in the anchor implementation file is EMPTY: the captured-clip FIFO is in-memory and the baseline concern column for this row says queue depth/overflow is telemetry, not settings."
+    }
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/analysis/worker.py"
+    ],
+    "claims": [
+      {
+        "check": "writes_confined_to_owned_temp",
+        "sources": [
+          "portable/analysis/worker.py"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": null,
+    "session_state": {
+      "queueDepth": 3,
+      "window": {
+        "startMs": 0,
+        "endMs": 6000
+      },
+      "note": "bounded in-memory window queue; overflow is telemetry"
+    }
+  },
+  "coexistence": {
+    "claim": "Neither side persists queue state, and the candidate's only file write is a generated WAV inside a worker-owned TemporaryDirectory, so no user file can be touched by a live session.",
+    "procedure": [
+      "re-derive the persistence-write enumeration of the frozen anchor file (empty)",
+      "cross-check the candidate source: every write call site is inside an owned tempfile context",
+      "assert no legacy store exists to clobber"
+    ]
+  },
+  "rollback": {
+    "claim": "Nothing needs restoring because nothing is persisted on either side; the rollback is a verified no-op.",
+    "procedure": [
+      "materialize an empty test-owned store dir",
+      "replay the in-memory queue state",
+      "assert the store dir is unchanged and the owned temp tree is removed by the worker's own cleanup"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the generated WAV input is a worker-owned temp artifact, not a migration of any legacy file",
+      "no ASR runtime, model or queue-overflow behaviour was exercised; that is runtime acceptance and is NOT claimed here"
+    ]
+  }
+}

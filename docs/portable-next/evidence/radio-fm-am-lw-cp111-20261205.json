@@ -1,0 +1,72 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.fm.am.lw",
+  "date": "2026-12-05",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "251ab00",
+  "head_at_finish": "251ab00",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation by the writer",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP111",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/radio_capture.py",
+      "portable/analysis/test_radio_capture.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/radio-fm-am-lw-cp111-20261205.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blob is read only as TEST reference (bounded git cat-file at 7821769...); it is never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: the frozen bounded radio audio-drain reader — the budget guard and its short-circuit order, the constructor defaults, the per-window read length and byte count, the one-second overlap carry, the short-read EOF decision, the queue item shape, the bounded admission (the oldest window is evicted, never the newest, every eviction counted), the bounded-production stop and the next end-of-stream decision",
+    "frozen_anchors": [
+      "source/installed-package/tv_center/radio_capture.py (blob 3721df419a15a9a2aeb856b05d46b7634aa665d4, BoundedRadioCapture at the registry anchor line 16)",
+      "source/installed-package/tv_center/radio_ai.py (blob 3a66a85401f1c5db08cd9fc83387c9aaf1664085, the consumer's hop and overlap statements, lines 608/791/800-801)"
+    ],
+    "deliberate_offline_boundaries": [
+      "the reader thread, the queue and its Full/Empty exceptions, the stop/finish events, the stream.read call on the private ffmpeg HTTP client and the time.monotonic stamp stay quoted in the live worker",
+      "no ffmpeg, no receiver process, no pipe descriptor, no socket, no HOME, no owner data"
+    ],
+    "honesty_rules": [
+      "an empty but still live queue is NEVER interpreted as silence or EOF",
+      "a short read ends the reader and is never padded into a silent window",
+      "the newest window is never the one evicted: a slow consumer keeps the most recent audio",
+      "radio playback is never retuned and no network/tuner/model access occurs on import"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_db88dc34bffeSHtrwVkMxGHN7l)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (launch failed with 'model not available')",
+    "interruption_log": "the writer subagent's stream terminated again ('OpenAI Chat stream ended without finish_reason') after producing the complete 333-line implementation and no test file; the coordinator wrote the test suite itself, following the CP101-CP110 pattern, and corrected several of its own test-side expectations (stream script shape, read-count expectation, prose-vs-call honesty checks) against the frozen behaviour"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_radio_capture.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_radio_capture.py: 43 tests (contract, frozen-parity and honesty layers)",
+    "parity_method": "the frozen blob is loaded through a bounded git cat-file into a test-owned temp file and the frozen BoundedRadioCapture is driven verbatim on synthetic read scripts: the frozen _read loop runs in-process, the produced windows, the recorded read sizes, the captured/dropped counters, the delivered order and the next/stop behaviour are compared exactly against the candidate decisions",
+    "parity_scope": "the recorded read lengths (6 s then 5 s hops and the final EOF probe), the composed windows window-for-window against the candidate composition, the short-read stop, the max_windows bound, the bounded-queue eviction and drop count, the next end-of-stream branches, the bounded stop join and the frozen stop comments, plus 27 frozen lines quoted verbatim",
+    "analysis_suite": "903 tests OK (was 860 before this feature; the 12 skips are the pre-existing frozen-blob skips)",
+    "host_suite": "203 tests OK",
+    "ui_suite": "767 pass / 0 fail",
+    "check_py": "portable/check.py: passed true",
+    "guard_check": "python3 portable/preservation/guard.py --check: ok true, exit 0"
+  },
+  "registry": {
+    "row": "radio.fm.am.lw",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP111: offline ports of the frozen bounded radio audio-drain contracts (budget, window lengths, overlap carry, bounded admission, EOF) with the frozen reader executed verbatim on synthetic streams",
+    "why_not_promoted": "the actual ffmpeg pipe, the receiver process and the archived library contents are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_status_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

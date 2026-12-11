@@ -1,0 +1,27 @@
+{
+  "unit": "translation_market.py",
+  "files": 1,
+  "fingerprint": "e44526f05c7ae602",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 2277,
+  "cases_hash": "21e8f306e1952f62",
+  "coverage": {
+    "lines": 227,
+    "reached": 220,
+    "files": [
+      {
+        "file": "translation_market.py",
+        "lines": 227,
+        "reached": 220,
+        "missed": "301-303, 305-308"
+      }
+    ]
+  },
+  "generated": 2277,
+  "dropped": 0,
+  "inapplicable": 0
+}

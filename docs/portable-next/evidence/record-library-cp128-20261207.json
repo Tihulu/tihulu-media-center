@@ -1,0 +1,71 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "record.library",
+  "date": "2026-12-07",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "a3b21a1",
+  "head_at_finish": "a3b21a1",
+  "head_note": "the commit carrying this evidence records itself; a3b21a1 is the verified head at evidence-write time, as in CP122-CP127",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP128",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/record-library-cp128-20261207.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/**",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "a NEGATIVE-finding round: no candidate module is created, because the exhaustive search located no separate frozen implementation to port; this follows the CP118/CP119 negative-finding pattern"
+  },
+  "surface": {
+    "finding": "NEGATIVE FINDING, CONFIRMED BY LOCATION (not by keyword away): the frozen snapshot carries NO separate recordings-library implementation. Every library-of-recordings decision already belongs to two surfaces that were ported earlier: the Kaffeine unified recorder's Recordings dialog (native_unified_recorder.h: the library button and label at lines 66-73, openLibrary at 401 with its import/caption/folder connections, addToLibrary at 378-387 with the zero-size skip, the deduplication, the prepend and the 500-path cap) — ported in CP124 as portable/analysis/record_unified.py; and the textcenter live recorders' archive listings (live_fm.py recordings 289-295 and live_tv.py recordings 295-299 with the archive-exists gate) — ported in CP125 as portable/analysis/record_formats.py. The registry baseline anchor is the UNIFIED_RECORDING.md documentation row (blob 0148a549864a271974e1a7de5a451b208f0c4186), which documents the Recordings button and the import flow but implements nothing",
+    "search_evidence": [
+      "git ls-tree -r 7821769... filtered for format/mux/codec/library/recordings filenames: only kaffeine_next/live_srt.py, kaffeine_next/subtitle_tracks.py and the twin worktree copies — none is a recordings library",
+      "git grep for openLibrary/recordings library/class*Library across the whole frozen tree: the only hits are native_unified_recorder.h (the CP124 surface), patch_upstream.py, install.sh, and tv_center/model_market.py — whose ModelLibrary class is the AI model market (the ai.model.market row), not a recordings library",
+      "the http_app.py LIBRARY capability line is about stored articles/bookmarks/imported pages, and its recorders share one archive directory (store.filename.parent/recordings) — the same archive the CP125 listing decisions read",
+      "content grep for matroska/codec/container-style recording-format decisions found no library module either"
+    ],
+    "portable_contract": "the row's decisions are ALREADY PRESERVED by CP124 (the Recordings button label and tooltip, openLibrary's import and caption gates, addToLibrary's zero-size skip, deduplication, prepend and 500-path cap, the recordingsFolder decision) and CP125 (the frozen globs, the reverse sort, the 100 cap before the zero-size drop, the archive-exists gate and the {name, bytes} shape) — no new candidate surface exists to port",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/native_unified_recorder.h (blob 36b84f9486d48e73745eccd075ba9da8a06a0010: library button/labels 66-73, openLibrary 401, addToLibrary 378-387) — ported in CP124",
+      "source/installed-package/textcenter/live_fm.py (blob 971158c59267f68cb4a90871fe78d6360acf740d: recordings 289-295) and live_tv.py (blob adaf7252852d63c590a8585001c6fe53d969bd9c: recordings 295-299) — ported in CP125",
+      "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md (blob 0148a549864a271974e1a7de5a451b208f0c4186: the Recordings documentation, lines 7, 13-14, 21-27, 40) — the registry baseline anchor, documentation only",
+      "source/installed-package/tv_center/model_market.py (ModelLibrary at line 37) — a DIFFERENT row (ai.model.market), recorded so the search cannot be re-misread"
+    ],
+    "excluded_by_design": [
+      "no candidate module is created: porting the same decisions twice would duplicate CP124/CP125 and violate the nothing-invented rule",
+      "the row stays MISSING in the registry: nothing was ported here, so no weighted credit is claimed (the CP118/CP119 precedent)"
+    ],
+    "honesty_rules": [
+      "the negative finding is established by the located blobs above, not by a search pattern that missed the real implementation (the CP125 lesson)",
+      "the registry reason records that the row's surface is covered by CP124 and CP125, so a future reader is not sent hunting for a missing module"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (not used this round: a negative finding requires no module)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (not used this round)",
+    "coordinator_note": "the coordinator performed and recorded the exhaustive location search; all cited blob ids were re-resolved with git rev-parse at 7821769... before writing this evidence"
+  },
+  "tests": {
+    "runner": "none new: the CP124 and CP125 suites already exercise every library decision verbatim against the same frozen blobs",
+    "existing_suites": "portable/analysis/test_record_unified.py (the library button, openLibrary gates and addToLibrary cap) and portable/analysis/test_record_formats.py (the archive listing decisions)",
+    "gates": "portable/run_tests.py portable/analysis: 1682 OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true; portable/preservation/guard.py --check: ok true — all re-run unchanged before the commit"
+  },
+  "registry": {
+    "row": "record.library",
+    "changed": true,
+    "status": "MISSING",
+    "reason_recorded": "CP128 negative finding: no separate frozen recordings-library implementation; the library decisions are already ported in CP124 (openLibrary/addToLibrary) and CP125 (archive listings)",
+    "why_not_promoted": "nothing was ported on this row: its surface is covered by CP124/CP125, and a real library round trip over an owner archive remains a HOLD acceptance gate",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

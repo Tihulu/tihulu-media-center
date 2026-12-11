@@ -1,0 +1,83 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.rf.lab",
+  "date": "2026-12-07",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "3f81785",
+  "head_at_finish": "3f81785",
+  "head_note": "the commit carrying this evidence records itself; 3f81785 is the verified head at evidence-write time, as in CP122-CP125",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP126",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/radio_rf_lab.py",
+      "portable/analysis/test_radio_rf_lab.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/radio-rf-lab-cp126-20261207.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "finding": "REAL IMPLEMENTATION, and the registry candidate reason 'no RF lab source' is FALSIFIED: source/installed-package/textcenter/fm_survey.py (blob f63ee2cbb39e5697a1f7f1673b6c167da918abdf, 340 lines: survey_band at line 56, build_survey_command at line 66, parse_power_csv at line 77, class FMSurveySupervisor at line 147 with availability at 170-188) — the on-demand, single-shot rtl_power energy survey. The registry row's baseline anchor (tv_center/radio_ai.py line 81, blob 3a66a85401f1c5db08cd9fc83387c9aaf1664085) is the decode_radio_live live-decode CLI signature, a different surface; the located implementation is recorded here and the baseline label itself is left for the owner",
+    "portable_contract": "the frozen spectrum-survey decisions: the seven fixed non-user-editable SURVEY_BANDS presets (label, bounds, range, direct_sampling) and the unsupported-band refusal; the frozen bounds (MAX_SURVEY_BYTES 256000, MAX_SURVEY_SECONDS 18, MIN_FM/MAX_FM); build_survey_command with the fixed allow-listed arguments (-d 0, -f range, -i 2s, the single-shot -1 and the conditional -D with the osmocom note); parse_power_csv (the bounded payload refusal, the row and bin guards — 8 fields, step 1 kHz..1 MHz, finite, 1000 bins per sweep — the duplicate-bin merge, the median baseline with max(8.0, 3xMAD) threshold, the asymmetric local-maximum rule >= prev and > following, the above-median ranking and the min(limit, 24) candidate cap, plus both notes); the availability readiness gates in their frozen order (Linux, exactly one RTL2832U, RDS capture active, the SDR/USB conflict refusal with the deduplicated sorted joined names, rtl_power missing) and the ready reason; the supervisor state decisions (idle, running with the caller-supplied session and moment, snapshot tagged spectrum_candidate_not_station, stop, finalize), the start/preflight/lost-binary/output-overflow/user-stop/max-time decisions and every frozen refusal sentence verbatim",
+    "frozen_anchors": [
+      "source/installed-package/textcenter/fm_survey.py (blob f63ee2cbb39e5697a1f7f1673b6c167da918abdf, ref 7821769...: docstring 1-9, constants 32-35, preset comment and SURVEY_BANDS 37-54, survey_band 56-59, build_survey_command 66-74, parse_power_csv 77-144, supervisor state 163-168, availability 170-188, lock refusal 199, start gates 212-219, running state 225-231, snapshot 243-245, stop 254-258, worker decisions 286-340)",
+      "source/installed-package/textcenter/conflicts.py (blob 86140946be7862710fa772e6b68f0be699865234: find_receiver_conflicts at line 42 — quoted as the conflict source, the /proc and /sys scan stays frozen)",
+      "source/installed-package/textcenter/receivers.py (blob 11f246444b2ccefc6f33ff4d0ca3af7629703c9c: receiver_inventory at line 27 — the inventory source, quoted, not ported)",
+      "source/installed-package/textcenter/scan_catalog.py (blob 15afae1c3356bc732da92c7d117069e02ff10f1f: the energy-survey-only note at lines 4-5)",
+      "source/installed-package/textcenter/live_fm.py (blob 971158c59267f68cb4a90871fe78d6360acf740d: LOCK_NAME rtl_fm_rds.lock at line 32, the shared cooperative lock — quoted, belongs to the session rows)",
+      "source/installed-package/kaffeine_next/RADIO_UX_SYNC_REVIEW.md (blob 6b9c63a818cda99628740bf21a2ca75afc1b8b46: the RF Lab surface label at line 12)",
+      "source/installed-package/tv_center/radio_ai.py (blob 3a66a85401f1c5db08cd9fc83387c9aaf1664085: the baseline anchor line 81, quoted as the mis-identified anchor, not the implementation)"
+    ],
+    "excluded_by_design": [
+      "the frozen cooperative lock (_lock/_unlock, lines 190-209) and its refusal, the SDR process scanner conflicts.py and the passive inventory receivers.py: quoted as frozen decisions, never executed — no lock is taken, no /proc or /sys is read, no device is opened",
+      "the frozen worker loop (threads, the rtl_power Popen, the browser-heartbeat-watch idle cancellation, the deadline loop, the exit-failure snippet assembly): the process/clock halves stay in the frozen module; only their pure decisions (already running, preflight occupied, lost binary, output overflow, user stop, maximum time) are ported, with the moments and session ids caller-supplied",
+      "the DAB Band III block raster published by a later dab worktree variant is absent from this frozen blob and belongs to the radio.dab row",
+      "the catalogue rows of scan_catalog.py, the Kaffeine RF Lab renderer and the radio_ai live-decode CLI are separate rows and are not duplicated here"
+    ],
+    "deliberate_offline_boundaries": [
+      "no rtl_power, no SDR device, no RTL2832U, no tuner, no thread, no lock, no clock, no HOME, no socket, no subprocess, no network",
+      "a survey band is a plain string, an inventory is a plain mapping, a conflict list is a plain list of mappings, a CSV payload is a plain string, a session id and a moment are plain strings supplied by the caller and a refusal is a plain sentence"
+    ],
+    "honesty_rules": [
+      "candidates are energy peaks, never named stations: every candidate carries the unidentified_rf_energy marker and the note states no broadcast service, RDS, DAB, NAVTEX or APRS decode is verified",
+      "the survey is single-shot and on-demand: the -1 flag is in every command, the idle state starts closed and the frozen docstring's 'does not claim RF access in the background' contract is quoted",
+      "an unknown band is refused, never defaulted to FM; a payload over the capture limit is refused, never silently truncated; a receiver occupied by a known SDR owner is refused to protect ongoing reception",
+      "the conflicts refusal deduplicates and sorts the process names, so the same conflict set always produces the same sentence"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (paired writer; this round the writer COMPLETED and reported the anchors, the machine-verified quotes and the validation output)",
+    "writer_report": "module complete (649 lines): the seven presets, the survey bounds, the allow-listed command, the full CSV conversion, the availability gates, the state decisions and every refusal; 80 quote checks and 364 differential checks reported passing with throwaway harnesses under /tmp, py_compile and import OK, only the new untracked module touched",
+    "coordinator_writer_fix": "the coordinator independently re-read the frozen blob and verified every cited line anchor and quote verbatim, then wrote portable/analysis/test_radio_rf_lab.py. The corrections this round were the COORDINATOR'S OWN test expectations, not the candidate's: the frozen availability/start bodies must be sliced with the correct line boundaries (availability 171-188, the start gates 212-219 — an off-by-one pulled the trailing bare 'try:' into the slice), the exec'd method bodies need re-indentation, the availability stub needs an rds collaborator, the running-state literal eval needs the band name and deterministic uuid/datetime stubs (the session and moment values are excluded from the comparison), the snapshot expression must be executed with a stub self, the plateau payload must sit above the median+MAD threshold to be a candidate, the frozen conflict and ready sentences are an f-string and a concatenation (their frozen forms are asserted), the exit-failure sentence is adjacent string literals (matched with the seam-removing helper), the command length is 8 plus one optional -D, and the honesty checks are AST-based over imports and calls rather than raw source text. No candidate defect was found: the module shipped clean"
+  ,
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (the paired reviewer model RAN this round and completed its adversarial review before the module existed: it independently re-located the real anchor fm_survey.py, re-derived the frozen lines and flagged the registry baseline anchor as the wrong module)",
+    "reviewer_note": "the reviewer's frozen findings (the guard order, the MAD threshold, the candidate-only note and the refusal sentences) were verified verbatim by the coordinator against the blob; its register-anchor correction is recorded above as an evidence finding, with the baseline label itself left for the owner (a registry schema decision)"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_radio_rf_lab.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_radio_rf_lab.py: 54 tests",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_radio_rf_lab.py -q: 54 passed (also 54 passed with -W error::ResourceWarning, so no ResourceWarning is hidden); portable/run_tests.py portable/analysis: 1566 -> 1620 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the UI tests and the bridge build; portable/preservation/guard.py --check: ran below",
+    "parity_method": "the frozen blob is a PYTHON module whose top-level relative imports cannot load here, so its pure decision slices are materialised read-only through a bounded git cat-file and REALLY EXECUTED: the frozen constants and SURVEY_BANDS (32-35, 37-54), the frozen survey_band/build_survey_command/parse_power_csv definitions (56-59, 66-74, 77-144), the frozen availability method body (171-188 with collaborator stubs), the frozen start-gate body (212-219 with a gate sentinel past the refusal checks), the idle/running state literals and the snapshot expression are compared EXACTLY with the ported halves across every band, a four-by-four availability matrix and synthetic CSV payloads with and without explicit limits; in addition every quoted constant, docstring, refusal and note is asserted VERBATIM present in the sha1-verified blobs (the adjacent-literal exit sentence with the seam-removing normalization), the cited blob ids are re-resolved from the frozen tree, and the AST-level honesty checks prove stdlib-only imports and no process/device/HOME/clock call. Limitation: the frozen worker loop (threads, the rtl_power launch, the lock, the heartbeat) is quoted, never executed — stated here instead of being papered over"
+  },
+  "registry": {
+    "row": "radio.rf.lab",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP126: offline ports of the frozen FM spectrum-survey decisions (band presets, rtl_power command, CSV peak parse, readiness gates) with the frozen Python module executed verbatim",
+    "why_not_promoted": "a real rtl_power survey against a real receiver, the real conflict scanner and the real lock are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the registry baseline anchor (tv_center/radio_ai.py:81) names the live-decode CLI, not the RF-lab implementation; the located real implementation is this evidence trail, and the baseline label itself is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

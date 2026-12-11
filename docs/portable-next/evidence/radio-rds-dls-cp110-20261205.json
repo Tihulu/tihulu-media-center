@@ -1,0 +1,70 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.rds.dls",
+  "date": "2026-12-05",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "fa35248",
+  "head_at_finish": "fa35248",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation by the writer",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP110",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/fm_rds.py",
+      "portable/analysis/test_fm_rds.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/radio-rds-dls-cp110-20261205.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: the frozen explicit, bounded FM RDS receive-only capture — the frequency/duration request validation, the rtl_fm/redsea command construction, the RDS group decode (station label, RadioText, RT+ tags, metadata flags, PI, provenance), the cooperative file-lock and receiver-conflict halves as caller-supplied state, the capture loop's dedup and bounded-line decision, and the RDS2 image group path",
+    "frozen_anchors": [
+      "source/installed-package/textcenter/fm_rds.py (registry anchor line 49; blob recorded by the writer)",
+      "source/installed-package/textcenter/core.py",
+      "source/installed-package/textcenter/media.py (rds2_image_group, MAX_IMAGE)",
+      "source/installed-package/textcenter/receivers.py and conflicts.py (the cooperative lock halves)"
+    ],
+    "deliberate_offline_boundaries": [
+      "no rtl_fm or redsea process is started, no SDR device is opened, no file lock is taken and no archive write happens",
+      "the cooperative lock and receiver-conflict decisions are caller-supplied state, quoted and parity-tested through the frozen code",
+      "no background scanning, no preemptive retuning, no network access, no HOME write"
+    ],
+    "honesty_rules": [
+      "RDS groups remain broadcaster-provided, unauthenticated text and are never promoted into trusted Emergency Center warnings",
+      "no invented language detection, no guessed traffic alerts, no artist inferred from free-text RadioText",
+      "deduplication drops exact duplicates without fabricating a new receive time"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_db95bd742ffe4PK3ZKJR3Wvths)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (launch failed with 'model not available')",
+    "interruption_log": "the writer iterated its own test file in public: the coordinator's independent runs observed 20 failed, then 10, then 3, then 96 passed; the final green state was independently re-verified by the coordinator"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_fm_rds.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_fm_rds.py: 96 tests (contract, frozen-parity and honesty layers)",
+    "writer_report": "96 passed, 0 failed",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_fm_rds.py -q: 96 passed; portable/run_tests.py portable/analysis: 860 tests OK (was 764); portable/run_tests.py portable/host: 203 OK; node --test portable/ui: 767 pass/0 fail; portable/check.py: passed true; guard --check: ok true",
+    "parity_method": "the frozen fm_rds blob and its frozen companions are loaded through a bounded git cat-file into a test-owned textcenter package so the frozen relative imports resolve; the frozen decode/loop/lock decisions are executed on the same synthetic input as the candidate, and the frozen quoted halves (process start, device access, lock acquisition, persistence) are asserted rather than re-decided"
+  },
+  "registry": {
+    "row": "radio.rds.dls",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP110: offline ports of the frozen FM RDS capture contracts (request validation, command construction, group decode, loop dedup, RDS2 image path) with parity tests; no receiver hardware is exercised",
+    "why_not_promoted": "a real rtl_fm/redsea capture on real broadcast audio and the archived library contents are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_status_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

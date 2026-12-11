@@ -1,0 +1,21 @@
+{
+  "scope": "Source-only working-tree snapshot verification; not a runnable package or complete corresponding-source claim",
+  "unit_tests": 60,
+  "source_files": 32,
+  "source_bytes": 597955,
+  "archive_members": 33,
+  "archive_bytes": 149697,
+  "archive_sha256": "4e691ad09f9a0ebc2830102267b2fab559a4131a1e30e3164f3d83cedc00be6f",
+  "byte_identical_repeat_builds": true,
+  "both_embedded_manifests_verified": true,
+  "extracted_entry_points": {
+    "portable/host/server.py": true,
+    "portable/session/cli.py": true,
+    "portable/translation/worker.py": true,
+    "portable/shell/qt_spike.py": true
+  },
+  "extracted_rust_bridge_offline_build": true,
+  "archive_location": "Private disposable local verification directory; not published",
+  "revision_note": "Source files came from the working tree while the opt-in native inference smoke was being developed. This hash is not asserted to represent a later committed source tree.",
+  "not_claimed": ["runtime dependency bundle", "installer", "complete GPL corresponding source", "license completeness", "release", "Windows/macOS binary packaging"]
+}

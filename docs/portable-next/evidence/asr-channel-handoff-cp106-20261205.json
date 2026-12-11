@@ -1,0 +1,68 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.channel.handoff",
+  "date": "2026-12-05",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "bc349dd",
+  "head_at_finish": "bc349dd",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation by the writer",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP106",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/channel_handoff.py",
+      "portable/analysis/test_channel_handoff.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/asr-channel-handoff-cp106-20261205.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "registry_note": "the registry row's baseline label said DOC_ONLY, but the frozen anchor tv_tune_state.py IS a real implementation; the row's baseline status is left untouched (a registry schema decision belongs to the owner) and only the candidate row was updated"
+  },
+  "surface": {
+    "contract": "offline candidate surface: the frozen owner-tune observation to ASR invalidation chain — the marker filename contract, the marker payload contract, the handoff transition, the native SID+TSID gate, the PAT once-only epoch bump, the publication epoch gate and the frozen status/warning strings",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/tv_tune_state.py (blob 8fd1280803d1c55ce554a15a8864ae7f7ffe7321, read_native_tune line 17: owner_marker_filename + parse_tune_marker)",
+      "source/installed-package/kaffeine_next/captions_overlay.py (blob 2fb624c963703bc63d90d0b23b306dc9864a9fec, frozen; the worktree copy has drifted to 50b337d and was deliberately NOT used for parity)",
+      "source/installed-package/kaffeine_next/TV_CAPTION_CHANNEL_TRANSITIONS.md (blob a4b69bc3…, inspected for context only)"
+    ],
+    "deliberate_boundaries": [
+      "the file-level IO gates (symlink refusal, owning-uid match, 80-byte size bound, bounded 81-byte read) stay in the live sidecar: they are quoted and parity-tested through the frozen function, never re-decided offline",
+      "no tuner, /dev/dvb, Unix socket, $XDG_RUNTIME_DIR read, MPEG-TS stream, Qt, HOME or owner data is touched"
+    ],
+    "honesty_rules": [
+      "no second generation counter, no epoch reset, no fallback to the subtitle UI selection, no extra tuner",
+      "the surface claims no physical switch timing, no retuning and no transcript accuracy"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_dbb6fdab8ffeh5O5qjRkNCi6Sz)",
+    "reviewer": "nvidia/nvidia-nemotron-3-ultra-550b-a55b (launch failed with 'model not available')",
+    "interruption_log": "the writer iterated its own test file in public: the coordinator's independent runs observed 30/45, then 35/45 passing while the writer fixed its expectations against the frozen behaviour; the writer's final report is 47 passed, 0 failed, which the coordinator has independently re-verified"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_channel_handoff.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_channel_handoff.py: 47 tests (contract, frozen-parity and honesty layers)",
+    "parity_method": "the frozen read_native_tune is executed on caller-built marker files in a /tmp/opencode test-owned temp directory (26-case payload matrix, socket-name variants including relative/foreign/over-long-PID and TypeError shapes); the frozen poll_owner_tune method is extracted verbatim from its blob by AST and executed against the same synthetic marker sequences (changed/epoch/state/event tuple, reset witnesses, queue-Full and phone-failure warning paths); the frozen gate and PAT-trigger expressions are evaluated from the blob's own source text; 46 frozen lines are asserted verbatim against both blobs",
+    "writer_report": "47 passed, 0 failed, 0 skipped, 0 cancelled, no ResourceWarnings (also clean under -W error, rerun twice)",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_channel_handoff.py -q: 47 passed; portable/run_tests.py portable/analysis: 574 tests OK (was 527); portable/run_tests.py portable/host: 203 OK; node --test portable/ui: 767 pass/0 fail; portable/check.py: passed true; guard --check: ok true",
+    "blob_drift_note": "the frozen companion captions_overlay.py blob differs from the current worktree copy (2fb624c… vs 50b337d…); all parity reads the frozen blob, which is the documented baseline"
+  },
+  "registry": {
+    "row": "asr.channel.handoff",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP106: offline ports of the frozen owner-tune observation to ASR invalidation chain (marker contracts, handoff transition, SID/TSID gate, epoch gate, frozen strings) with blob-executed parity tests",
+    "why_not_promoted": "the physical channel switch, the live DVB tuner, the copied MPEG-TS stream and the resulting transcript accuracy are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_status_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

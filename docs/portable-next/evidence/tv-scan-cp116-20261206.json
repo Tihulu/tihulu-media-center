@@ -1,0 +1,72 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.scan",
+  "date": "2026-12-06",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "4648a2b",
+  "head_at_finish": "4648a2b",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; the writer made no git mutation",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP116",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/tv_scan.py",
+      "portable/analysis/test_tv_scan.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/tv-scan-cp116-20261206.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: the frozen native antenna-scan decisions — the full-scan branch order with its confirmation gate and settle delay, the single-owner modeless dialog contract and teardown ordering, the scan-in-progress flag, the three scanner refusals with their verbatim sentences/titles/uncheck, the queued-callback guards, the AUTO-T2-Normal default rule and the transcribed fix_sql_free_key anchor",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/patch_upstream.py (blob e5de236e7c8fde637ea8d3264c6abd52a3d1d351, the native scanner and dialog guards)",
+      "source/installed-package/kaffeine_next/README.md (blob 33f9224d48e3a01d2f9acec864f02eda4eee6031, the row's own baseline anchor)",
+      "kaffeine_next/TROUBLESHOOTING_2026-11-08.md (blob 8b7475f3...) and HARDWARE_PANEL.md (blob c482bffb...), the capability sentences"
+    ],
+    "excluded_by_design": [
+      "tv_center/scanner.py (blob 6aca8cb4...) and scan_ui.py (blob 3562923e...): real, but the withdrawn legacy w_scan_cpp/dvbv5-scan route the frozen patch forbids (patch_upstream.py 1719-1720, README 42-44)",
+      "the CP115 targeted scan source and the detected multiplex table (patch_upstream.py 1721-1757) — explicitly not duplicated"
+    ],
+    "deliberate_offline_boundaries": [
+      "every Qt, tuner, dialog and channel-database half is quoted, never executed and never re-decided",
+      "no scan, no channel database, no network, no HOME write, no hardware"
+    ],
+    "honesty_rules": [
+      "a running scan owns the sole frontend: the resume branch is the first decision, never a second scanner",
+      "a single modeless dialog: the second creation is refused instead of stacking windows",
+      "no scan is started by this surface: the offline surface decides the plan, the live view performs it"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_db6ae7f09ffepnCmkBlXb1yEdd)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (subagent ses_db6ae7f08ffeYBm5e152d2tHIC, completed with the CP115 boundary audit)",
+    "reviewer_note": "the reviewer's audit confirmed the overlap boundary (CP115 owns the targeted source and multiplex table) and listed the frozen-vs-candidate risks; the writer's scope statement excludes them"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_tv_scan.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_tv_scan.py: 89 tests",
+    "writer_report": "89 passed, 0 failed, 0 error, 0 skipped, 0 warning; also green via direct execution and the repo discovery; four deliberate mutations each broke the suite",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_tv_scan.py -q: 89 passed; portable/run_tests.py portable/analysis: 1221 tests OK; portable/run_tests.py portable/host: 203 OK; node --test portable/ui: 767 pass/0 fail; portable/check.py: passed true; guard --check: ok true",
+    "parity_method": "the frozen Python anchor (patch_upstream) is imported from its own blob and fix_sql_free_key runs on synthetic upstreams (8 fixed cases plus 200 randomized, answers and raised messages compared exactly); 64 C++ lines, 17 C++ comments, 6 Python comments and the capability sentences are asserted verbatim present in their sha1-verified blobs; 13 positional guard-order checks; an arithmetic reference for singleShot(750, setCurrentIndex(1) and (sourceIndex + 1)"
+  },
+  "registry": {
+    "row": "tv.scan",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP116: offline ports of the frozen native antenna-scan decisions (full-scan branch order, confirmation gate, single-owner dialog, refusals, callback guards) with the frozen Python anchor executed verbatim",
+    "why_not_promoted": "a real antenna, a real scan and the resulting channel database are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the baseline row carried a README documentation anchor; the frozen search found the real implementation in patch_upstream.py, and the baseline status is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}
