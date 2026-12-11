@@ -1,0 +1,573 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../portable/analysis",
+  "unit": "radio_rf_lab.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "radio-rf-lab-rs",
+  "exports": [
+    {
+      "name": "survey_band",
+      "file": "radio_rf_lab.py",
+      "line": 284,
+      "params": [
+        {
+          "name": "band",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_bands",
+      "file": "radio_rf_lab.py",
+      "line": 299,
+      "params": [],
+      "returns": "tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_bounds",
+      "file": "radio_rf_lab.py",
+      "line": 304,
+      "params": [
+        {
+          "name": "band",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_range",
+      "file": "radio_rf_lab.py",
+      "line": 309,
+      "params": [
+        {
+          "name": "band",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "direct_sampling_required",
+      "file": "radio_rf_lab.py",
+      "line": 314,
+      "params": [
+        {
+          "name": "band",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "build_survey_command",
+      "file": "radio_rf_lab.py",
+      "line": 324,
+      "params": [
+        {
+          "name": "executable",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "band",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "\"fm\""
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "candidate_cap",
+      "file": "radio_rf_lab.py",
+      "line": 339,
+      "params": [
+        {
+          "name": "limit",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "peak_is_candidate",
+      "file": "radio_rf_lab.py",
+      "line": 348,
+      "params": [
+        {
+          "name": "reading",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "previous",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "following",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "threshold",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parse_power_csv",
+      "file": "radio_rf_lab.py",
+      "line": 360,
+      "params": [
+        {
+          "name": "payload",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limit",
+          "ts_type": "int",
+          "optional": true,
+          "rest": false,
+          "default": "DEFAULT_SURVEY_CANDIDATES",
+          "keyword_only": true
+        },
+        {
+          "name": "band",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "\"fm\"",
+          "keyword_only": true
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "conflict_names",
+      "file": "radio_rf_lab.py",
+      "line": 435,
+      "params": [
+        {
+          "name": "conflicts",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_available_reason",
+      "file": "radio_rf_lab.py",
+      "line": 446,
+      "params": [
+        {
+          "name": "band",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_availability",
+      "file": "radio_rf_lab.py",
+      "line": 459,
+      "params": [
+        {
+          "name": "inventory",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "keyword_only": true
+        },
+        {
+          "name": "rds",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        },
+        {
+          "name": "conflicts",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        },
+        {
+          "name": "rtl_power",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        },
+        {
+          "name": "band",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "\"fm\"",
+          "keyword_only": true
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_idle_state",
+      "file": "radio_rf_lab.py",
+      "line": 497,
+      "params": [],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_running_note",
+      "file": "radio_rf_lab.py",
+      "line": 510,
+      "params": [
+        {
+          "name": "band",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_running_state",
+      "file": "radio_rf_lab.py",
+      "line": 518,
+      "params": [
+        {
+          "name": "band",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "session",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "started_at",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_snapshot",
+      "file": "radio_rf_lab.py",
+      "line": 536,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_stop_state",
+      "file": "radio_rf_lab.py",
+      "line": 548,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_finalize_state",
+      "file": "radio_rf_lab.py",
+      "line": 562,
+      "params": [
+        {
+          "name": "state",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "status",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "ended_at",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "error",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "data",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "dict",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_start_refusal",
+      "file": "radio_rf_lab.py",
+      "line": 581,
+      "params": [
+        {
+          "name": "active",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "availability",
+          "ts_type": "dict",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_preflight_refusal",
+      "file": "radio_rf_lab.py",
+      "line": 596,
+      "params": [
+        {
+          "name": "conflicts",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rds",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_binary_refusal",
+      "file": "radio_rf_lab.py",
+      "line": 611,
+      "params": [
+        {
+          "name": "binary",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_read_budget",
+      "file": "radio_rf_lab.py",
+      "line": 619,
+      "params": [],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_output_refusal",
+      "file": "radio_rf_lab.py",
+      "line": 625,
+      "params": [
+        {
+          "name": "byte_length",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_stop_reason",
+      "file": "radio_rf_lab.py",
+      "line": 633,
+      "params": [
+        {
+          "name": "stop_requested",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "survey_deadline_reached",
+      "file": "radio_rf_lab.py",
+      "line": 641,
+      "params": [
+        {
+          "name": "elapsed_seconds",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "max_seconds",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false,
+          "default": "MAX_SURVEY_SECONDS"
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true
+}
