@@ -1,0 +1,27 @@
+{
+  "unit": "npu_backend.py",
+  "files": 1,
+  "fingerprint": "4aa4d5e2e722a1fb",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 1874,
+  "cases_hash": "20b064c52bdda111",
+  "coverage": {
+    "lines": 208,
+    "reached": 141,
+    "files": [
+      {
+        "file": "npu_backend.py",
+        "lines": 208,
+        "reached": 141,
+        "missed": "422-430, 435-439, 442-443, 447-450, 454-464, 468-471, 481-482, 495-502, 504-509, 526-529, 533, 537-538, 542-550"
+      }
+    ]
+  },
+  "generated": 1874,
+  "dropped": 0,
+  "inapplicable": 0
+}

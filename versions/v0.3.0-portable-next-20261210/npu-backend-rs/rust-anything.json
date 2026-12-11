@@ -1,0 +1,290 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../portable/analysis",
+  "unit": "npu_backend.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "npu-backend-rs",
+  "exports": [
+    {
+      "name": "parse_architecture",
+      "file": "npu_backend.py",
+      "line": 138,
+      "params": [
+        {
+          "name": "output",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readiness",
+      "file": "npu_backend.py",
+      "line": 154,
+      "params": [
+        {
+          "name": "settings",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hardware",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "keyword_only": true
+        },
+        {
+          "name": "runtime",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false,
+          "keyword_only": true
+        },
+        {
+          "name": "model_files",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "environment",
+      "file": "npu_backend.py",
+      "line": 206,
+      "params": [
+        {
+          "name": "settings",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "validate_language",
+      "file": "npu_backend.py",
+      "line": 229,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "choose_backend",
+      "file": "npu_backend.py",
+      "line": 242,
+      "params": [
+        {
+          "name": "profile",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "selection",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "\"auto\""
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hardware_issue",
+      "file": "npu_backend.py",
+      "line": 274,
+      "params": [
+        {
+          "name": "key",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hardware",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "profile_backend",
+      "file": "npu_backend.py",
+      "line": 309,
+      "params": [
+        {
+          "name": "key",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "hailo_ready",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "npu_engine_name",
+      "file": "npu_backend.py",
+      "line": 325,
+      "params": [
+        {
+          "name": "hailo_ready",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        },
+        {
+          "name": "ov_ready",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "npu_device_summary",
+      "file": "npu_backend.py",
+      "line": 338,
+      "params": [
+        {
+          "name": "hailo_devices",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "()"
+        },
+        {
+          "name": "intel_npu",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        },
+        {
+          "name": "hailo_ready",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        },
+        {
+          "name": "ov_ready",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "False",
+          "keyword_only": true
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "requested_backend_choice",
+      "file": "npu_backend.py",
+      "line": 366,
+      "params": [
+        {
+          "name": "language",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "requested_backend",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "\"auto\""
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "NpuAsrRequest",
+      "file": "npu_backend.py",
+      "line": 389,
+      "reason": "class: public attribute `language`, public attribute `model`, public attribute `npu_notice`, public attribute `profile`, public attribute `requested_backend`, public attribute `selected`, public attribute `settings`"
+    },
+    {
+      "name": "NpuBackendPlan",
+      "file": "npu_backend.py",
+      "line": 512,
+      "reason": "class: public attribute `issue`, public attribute `readiness`, public attribute `settings`"
+    }
+  ],
+  "messages": true
+}
