@@ -1,0 +1,56 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../portable/analysis",
+  "unit": "channel_handoff.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "channel-handoff-rs",
+  "exports": [
+    {
+      "name": "owner_marker_filename",
+      "file": "channel_handoff.py",
+      "line": 109,
+      "params": [
+        {
+          "name": "socket_path",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parse_tune_marker",
+      "file": "channel_handoff.py",
+      "line": 127,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "ChannelHandoff",
+      "file": "channel_handoff.py",
+      "line": 149,
+      "reason": "class: public attribute `native_tune_state`, public attribute `program_epoch`, public attribute `program_id`"
+    }
+  ],
+  "messages": true
+}

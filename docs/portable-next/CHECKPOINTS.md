@@ -5334,3 +5334,42 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   exit 0; pytest portable/analysis + portable/host -> 1918 passed,
   20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP154 — ON SEKİZİNCİ RUST PİLOTU (asr.channel.handoff, alt ajan GLM-5.3 Flash): 20/20 kapı yeşili, 90/90 birebir
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-11, CP153
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü; bu
+  pisti GLM-5.3 Flash şeridi yaptı, koordinatör kapıları versions/
+  dizininden YENİDEN koşup doğruladı.
+- GERÇEK SONUÇ: `channel_handoff.py`'nin iki modül düzeyi kararının Rust
+  portu (`versions/v0.3.0-portable-next-20261210/channel-handoff-rs`)
+  rust-anything kapılardan TAMAMEN geçti (exit 0): 90/90 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir (birimizin 47 testlik
+  takımından + üreticiden); held-out: üretilen her girdi zaten kayıtta
+  (0 uyuşmazlık, iki tohum); fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (228 satır Rust / 242 satır Python), literals
+  (yok), runtime, spawns, tests, error cases, panics (2 tanesi INFALLIBLE
+  gerekçesiyle), build, recording, api.
+- BU TURDA ÜRETİLEN SEMANTİK (portta bastırma YOK): donmu `\Z`-çapalı
+  soket/yük regex'leri (Rust regex kutusunun `\A…\z`'si Python'un
+  fullmatch+`\Z`'sinin tam karşılığıdır) ve iki donmu sabit kalıbı
+  derlemesi; pathlib name/is_absolute ayrıştırması (boş parçalar ve tek
+  başına noktalar düşer, `..` korunur); `Path()` için yorumlayıcının
+  TypeError yazımları (\"…not '<type>'\") ve str'in bayt kalıbına /
+  str-ve-bayt-olmayan yüklere karşı reddi; keyfi duyarlıklı `int()` (i64'a
+  sığıyorsa JSON int, değilse kaydedicinin `{"$int": …}` işaretçisi);
+  donmu sınırlar donmu gard sırasıyla; işaretçi-sadık tür seçimi
+  ($path, $bytes, $tuple, $int, $num, $utf16/$codepoints).
+- KAPSAM DÜRÜSTLÜĞÜ: 73 satırın 28'i (%38); kalan köprünün Python'da
+  bıraktığı ChannelHandoff sınıf gövdesidir (tasarım gereği).
+- SINIRLAR (sahte iddia YOK): tuner, soket, DVB cihazı, dosya sistemi, ağ
+  ve KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının birebir
+  hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-channel-handoff-cp154-20261211.json`.
+  Registry DEĞİŞMEDİ (CP133 politikası): asr.channel.handoff UNVERIFIED
+  kalır; iki küresel bayrak false, data_fixture_verified false; ağırlıklı
+  ölçüm %30,51 (18,0/59).
+- Kapılar: channel-handoff gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
