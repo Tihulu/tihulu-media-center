@@ -1,0 +1,424 @@
+{"fn": "bind_allowed", "args": ["127.0.0.1"]}
+{"fn": "bind_allowed", "args": ["::1"]}
+{"fn": "bind_allowed", "args": ["localhost"]}
+{"fn": "bind_allowed", "args": ["0.0.0.0"]}
+{"fn": "bind_allowed", "args": ["0.0.0.0", true]}
+{"fn": "bind_allowed", "args": ["192.168.1.5"]}
+{"fn": "caption_content_kind", "args": [{"kind": "observed_ASR_chunk_match", "confidence": 0.82, "text": "la la la"}, {"en": "x"}]}
+{"fn": "caption_content_kind", "args": [{"kind": "observed_ASR_chunk_match", "confidence": 0.82, "text": "la la la"}, {}]}
+{"fn": "catalog_entry_allowed", "args": [{"$path": "/tmp/tmpn9w3suqe/clip.mkv"}, {"$path": "/tmp/tmpn9w3suqe"}]}
+{"fn": "catalog_entry_allowed", "args": [{"$path": "/tmp/tmpn9w3suqe/link.mkv"}, {"$path": "/tmp/tmpn9w3suqe"}]}
+{"fn": "catalog_entry_allowed", "args": [{"$path": "/tmp/tmp9d6d_bsc/clip.mkv"}, {"$path": "/tmp/tmpn9w3suqe"}]}
+{"fn": "catalog_entry_allowed", "args": [{"$path": "/tmp/tmpn9w3suqe/shot.png"}, {"$path": "/tmp/tmpn9w3suqe"}]}
+{"fn": "catalog_entry_allowed", "args": [{"$path": "/tmp/tmpn9w3suqe/notes.txt"}, {"$path": "/tmp/tmpn9w3suqe"}]}
+{"fn": "catalog_entry_allowed", "args": [{"$path": "/tmp/tmpn9w3suqe/shot.png"}, {"$path": "/tmp/tmpn9w3suqe"}, {"$set": [".aac", ".avi", ".flac", ".m4a", ".mkv", ".mov", ".mp3", ".mp4", ".ogg", ".opus", ".ts", ".wav", ".webm"]}]}
+{"fn": "catalog_kind", "args": [{"$path": "/tmp/tmpn9w3suqe/clip.mkv"}]}
+{"fn": "catalog_kind", "args": [{"$path": "/tmp/tmpn9w3suqe/shot.png"}]}
+{"fn": "control_gate", "args": ["Play"]}
+{"fn": "control_gate", "args": ["TVChannel", "Das Erste"]}
+{"fn": "control_gate", "args": ["VolumeSet"], "kwargs": {"value": 57}}
+{"fn": "control_gate", "args": ["Eject"]}
+{"fn": "control_gate", "args": ["TVChannel", ""]}
+{"fn": "control_gate", "args": ["TVChannel", "   "]}
+{"fn": "control_gate", "args": ["TVChannel", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}
+{"fn": "control_gate", "args": ["TVChannel", "bad\nname"]}
+{"fn": "control_gate", "args": ["TVChannel", null]}
+{"fn": "control_gate", "args": ["TVChannel", 5]}
+{"fn": "control_gate", "args": ["VolumeSet"], "kwargs": {"value": -1}}
+{"fn": "control_gate", "args": ["VolumeSet"], "kwargs": {"value": 101}}
+{"fn": "control_gate", "args": ["VolumeSet"], "kwargs": {"value": "50"}}
+{"fn": "control_gate", "args": ["VolumeSet"], "kwargs": {"value": {"$float": "50.0"}}}
+{"fn": "control_gate", "args": ["VolumeSet"], "kwargs": {"value": null}}
+{"fn": "dab_entry", "args": [{"sid": "0x1A2B", "url_mp3": "/mp3/1a2b", "label": {"label": "Bayern 3"}}]}
+{"fn": "dab_entry", "args": [{"sid": "1a2b", "url_mp3": "/mp3/x"}]}
+{"fn": "dab_entry", "args": [{"sid": "zz", "url_mp3": "/mp3/1"}]}
+{"fn": "dab_entry", "args": [{"sid": "1a", "url_mp3": "/other/1"}]}
+{"fn": "dab_entry", "args": [{"sid": "1a"}]}
+{"fn": "dab_entry", "args": ["not a dict"]}
+{"fn": "dab_entry", "args": [{"sid": "1a", "url_mp3": "/mp3/1", "label": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"}]}
+{"fn": "dab_entry", "args": [{"sid": "0", "url_mp3": "/mp3/0"}]}
+{"fn": "dab_entry", "args": [{"sid": "1", "url_mp3": "/mp3/1"}]}
+{"fn": "dab_entry", "args": [{"sid": "2", "url_mp3": "/mp3/2"}]}
+{"fn": "dab_entry", "args": [{"sid": "3", "url_mp3": "/mp3/3"}]}
+{"fn": "dab_entry", "args": [{"sid": "4", "url_mp3": "/mp3/4"}]}
+{"fn": "dab_entry", "args": [{"sid": "5", "url_mp3": "/mp3/5"}]}
+{"fn": "dab_entry", "args": [{"sid": "6", "url_mp3": "/mp3/6"}]}
+{"fn": "dab_entry", "args": [{"sid": "7", "url_mp3": "/mp3/7"}]}
+{"fn": "dab_entry", "args": [{"sid": "8", "url_mp3": "/mp3/8"}]}
+{"fn": "dab_entry", "args": [{"sid": "9", "url_mp3": "/mp3/9"}]}
+{"fn": "dab_entry", "args": [{"sid": "a", "url_mp3": "/mp3/a"}]}
+{"fn": "dab_entry", "args": [{"sid": "b", "url_mp3": "/mp3/b"}]}
+{"fn": "dab_entry", "args": [{"sid": "c", "url_mp3": "/mp3/c"}]}
+{"fn": "dab_entry", "args": [{"sid": "d", "url_mp3": "/mp3/d"}]}
+{"fn": "dab_entry", "args": [{"sid": "e", "url_mp3": "/mp3/e"}]}
+{"fn": "dab_entry", "args": [{"sid": "f", "url_mp3": "/mp3/f"}]}
+{"fn": "dab_entry", "args": [{"sid": "10", "url_mp3": "/mp3/10"}]}
+{"fn": "dab_entry", "args": [{"sid": "11", "url_mp3": "/mp3/11"}]}
+{"fn": "dab_entry", "args": [{"sid": "12", "url_mp3": "/mp3/12"}]}
+{"fn": "dab_entry", "args": [{"sid": "13", "url_mp3": "/mp3/13"}]}
+{"fn": "dab_entry", "args": [{"sid": "14", "url_mp3": "/mp3/14"}]}
+{"fn": "dab_entry", "args": [{"sid": "15", "url_mp3": "/mp3/15"}]}
+{"fn": "dab_entry", "args": [{"sid": "16", "url_mp3": "/mp3/16"}]}
+{"fn": "dab_entry", "args": [{"sid": "17", "url_mp3": "/mp3/17"}]}
+{"fn": "dab_entry", "args": [{"sid": "18", "url_mp3": "/mp3/18"}]}
+{"fn": "dab_entry", "args": [{"sid": "19", "url_mp3": "/mp3/19"}]}
+{"fn": "dab_entry", "args": [{"sid": "1a", "url_mp3": "/mp3/1a"}]}
+{"fn": "dab_entry", "args": [{"sid": "1b", "url_mp3": "/mp3/1b"}]}
+{"fn": "dab_entry", "args": [{"sid": "1c", "url_mp3": "/mp3/1c"}]}
+{"fn": "dab_entry", "args": [{"sid": "1d", "url_mp3": "/mp3/1d"}]}
+{"fn": "dab_entry", "args": [{"sid": "1e", "url_mp3": "/mp3/1e"}]}
+{"fn": "dab_entry", "args": [{"sid": "1f", "url_mp3": "/mp3/1f"}]}
+{"fn": "dab_entry", "args": [{"sid": "20", "url_mp3": "/mp3/20"}]}
+{"fn": "dab_entry", "args": [{"sid": "21", "url_mp3": "/mp3/21"}]}
+{"fn": "dab_entry", "args": [{"sid": "22", "url_mp3": "/mp3/22"}]}
+{"fn": "dab_entry", "args": [{"sid": "23", "url_mp3": "/mp3/23"}]}
+{"fn": "dab_entry", "args": [{"sid": "24", "url_mp3": "/mp3/24"}]}
+{"fn": "dab_entry", "args": [{"sid": "25", "url_mp3": "/mp3/25"}]}
+{"fn": "dab_entry", "args": [{"sid": "26", "url_mp3": "/mp3/26"}]}
+{"fn": "dab_entry", "args": [{"sid": "27", "url_mp3": "/mp3/27"}]}
+{"fn": "dab_entry", "args": [{"sid": "28", "url_mp3": "/mp3/28"}]}
+{"fn": "dab_entry", "args": [{"sid": "29", "url_mp3": "/mp3/29"}]}
+{"fn": "dab_entry", "args": [{"sid": "2a", "url_mp3": "/mp3/2a"}]}
+{"fn": "dab_entry", "args": [{"sid": "2b", "url_mp3": "/mp3/2b"}]}
+{"fn": "dab_entry", "args": [{"sid": "2c", "url_mp3": "/mp3/2c"}]}
+{"fn": "dab_entry", "args": [{"sid": "2d", "url_mp3": "/mp3/2d"}]}
+{"fn": "dab_entry", "args": [{"sid": "2e", "url_mp3": "/mp3/2e"}]}
+{"fn": "dab_entry", "args": [{"sid": "2f", "url_mp3": "/mp3/2f"}]}
+{"fn": "dab_entry", "args": [{"sid": "30", "url_mp3": "/mp3/30"}]}
+{"fn": "dab_entry", "args": [{"sid": "31", "url_mp3": "/mp3/31"}]}
+{"fn": "dab_entry", "args": [{"sid": "32", "url_mp3": "/mp3/32"}]}
+{"fn": "dab_entry", "args": [{"sid": "33", "url_mp3": "/mp3/33"}]}
+{"fn": "dab_entry", "args": [{"sid": "34", "url_mp3": "/mp3/34"}]}
+{"fn": "dab_entry", "args": [{"sid": "35", "url_mp3": "/mp3/35"}]}
+{"fn": "dab_entry", "args": [{"sid": "36", "url_mp3": "/mp3/36"}]}
+{"fn": "dab_entry", "args": [{"sid": "37", "url_mp3": "/mp3/37"}]}
+{"fn": "dab_entry", "args": [{"sid": "38", "url_mp3": "/mp3/38"}]}
+{"fn": "dab_entry", "args": [{"sid": "39", "url_mp3": "/mp3/39"}]}
+{"fn": "dab_entry", "args": [{"sid": "3a", "url_mp3": "/mp3/3a"}]}
+{"fn": "dab_entry", "args": [{"sid": "3b", "url_mp3": "/mp3/3b"}]}
+{"fn": "dab_entry", "args": [{"sid": "3c", "url_mp3": "/mp3/3c"}]}
+{"fn": "dab_entry", "args": [{"sid": "3d", "url_mp3": "/mp3/3d"}]}
+{"fn": "dab_entry", "args": [{"sid": "3e", "url_mp3": "/mp3/3e"}]}
+{"fn": "dab_entry", "args": [{"sid": "3f", "url_mp3": "/mp3/3f"}]}
+{"fn": "dab_entry", "args": [{"sid": "40", "url_mp3": "/mp3/40"}]}
+{"fn": "dab_entry", "args": [{"sid": "41", "url_mp3": "/mp3/41"}]}
+{"fn": "dab_entry", "args": [{"sid": "42", "url_mp3": "/mp3/42"}]}
+{"fn": "dab_entry", "args": [{"sid": "43", "url_mp3": "/mp3/43"}]}
+{"fn": "dab_entry", "args": [{"sid": "44", "url_mp3": "/mp3/44"}]}
+{"fn": "dab_entry", "args": [{"sid": "45", "url_mp3": "/mp3/45"}]}
+{"fn": "dab_entry", "args": [{"sid": "46", "url_mp3": "/mp3/46"}]}
+{"fn": "dab_entry", "args": [{"sid": "47", "url_mp3": "/mp3/47"}]}
+{"fn": "dab_entry", "args": [{"sid": "48", "url_mp3": "/mp3/48"}]}
+{"fn": "dab_entry", "args": [{"sid": "49", "url_mp3": "/mp3/49"}]}
+{"fn": "dab_entry", "args": [{"sid": "4a", "url_mp3": "/mp3/4a"}]}
+{"fn": "dab_entry", "args": [{"sid": "4b", "url_mp3": "/mp3/4b"}]}
+{"fn": "dab_entry", "args": [{"sid": "4c", "url_mp3": "/mp3/4c"}]}
+{"fn": "dab_entry", "args": [{"sid": "4d", "url_mp3": "/mp3/4d"}]}
+{"fn": "dab_entry", "args": [{"sid": "4e", "url_mp3": "/mp3/4e"}]}
+{"fn": "dab_entry", "args": [{"sid": "4f", "url_mp3": "/mp3/4f"}]}
+{"fn": "dab_entry", "args": [{"sid": "50", "url_mp3": "/mp3/50"}]}
+{"fn": "dab_entry", "args": [{"sid": "51", "url_mp3": "/mp3/51"}]}
+{"fn": "dab_entry", "args": [{"sid": "52", "url_mp3": "/mp3/52"}]}
+{"fn": "dab_entry", "args": [{"sid": "53", "url_mp3": "/mp3/53"}]}
+{"fn": "dab_entry", "args": [{"sid": "54", "url_mp3": "/mp3/54"}]}
+{"fn": "dab_entry", "args": [{"sid": "55", "url_mp3": "/mp3/55"}]}
+{"fn": "dab_entry", "args": [{"sid": "56", "url_mp3": "/mp3/56"}]}
+{"fn": "dab_entry", "args": [{"sid": "57", "url_mp3": "/mp3/57"}]}
+{"fn": "dab_entry", "args": [{"sid": "58", "url_mp3": "/mp3/58"}]}
+{"fn": "dab_entry", "args": [{"sid": "59", "url_mp3": "/mp3/59"}]}
+{"fn": "dab_entry", "args": [{"sid": "5a", "url_mp3": "/mp3/5a"}]}
+{"fn": "dab_entry", "args": [{"sid": "5b", "url_mp3": "/mp3/5b"}]}
+{"fn": "dab_entry", "args": [{"sid": "5c", "url_mp3": "/mp3/5c"}]}
+{"fn": "dab_entry", "args": [{"sid": "5d", "url_mp3": "/mp3/5d"}]}
+{"fn": "dab_entry", "args": [{"sid": "5e", "url_mp3": "/mp3/5e"}]}
+{"fn": "dab_entry", "args": [{"sid": "5f", "url_mp3": "/mp3/5f"}]}
+{"fn": "dab_entry", "args": [{"sid": "60", "url_mp3": "/mp3/60"}]}
+{"fn": "dab_entry", "args": [{"sid": "61", "url_mp3": "/mp3/61"}]}
+{"fn": "dab_entry", "args": [{"sid": "62", "url_mp3": "/mp3/62"}]}
+{"fn": "dab_entry", "args": [{"sid": "63", "url_mp3": "/mp3/63"}]}
+{"fn": "dab_entry", "args": [{"sid": "1a2b", "url_mp3": "/mp3/1a2b"}]}
+{"fn": "dab_services", "args": [[{"sid": "0", "url_mp3": "/mp3/0"}, {"sid": "1", "url_mp3": "/mp3/1"}, {"sid": "2", "url_mp3": "/mp3/2"}, {"sid": "3", "url_mp3": "/mp3/3"}, {"sid": "4", "url_mp3": "/mp3/4"}, {"sid": "5", "url_mp3": "/mp3/5"}, {"sid": "6", "url_mp3": "/mp3/6"}, {"sid": "7", "url_mp3": "/mp3/7"}, {"sid": "8", "url_mp3": "/mp3/8"}, {"sid": "9", "url_mp3": "/mp3/9"}, {"sid": "a", "url_mp3": "/mp3/a"}, {"sid": "b", "url_mp3": "/mp3/b"}, {"sid": "c", "url_mp3": "/mp3/c"}, {"sid": "d", "url_mp3": "/mp3/d"}, {"sid": "e", "url_mp3": "/mp3/e"}, {"sid": "f", "url_mp3": "/mp3/f"}, {"sid": "10", "url_mp3": "/mp3/10"}, {"sid": "11", "url_mp3": "/mp3/11"}, {"sid": "12", "url_mp3": "/mp3/12"}, {"sid": "13", "url_mp3": "/mp3/13"}, {"sid": "14", "url_mp3": "/mp3/14"}, {"sid": "15", "url_mp3": "/mp3/15"}, {"sid": "16", "url_mp3": "/mp3/16"}, {"sid": "17", "url_mp3": "/mp3/17"}, {"sid": "18", "url_mp3": "/mp3/18"}, {"sid": "19", "url_mp3": "/mp3/19"}, {"sid": "1a", "url_mp3": "/mp3/1a"}, {"sid": "1b", "url_mp3": "/mp3/1b"}, {"sid": "1c", "url_mp3": "/mp3/1c"}, {"sid": "1d", "url_mp3": "/mp3/1d"}, {"sid": "1e", "url_mp3": "/mp3/1e"}, {"sid": "1f", "url_mp3": "/mp3/1f"}, {"sid": "20", "url_mp3": "/mp3/20"}, {"sid": "21", "url_mp3": "/mp3/21"}, {"sid": "22", "url_mp3": "/mp3/22"}, {"sid": "23", "url_mp3": "/mp3/23"}, {"sid": "24", "url_mp3": "/mp3/24"}, {"sid": "25", "url_mp3": "/mp3/25"}, {"sid": "26", "url_mp3": "/mp3/26"}, {"sid": "27", "url_mp3": "/mp3/27"}, {"sid": "28", "url_mp3": "/mp3/28"}, {"sid": "29", "url_mp3": "/mp3/29"}, {"sid": "2a", "url_mp3": "/mp3/2a"}, {"sid": "2b", "url_mp3": "/mp3/2b"}, {"sid": "2c", "url_mp3": "/mp3/2c"}, {"sid": "2d", "url_mp3": "/mp3/2d"}, {"sid": "2e", "url_mp3": "/mp3/2e"}, {"sid": "2f", "url_mp3": "/mp3/2f"}, {"sid": "30", "url_mp3": "/mp3/30"}, {"sid": "31", "url_mp3": "/mp3/31"}, {"sid": "32", "url_mp3": "/mp3/32"}, {"sid": "33", "url_mp3": "/mp3/33"}, {"sid": "34", "url_mp3": "/mp3/34"}, {"sid": "35", "url_mp3": "/mp3/35"}, {"sid": "36", "url_mp3": "/mp3/36"}, {"sid": "37", "url_mp3": "/mp3/37"}, {"sid": "38", "url_mp3": "/mp3/38"}, {"sid": "39", "url_mp3": "/mp3/39"}, {"sid": "3a", "url_mp3": "/mp3/3a"}, {"sid": "3b", "url_mp3": "/mp3/3b"}, {"sid": "3c", "url_mp3": "/mp3/3c"}, {"sid": "3d", "url_mp3": "/mp3/3d"}, {"sid": "3e", "url_mp3": "/mp3/3e"}, {"sid": "3f", "url_mp3": "/mp3/3f"}, {"sid": "40", "url_mp3": "/mp3/40"}, {"sid": "41", "url_mp3": "/mp3/41"}, {"sid": "42", "url_mp3": "/mp3/42"}, {"sid": "43", "url_mp3": "/mp3/43"}, {"sid": "44", "url_mp3": "/mp3/44"}, {"sid": "45", "url_mp3": "/mp3/45"}, {"sid": "46", "url_mp3": "/mp3/46"}, {"sid": "47", "url_mp3": "/mp3/47"}, {"sid": "48", "url_mp3": "/mp3/48"}, {"sid": "49", "url_mp3": "/mp3/49"}, {"sid": "4a", "url_mp3": "/mp3/4a"}, {"sid": "4b", "url_mp3": "/mp3/4b"}, {"sid": "4c", "url_mp3": "/mp3/4c"}, {"sid": "4d", "url_mp3": "/mp3/4d"}, {"sid": "4e", "url_mp3": "/mp3/4e"}, {"sid": "4f", "url_mp3": "/mp3/4f"}, {"sid": "50", "url_mp3": "/mp3/50"}, {"sid": "51", "url_mp3": "/mp3/51"}, {"sid": "52", "url_mp3": "/mp3/52"}, {"sid": "53", "url_mp3": "/mp3/53"}, {"sid": "54", "url_mp3": "/mp3/54"}, {"sid": "55", "url_mp3": "/mp3/55"}, {"sid": "56", "url_mp3": "/mp3/56"}, {"sid": "57", "url_mp3": "/mp3/57"}, {"sid": "58", "url_mp3": "/mp3/58"}, {"sid": "59", "url_mp3": "/mp3/59"}, {"sid": "5a", "url_mp3": "/mp3/5a"}, {"sid": "5b", "url_mp3": "/mp3/5b"}, {"sid": "5c", "url_mp3": "/mp3/5c"}, {"sid": "5d", "url_mp3": "/mp3/5d"}, {"sid": "5e", "url_mp3": "/mp3/5e"}, {"sid": "5f", "url_mp3": "/mp3/5f"}, {"sid": "60", "url_mp3": "/mp3/60"}, {"sid": "61", "url_mp3": "/mp3/61"}, {"sid": "62", "url_mp3": "/mp3/62"}, {"sid": "63", "url_mp3": "/mp3/63"}, {"sid": "64", "url_mp3": "/mp3/64"}, {"sid": "65", "url_mp3": "/mp3/65"}, {"sid": "66", "url_mp3": "/mp3/66"}, {"sid": "67", "url_mp3": "/mp3/67"}, {"sid": "68", "url_mp3": "/mp3/68"}, {"sid": "69", "url_mp3": "/mp3/69"}, {"sid": "6a", "url_mp3": "/mp3/6a"}, {"sid": "6b", "url_mp3": "/mp3/6b"}, {"sid": "6c", "url_mp3": "/mp3/6c"}, {"sid": "6d", "url_mp3": "/mp3/6d"}, {"sid": "6e", "url_mp3": "/mp3/6e"}, {"sid": "6f", "url_mp3": "/mp3/6f"}, {"sid": "70", "url_mp3": "/mp3/70"}, {"sid": "71", "url_mp3": "/mp3/71"}, {"sid": "72", "url_mp3": "/mp3/72"}, {"sid": "73", "url_mp3": "/mp3/73"}, {"sid": "74", "url_mp3": "/mp3/74"}, {"sid": "75", "url_mp3": "/mp3/75"}, {"sid": "76", "url_mp3": "/mp3/76"}, {"sid": "77", "url_mp3": "/mp3/77"}, {"sid": "78", "url_mp3": "/mp3/78"}, {"sid": "79", "url_mp3": "/mp3/79"}, {"sid": "7a", "url_mp3": "/mp3/7a"}, {"sid": "7b", "url_mp3": "/mp3/7b"}, {"sid": "7c", "url_mp3": "/mp3/7c"}, {"sid": "7d", "url_mp3": "/mp3/7d"}, {"sid": "7e", "url_mp3": "/mp3/7e"}, {"sid": "7f", "url_mp3": "/mp3/7f"}, {"sid": "80", "url_mp3": "/mp3/80"}, {"sid": "81", "url_mp3": "/mp3/81"}, {"sid": "82", "url_mp3": "/mp3/82"}, {"sid": "83", "url_mp3": "/mp3/83"}, {"sid": "84", "url_mp3": "/mp3/84"}, {"sid": "85", "url_mp3": "/mp3/85"}, {"sid": "86", "url_mp3": "/mp3/86"}, {"sid": "87", "url_mp3": "/mp3/87"}, {"sid": "88", "url_mp3": "/mp3/88"}, {"sid": "89", "url_mp3": "/mp3/89"}, {"sid": "8a", "url_mp3": "/mp3/8a"}, {"sid": "8b", "url_mp3": "/mp3/8b"}, {"sid": "8c", "url_mp3": "/mp3/8c"}, {"sid": "8d", "url_mp3": "/mp3/8d"}, {"sid": "8e", "url_mp3": "/mp3/8e"}, {"sid": "8f", "url_mp3": "/mp3/8f"}, {"sid": "90", "url_mp3": "/mp3/90"}, {"sid": "91", "url_mp3": "/mp3/91"}, {"sid": "92", "url_mp3": "/mp3/92"}, {"sid": "93", "url_mp3": "/mp3/93"}, {"sid": "94", "url_mp3": "/mp3/94"}, {"sid": "95", "url_mp3": "/mp3/95"}]]}
+{"fn": "dab_services", "args": [[]]}
+{"fn": "dab_services", "args": [[{"sid": "1a2b", "url_mp3": "/mp3/1a2b"}]]}
+{"fn": "dab_sid_allowed", "args": ["0x1A2B"]}
+{"fn": "dab_sid_allowed", "args": ["1a2b"]}
+{"fn": "dab_sid_allowed", "args": ["zz"]}
+{"fn": "dab_sid_allowed", "args": ["1a"]}
+{"fn": "dab_sid_allowed", "args": ["0"]}
+{"fn": "dab_sid_allowed", "args": ["1"]}
+{"fn": "dab_sid_allowed", "args": ["2"]}
+{"fn": "dab_sid_allowed", "args": ["3"]}
+{"fn": "dab_sid_allowed", "args": ["4"]}
+{"fn": "dab_sid_allowed", "args": ["5"]}
+{"fn": "dab_sid_allowed", "args": ["6"]}
+{"fn": "dab_sid_allowed", "args": ["7"]}
+{"fn": "dab_sid_allowed", "args": ["8"]}
+{"fn": "dab_sid_allowed", "args": ["9"]}
+{"fn": "dab_sid_allowed", "args": ["a"]}
+{"fn": "dab_sid_allowed", "args": ["b"]}
+{"fn": "dab_sid_allowed", "args": ["c"]}
+{"fn": "dab_sid_allowed", "args": ["d"]}
+{"fn": "dab_sid_allowed", "args": ["e"]}
+{"fn": "dab_sid_allowed", "args": ["f"]}
+{"fn": "dab_sid_allowed", "args": ["10"]}
+{"fn": "dab_sid_allowed", "args": ["11"]}
+{"fn": "dab_sid_allowed", "args": ["12"]}
+{"fn": "dab_sid_allowed", "args": ["13"]}
+{"fn": "dab_sid_allowed", "args": ["14"]}
+{"fn": "dab_sid_allowed", "args": ["15"]}
+{"fn": "dab_sid_allowed", "args": ["16"]}
+{"fn": "dab_sid_allowed", "args": ["17"]}
+{"fn": "dab_sid_allowed", "args": ["18"]}
+{"fn": "dab_sid_allowed", "args": ["19"]}
+{"fn": "dab_sid_allowed", "args": ["1b"]}
+{"fn": "dab_sid_allowed", "args": ["1c"]}
+{"fn": "dab_sid_allowed", "args": ["1d"]}
+{"fn": "dab_sid_allowed", "args": ["1e"]}
+{"fn": "dab_sid_allowed", "args": ["1f"]}
+{"fn": "dab_sid_allowed", "args": ["20"]}
+{"fn": "dab_sid_allowed", "args": ["21"]}
+{"fn": "dab_sid_allowed", "args": ["22"]}
+{"fn": "dab_sid_allowed", "args": ["23"]}
+{"fn": "dab_sid_allowed", "args": ["24"]}
+{"fn": "dab_sid_allowed", "args": ["25"]}
+{"fn": "dab_sid_allowed", "args": ["26"]}
+{"fn": "dab_sid_allowed", "args": ["27"]}
+{"fn": "dab_sid_allowed", "args": ["28"]}
+{"fn": "dab_sid_allowed", "args": ["29"]}
+{"fn": "dab_sid_allowed", "args": ["2a"]}
+{"fn": "dab_sid_allowed", "args": ["2b"]}
+{"fn": "dab_sid_allowed", "args": ["2c"]}
+{"fn": "dab_sid_allowed", "args": ["2d"]}
+{"fn": "dab_sid_allowed", "args": ["2e"]}
+{"fn": "dab_sid_allowed", "args": ["2f"]}
+{"fn": "dab_sid_allowed", "args": ["30"]}
+{"fn": "dab_sid_allowed", "args": ["31"]}
+{"fn": "dab_sid_allowed", "args": ["32"]}
+{"fn": "dab_sid_allowed", "args": ["33"]}
+{"fn": "dab_sid_allowed", "args": ["34"]}
+{"fn": "dab_sid_allowed", "args": ["35"]}
+{"fn": "dab_sid_allowed", "args": ["36"]}
+{"fn": "dab_sid_allowed", "args": ["37"]}
+{"fn": "dab_sid_allowed", "args": ["38"]}
+{"fn": "dab_sid_allowed", "args": ["39"]}
+{"fn": "dab_sid_allowed", "args": ["3a"]}
+{"fn": "dab_sid_allowed", "args": ["3b"]}
+{"fn": "dab_sid_allowed", "args": ["3c"]}
+{"fn": "dab_sid_allowed", "args": ["3d"]}
+{"fn": "dab_sid_allowed", "args": ["3e"]}
+{"fn": "dab_sid_allowed", "args": ["3f"]}
+{"fn": "dab_sid_allowed", "args": ["40"]}
+{"fn": "dab_sid_allowed", "args": ["41"]}
+{"fn": "dab_sid_allowed", "args": ["42"]}
+{"fn": "dab_sid_allowed", "args": ["43"]}
+{"fn": "dab_sid_allowed", "args": ["44"]}
+{"fn": "dab_sid_allowed", "args": ["45"]}
+{"fn": "dab_sid_allowed", "args": ["46"]}
+{"fn": "dab_sid_allowed", "args": ["47"]}
+{"fn": "dab_sid_allowed", "args": ["48"]}
+{"fn": "dab_sid_allowed", "args": ["49"]}
+{"fn": "dab_sid_allowed", "args": ["4a"]}
+{"fn": "dab_sid_allowed", "args": ["4b"]}
+{"fn": "dab_sid_allowed", "args": ["4c"]}
+{"fn": "dab_sid_allowed", "args": ["4d"]}
+{"fn": "dab_sid_allowed", "args": ["4e"]}
+{"fn": "dab_sid_allowed", "args": ["4f"]}
+{"fn": "dab_sid_allowed", "args": ["50"]}
+{"fn": "dab_sid_allowed", "args": ["51"]}
+{"fn": "dab_sid_allowed", "args": ["52"]}
+{"fn": "dab_sid_allowed", "args": ["53"]}
+{"fn": "dab_sid_allowed", "args": ["54"]}
+{"fn": "dab_sid_allowed", "args": ["55"]}
+{"fn": "dab_sid_allowed", "args": ["56"]}
+{"fn": "dab_sid_allowed", "args": ["57"]}
+{"fn": "dab_sid_allowed", "args": ["58"]}
+{"fn": "dab_sid_allowed", "args": ["59"]}
+{"fn": "dab_sid_allowed", "args": ["5a"]}
+{"fn": "dab_sid_allowed", "args": ["5b"]}
+{"fn": "dab_sid_allowed", "args": ["5c"]}
+{"fn": "dab_sid_allowed", "args": ["5d"]}
+{"fn": "dab_sid_allowed", "args": ["5e"]}
+{"fn": "dab_sid_allowed", "args": ["5f"]}
+{"fn": "dab_sid_allowed", "args": ["60"]}
+{"fn": "dab_sid_allowed", "args": ["61"]}
+{"fn": "dab_sid_allowed", "args": ["62"]}
+{"fn": "dab_sid_allowed", "args": ["63"]}
+{"fn": "dab_sid_allowed", "args": ["ggggggggg"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/1a2b"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/x"]}
+{"fn": "dab_stream_allowed", "args": ["/other/1"]}
+{"fn": "dab_stream_allowed", "args": [""]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/1"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/0"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/2"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/3"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/4"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/5"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/6"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/7"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/8"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/9"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/a"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/b"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/c"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/d"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/e"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/f"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/10"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/11"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/12"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/13"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/14"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/15"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/16"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/17"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/18"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/19"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/1a"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/1b"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/1c"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/1d"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/1e"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/1f"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/20"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/21"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/22"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/23"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/24"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/25"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/26"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/27"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/28"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/29"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/2a"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/2b"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/2c"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/2d"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/2e"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/2f"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/30"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/31"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/32"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/33"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/34"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/35"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/36"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/37"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/38"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/39"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/3a"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/3b"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/3c"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/3d"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/3e"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/3f"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/40"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/41"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/42"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/43"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/44"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/45"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/46"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/47"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/48"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/49"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/4a"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/4b"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/4c"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/4d"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/4e"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/4f"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/50"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/51"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/52"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/53"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/54"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/55"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/56"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/57"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/58"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/59"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/5a"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/5b"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/5c"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/5d"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/5e"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/5f"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/60"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/61"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/62"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/63"]}
+{"fn": "dab_stream_allowed", "args": ["/mp3/"]}
+{"fn": "hls_mime", "args": ["stream.m3u8"]}
+{"fn": "hls_mime", "args": ["seg_000001.ts"]}
+{"fn": "hls_name_allowed", "args": ["stream.m3u8"]}
+{"fn": "hls_name_allowed", "args": ["seg_000042.ts"]}
+{"fn": "hls_name_allowed", "args": ["seg_42.ts"]}
+{"fn": "hls_name_allowed", "args": ["stream.mpd"]}
+{"fn": "hls_name_allowed", "args": ["../hub.py"]}
+{"fn": "hls_name_allowed", "args": ["seg_0000000.ts"]}
+{"fn": "hub_port_allowed", "args": [8788]}
+{"fn": "hub_port_allowed", "args": [80]}
+{"fn": "lyric_translations_ok", "args": [{"kind": "observed_ASR_chunk_match", "confidence": 0.82, "text": "la la la"}, {"en": "x"}]}
+{"fn": "lyric_translations_ok", "args": [{"kind": "observed_ASR_chunk_match", "confidence": 0.82, "text": "la la la"}, {}]}
+{"fn": "lyric_translations_ok", "args": [{"kind": "observed_ASR_chunk_match", "confidence": 0.7, "text": "la la la"}, {"en": "x"}]}
+{"fn": "lyric_translations_ok", "args": [{"kind": "something_else", "confidence": 0.82, "text": "la la la"}, {"en": "x"}]}
+{"fn": "lyric_translations_ok", "args": [{"kind": "observed_ASR_chunk_match", "confidence": 0.82, "text": "la la la"}, "nope"]}
+{"fn": "native_pid_allowed", "args": [1]}
+{"fn": "native_pid_allowed", "args": [999999999]}
+{"fn": "native_pid_allowed", "args": [0]}
+{"fn": "native_pid_allowed", "args": [1000000000]}
+{"fn": "native_pid_allowed", "args": [true]}
+{"fn": "native_pid_allowed", "args": ["1"]}
+{"fn": "native_pid_allowed", "args": [1000000000000]}
+{"fn": "origin_allowed", "args": [null, "127.0.0.1:8788"]}
+{"fn": "origin_allowed", "args": ["http://127.0.0.1:8788", "127.0.0.1:8788"]}
+{"fn": "origin_allowed", "args": ["http://evil.example", "127.0.0.1:8788"]}
+{"fn": "pairing_allowed", "args": [[{"$float": "300.0"}], {"$float": "1000.0"}]}
+{"fn": "pairing_allowed", "args": [[{"$float": "401.0"}, {"$float": "500.0"}, {"$float": "600.0"}, {"$float": "700.0"}, {"$float": "800.0"}], {"$float": "1000.0"}]}
+{"fn": "payload_object", "args": [{"a": 1}]}
+{"fn": "payload_object", "args": [[1, 2]]}
+{"fn": "pin_matches", "args": ["01234567", "01234567"]}
+{"fn": "pin_matches", "args": ["01234567", "01234568"]}
+{"fn": "pin_matches", "args": ["01234567", null]}
+{"fn": "pin_matches", "args": ["01234567", 1234567]}
+{"fn": "playback_target_allowed", "args": ["bogus"]}
+{"fn": "playback_target_allowed", "args": ["phone"]}
+{"fn": "playback_target_allowed", "args": ["host"]}
+{"fn": "post_body_allowed", "args": [0]}
+{"fn": "post_body_allowed", "args": [-1]}
+{"fn": "post_body_allowed", "args": [1]}
+{"fn": "post_body_allowed", "args": [2499]}
+{"fn": "post_body_allowed", "args": [2500]}
+{"fn": "post_body_allowed", "args": [1000000]}
+{"fn": "recent_failures", "args": [[{"$float": "500.0"}, {"$float": "600.0"}], {"$float": "1000.0"}]}
+{"fn": "recent_failures", "args": [[{"$float": "300.0"}], {"$float": "1000.0"}]}
+{"fn": "recent_failures", "args": [[{"$float": "401.0"}, {"$float": "500.0"}, {"$float": "600.0"}, {"$float": "700.0"}, {"$float": "800.0"}], {"$float": "1000.0"}]}
+{"fn": "segment_size_ok", "args": [8388608]}
+{"fn": "segment_size_ok", "args": [8388609]}
+{"fn": "session_expiry", "args": [{"$float": "1000.0"}]}
+{"fn": "session_live", "args": [{"expires": {"$float": "2000.0"}}, {"$float": "1000.0"}]}
+{"fn": "session_live", "args": [{"expires": {"$float": "1000.0"}}, {"$float": "1000.0"}]}
+{"fn": "session_live", "args": [{}, {"$float": "1000.0"}]}
+{"fn": "slide_size_ok", "args": [3145728]}
+{"fn": "slide_size_ok", "args": [3145729]}
+{"fn": "sniff_image", "args": [{"$bytes": [137, 80, 78, 71, 13, 10, 26, 10, 114, 101, 115, 116]}]}
+{"fn": "sniff_image", "args": [{"$bytes": [255, 216, 255, 224, 114, 101, 115, 116]}]}
+{"fn": "sniff_image", "args": [{"$bytes": [82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80, 86, 80, 56, 32]}]}
+{"fn": "sniff_image", "args": [{"$bytes": [60, 104, 116, 109, 108, 62, 110, 111, 116, 32, 97, 110, 32, 105, 109, 97, 103, 101, 60, 47, 104, 116, 109, 108, 62]}]}
+{"fn": "source_kind_allowed", "args": ["bogus"]}
+{"fn": "source_kind_allowed", "args": ["file"]}
+{"fn": "source_kind_allowed", "args": ["dab"]}
+{"fn": "start_gate", "args": ["file", "clip", {"clip": {"$path": "/tmp/tmp_v4rrip3/clip.mkv"}, "picture": {"$path": "/tmp/tmp_v4rrip3/shot.png"}}, "bogus"]}
+{"fn": "start_gate", "args": ["bogus", "clip", {"clip": {"$path": "/tmp/tmp_v4rrip3/clip.mkv"}, "picture": {"$path": "/tmp/tmp_v4rrip3/shot.png"}}, "phone"]}
+{"fn": "start_gate", "args": ["file", "missing", {"clip": {"$path": "/tmp/tmp_v4rrip3/clip.mkv"}, "picture": {"$path": "/tmp/tmp_v4rrip3/shot.png"}}, "phone"]}
+{"fn": "start_gate", "args": ["file", "picture", {"clip": {"$path": "/tmp/tmp_v4rrip3/clip.mkv"}, "picture": {"$path": "/tmp/tmp_v4rrip3/shot.png"}}, "phone"]}
+{"fn": "start_gate", "args": ["dab", "1a2b", {"dab": []}, "phone"]}
+{"fn": "start_gate", "args": ["file", "clip", {"clip": {"$path": "/tmp/tmp_v4rrip3/clip.mkv"}, "picture": {"$path": "/tmp/tmp_v4rrip3/shot.png"}}, "phone"]}
+{"fn": "start_gate", "args": ["dab", "1a2b", {"dab": [{"sid": "1a2b", "url_mp3": "/mp3/1a2b"}]}, "host"]}
+{"fn": "welle_port_allowed", "args": [1024]}
+{"fn": "welle_port_allowed", "args": [65535]}
+{"fn": "welle_port_allowed", "args": [1023]}
+{"fn": "welle_port_allowed", "args": [65536]}
+{"fn": "welle_port_allowed", "args": [null]}
+{"fn": "welle_port_allowed", "args": [1000000]}

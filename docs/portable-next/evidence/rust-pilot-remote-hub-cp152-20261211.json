@@ -1,0 +1,60 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "remote.hub Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the remote-hub surface proven byte-identical",
+  "date": "2026-12-11",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "92d3d9f",
+  "head_at_finish": "92d3d9f",
+  "head_note": "the commit carrying this evidence records itself; 92d3d9f (CP151) is the verified head at evidence-write time, as in CP122-CP151",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-11): the byte-identical Rust proof continues with parallel subagents; this pilot was executed by the GPT-6.2 Astra subagent lane and re-verified by the coordinator. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP152",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/remote-hub-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-remote-hub-cp152-20261211.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/remote_hub.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the remote.hub surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/remote_hub.py (30 exported functions) is byte-identical on all 2218 recorded cases, error messages included",
+    "unit": "portable/analysis/remote_hub.py (the frozen decision surface: the port/pid admission guards, the catalogue and DAB entry decisions, the image sniff and size gates and the payload/slide decisions)",
+    "crate": "remote-hub-rs under versions/v0.3.0-portable-next-20261210 (423 lines of Rust for 399 counted Python lines, 1.1x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages plus the unit's own tests (2218 cases)",
+    "coverage_note": "234 of 244 original lines (95%); the unexercised lines are the five branches the test/generator palette does not reach (remote_hub.py 279, 313, 358-362, 485-487)",
+    "literals_note": "no recorded values written into the port — the literals check reports nothing to excuse",
+    "semantics_fixed_this_round": [
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} honoured through truthiness, type_name, str(), the comparisons and int()",
+      "the interpreter's str()/repr() spellings (Unicode dict/list repr, the float spelling, the quote choice and escapes) and int()'s string/bytes/float rules, so a substituted value prints exactly as the frozen .arg()/format would print it",
+      "the strict `type(x) is int/bool/str` checks, `==` across int/float, `is not None` and the and/or short-circuit that keeps the guards in the frozen order",
+      "dict()/list()/iteration with the interpreter's error spellings, character-slicing caps, min/max keeping the winning operand and key-order-preserving result maps"
+    ],
+    "not_claimed": [
+      "no socket, no DBus, no HTTPS, no subprocess, no device, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "openai/openai/gpt-6.2-astra (subagent lane: port.rs/lib.rs, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate remote-hub-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (none), runtime, spawns, tests, error cases (all 5 raising functions have recorded failing cases), panics, build, recording (2218 cases unchanged), coverage 234 of 244 original lines (95%), api (all 30 exports), behavior 2218/2218, held-out 172 fresh + 54 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): remote.hub keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}
