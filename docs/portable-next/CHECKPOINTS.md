@@ -5266,3 +5266,35 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP152 — ON ALTINCI RUST PİLOTU (remote.hub, alt ajan GPT-6.2 Astra): 20/20 kapı yeşili, 2218/2218 birebir
+
+- SAHİP TALİMATI ("surekli sana devam demeyeyim coklu subagentlar
+  acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle,
+  GPT 6.2 Astra larla", 2026-12-11, CP151 devamı): bayt-birebir Rust
+  kanıtı ÇOKLU ALT AJANLARLA sürdürüldü; bu pisti GPT-6.2 Astra şeridi
+  yaptı, koordinatör kapıları versions/ dizininden YENİDEN koşup
+  doğruladı.
+- GERÇEK SONUÇ: `remote_hub.py`'nin 30 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/remote-hub-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 2218/2218 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 172 taze + 54
+  bozulmuş girdi özgün; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (423 satır Rust / 399 satır Python), literals
+  (yok — muaflık gerektiren hiçbir değer yok), runtime, spawns, tests, error
+  cases (hataya çalışan 5 fonksiyonun tamamında kayıtlı hatalı vaka),
+  panics, build, recording, api.
+- KAPSAM DÜRÜSTLÜĞÜ: 244 satırın 234'ü (%95); çalıştırılmayan satırlar
+  test/üretici paletinin ulaşmadığı beş dal (remote_hub.py 279, 313,
+  358-362, 485-487).
+- SINIRLAR (sahte iddia YOK): soket, DBus, HTTPS, alt süreç, cihaz, ağ ve
+  KURULUM yok — pist yalnızca PORT EDİLEN karar yarısının birebir
+  hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-remote-hub-cp152-20261211.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): remote.hub UNVERIFIED kalır; iki küresel
+  bayrak false, data_fixture_verified false; ağırlıklı ölçüm %30,51
+  (18,0/59).
+- Kapılar: remote-hub gate (versions/ dizininden, koordinatör doğrulaması)
+  exit 0; pytest portable/analysis + portable/host -> 1918 passed,
+  20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
