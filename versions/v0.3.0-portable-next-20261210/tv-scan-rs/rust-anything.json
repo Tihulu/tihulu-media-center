@@ -1,0 +1,401 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../portable/analysis",
+  "unit": "tv_scan.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "tv-scan-rs",
+  "exports": [
+    {
+      "name": "dvb_menu_actions",
+      "file": "tv_scan.py",
+      "line": 416,
+      "params": [],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "channels_menu_label",
+      "file": "tv_scan.py",
+      "line": 435,
+      "params": [],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "full_scan_request_decision",
+      "file": "tv_scan.py",
+      "line": 444,
+      "params": [
+        {
+          "name": "scan_dialog_open",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "live_device_owned",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "full_scan_confirmed",
+      "file": "tv_scan.py",
+      "line": 468,
+      "params": [
+        {
+          "name": "answer",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "full_scan_request_needs_confirmation",
+      "file": "tv_scan.py",
+      "line": 478,
+      "params": [
+        {
+          "name": "live_device_owned",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "full_scan_plan",
+      "file": "tv_scan.py",
+      "line": 483,
+      "params": [
+        {
+          "name": "scan_dialog_open",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "live_device_owned",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "answer",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "CONFIRM_DEFAULT_ANSWER"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "release_settle_delay_ms",
+      "file": "tv_scan.py",
+      "line": 517,
+      "params": [],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scan_dialog_open_decision",
+      "file": "tv_scan.py",
+      "line": 526,
+      "params": [
+        {
+          "name": "scan_dialog_open",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scan_dialog_window_contract",
+      "file": "tv_scan.py",
+      "line": 537,
+      "params": [],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "is_scanning",
+      "file": "tv_scan.py",
+      "line": 549,
+      "params": [
+        {
+          "name": "internal_present",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scan_owner_refusal",
+      "file": "tv_scan.py",
+      "line": 565,
+      "params": [
+        {
+          "name": "action",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scan_dialog_open",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scanning",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "checked",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "True"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scan_dialog_teardown_steps",
+      "file": "tv_scan.py",
+      "line": 611,
+      "params": [
+        {
+          "name": "device",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "is_live",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "status_tick_allowed",
+      "file": "tv_scan.py",
+      "line": 628,
+      "params": [
+        {
+          "name": "device_present",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "found_channel_allowed",
+      "file": "tv_scan.py",
+      "line": 637,
+      "params": [
+        {
+          "name": "channel_present",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scan_finish_allowed",
+      "file": "tv_scan.py",
+      "line": 646,
+      "params": [
+        {
+          "name": "scanning",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "dialog_accepted_steps",
+      "file": "tv_scan.py",
+      "line": 655,
+      "params": [
+        {
+          "name": "scanning",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "default_scan_source_index",
+      "file": "tv_scan.py",
+      "line": 674,
+      "params": [
+        {
+          "name": "is_gen2",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "transmission_type",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "configured_source",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "source_index",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "auto_t2_normal_applies",
+      "file": "tv_scan.py",
+      "line": 691,
+      "params": [
+        {
+          "name": "is_gen2",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "transmission_type",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "configured_source",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sql_free_key_fixed",
+      "file": "tv_scan.py",
+      "line": 701,
+      "params": [
+        {
+          "name": "source",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "messages": true
+}
