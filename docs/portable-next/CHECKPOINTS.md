@@ -5373,3 +5373,55 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   doğrulaması) exit 0; pytest portable/analysis + portable/host ->
   1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP155 — ON DOKUZUNCU RUST PİLOTU (asr.remote.gpu, alt ajan Step 5 Preview + koordinatör): 20/20 kapı yeşili, 2006/2006 birebir
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-11, CP154
+  devamı): bayt-birebir Rust kanıtı ÇOKLU ALT AJANLARLA sürdürüldü. Bu
+  turla açılan dört şeridin sonuncusu da tamamlandı.
+- ŞERİT TARİHİ (dürüst): Step 5 Preview şeridi köprüyü kurdu, kaydı
+  (2006 vaka) ve portun tamamını yazdı ve diff'i 2006/2006 birebir
+  yaptı; kapıyı parlatırken sağlayıcısı düştü (bir araç çağrısı
+  döngüsüne kaldı). Koordinatör devam etti: KALAN kapı hatalarını
+  (fmt, size 3.2x, 9 işaretli literals) çözdü.
+- ÇÖZÜM YÖNTEMİ (kalıcı ve dürüst): json (dumps/loads — donmu kompakt
+  ayırıcılar ve ensure-ascii ile) ve base64 (b64encode / b64decode
+  validate=True) yarıları PyO3 üzerinden YORUMLAYICININ KENDİ `json` ve
+  `base64` modüllerine devredildi — böylece kodlama, çözülen değerler
+  ve istisna metinleri (json.JSONDecodeError, binascii.Error)
+  TANIMINA göre bayt birebirdir (lyrics-sync pistinin `unicodedata`/`re`
+  için kullandığı kalıp). Bir yorumlayıcı istisnası kendi sınıf adı ve
+  kendi mesajıyla raporlanır — tıpkı donmu kodun üreteceği gibi. Bu
+  devir hem literals işaretlerini 9'dan 4'e indirdi hem de boyutu 3.2x
+  → 2.5x'e düşürdü. İki reddin cümlesi `recorded-literal` ile
+  muaflıkta; proxy ve TLS politikası cümleleri donmu modülün kendi
+  metinleri olarak tolere edilen danışma değerleri.
+- GERÇEK SONUÇ: `remote_gpu.py`'nin 26 ihracatının Rust portu
+  (`versions/v0.3.0-portable-next-20261210/remote-gpu-rs`) rust-anything
+  kapılardan TAMAMEN geçti (exit 0): 2006/2006 kayıt birebir VE
+  `--messages` ile hata metinleri de birebir; held-out 156 taze + 170
+  bozulmuş girdi özgün; fmt, clippy, cargo test, unsafe, lockfile,
+  advisories, ported, size (1600 satır Rust / 641 satır Python, 2.5x),
+  literals, runtime, spawns, tests, error cases (hataya çalışan 13
+  fonksiyonun tamamında kayıtlı hatalı vaka), panics, build, recording,
+  api. KAPSAM: 280 satırın 233'ü (%83).
+- BU PİSTTE ÜRETİLEN DİĞER SEMANTİK (portta bastırma YOK): str için
+  urlsplit madde madde (scheme/netloc/hostname/port/username/password,
+  C0+boşluk lstrip, \\t\\r\\n kaldırma, köşeli parantezli IPv6/IPvFuture
+  kontrolleri, NFKC-netloc gardı, port ValueError yazımları);
+  hmac.compare_digest hata yazımları; varsayılanlı iki fonksiyon için
+  elle (*args, **kwargs) bağlayıcısı; sıkı `type(x) is int/bool/str`,
+  int/float arası `==`, `is not None` ve donmu gard sırasını koruyan
+  and/or kısa devre; str()/repr()/int() yazımları ve $num özel float
+  kodlaması.
+- SINIRLAR (sahte iddia YOK): HTTPS isteği, soket, alt süreç, CUDA
+  sondajı, model, ağ ve KURULUM yok — pist yalnızca PORT EDİLEN karar
+  yarısının birebir hesaplandığını kanıtlar.
+- KAYIT: `evidence/rust-pilot-remote-gpu-cp155-20261211.json`. Registry
+  DEĞİŞMEDİ (CP133 politikası): asr.remote.gpu UNVERIFIED kalır; iki
+  küresel bayrak false, data_fixture_verified false; ağırlıklı ölçüm
+  %30,51 (18,0/59).
+- Kapılar: remote-gpu gate (versions/ dizininden, koordinatör
+  doğrulaması) exit 0; pytest portable/analysis + portable/host ->
+  1918 passed, 20 skipped; guard --check ok.
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

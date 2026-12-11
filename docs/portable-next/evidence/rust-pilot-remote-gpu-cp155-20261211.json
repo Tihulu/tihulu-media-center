@@ -1,0 +1,61 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.remote.gpu Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the remote-gpu surface proven byte-identical, with the interpreter's own json/base64 delegated",
+  "date": "2026-12-11",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "7f06c08",
+  "head_at_finish": "7f06c08",
+  "head_note": "the commit carrying this evidence records itself; 7f06c08 (CP154) is the verified head at evidence-write time, as in CP122-CP154",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-11): the byte-identical Rust proof continues with parallel subagents. This lane was written by the Step 5 Preview subagent (bridge, recording, the full port and the diff to 2006/2006), whose provider died while polishing the gate; the coordinator finished the gate work — delegating the interpreter's own json/base64 — and re-verified from the version directory. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP155",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/remote-gpu-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-remote-gpu-cp155-20261211.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/remote_gpu.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the asr.remote.gpu surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/remote_gpu.py (26 exported functions) is byte-identical on all 2006 recorded cases, error messages included",
+    "unit": "portable/analysis/remote_gpu.py (the frozen decision surface: the endpoint/route/headers decisions, the request body and plan, the response classification, the worker request/status decisions and the validated PCM and payload guards)",
+    "crate": "remote-gpu-rs under versions/v0.3.0-portable-next-20261210 (1600 lines of Rust for 641 counted Python lines, 2.5x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded with --messages plus the unit's own tests (2006 cases)",
+    "delegation_note": "the json (dumps/loads, with the frozen compact separators and ensure-ascii) and base64 (b64encode / b64decode with validate=True) halves are delegated to the interpreter's own `json` and `base64` modules through PyO3, so the encodings, the decoded values and the exception texts (json.JSONDecodeError, binascii.Error) are byte-exact by construction — the same pattern the lyrics-sync pilot uses for `unicodedata` and `re`. An interpreter exception is reported with its own class name and its own message, exactly as the frozen code would raise it. The gate's runtime and spawns checks confirm no program is started and no library is loaded",
+    "semantics_fixed_this_round": [
+      "the interpreter's own json/base64 delegated for the encoding, decoding and refusal halves (removing the hand-written parser, whose literals the literals check flagged)",
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} honoured through truthiness, type_name, str(), the comparisons and int()",
+      "the interpreter's str()/repr() spellings (Unicode dict/list repr, the float spelling, the quote choice and escapes) and int()'s string/bytes/float rules, so a substituted value prints exactly as the frozen .arg()/format would print it",
+      "the strict `type(x) is int/bool/str` checks, `==` across int/float, `is not None` and the and/or short-circuit that keeps the guards in the frozen order",
+      "urlsplit for a str clause for clause (scheme/netloc/hostname/port/username/password, the C0+space lstrip, the \\t\\r\\n removal, the bracketed-host IPv6/IPvFuture checks, the NFKC-netloc guard and the port ValueError spellings), hmac.compare_digest's error spellings and the manual (*args, **kwargs) binder for the functions with Python defaults (worker_request_status, requested_backend_choice)"
+    ],
+    "literals_note": "two sentences exempted via `// recorded-literal:` (the token-read and worker-model refusals the frozen module spells as adjacent literal pieces); the literals check reports two tolerated advisory values (the proxy and TLS policy sentences, both the frozen module's own text spelled the same way)",
+    "not_claimed": [
+      "no HTTPS request, no socket, no subprocess, no CUDA probe, no model, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent lane: bridge, recording, port.rs/lib.rs, the url splitter, the json/base64 and hmac spellings, the diff to 2006/2006) + the coordinator (the interpreter delegation, the literals markers, fmt, the relocation)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the gate's remaining failures (fmt, size 3.2x, 9 flagged literals) were resolved by delegating the json and base64 halves to the interpreter's own modules — which also removed all but two of the flagged literals and brought the size to 2.5x — and by marking the two refusal sentences; the crate was then moved under the version directory and the gate re-verified there"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate remote-gpu-rs from versions/v0.3.0-portable-next-20261210 (coordinator verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size (2.5x), literals (2 exempted + 2 tolerated advisory values, all the frozen module's own text), runtime, spawns, tests, error cases (all 13 raising functions have recorded failing cases), panics, build, recording (2006 cases unchanged), coverage 233 of 280 original lines (83%), api (all 26 exports), behavior 2006/2006, held-out 156 fresh + 170 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): asr.remote.gpu keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}
