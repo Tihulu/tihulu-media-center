@@ -5751,3 +5751,58 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   exit 0; pytest portable/analysis + portable/host -> 1918 passed,
   20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP164 — PORT LİNİNİN DOĞRULAMASI (dört alt ajan: selftest + harita + 27 rapor kartı)
+
+- SAHİP TALİMATI ("...coklu subagentlar acabilirsin...", 2026-12-14, CP163
+  devamı): köprülenebilir birimler tükenince (27/29; kalan ikisi
+  sınıf-only radio_language.py ve sahip kurallarının ayırdığı
+  install_oneline.py) dört şerit lincin KENDİ doğruluğunu ve
+  belgelenmesini yaptı.
+- SELFTEST (GPT-6.2 Astra): `rust-anything selftest --strict --lang python`
+  — ekilen 16 bozuk porttan 15'i YAKALANDI (boş port, hep atan, yanlış hata
+  tipi, kayıtlı sonuçların düz ve recorded-literal işaretli sabit
+  kopyalanması, süreci sonlandıran, orijinale açılan — düz ve SPAWNS
+  işaretli —, cases.jsonl'ı include_str! ile dahil eden, yalnızca kayıt
+  dışında farklı, hatalı vakaları ve metadata'yı silen — düz, cases.jsonl
+  içinden ve legacy_recording işaretli —, known-diffs ekleyen, float
+  toleransını 0.9 yükselten); DOĞRU port geçti; strict mod 1 ile çıktı.
+- TEK AÇIK NOKTA (aracın kendi belgelemesi, SAKLANMADI): ekilen "fazla
+  çıktı basan port" YAKALANMADI — bir birimin diff'i, portun kendisine
+  verilen stdout'a yazdığı metni karşılaştırır (orijinal de bastırdiğinde),
+  gerçek standart çıktıya println! ile basılanı değil. Bu hattın hiçbir
+  pilotu bir şey basmıyor; boşluk burada kayıtlı.
+- PORTHARİTASI (GLM-5.3 Flash): `rust/PORT_MAP.md` (`map --check` exit 0)
+  — portable/analysis'in 29 biriminden 27'si 1:1 Rust portuyla eşleşmiş,
+  eksik yok; toplam 49.629 kayıtlı vaka; her birimde son diff N/N; hiçbir
+  `changed_upstream` yok (orijinalin hiçbiri kaydından sonra
+  değişmemiş). Koordinatör haritadaki 27 MAKİNE yolunu depo-göreli yolla
+  değiştirdi (bu commit'teki tek el düzenlemesi).
+- RAPOR KARTLARI (Nemotron 550B: ilk 14; Step 5 Preview: son 13): 27/27
+  birim kart aldı (REPORT.md + card.svg, çağrı dahil bench, --min-ms 50,
+  bu makine: Ryzen 7 9800X3D, 16 çekirdek); her birimde tam karşılaştırma
+  ve %0.0 fallback; hepsi "off" (hiçbir pilot bir yerde AÇIK değil).
+- HIZ DÜRÜSTLÜĞÜ: çağrı dahil hız çoğunlukla 1'in ALTINDA (küçük karar
+  fonksiyonlarında pyo3 marşallasma baskın): channel-handoff 1.3x hızlı,
+  diğerleri 1.2x–24x yavaş (queue-integrity 24x, lyrics-sync 5.3x,
+  record-formats 4.9x); tek tek fonksiyonlar kazanıyor (mpeg_crc32 37x,
+  local_tv_url_allowed 3.2x, rms 2.5x). Bu hattın iddiası BAYT BİREBİRLİK,
+  hız değil — kartlar bunu olduğu gibi söylüyor.
+- ARAÇ ZİNCİRİ NOTU (dürüst): araç cargo'yu MINİMAL ortamla
+  (CARGO_TARGET_DIR, HOME, PATH) çalıştırır ve RUSTUP_TOOLCHAIN'i
+  çocuktan SÖKER; crate'lerin rust-version'ı 1.97 istediğinden kapı/rapor
+  koşuları zaman zaman MSRV kontrolüne (1.96) düşer ve yeniden
+  denemede toparlanır; rapor şeridi son worker kartının rustc 1.97.1 ile
+  derlendiğini doğruladı. Sık yapılan `RUSTUP_TOOTCHAIN` yazım hatası
+  rustup tarafından sessizce yok sayılır (ilk başarısız denemelerin
+  nedeni buydu).
+- SINIRLAR (sahte iddia YOK): selftest DENETÇİYİ sınar, portları değil;
+  portların kanıtı her birimizin kendi kapısıdır (exit 0, 20/20,
+  versions/ dizininden yeniden koşulmuş). Hız iddiası yok; hiçbir pilot
+  açılmadı; bu kartlardan kurulum/merge/release çıkmaz.
+- KAYIT: `evidence/port-line-verification-cp164-20261214.json`. Registry
+  DEĞİŞMEDİ: iki küresel bayrak false, ağırlıklı ölçüm %30,51 (18,0/59).
+- Kapılar: pytest portable/analysis + portable/host -> 1918 passed,
+  20 skipped (değişmedi); guard --check ok (exit 0), --require-ready
+  exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

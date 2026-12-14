@@ -1,0 +1,248 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:41:04Z",
+  "port": "e63157d1fa5e911f",
+  "crate_name": "channel-prefs-rs",
+  "unit": "channel_prefs.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "profile_key",
+    "current_profile_key",
+    "channel_key",
+    "service_type",
+    "preferences_oversized",
+    "preferences_version_ok",
+    "empty_preferences",
+    "default_preferences_file",
+    "load_preferences",
+    "default_included",
+    "default_order",
+    "new_after_scan",
+    "preference_rows",
+    "row_counter_sentence",
+    "row_matches_filter",
+    "saved_entries",
+    "saved_profile",
+    "save_preferences",
+    "neighbor_index",
+    "update_rows",
+    "channel_update",
+    "editor_toggle",
+    "bulk_inclusion",
+    "remote_channel_action_gate",
+    "channel_manager_opens",
+    "editor_save_outcome",
+    "editor_accepted"
+  ],
+  "cases": 3328,
+  "matched": 3328,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.7848151279897916,
+  "bench": [
+    {
+      "fn": "profile_key",
+      "cases": 265,
+      "original_ns": 157.77412759470315,
+      "rust_ns": 268.04118246110977,
+      "speedup": 0.5886189806582974
+    },
+    {
+      "fn": "current_profile_key",
+      "cases": 254,
+      "original_ns": 217.50439762865838,
+      "rust_ns": 299.984707390609,
+      "speedup": 0.7250516185328297
+    },
+    {
+      "fn": "channel_key",
+      "cases": 19,
+      "original_ns": 285.3479516313848,
+      "rust_ns": 370.4388335711336,
+      "speedup": 0.7702970794950167
+    },
+    {
+      "fn": "service_type",
+      "cases": 17,
+      "original_ns": 50.869012119931924,
+      "rust_ns": 296.8461291871973,
+      "speedup": 0.17136491642730123
+    },
+    {
+      "fn": "preferences_oversized",
+      "cases": 16,
+      "original_ns": 176.91720563211084,
+      "rust_ns": 198.75241668751818,
+      "speedup": 0.8901386387178526
+    },
+    {
+      "fn": "preferences_version_ok",
+      "cases": 18,
+      "original_ns": 67.27580393428488,
+      "rust_ns": 133.40383496894432,
+      "speedup": 0.5043018737051024
+    },
+    {
+      "fn": "empty_preferences",
+      "cases": 2,
+      "original_ns": 103.85585059743539,
+      "rust_ns": 151.90339103574522,
+      "speedup": 0.6836967225635964
+    },
+    {
+      "fn": "default_preferences_file",
+      "cases": 2,
+      "original_ns": 77.35940241431673,
+      "rust_ns": 82.9334891373975,
+      "speedup": 0.9327884696392543
+    },
+    {
+      "fn": "load_preferences",
+      "cases": 110,
+      "original_ns": 281.0147207553115,
+      "rust_ns": 358.40582419872425,
+      "speedup": 0.7840685105594101
+    },
+    {
+      "fn": "default_included",
+      "cases": 14,
+      "original_ns": 42.0247693683357,
+      "rust_ns": 57.70268869837462,
+      "speedup": 0.7282982875894908
+    },
+    {
+      "fn": "default_order",
+      "cases": 16,
+      "original_ns": 172.36544798905607,
+      "rust_ns": 201.75856252755057,
+      "speedup": 0.8543154046585715
+    },
+    {
+      "fn": "new_after_scan",
+      "cases": 226,
+      "original_ns": 136.6157980989955,
+      "rust_ns": 160.44002323106778,
+      "speedup": 0.8515069703165006
+    },
+    {
+      "fn": "preference_rows",
+      "cases": 225,
+      "original_ns": 449.18217732898756,
+      "rust_ns": 681.8706339478209,
+      "speedup": 0.658749849261525
+    },
+    {
+      "fn": "row_counter_sentence",
+      "cases": 13,
+      "original_ns": 506.1726542973927,
+      "rust_ns": 300.97939528110857,
+      "speedup": 1.6817518482440894
+    },
+    {
+      "fn": "row_matches_filter",
+      "cases": 221,
+      "original_ns": 97.16617545036507,
+      "rust_ns": 182.16229843780832,
+      "speedup": 0.5334044216813524
+    },
+    {
+      "fn": "saved_entries",
+      "cases": 23,
+      "original_ns": 41377.48400333904,
+      "rust_ns": 54707.18152171526,
+      "speedup": 0.7563446489546317
+    },
+    {
+      "fn": "saved_profile",
+      "cases": 220,
+      "original_ns": 293.90738783141666,
+      "rust_ns": 304.38209808848717,
+      "speedup": 0.9655869700522749
+    },
+    {
+      "fn": "save_preferences",
+      "cases": 223,
+      "original_ns": 543.5290611182506,
+      "rust_ns": 586.5672001785622,
+      "speedup": 0.9266270956725676
+    },
+    {
+      "fn": "neighbor_index",
+      "cases": 237,
+      "original_ns": 74.05161630452567,
+      "rust_ns": 104.41343530050393,
+      "speedup": 0.709215400215534
+    },
+    {
+      "fn": "update_rows",
+      "cases": 246,
+      "original_ns": 409.1112365236214,
+      "rust_ns": 303.48775634018165,
+      "speedup": 1.348032096771132
+    },
+    {
+      "fn": "channel_update",
+      "cases": 256,
+      "original_ns": 475.2231124539486,
+      "rust_ns": 281.8873444263355,
+      "speedup": 1.6858618233502738
+    },
+    {
+      "fn": "editor_toggle",
+      "cases": 215,
+      "original_ns": 367.97949661428737,
+      "rust_ns": 218.21010515241449,
+      "speedup": 1.6863540593468969
+    },
+    {
+      "fn": "bulk_inclusion",
+      "cases": 222,
+      "original_ns": 127.91669096717077,
+      "rust_ns": 179.43849701601343,
+      "speedup": 0.7128720597551329
+    },
+    {
+      "fn": "remote_channel_action_gate",
+      "cases": 223,
+      "original_ns": 163.07995108076682,
+      "rust_ns": 178.12432103204085,
+      "speedup": 0.9155400572807356
+    },
+    {
+      "fn": "channel_manager_opens",
+      "cases": 15,
+      "original_ns": 45.33691765049353,
+      "rust_ns": 59.40214796997036,
+      "speedup": 0.7632201730047331
+    },
+    {
+      "fn": "editor_save_outcome",
+      "cases": 16,
+      "original_ns": 164.36581220737497,
+      "rust_ns": 288.3483806971323,
+      "speedup": 0.570025091904425
+    },
+    {
+      "fn": "editor_accepted",
+      "cases": 14,
+      "original_ns": 47.547716678251696,
+      "rust_ns": 68.21750964576707,
+      "speedup": 0.6970016484792927
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "visible_curated_rows",
+      "file": "channel_prefs.py",
+      "line": 630,
+      "reason": "calls its parameter `frequency_text`: a callable"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/channel-prefs-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/channel-prefs-rs/report/card.svg"
+}

@@ -1,0 +1,54 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "port line verification (rust-anything selftest, the port map and the per-unit report cards for all 27 pilots)",
+  "date": "2026-12-14",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "e12ee3f",
+  "head_at_finish": "e12ee3f",
+  "head_note": "the commit carrying this evidence records itself; e12ee3f (CP162+CP163) is the verified head at evidence-write time, as in CP122-CP163",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-14): the byte-identical Rust proof continues with parallel subagents. With the bridged units exhausted (27 of 29; the two remaining are the classes-only radio_language.py and the install-row install_oneline.py the owner's rules fence off), the four lanes turned to verifying and documenting the line itself. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP164",
+  "scope": {
+    "changed_paths": [
+      "rust/PORT_MAP.md",
+      "versions/v0.3.0-portable-next-20261210/*/report/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/port-line-verification-cp164-20261214.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the four lanes (GPT-6.2 Astra = selftest, GLM-5.3 Flash = the port map, Nemotron 3 Ultra 550B = the first 14 report cards, Step 5 Preview = the last 13) changed no pilot source; the map's crate column was rewritten from absolute machine paths to repo-relative paths by the coordinator (27 paths), the only hand edit in this commit"
+  },
+  "surface": {
+    "selftest_result": "`rust-anything selftest --strict --lang python`: 15 of 16 planted wrong ports were caught (no-op port, always-throws, wrong error type, hard-coded recorded results — plain and with recorded-literal markers, exits the process, shells out to the original — plain and with a SPAWNS marker, includes cases.jsonl, differs only outside the recording, deletes failing cases and metadata — plain, from cases.jsonl, and marked legacy_recording —, adds known-diffs entries, raises float tolerance), the correct port passed, and strict mode exited 1",
+    "selftest_known_gap": "the one planted bug NOT caught is documented by the tool itself: a unit's diff compares the printed text the port writes to the stdout it is handed, which a port gets only when the original prints — not what it prints with println! to the real standard output. No pilot in this line prints anything, and the gap is recorded here rather than hidden",
+    "port_map": "rust/PORT_MAP.md (the tool's own map, verified with `map --check`, exit 0): 29 units in portable/analysis, 27 with a Rust port 1:1, none missing, the two expected exceptions named (radio_language.py classes-only, install_oneline.py fenced by the owner's rules); 49,629 recorded cases in total, every unit's last diff N/N, and NO changed_upstream unit — no original changed since it was recorded",
+    "report_cards": "27 of 27 units now carry the tool's report card (REPORT.md + card.svg, bench call included, --min-ms 50, on this machine: AMD Ryzen 7 9800X3D, 16 cores, Linux): every unit exact, 0.0% fallback everywhere, switched off (the pilots are not switched on anywhere)",
+    "speed_honesty": "the bench call-included speedup is mostly BELOW 1 (the ports run slower than the original Python for these small decision functions — the pyo3 marshalling dominates): channel-handoff 1.3x faster, and the rest from 1.2x to 24x slower (queue-integrity 24x, lyrics-sync 5.3x, record-formats 4.9x slower). Individual ported functions do win (mpeg_crc32 37x, local_tv_url_allowed 3.2x, rms 2.5x). The claim of this line is byte identity, not speed, and the cards say so",
+    "toolchain_note": "the tool spawns cargo with a minimal environment (CARGO_TARGET_DIR, HOME, PATH) and therefore strips RUSTUP_TOOLCHAIN from the child; the crates' rust-version requires 1.97, so gate/report runs intermittently fail the MSRV check to 1.96 and recover on retry. The report lane verified its final worker card was built by rustc 1.97.1. A separate common typo (RUSTUP_TOOTCHAIN) is silently ignored by rustup and is why some early retries failed the MSRV check rather than the build",
+    "not_claimed": [
+      "the selftest verifies the CHECKER, not the ports: the ports' own proof remains each unit's gate (exit 0, 20 of 20 checks) re-verified from the version directory after every lane",
+      "no performance claim is made for the line; no pilot is switched on; no public release, install or merge follows from these cards"
+    ]
+  },
+  "pairing": {
+    "writers": "openai/openai/gpt-6.2-astra (selftest), nvidia/z-ai/glm-5.3-flash (port map), nvidia/nvidia/nemotron-3-ultra-550b-a55b (report cards A: 14 units), nvidia/stepfun-ai/step-5-preview (report cards B: 13 units)",
+    "reviewer": "rust-anything gate 5.2.0 / map / report / selftest on toolchain 1.97, with the coordinator re-running the verification steps",
+    "coordinator_note": "the coordinator verified rust/PORT_MAP.md (27/29, no changed_upstream), counted 27 REPORT.md and 27 card.svg files, rewrote the map's 27 absolute crate paths to repo-relative ones, and is committing the tool's own artifacts (map + cards) beside this evidence"
+  },
+  "tests": {
+    "runner": "the four lanes' commands, each re-checked by the coordinator",
+    "result": "selftest: 15/16 caught, correct port passed (strict exit 1 by design over the documented gap); map: exit 0 with `--check`; reports: 27/27 units carded, 0.0% fallback, exact comparison on every unit",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

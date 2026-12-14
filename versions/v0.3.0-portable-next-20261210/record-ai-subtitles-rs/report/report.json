@@ -1,0 +1,312 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:42:28Z",
+  "port": "e88513f1270eab80",
+  "crate_name": "record-ai-subtitles-rs",
+  "unit": "record_ai_subtitles.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "decode_audio_command",
+    "effective_max_seconds",
+    "within_time_budget",
+    "time_limit_reached",
+    "window_duration",
+    "window_accepted",
+    "segment_end",
+    "seconds_processed",
+    "language_validated",
+    "target_language_validated",
+    "medium_allowed",
+    "filename_allowed",
+    "input_size_allowed",
+    "recording_usable",
+    "start_gate",
+    "transcript_accepted",
+    "translation_target",
+    "saved_recording_source_id",
+    "translation_error_note",
+    "final_job_status",
+    "initial_state",
+    "running_state",
+    "caption_session_allowed",
+    "caption_medium_allowed",
+    "caption_language_allowed",
+    "caption_timing_allowed",
+    "caption_guard",
+    "later_translation_refusal",
+    "translation_engine_label",
+    "export_format_allowed",
+    "subtitle_clock",
+    "cue_separator",
+    "subtitle_content",
+    "subtitle_line_text",
+    "subtitle_export"
+  ],
+  "cases": 908,
+  "matched": 908,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.5080585570079622,
+  "bench": [
+    {
+      "fn": "effective_max_seconds",
+      "cases": 24,
+      "original_ns": 162.94798021299914,
+      "rust_ns": 228.15365838041131,
+      "speedup": 0.7142027937211873
+    },
+    {
+      "fn": "within_time_budget",
+      "cases": 25,
+      "original_ns": 151.50325708228402,
+      "rust_ns": 232.41040669264777,
+      "speedup": 0.6518781118206992
+    },
+    {
+      "fn": "time_limit_reached",
+      "cases": 24,
+      "original_ns": 157.45951427184485,
+      "rust_ns": 231.77721381660447,
+      "speedup": 0.6793571795907251
+    },
+    {
+      "fn": "window_duration",
+      "cases": 23,
+      "original_ns": 165.10623066174335,
+      "rust_ns": 231.32556880662793,
+      "speedup": 0.7137396506296313
+    },
+    {
+      "fn": "window_accepted",
+      "cases": 23,
+      "original_ns": 162.12376502476127,
+      "rust_ns": 233.2427431272003,
+      "speedup": 0.6950859986085232
+    },
+    {
+      "fn": "segment_end",
+      "cases": 25,
+      "original_ns": 143.7142430122109,
+      "rust_ns": 258.0521790735722,
+      "speedup": 0.5569193158072001
+    },
+    {
+      "fn": "seconds_processed",
+      "cases": 22,
+      "original_ns": 163.8782929887969,
+      "rust_ns": 239.8453317467686,
+      "speedup": 0.6832665526374365
+    },
+    {
+      "fn": "decode_audio_command",
+      "cases": 42,
+      "original_ns": 202.9001322749721,
+      "rust_ns": 775.2927052344261,
+      "speedup": 0.2617077794039362
+    },
+    {
+      "fn": "language_validated",
+      "cases": 24,
+      "original_ns": 43.361027570205366,
+      "rust_ns": 108.14503417233979,
+      "speedup": 0.40095255322685724
+    },
+    {
+      "fn": "target_language_validated",
+      "cases": 25,
+      "original_ns": 45.03944061611587,
+      "rust_ns": 104.39126259216353,
+      "speedup": 0.43144837506253997
+    },
+    {
+      "fn": "medium_allowed",
+      "cases": 23,
+      "original_ns": 56.886556041524244,
+      "rust_ns": 110.82449109876977,
+      "speedup": 0.5133031108694684
+    },
+    {
+      "fn": "filename_allowed",
+      "cases": 24,
+      "original_ns": 53.37208701577024,
+      "rust_ns": 90.11658340160456,
+      "speedup": 0.5922559977436953
+    },
+    {
+      "fn": "input_size_allowed",
+      "cases": 23,
+      "original_ns": 171.50811873118158,
+      "rust_ns": 224.01649082738302,
+      "speedup": 0.7656048806841546
+    },
+    {
+      "fn": "recording_usable",
+      "cases": 26,
+      "original_ns": 47.91517111068606,
+      "rust_ns": 105.91714151330906,
+      "speedup": 0.4523835370374422
+    },
+    {
+      "fn": "start_gate",
+      "cases": 26,
+      "original_ns": 466.1644636279425,
+      "rust_ns": 1112.3989829436418,
+      "speedup": 0.4190622885993416
+    },
+    {
+      "fn": "transcript_accepted",
+      "cases": 24,
+      "original_ns": 55.93082660011578,
+      "rust_ns": 92.2479466456669,
+      "speedup": 0.6063097189030275
+    },
+    {
+      "fn": "translation_target",
+      "cases": 24,
+      "original_ns": 44.689124427189874,
+      "rust_ns": 113.04086181945422,
+      "speedup": 0.3953360201602685
+    },
+    {
+      "fn": "saved_recording_source_id",
+      "cases": 21,
+      "original_ns": 162.70086621500113,
+      "rust_ns": 250.0380532351192,
+      "speedup": 0.6507044192269728
+    },
+    {
+      "fn": "translation_error_note",
+      "cases": 22,
+      "original_ns": 90.03515826164313,
+      "rust_ns": 237.34010689521023,
+      "speedup": 0.3793507951076942
+    },
+    {
+      "fn": "final_job_status",
+      "cases": 31,
+      "original_ns": 71.4524088518494,
+      "rust_ns": 343.05170071653754,
+      "speedup": 0.20828466584659286
+    },
+    {
+      "fn": "initial_state",
+      "cases": 1,
+      "original_ns": 235.58998558223615,
+      "rust_ns": 1332.4016041762711,
+      "speedup": 0.17681604768697695
+    },
+    {
+      "fn": "running_state",
+      "cases": 102,
+      "original_ns": 166.32631960480822,
+      "rust_ns": 1816.6641975318428,
+      "speedup": 0.09155589669834556
+    },
+    {
+      "fn": "caption_session_allowed",
+      "cases": 24,
+      "original_ns": 140.30295249939073,
+      "rust_ns": 96.79475803362722,
+      "speedup": 1.4494891598432267
+    },
+    {
+      "fn": "caption_medium_allowed",
+      "cases": 22,
+      "original_ns": 52.804784444510894,
+      "rust_ns": 120.2432113967652,
+      "speedup": 0.43914981836497635
+    },
+    {
+      "fn": "caption_language_allowed",
+      "cases": 29,
+      "original_ns": 51.595073950598604,
+      "rust_ns": 123.17312818115222,
+      "speedup": 0.41888254940409647
+    },
+    {
+      "fn": "caption_timing_allowed",
+      "cases": 27,
+      "original_ns": 81.91303307911015,
+      "rust_ns": 105.6283219677766,
+      "speedup": 0.7754836160712547
+    },
+    {
+      "fn": "caption_guard",
+      "cases": 16,
+      "original_ns": 635.1414854688608,
+      "rust_ns": 478.941159003904,
+      "speedup": 1.3261367780330684
+    },
+    {
+      "fn": "later_translation_refusal",
+      "cases": 24,
+      "original_ns": 44.834352852143944,
+      "rust_ns": 107.6883119682647,
+      "speedup": 0.41633443808977566
+    },
+    {
+      "fn": "translation_engine_label",
+      "cases": 28,
+      "original_ns": 213.12958842634148,
+      "rust_ns": 292.401405650161,
+      "speedup": 0.7288938572386242
+    },
+    {
+      "fn": "export_format_allowed",
+      "cases": 23,
+      "original_ns": 48.93048860432668,
+      "rust_ns": 114.1645333200637,
+      "speedup": 0.42859623020705206
+    },
+    {
+      "fn": "subtitle_clock",
+      "cases": 27,
+      "original_ns": 409.34287912938737,
+      "rust_ns": 504.40693334918353,
+      "speedup": 0.8115330144481051
+    },
+    {
+      "fn": "cue_separator",
+      "cases": 22,
+      "original_ns": 49.02512310048528,
+      "rust_ns": 114.91795566044061,
+      "speedup": 0.42660977406650563
+    },
+    {
+      "fn": "subtitle_content",
+      "cases": 12,
+      "original_ns": 168.65469926323752,
+      "rust_ns": 1004.0626104417089,
+      "speedup": 0.16797229327067828
+    },
+    {
+      "fn": "subtitle_line_text",
+      "cases": 22,
+      "original_ns": 491.04949036718693,
+      "rust_ns": 243.12962422710658,
+      "speedup": 2.0197024197614817
+    },
+    {
+      "fn": "subtitle_export",
+      "cases": 28,
+      "original_ns": 1005.6864140912437,
+      "rust_ns": 1968.2863829424075,
+      "speedup": 0.5109451667230633
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "lookup_recording",
+      "file": "record_ai_subtitles.py",
+      "line": 460,
+      "reason": "calls its parameter `radio_recording`: a callable"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/record-ai-subtitles-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/record-ai-subtitles-rs/report/card.svg"
+}

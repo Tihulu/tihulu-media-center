@@ -1,0 +1,60 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:41:51Z",
+  "port": "c786f0cb7be3fb9b",
+  "crate_name": "queue-integrity-rs",
+  "unit": "queue_integrity.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "accepted_whisper_segments",
+    "strip_test_page_artifact"
+  ],
+  "cases": 499,
+  "matched": 499,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.04162295718581214,
+  "bench": [
+    {
+      "fn": "accepted_whisper_segments",
+      "cases": 439,
+      "original_ns": 344.00289540951115,
+      "rust_ns": 3889.68830676824,
+      "speedup": 0.08843970731817508
+    },
+    {
+      "fn": "strip_test_page_artifact",
+      "cases": 60,
+      "original_ns": 163.74340864454905,
+      "rust_ns": 8358.825499991932,
+      "speedup": 0.01958928424151301
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "CaptionPacketGuard",
+      "file": "queue_integrity.py",
+      "line": 75,
+      "reason": "class: public attribute `cc`, public attribute `last_payload`"
+    },
+    {
+      "name": "TransportContinuityMeter",
+      "file": "queue_integrity.py",
+      "line": 142,
+      "reason": "class: public attribute `continuity_gaps`, public attribute `discontinuity_signals`, public attribute `duplicated_payload_packets`, public attribute `invalid_packets`, public attribute `last_payload_cc`, public attribute `packets`"
+    },
+    {
+      "name": "CaptionQueueIntegrity",
+      "file": "queue_integrity.py",
+      "line": 330,
+      "reason": "class: public attribute `guard`, public attribute `meter`, public attribute `overflow_events`, public attribute `refused_datagrams`"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/queue-integrity-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/queue-integrity-rs/report/card.svg"
+}

@@ -1,0 +1,280 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:53:01Z",
+  "port": "0312052d4f41115f",
+  "crate_name": "translation-market-rs",
+  "unit": "translation_market.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "language_code",
+    "translation_language",
+    "nllb_code",
+    "nllb_token_id",
+    "installed_state",
+    "model_status",
+    "bounded_prefix",
+    "bounded_suffix",
+    "install_root_refusal",
+    "install_storage_refusal",
+    "install_nested_refusal",
+    "install_symlink_refusal",
+    "install_refusal",
+    "dependency_refusal",
+    "download_refusal",
+    "install_files_refusal",
+    "install_selftest_refusal",
+    "install_success",
+    "selftest_preflight_refusal",
+    "selftest_failure_reason",
+    "selftest_failure",
+    "selftest_outcome",
+    "selftest_exception_reason",
+    "download_missing_file",
+    "checkpoint_size_refusal",
+    "missing_model_file_refusal",
+    "missing_shared_embedding_refusal",
+    "shared_embedding_key",
+    "shared_embedding_shape_refusal",
+    "ready_marker_text",
+    "remove_refusal",
+    "remove_success"
+  ],
+  "cases": 2277,
+  "matched": 2277,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.5139193391526945,
+  "bench": [
+    {
+      "fn": "language_code",
+      "cases": 383,
+      "original_ns": 316.61984840027526,
+      "rust_ns": 337.3207046921358,
+      "speedup": 0.9386315277896929
+    },
+    {
+      "fn": "translation_language",
+      "cases": 19,
+      "original_ns": 244.64058165230733,
+      "rust_ns": 199.31907819951778,
+      "speedup": 1.22738166292051
+    },
+    {
+      "fn": "nllb_code",
+      "cases": 93,
+      "original_ns": 322.1016869494315,
+      "rust_ns": 259.2686253772171,
+      "speedup": 1.2423473394854345
+    },
+    {
+      "fn": "nllb_token_id",
+      "cases": 156,
+      "original_ns": 493.33303747518556,
+      "rust_ns": 542.4327953476985,
+      "speedup": 0.9094823205867557
+    },
+    {
+      "fn": "installed_state",
+      "cases": 217,
+      "original_ns": 50.77471246386244,
+      "rust_ns": 340.80588663658335,
+      "speedup": 0.14898425894270365
+    },
+    {
+      "fn": "model_status",
+      "cases": 91,
+      "original_ns": 112.69389203899829,
+      "rust_ns": 1070.2063967203867,
+      "speedup": 0.10530108246815298
+    },
+    {
+      "fn": "bounded_prefix",
+      "cases": 92,
+      "original_ns": 184.87305530922677,
+      "rust_ns": 247.0410424893459,
+      "speedup": 0.7483495594348448
+    },
+    {
+      "fn": "bounded_suffix",
+      "cases": 91,
+      "original_ns": 194.89209726389572,
+      "rust_ns": 231.28783253853157,
+      "speedup": 0.8426387809718764
+    },
+    {
+      "fn": "install_root_refusal",
+      "cases": 27,
+      "original_ns": 48.21813721242524,
+      "rust_ns": 88.02677694335951,
+      "speedup": 0.5477667010738223
+    },
+    {
+      "fn": "install_storage_refusal",
+      "cases": 92,
+      "original_ns": 47.63046145402296,
+      "rust_ns": 271.4996199453161,
+      "speedup": 0.17543472607297356
+    },
+    {
+      "fn": "install_nested_refusal",
+      "cases": 14,
+      "original_ns": 44.24947963122736,
+      "rust_ns": 206.47043423648344,
+      "speedup": 0.2143138788604749
+    },
+    {
+      "fn": "install_symlink_refusal",
+      "cases": 14,
+      "original_ns": 44.682057514693234,
+      "rust_ns": 210.92240848317485,
+      "speedup": 0.2118412066125136
+    },
+    {
+      "fn": "install_refusal",
+      "cases": 227,
+      "original_ns": 265.38191178886296,
+      "rust_ns": 1078.602986998663,
+      "speedup": 0.24604225557294132
+    },
+    {
+      "fn": "dependency_refusal",
+      "cases": 13,
+      "original_ns": 264.59975233852845,
+      "rust_ns": 299.147385046868,
+      "speedup": 0.884513004508039
+    },
+    {
+      "fn": "download_refusal",
+      "cases": 13,
+      "original_ns": 257.613596905512,
+      "rust_ns": 300.84196022972316,
+      "speedup": 0.8563087300348596
+    },
+    {
+      "fn": "install_files_refusal",
+      "cases": 14,
+      "original_ns": 51.71602335899817,
+      "rust_ns": 223.6297440900049,
+      "speedup": 0.2312573560795378
+    },
+    {
+      "fn": "install_selftest_refusal",
+      "cases": 15,
+      "original_ns": 228.9250097284448,
+      "rust_ns": 412.24154505666496,
+      "speedup": 0.5553176589636974
+    },
+    {
+      "fn": "install_success",
+      "cases": 14,
+      "original_ns": 216.33328141395367,
+      "rust_ns": 340.2674216041695,
+      "speedup": 0.6357742989148474
+    },
+    {
+      "fn": "selftest_preflight_refusal",
+      "cases": 92,
+      "original_ns": 48.08543518636808,
+      "rust_ns": 263.71221758023063,
+      "speedup": 0.18234056665098872
+    },
+    {
+      "fn": "selftest_failure_reason",
+      "cases": 177,
+      "original_ns": 299.90459654317095,
+      "rust_ns": 417.61371621122555,
+      "speedup": 0.7181387605369783
+    },
+    {
+      "fn": "selftest_failure",
+      "cases": 89,
+      "original_ns": 401.9927826267297,
+      "rust_ns": 514.2312982530657,
+      "speedup": 0.7817353474834574
+    },
+    {
+      "fn": "selftest_outcome",
+      "cases": 20,
+      "original_ns": 79.72492824815548,
+      "rust_ns": 179.14211808532508,
+      "speedup": 0.44503732064942225
+    },
+    {
+      "fn": "selftest_exception_reason",
+      "cases": 13,
+      "original_ns": 183.7123651573475,
+      "rust_ns": 233.20563502495574,
+      "speedup": 0.7877698372841124
+    },
+    {
+      "fn": "download_missing_file",
+      "cases": 16,
+      "original_ns": 126.91128573722914,
+      "rust_ns": 158.90456562087533,
+      "speedup": 0.798663557849069
+    },
+    {
+      "fn": "checkpoint_size_refusal",
+      "cases": 14,
+      "original_ns": 206.21495797293082,
+      "rust_ns": 240.35632565140827,
+      "speedup": 0.8579551938733117
+    },
+    {
+      "fn": "missing_model_file_refusal",
+      "cases": 13,
+      "original_ns": 211.16146455771528,
+      "rust_ns": 246.35648793638507,
+      "speedup": 0.8571378262716671
+    },
+    {
+      "fn": "missing_shared_embedding_refusal",
+      "cases": 2,
+      "original_ns": 75.32054194439837,
+      "rust_ns": 98.7252941017457,
+      "speedup": 0.7629305400374241
+    },
+    {
+      "fn": "shared_embedding_key",
+      "cases": 15,
+      "original_ns": 172.31076074783198,
+      "rust_ns": 244.92912074427736,
+      "speedup": 0.7035127559525114
+    },
+    {
+      "fn": "shared_embedding_shape_refusal",
+      "cases": 16,
+      "original_ns": 107.5385796627033,
+      "rust_ns": 135.32612155180558,
+      "speedup": 0.7946623935537482
+    },
+    {
+      "fn": "ready_marker_text",
+      "cases": 2,
+      "original_ns": 93.08096535923961,
+      "rust_ns": 123.90042126136358,
+      "speedup": 0.7512562460371994
+    },
+    {
+      "fn": "remove_refusal",
+      "cases": 221,
+      "original_ns": 55.347303884710854,
+      "rust_ns": 458.15175774349166,
+      "speedup": 0.12080561287663662
+    },
+    {
+      "fn": "remove_success",
+      "cases": 2,
+      "original_ns": 73.26912762910729,
+      "rust_ns": 91.1613866007812,
+      "speedup": 0.8037298505558209
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/translation-market-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/translation-market-rs/report/card.svg"
+}

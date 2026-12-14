@@ -1,0 +1,64 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T19:00:46Z",
+  "port": "cdfbc2f7168e56ab",
+  "crate_name": "tv-timeshift-rs",
+  "unit": "tv_timeshift.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "effective_cue_config",
+    "timeshift_write_fifo_reset",
+    "capped_tooltip",
+    "capped_status_suffix"
+  ],
+  "cases": 722,
+  "matched": 722,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.3238514617928549,
+  "bench": [
+    {
+      "fn": "effective_cue_config",
+      "cases": 289,
+      "original_ns": 912.2977599716821,
+      "rust_ns": 4938.08102655133,
+      "speedup": 0.18474742618972678
+    },
+    {
+      "fn": "timeshift_write_fifo_reset",
+      "cases": 2,
+      "original_ns": 104.32344767065116,
+      "rust_ns": 604.9896428218324,
+      "speedup": 0.1724384027205142
+    },
+    {
+      "fn": "capped_tooltip",
+      "cases": 218,
+      "original_ns": 322.2745979788028,
+      "rust_ns": 405.09196155791733,
+      "speedup": 0.7955591040103276
+    },
+    {
+      "fn": "capped_status_suffix",
+      "cases": 213,
+      "original_ns": 253.26717514651736,
+      "rust_ns": 583.5529887351224,
+      "speedup": 0.43400887329098503
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "CaptionConfig",
+      "file": "tv_timeshift.py",
+      "line": 122,
+      "reason": "class: decorated with `@dataclass`, public class attribute `audio_language`, public class attribute `audio_pid`, public class attribute `automatic_sync`, public class attribute `background_color`, public class attribute `break_speaker_lines`, public class attribute `font_px`, public class attribute `live_priority`, public class attribute `mode`, public class attribute `music_transcription`, public class attribute `offset_ms`, public class attribute `on_video`, public class attribute `opacity`, public class attribute `page`, public class attribute `playback_delay_ms`, public class attribute `position`, public class attribute `readable_pacing`, public class attribute `render_mode`, public class attribute `revision`, public class attribute `separate_overlapping_voices`, public class attribute `show_original`, public class attribute `show_sound_events`, public class attribute `show_speaker_numbers`, public class attribute `show_translation`, public class attribute `show_voice_types`, public class attribute `source`, public class attribute `speaker_aliases`, public class attribute `speaker_enabled`, public class attribute `speaker_provider`, public class attribute `speech_priority`, public class attribute `spoken_auto`, public class attribute `target_languages`, public class attribute `target`, public class attribute `teletext_language`, public class attribute `teletext_pid`, public class attribute `text_color`, public class attribute `text_opacity`"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/tv-timeshift-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/tv-timeshift-rs/report/card.svg"
+}

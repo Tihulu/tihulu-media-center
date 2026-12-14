@@ -1,0 +1,110 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:41:27Z",
+  "port": "09297097f3f26cea",
+  "crate_name": "lyrics-sync-rs",
+  "unit": "lyrics_sync.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "parse_lrc",
+    "cue_at",
+    "aligned_karaoke_word_anchors",
+    "metadata_key",
+    "matches_record",
+    "clean_plain",
+    "lyric_tokens",
+    "srt_timestamp",
+    "srt_cue_blocks"
+  ],
+  "cases": 1658,
+  "matched": 1658,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.18741117523943154,
+  "bench": [
+    {
+      "fn": "parse_lrc",
+      "cases": 449,
+      "original_ns": 2063.9517446142577,
+      "rust_ns": 4575.041870833438,
+      "speedup": 0.4511328645475908
+    },
+    {
+      "fn": "cue_at",
+      "cases": 190,
+      "original_ns": 215.68875813647412,
+      "rust_ns": 435.80584698596573,
+      "speedup": 0.4949193766632047
+    },
+    {
+      "fn": "aligned_karaoke_word_anchors",
+      "cases": 434,
+      "original_ns": 1527.6269100139518,
+      "rust_ns": 30671.746543737772,
+      "speedup": 0.04980567076072968
+    },
+    {
+      "fn": "metadata_key",
+      "cases": 42,
+      "original_ns": 1239.4317179534446,
+      "rust_ns": 17383.197377508808,
+      "speedup": 0.07130056059520323
+    },
+    {
+      "fn": "matches_record",
+      "cases": 216,
+      "original_ns": 803.5704216337263,
+      "rust_ns": 14618.5937500339,
+      "speedup": 0.05496906442398831
+    },
+    {
+      "fn": "clean_plain",
+      "cases": 18,
+      "original_ns": 199.68880342476666,
+      "rust_ns": 428.30988111102334,
+      "speedup": 0.46622506795028806
+    },
+    {
+      "fn": "lyric_tokens",
+      "cases": 81,
+      "original_ns": 1789.2533548035904,
+      "rust_ns": 15286.085516384665,
+      "speedup": 0.11705111507362347
+    },
+    {
+      "fn": "srt_timestamp",
+      "cases": 20,
+      "original_ns": 460.3585067210911,
+      "rust_ns": 2413.3123069565663,
+      "speedup": 0.19075794931060963
+    },
+    {
+      "fn": "srt_cue_blocks",
+      "cases": 208,
+      "original_ns": 319.92476473063823,
+      "rust_ns": 508.9455602521962,
+      "speedup": 0.6286031153746717
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "LrcCue",
+      "file": "lyrics_sync.py",
+      "line": 194,
+      "reason": "class: public attribute `end`, public attribute `language`, public attribute `provenance`, public attribute `start`, public attribute `text`, special method `__eq__`, special method `__hash__`, special method `__repr__`"
+    },
+    {
+      "name": "LiveLyricMatcher",
+      "file": "lyrics_sync.py",
+      "line": 466,
+      "reason": "class: public attribute `last_match_at_chunk`, public attribute `last_match_index`, public attribute `last_match_text`, public attribute `lines`, public attribute `mode`, public attribute `position`, public attribute `previous_text`, public attribute `seen_chunks`, public attribute `threshold`, public attribute `unmatched_chunks`"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/lyrics-sync-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/lyrics-sync-rs/report/card.svg"
+}

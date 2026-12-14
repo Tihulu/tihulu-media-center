@@ -1,0 +1,136 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:41:20Z",
+  "port": "f455da3fdfc8ca79",
+  "crate_name": "fm-rds-rs",
+  "unit": "fm_rds.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "station_label",
+    "event_title",
+    "validate_request",
+    "validate_rds2_option",
+    "availability",
+    "start_gate",
+    "build_commands",
+    "decode_rds_group",
+    "rds2_image_group",
+    "rds2_image_plan",
+    "record_fingerprint",
+    "record_admitted",
+    "json_line_accepted"
+  ],
+  "cases": 2920,
+  "matched": 2920,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.6481198735400854,
+  "bench": [
+    {
+      "fn": "station_label",
+      "cases": 257,
+      "original_ns": 161.8012620851287,
+      "rust_ns": 302.8642731363532,
+      "speedup": 0.5342368725421893
+    },
+    {
+      "fn": "event_title",
+      "cases": 100,
+      "original_ns": 46.28985095351955,
+      "rust_ns": 85.44135851015878,
+      "speedup": 0.5417733491212665
+    },
+    {
+      "fn": "validate_request",
+      "cases": 388,
+      "original_ns": 205.01675052916482,
+      "rust_ns": 260.08616353488134,
+      "speedup": 0.7882647340509873
+    },
+    {
+      "fn": "validate_rds2_option",
+      "cases": 21,
+      "original_ns": 141.77700652747575,
+      "rust_ns": 146.43740701674855,
+      "speedup": 0.968174795059436
+    },
+    {
+      "fn": "availability",
+      "cases": 212,
+      "original_ns": 219.1406422449801,
+      "rust_ns": 239.9095001149079,
+      "speedup": 0.9134304483149677
+    },
+    {
+      "fn": "start_gate",
+      "cases": 244,
+      "original_ns": 255.54221004798814,
+      "rust_ns": 440.1356768453472,
+      "speedup": 0.5805987187395839
+    },
+    {
+      "fn": "build_commands",
+      "cases": 316,
+      "original_ns": 173.98462929398536,
+      "rust_ns": 338.2955209340489,
+      "speedup": 0.5142977619496886
+    },
+    {
+      "fn": "decode_rds_group",
+      "cases": 741,
+      "original_ns": 1693.2698397064337,
+      "rust_ns": 3057.7620137361855,
+      "speedup": 0.553761159992134
+    },
+    {
+      "fn": "rds2_image_group",
+      "cases": 64,
+      "original_ns": 107.62625060277308,
+      "rust_ns": 191.77331477062663,
+      "speedup": 0.5612159894691349
+    },
+    {
+      "fn": "rds2_image_plan",
+      "cases": 247,
+      "original_ns": 158.57422983396336,
+      "rust_ns": 288.50235879066065,
+      "speedup": 0.549646216061013
+    },
+    {
+      "fn": "record_fingerprint",
+      "cases": 28,
+      "original_ns": 132.94635944024716,
+      "rust_ns": 178.09787146104713,
+      "speedup": 0.7464792158918343
+    },
+    {
+      "fn": "record_admitted",
+      "cases": 232,
+      "original_ns": 240.9239067612184,
+      "rust_ns": 262.45899404330663,
+      "speedup": 0.9179487547737272
+    },
+    {
+      "fn": "json_line_accepted",
+      "cases": 70,
+      "original_ns": 80.47710680490489,
+      "rust_ns": 159.39270414985853,
+      "speedup": 0.5048983090797028
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "CaptureRefusal",
+      "file": "fm_rds.py",
+      "line": 291,
+      "reason": "class: inherits from RuntimeError"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/fm-rds-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/fm-rds-rs/report/card.svg"
+}

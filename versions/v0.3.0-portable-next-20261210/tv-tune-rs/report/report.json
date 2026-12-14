@@ -1,0 +1,244 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T19:02:46Z",
+  "port": "936ae17b8e43c168",
+  "crate_name": "tv-tune-rs",
+  "unit": "tv_tune.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "scan_source_list",
+    "is_targeted_scan_source",
+    "t2_transponder_properties",
+    "targeted_transponders",
+    "connected_frontend_count",
+    "usable_source_names",
+    "source_matches_connected",
+    "reacquire_retry_delay_ms",
+    "retry_still_valid",
+    "tune_reacquire_decision",
+    "frontend_refusal_branch",
+    "frontend_refusal_message",
+    "retune_pending_note",
+    "unusable_frontend_note",
+    "socket_owner_pid",
+    "marker_name_for_socket",
+    "marker_read_allowed",
+    "tune_marker_identity",
+    "observe_owner_marker",
+    "local_tv_url_allowed",
+    "channel_entries_allowed",
+    "tv_relay_availability",
+    "requires_boolean_flags",
+    "require_upstream_lease",
+    "selected_relay_channel"
+  ],
+  "cases": 3341,
+  "matched": 3341,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.2679943106802746,
+  "bench": [
+    {
+      "fn": "scan_source_list",
+      "cases": 95,
+      "original_ns": 153.65000768185897,
+      "rust_ns": 462.1612494830163,
+      "speedup": 0.3324597374914821
+    },
+    {
+      "fn": "is_targeted_scan_source",
+      "cases": 18,
+      "original_ns": 46.87314014900841,
+      "rust_ns": 186.78551790095068,
+      "speedup": 0.25094632964994895
+    },
+    {
+      "fn": "t2_transponder_properties",
+      "cases": 15,
+      "original_ns": 274.65181400982203,
+      "rust_ns": 697.4254253883009,
+      "speedup": 0.3938081463790999
+    },
+    {
+      "fn": "targeted_transponders",
+      "cases": 2,
+      "original_ns": 452.40980817819485,
+      "rust_ns": 4849.554790543808,
+      "speedup": 0.09328893634944654
+    },
+    {
+      "fn": "connected_frontend_count",
+      "cases": 15,
+      "original_ns": 229.634072747809,
+      "rust_ns": 504.57993037551483,
+      "speedup": 0.45509949747092077
+    },
+    {
+      "fn": "usable_source_names",
+      "cases": 16,
+      "original_ns": 224.1687558292814,
+      "rust_ns": 662.0768273270356,
+      "speedup": 0.33858420439559095
+    },
+    {
+      "fn": "source_matches_connected",
+      "cases": 94,
+      "original_ns": 219.6731907873895,
+      "rust_ns": 359.4572814849254,
+      "speedup": 0.6111246095222082
+    },
+    {
+      "fn": "reacquire_retry_delay_ms",
+      "cases": 15,
+      "original_ns": 257.5914638238211,
+      "rust_ns": 364.2902415049897,
+      "speedup": 0.7071050345999808
+    },
+    {
+      "fn": "retry_still_valid",
+      "cases": 215,
+      "original_ns": 49.24602021788572,
+      "rust_ns": 324.1169657322716,
+      "speedup": 0.15193903875604006
+    },
+    {
+      "fn": "tune_reacquire_decision",
+      "cases": 217,
+      "original_ns": 275.81405860608874,
+      "rust_ns": 602.5878283257346,
+      "speedup": 0.4577159471880252
+    },
+    {
+      "fn": "frontend_refusal_branch",
+      "cases": 220,
+      "original_ns": 55.0297512660117,
+      "rust_ns": 318.15944055794284,
+      "speedup": 0.17296281125434573
+    },
+    {
+      "fn": "frontend_refusal_message",
+      "cases": 215,
+      "original_ns": 231.09357289663,
+      "rust_ns": 934.5792372102529,
+      "speedup": 0.24727017645550448
+    },
+    {
+      "fn": "retune_pending_note",
+      "cases": 90,
+      "original_ns": 526.2152041251721,
+      "rust_ns": 561.3542536469208,
+      "speedup": 0.937403076054982
+    },
+    {
+      "fn": "unusable_frontend_note",
+      "cases": 219,
+      "original_ns": 535.8742955528805,
+      "rust_ns": 970.719661793159,
+      "speedup": 0.5520381595681171
+    },
+    {
+      "fn": "socket_owner_pid",
+      "cases": 24,
+      "original_ns": 177.07635347665092,
+      "rust_ns": 4773.8387681391005,
+      "speedup": 0.03709307374569699
+    },
+    {
+      "fn": "marker_name_for_socket",
+      "cases": 112,
+      "original_ns": 1026.0732921003735,
+      "rust_ns": 2392.50993124241,
+      "speedup": 0.4288689792679533
+    },
+    {
+      "fn": "marker_read_allowed",
+      "cases": 239,
+      "original_ns": 177.04855255535233,
+      "rust_ns": 623.3570183311156,
+      "speedup": 0.2840243188876835
+    },
+    {
+      "fn": "tune_marker_identity",
+      "cases": 226,
+      "original_ns": 490.4630844202461,
+      "rust_ns": 28665.902654959616,
+      "speedup": 0.017109633362108304
+    },
+    {
+      "fn": "observe_owner_marker",
+      "cases": 427,
+      "original_ns": 1952.235089759325,
+      "rust_ns": 22758.489461307843,
+      "speedup": 0.08578052128979644
+    },
+    {
+      "fn": "local_tv_url_allowed",
+      "cases": 201,
+      "original_ns": 1672.6134094677848,
+      "rust_ns": 515.9577268914373,
+      "speedup": 3.241764435906431
+    },
+    {
+      "fn": "channel_entries_allowed",
+      "cases": 130,
+      "original_ns": 3265.900195573566,
+      "rust_ns": 12070.421874892209,
+      "speedup": 0.2705705094174872
+    },
+    {
+      "fn": "tv_relay_availability",
+      "cases": 213,
+      "original_ns": 83.0334697961525,
+      "rust_ns": 617.3385949990884,
+      "speedup": 0.13450231440053592
+    },
+    {
+      "fn": "requires_boolean_flags",
+      "cases": 214,
+      "original_ns": 176.9400482498053,
+      "rust_ns": 651.2827558379499,
+      "speedup": 0.27167930774115406
+    },
+    {
+      "fn": "require_upstream_lease",
+      "cases": 14,
+      "original_ns": 96.19425462497189,
+      "rust_ns": 533.9413856442837,
+      "speedup": 0.1801588286865954
+    },
+    {
+      "fn": "selected_relay_channel",
+      "cases": 95,
+      "original_ns": 271.45782687756264,
+      "rust_ns": 646.8089486612246,
+      "speedup": 0.41968780339145023
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "render_placeholders",
+      "file": "tv_tune.py",
+      "line": 875,
+      "reason": "takes `*args`"
+    },
+    {
+      "name": "render_diagnostic",
+      "file": "tv_tune.py",
+      "line": 891,
+      "reason": "takes `*args`"
+    },
+    {
+      "name": "UpstreamLeaseRefused",
+      "file": "tv_tune.py",
+      "line": 834,
+      "reason": "class: inherits from RuntimeError"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/tv-tune-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/tv-tune-rs/report/card.svg"
+}

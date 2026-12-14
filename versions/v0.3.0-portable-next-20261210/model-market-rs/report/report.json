@@ -1,0 +1,288 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:41:36Z",
+  "port": "e05004df7cc1b531",
+  "crate_name": "model-market-rs",
+  "unit": "model_market.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "model_filename",
+    "entry_refusal",
+    "model_file_path",
+    "manifest_accepted",
+    "verified_manifest_entry",
+    "verified_manifest_catalog",
+    "refresh_metadata",
+    "refresh_outcome",
+    "add_local_guard_chain",
+    "copy_size_refusal",
+    "digest_refusal",
+    "download_entry_refusal",
+    "download_installed_refusal",
+    "download_guard_chain",
+    "download_redirect_refusal",
+    "expected_download_length",
+    "download_size_refusal",
+    "remove_symlink_refusal",
+    "remove_guard_chain",
+    "capability_report",
+    "parse_remote_catalog",
+    "remote_index_host_refusal",
+    "remote_index_length_refusal",
+    "remote_index_size_refusal",
+    "argos_pair_refusal",
+    "argos_lookup_refusal",
+    "argos_pair_label",
+    "argos_available_entries",
+    "argos_installed_entries",
+    "argos_single_package_refusal",
+    "argos_home_refusal",
+    "argos_remove_guard_chain"
+  ],
+  "cases": 3280,
+  "matched": 3280,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.6889520423764004,
+  "bench": [
+    {
+      "fn": "model_filename",
+      "cases": 21,
+      "original_ns": 142.2260859427635,
+      "rust_ns": 437.19351905357746,
+      "speedup": 0.3253160894302596
+    },
+    {
+      "fn": "entry_refusal",
+      "cases": 90,
+      "original_ns": 173.42804827305844,
+      "rust_ns": 207.19320987640472,
+      "speedup": 0.8370353853609008
+    },
+    {
+      "fn": "model_file_path",
+      "cases": 176,
+      "original_ns": 823.9631422924987,
+      "rust_ns": 1118.2590909114028,
+      "speedup": 0.7368266880092633
+    },
+    {
+      "fn": "manifest_accepted",
+      "cases": 216,
+      "original_ns": 104.73555831917953,
+      "rust_ns": 147.35465438345756,
+      "speedup": 0.710771972269221
+    },
+    {
+      "fn": "verified_manifest_entry",
+      "cases": 191,
+      "original_ns": 182.70705107398703,
+      "rust_ns": 618.4627333797156,
+      "speedup": 0.29542127797344736
+    },
+    {
+      "fn": "verified_manifest_catalog",
+      "cases": 15,
+      "original_ns": 185.4223136973747,
+      "rust_ns": 430.8708198690922,
+      "speedup": 0.4303431681767403
+    },
+    {
+      "fn": "refresh_metadata",
+      "cases": 13,
+      "original_ns": 256.0272044408702,
+      "rust_ns": 385.7423142493545,
+      "speedup": 0.6637260030419353
+    },
+    {
+      "fn": "refresh_outcome",
+      "cases": 15,
+      "original_ns": 86.14611050801989,
+      "rust_ns": 104.5410650441252,
+      "speedup": 0.8240408730450461
+    },
+    {
+      "fn": "add_local_guard_chain",
+      "cases": 220,
+      "original_ns": 215.83914357298886,
+      "rust_ns": 214.43342624312635,
+      "speedup": 1.006555495355788
+    },
+    {
+      "fn": "copy_size_refusal",
+      "cases": 90,
+      "original_ns": 233.47209150286358,
+      "rust_ns": 282.1708911458185,
+      "speedup": 0.8274138078339603
+    },
+    {
+      "fn": "digest_refusal",
+      "cases": 90,
+      "original_ns": 49.321559343295625,
+      "rust_ns": 81.08347603288597,
+      "speedup": 0.6082812646474567
+    },
+    {
+      "fn": "download_entry_refusal",
+      "cases": 91,
+      "original_ns": 179.22834992774116,
+      "rust_ns": 228.09824878360186,
+      "speedup": 0.7857506617588114
+    },
+    {
+      "fn": "download_installed_refusal",
+      "cases": 14,
+      "original_ns": 45.59831596950641,
+      "rust_ns": 66.26679389836632,
+      "speedup": 0.6881020385480057
+    },
+    {
+      "fn": "download_guard_chain",
+      "cases": 213,
+      "original_ns": 230.7498316678355,
+      "rust_ns": 229.13231192083444,
+      "speedup": 1.007059326261937
+    },
+    {
+      "fn": "download_redirect_refusal",
+      "cases": 16,
+      "original_ns": 231.6750963749813,
+      "rust_ns": 356.1102011162857,
+      "speedup": 0.6505713558577031
+    },
+    {
+      "fn": "expected_download_length",
+      "cases": 179,
+      "original_ns": 241.78830875055647,
+      "rust_ns": 266.62205211308986,
+      "speedup": 0.9068578792874943
+    },
+    {
+      "fn": "download_size_refusal",
+      "cases": 91,
+      "original_ns": 237.12436355655822,
+      "rust_ns": 255.02243695983648,
+      "speedup": 0.9298176520597793
+    },
+    {
+      "fn": "remove_symlink_refusal",
+      "cases": 14,
+      "original_ns": 44.55409270742062,
+      "rust_ns": 63.46525672851345,
+      "speedup": 0.7020233589853819
+    },
+    {
+      "fn": "remove_guard_chain",
+      "cases": 214,
+      "original_ns": 217.40317322345842,
+      "rust_ns": 212.56408241260525,
+      "speedup": 1.0227653268413432
+    },
+    {
+      "fn": "capability_report",
+      "cases": 217,
+      "original_ns": 89.39719283689301,
+      "rust_ns": 192.94157684708244,
+      "speedup": 0.46333814773238613
+    },
+    {
+      "fn": "parse_remote_catalog",
+      "cases": 354,
+      "original_ns": 2071.827970197655,
+      "rust_ns": 6728.7873284792595,
+      "speedup": 0.3079051051931372
+    },
+    {
+      "fn": "remote_index_host_refusal",
+      "cases": 14,
+      "original_ns": 245.42858615342374,
+      "rust_ns": 379.55555639998954,
+      "speedup": 0.6466209808157363
+    },
+    {
+      "fn": "remote_index_length_refusal",
+      "cases": 14,
+      "original_ns": 261.2199224750742,
+      "rust_ns": 297.3636012225461,
+      "speedup": 0.8784529155590161
+    },
+    {
+      "fn": "remote_index_size_refusal",
+      "cases": 13,
+      "original_ns": 224.5017151888837,
+      "rust_ns": 248.78348591934977,
+      "speedup": 0.9023979801523575
+    },
+    {
+      "fn": "argos_pair_refusal",
+      "cases": 94,
+      "original_ns": 61.58425660014087,
+      "rust_ns": 125.1308252875404,
+      "speedup": 0.49215895810345117
+    },
+    {
+      "fn": "argos_lookup_refusal",
+      "cases": 14,
+      "original_ns": 44.314700319559705,
+      "rust_ns": 57.694624769982305,
+      "speedup": 0.7680906236280094
+    },
+    {
+      "fn": "argos_pair_label",
+      "cases": 89,
+      "original_ns": 246.92075590947292,
+      "rust_ns": 255.56967671724902,
+      "speedup": 0.9661582668223003
+    },
+    {
+      "fn": "argos_available_entries",
+      "cases": 82,
+      "original_ns": 315.72690375218446,
+      "rust_ns": 388.54306353977296,
+      "speedup": 0.8125917906648339
+    },
+    {
+      "fn": "argos_installed_entries",
+      "cases": 86,
+      "original_ns": 312.8128651323374,
+      "rust_ns": 391.12563144139426,
+      "speedup": 0.7997759287202553
+    },
+    {
+      "fn": "argos_single_package_refusal",
+      "cases": 28,
+      "original_ns": 49.51104194952355,
+      "rust_ns": 79.51941011098204,
+      "speedup": 0.622628385703855
+    },
+    {
+      "fn": "argos_home_refusal",
+      "cases": 92,
+      "original_ns": 1058.9870580311126,
+      "rust_ns": 1478.7199905502082,
+      "speedup": 0.7161511745283705
+    },
+    {
+      "fn": "argos_remove_guard_chain",
+      "cases": 214,
+      "original_ns": 209.16370605099632,
+      "rust_ns": 262.73432741745046,
+      "speedup": 0.7961034559395909
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "installed_models",
+      "file": "model_market.py",
+      "line": 262,
+      "reason": "calls its parameter `installed`: a callable"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/model-market-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/model-market-rs/report/card.svg"
+}

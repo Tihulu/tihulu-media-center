@@ -1,0 +1,276 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:45:35Z",
+  "port": "38405d93872bc314",
+  "crate_name": "remote-gpu-rs",
+  "unit": "remote_gpu.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "validate_endpoint",
+    "request_route",
+    "request_headers",
+    "request_body",
+    "request_plan",
+    "transport_statements",
+    "classify_response",
+    "health_report",
+    "validate_pcm",
+    "validate_source_language",
+    "transcribe_payload",
+    "parse_transcription",
+    "validate_token",
+    "require_private_token_file",
+    "token_presence",
+    "authorize",
+    "worker_error_payload",
+    "worker_request_status",
+    "worker_health_payload",
+    "worker_result_payload",
+    "worker_defaults",
+    "validate_worker_port",
+    "require_worker_tls_files",
+    "require_worker_token",
+    "requested_backend_choice",
+    "validate_remote_settings"
+  ],
+  "cases": 2006,
+  "matched": 2006,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.2730558525263724,
+  "bench": [
+    {
+      "fn": "validate_endpoint",
+      "cases": 220,
+      "original_ns": 1689.440875417203,
+      "rust_ns": 812.1328409097791,
+      "speedup": 2.0802518877633775
+    },
+    {
+      "fn": "request_route",
+      "cases": 105,
+      "original_ns": 269.3613337638903,
+      "rust_ns": 458.8157904400013,
+      "speedup": 0.5870794758514621
+    },
+    {
+      "fn": "request_headers",
+      "cases": 13,
+      "original_ns": 208.84150930814627,
+      "rust_ns": 502.55764708340195,
+      "speedup": 0.41555732067785645
+    },
+    {
+      "fn": "request_body",
+      "cases": 15,
+      "original_ns": 987.376836489802,
+      "rust_ns": 1812.9904658268717,
+      "speedup": 0.5446122608479783
+    },
+    {
+      "fn": "request_plan",
+      "cases": 210,
+      "original_ns": 310.80727633914455,
+      "rust_ns": 584.5854925305532,
+      "speedup": 0.5316712103027433
+    },
+    {
+      "fn": "transport_statements",
+      "cases": 2,
+      "original_ns": 83.2404165348025,
+      "rust_ns": 236.38046273627407,
+      "speedup": 0.35214592429185876
+    },
+    {
+      "fn": "classify_response",
+      "cases": 181,
+      "original_ns": 333.67861051137913,
+      "rust_ns": 2088.2945623759715,
+      "speedup": 0.15978522212485866
+    },
+    {
+      "fn": "health_report",
+      "cases": 14,
+      "original_ns": 211.62852148391306,
+      "rust_ns": 507.4973612628901,
+      "speedup": 0.41700418098191216
+    },
+    {
+      "fn": "validate_pcm",
+      "cases": 18,
+      "original_ns": 172.36280370100806,
+      "rust_ns": 4232474.833328423,
+      "speedup": 0.00004072388153232367
+    },
+    {
+      "fn": "validate_source_language",
+      "cases": 14,
+      "original_ns": 160.69666156791533,
+      "rust_ns": 372.30006254542565,
+      "speedup": 0.43163211004915736
+    },
+    {
+      "fn": "transcribe_payload",
+      "cases": 91,
+      "original_ns": 221.36819161513648,
+      "rust_ns": 484.6365389461991,
+      "speedup": 0.456771567609167
+    },
+    {
+      "fn": "parse_transcription",
+      "cases": 98,
+      "original_ns": 707.7664100298183,
+      "rust_ns": 6082.2937317777605,
+      "speedup": 0.11636504931223522
+    },
+    {
+      "fn": "validate_token",
+      "cases": 18,
+      "original_ns": 265.0970565468294,
+      "rust_ns": 416.6381140440142,
+      "speedup": 0.6362765373856896
+    },
+    {
+      "fn": "require_private_token_file",
+      "cases": 230,
+      "original_ns": 363.4156855634292,
+      "rust_ns": 994.3616041254883,
+      "speedup": 0.3654763861111095
+    },
+    {
+      "fn": "token_presence",
+      "cases": 2,
+      "original_ns": 107.55653384148717,
+      "rust_ns": 379.8385016260731,
+      "speedup": 0.28316385353523155
+    },
+    {
+      "fn": "authorize",
+      "cases": 93,
+      "original_ns": 231.09390003279947,
+      "rust_ns": 481.0801546531249,
+      "speedup": 0.48036464983558924
+    },
+    {
+      "fn": "worker_error_payload",
+      "cases": 16,
+      "original_ns": 262.25348795671385,
+      "rust_ns": 997.1160287050501,
+      "speedup": 0.26301200703523064
+    },
+    {
+      "fn": "worker_request_status",
+      "cases": 265,
+      "original_ns": 541.6081851119819,
+      "rust_ns": 1759.9322152270292,
+      "speedup": 0.30774377582611334
+    },
+    {
+      "fn": "worker_health_payload",
+      "cases": 13,
+      "original_ns": 71.08316273416041,
+      "rust_ns": 452.27215664857255,
+      "speedup": 0.15716900032250694
+    },
+    {
+      "fn": "worker_result_payload",
+      "cases": 14,
+      "original_ns": 264.45847569762685,
+      "rust_ns": 757.9924660468257,
+      "speedup": 0.34889327736575376
+    },
+    {
+      "fn": "worker_defaults",
+      "cases": 2,
+      "original_ns": 96.37908887292365,
+      "rust_ns": 271.9263789345332,
+      "speedup": 0.3544308178211982
+    },
+    {
+      "fn": "validate_worker_port",
+      "cases": 29,
+      "original_ns": 153.43969583212439,
+      "rust_ns": 221.45857728818666,
+      "speedup": 0.6928595754159999
+    },
+    {
+      "fn": "require_worker_tls_files",
+      "cases": 88,
+      "original_ns": 203.3684396755947,
+      "rust_ns": 478.2096203839332,
+      "speedup": 0.4252704901928138
+    },
+    {
+      "fn": "require_worker_token",
+      "cases": 14,
+      "original_ns": 89.93366704541802,
+      "rust_ns": 332.8116114687034,
+      "speedup": 0.27022394635974145
+    },
+    {
+      "fn": "requested_backend_choice",
+      "cases": 225,
+      "original_ns": 637.1719197705154,
+      "rust_ns": 679.381734417238,
+      "speedup": 0.937870253925903
+    },
+    {
+      "fn": "validate_remote_settings",
+      "cases": 16,
+      "original_ns": 230.21554327790122,
+      "rust_ns": 1252.2799479209896,
+      "speedup": 0.18383712336854113
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "test_connection",
+      "file": "remote_gpu.py",
+      "line": 304,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "transcribe",
+      "file": "remote_gpu.py",
+      "line": 389,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "save_token",
+      "file": "remote_gpu.py",
+      "line": 454,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "read_token",
+      "file": "remote_gpu.py",
+      "line": 467,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "delete_token",
+      "file": "remote_gpu.py",
+      "line": 479,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "WorkerSlots",
+      "file": "remote_gpu.py",
+      "line": 495,
+      "reason": "class: `@property` method `taken`"
+    },
+    {
+      "name": "RemoteAsrRequest",
+      "file": "remote_gpu.py",
+      "line": 726,
+      "reason": "class: public attribute `endpoint`, public attribute `language`, public attribute `settings`"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/remote-gpu-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/remote-gpu-rs/report/card.svg"
+}

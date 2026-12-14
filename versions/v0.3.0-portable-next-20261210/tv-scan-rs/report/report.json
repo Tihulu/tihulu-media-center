@@ -1,0 +1,176 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:55:06Z",
+  "port": "16e1d376cc6658a9",
+  "crate_name": "tv-scan-rs",
+  "unit": "tv_scan.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "dvb_menu_actions",
+    "channels_menu_label",
+    "full_scan_request_decision",
+    "full_scan_confirmed",
+    "full_scan_request_needs_confirmation",
+    "full_scan_plan",
+    "release_settle_delay_ms",
+    "scan_dialog_open_decision",
+    "scan_dialog_window_contract",
+    "is_scanning",
+    "scan_owner_refusal",
+    "scan_dialog_teardown_steps",
+    "status_tick_allowed",
+    "found_channel_allowed",
+    "scan_finish_allowed",
+    "dialog_accepted_steps",
+    "default_scan_source_index",
+    "auto_t2_normal_applies",
+    "sql_free_key_fixed"
+  ],
+  "cases": 1591,
+  "matched": 1591,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.25144675250278176,
+  "bench": [
+    {
+      "fn": "dvb_menu_actions",
+      "cases": 2,
+      "original_ns": 166.40273099980152,
+      "rust_ns": 957.006775379816,
+      "speedup": 0.1738783206981578
+    },
+    {
+      "fn": "channels_menu_label",
+      "cases": 2,
+      "original_ns": 72.20024836808273,
+      "rust_ns": 90.51782837121291,
+      "speedup": 0.7976356665560962
+    },
+    {
+      "fn": "full_scan_request_decision",
+      "cases": 92,
+      "original_ns": 49.32850077153335,
+      "rust_ns": 275.80465665176104,
+      "speedup": 0.1788530381262451
+    },
+    {
+      "fn": "full_scan_confirmed",
+      "cases": 22,
+      "original_ns": 43.610318090193275,
+      "rust_ns": 173.80690247262783,
+      "speedup": 0.2509124636005828
+    },
+    {
+      "fn": "full_scan_request_needs_confirmation",
+      "cases": 14,
+      "original_ns": 45.064628382535666,
+      "rust_ns": 200.85676123008395,
+      "speedup": 0.22436201851783105
+    },
+    {
+      "fn": "full_scan_plan",
+      "cases": 217,
+      "original_ns": 135.93552191086582,
+      "rust_ns": 1117.6572051940389,
+      "speedup": 0.12162541544861759
+    },
+    {
+      "fn": "release_settle_delay_ms",
+      "cases": 2,
+      "original_ns": 71.52670376534067,
+      "rust_ns": 81.95627309138706,
+      "speedup": 0.8727422693511614
+    },
+    {
+      "fn": "scan_dialog_open_decision",
+      "cases": 15,
+      "original_ns": 64.51068018790221,
+      "rust_ns": 234.29473807489612,
+      "speedup": 0.275339859178913
+    },
+    {
+      "fn": "scan_dialog_window_contract",
+      "cases": 2,
+      "original_ns": 103.37991001823582,
+      "rust_ns": 333.0509831608389,
+      "speedup": 0.31040265678576606
+    },
+    {
+      "fn": "is_scanning",
+      "cases": 16,
+      "original_ns": 43.19364123906013,
+      "rust_ns": 186.2591935873209,
+      "speedup": 0.2319007207491766
+    },
+    {
+      "fn": "scan_owner_refusal",
+      "cases": 216,
+      "original_ns": 76.82639503293993,
+      "rust_ns": 542.5084155406155,
+      "speedup": 0.14161327793667788
+    },
+    {
+      "fn": "scan_dialog_teardown_steps",
+      "cases": 92,
+      "original_ns": 82.61594202905984,
+      "rust_ns": 528.5645519087954,
+      "speedup": 0.156302464345576
+    },
+    {
+      "fn": "status_tick_allowed",
+      "cases": 14,
+      "original_ns": 43.59186176879257,
+      "rust_ns": 201.13786917014662,
+      "speedup": 0.2167262780929499
+    },
+    {
+      "fn": "found_channel_allowed",
+      "cases": 14,
+      "original_ns": 44.70230823704881,
+      "rust_ns": 201.84816079741367,
+      "speedup": 0.2214650262873319
+    },
+    {
+      "fn": "scan_finish_allowed",
+      "cases": 14,
+      "original_ns": 44.084047927708966,
+      "rust_ns": 201.5579732348339,
+      "speedup": 0.21871646762565392
+    },
+    {
+      "fn": "dialog_accepted_steps",
+      "cases": 14,
+      "original_ns": 54.76937670736072,
+      "rust_ns": 395.9382472637547,
+      "speedup": 0.13832807789058085
+    },
+    {
+      "fn": "default_scan_source_index",
+      "cases": 222,
+      "original_ns": 290.36626962089974,
+      "rust_ns": 662.276743017034,
+      "speedup": 0.43843645829705874
+    },
+    {
+      "fn": "auto_t2_normal_applies",
+      "cases": 217,
+      "original_ns": 60.90715454842039,
+      "rust_ns": 342.50247533273455,
+      "speedup": 0.1778298229501853
+    },
+    {
+      "fn": "sql_free_key_fixed",
+      "cases": 404,
+      "original_ns": 187.79558955856052,
+      "rust_ns": 340.5848044275372,
+      "speedup": 0.5513915686115582
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/tv-scan-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/tv-scan-rs/report/card.svg"
+}

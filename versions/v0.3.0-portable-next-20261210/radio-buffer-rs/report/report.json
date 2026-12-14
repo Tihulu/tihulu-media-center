@@ -1,0 +1,200 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:42:00Z",
+  "port": "9913a650e85e4302",
+  "crate_name": "radio-buffer-rs",
+  "unit": "radio_buffer.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "clamp_buffer_ms",
+    "selected_buffer_ms",
+    "requested_playback_buffer_ms",
+    "stored_buffer_preference",
+    "initial_spinbox_value",
+    "slider_step_for_buffer",
+    "buffer_ms_for_slider_step",
+    "display_value_for_buffer",
+    "render_status",
+    "buffer_persistence",
+    "is_valid_playing_sid",
+    "apply_radio_buffer_decision",
+    "rolling_lag_samples",
+    "p80_lag_sample",
+    "recommended_buffer_ms",
+    "recommendation_above_ceiling",
+    "auto_adjusts_now",
+    "advisory_difference_noticed",
+    "validate_host_audio_cache",
+    "validate_benchmark_buffer",
+    "end_to_end_latency_s",
+    "suggested_buffer_ms"
+  ],
+  "cases": 1709,
+  "matched": 1709,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.564925319335039,
+  "bench": [
+    {
+      "fn": "clamp_buffer_ms",
+      "cases": 31,
+      "original_ns": 152.89871536536305,
+      "rust_ns": 208.41897135996157,
+      "speedup": 0.7336122732382688
+    },
+    {
+      "fn": "selected_buffer_ms",
+      "cases": 44,
+      "original_ns": 325.67565772428287,
+      "rust_ns": 3072.5770270312123,
+      "speedup": 0.10599430213111938
+    },
+    {
+      "fn": "requested_playback_buffer_ms",
+      "cases": 94,
+      "original_ns": 199.8943566242658,
+      "rust_ns": 356.4605321297119,
+      "speedup": 0.5607755658949826
+    },
+    {
+      "fn": "stored_buffer_preference",
+      "cases": 110,
+      "original_ns": 245.92905255841674,
+      "rust_ns": 393.87905548960475,
+      "speedup": 0.6243770749696725
+    },
+    {
+      "fn": "initial_spinbox_value",
+      "cases": 116,
+      "original_ns": 308.32491613714836,
+      "rust_ns": 383.5943980857248,
+      "speedup": 0.8037784641167899
+    },
+    {
+      "fn": "slider_step_for_buffer",
+      "cases": 22,
+      "original_ns": 199.63916237417567,
+      "rust_ns": 278.2370825402919,
+      "speedup": 0.7175145762436811
+    },
+    {
+      "fn": "buffer_ms_for_slider_step",
+      "cases": 14,
+      "original_ns": 242.03944642384425,
+      "rust_ns": 373.63612452019333,
+      "speedup": 0.647794553416537
+    },
+    {
+      "fn": "display_value_for_buffer",
+      "cases": 50,
+      "original_ns": 283.98177739832244,
+      "rust_ns": 407.38375560113957,
+      "speedup": 0.6970866498573957
+    },
+    {
+      "fn": "render_status",
+      "cases": 94,
+      "original_ns": 267.04279351523104,
+      "rust_ns": 482.94846893467786,
+      "speedup": 0.5529426236805203
+    },
+    {
+      "fn": "buffer_persistence",
+      "cases": 92,
+      "original_ns": 403.3925058060441,
+      "rust_ns": 605.0547105482309,
+      "speedup": 0.6667041819086678
+    },
+    {
+      "fn": "is_valid_playing_sid",
+      "cases": 23,
+      "original_ns": 160.14128913407254,
+      "rust_ns": 161.55852246296473,
+      "speedup": 0.9912277402189223
+    },
+    {
+      "fn": "apply_radio_buffer_decision",
+      "cases": 232,
+      "original_ns": 359.6033117813691,
+      "rust_ns": 811.70952164762,
+      "speedup": 0.443019703713024
+    },
+    {
+      "fn": "rolling_lag_samples",
+      "cases": 15,
+      "original_ns": 156.0124652879312,
+      "rust_ns": 417.12380713943764,
+      "speedup": 0.37401956593616054
+    },
+    {
+      "fn": "p80_lag_sample",
+      "cases": 18,
+      "original_ns": 415.3622491355473,
+      "rust_ns": 386.0749362975148,
+      "speedup": 1.0758591405049494
+    },
+    {
+      "fn": "recommended_buffer_ms",
+      "cases": 92,
+      "original_ns": 331.1326060485344,
+      "rust_ns": 490.87314589521736,
+      "speedup": 0.6745787762429737
+    },
+    {
+      "fn": "recommendation_above_ceiling",
+      "cases": 91,
+      "original_ns": 331.4012380864509,
+      "rust_ns": 483.3351793325208,
+      "speedup": 0.6856551152434455
+    },
+    {
+      "fn": "auto_adjusts_now",
+      "cases": 230,
+      "original_ns": 149.47867025204312,
+      "rust_ns": 423.11972593491623,
+      "speedup": 0.3532774793747993
+    },
+    {
+      "fn": "advisory_difference_noticed",
+      "cases": 91,
+      "original_ns": 313.0154008865209,
+      "rust_ns": 472.62885867171417,
+      "speedup": 0.662285840450424
+    },
+    {
+      "fn": "validate_host_audio_cache",
+      "cases": 36,
+      "original_ns": 141.82478414335446,
+      "rust_ns": 338.58149186248954,
+      "speedup": 0.4188793172455946
+    },
+    {
+      "fn": "validate_benchmark_buffer",
+      "cases": 30,
+      "original_ns": 112.30078830345684,
+      "rust_ns": 198.17351880426864,
+      "speedup": 0.566679084980944
+    },
+    {
+      "fn": "end_to_end_latency_s",
+      "cases": 91,
+      "original_ns": 240.13533910481974,
+      "rust_ns": 526.2715179534727,
+      "speedup": 0.45629552600270107
+    },
+    {
+      "fn": "suggested_buffer_ms",
+      "cases": 93,
+      "original_ns": 311.4751418022096,
+      "rust_ns": 482.0903187267977,
+      "speedup": 0.6460929201499349
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/radio-buffer-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/radio-buffer-rs/report/card.svg"
+}
