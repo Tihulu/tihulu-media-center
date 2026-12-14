@@ -4085,7 +4085,7 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   (PARTIAL 18, UNVERIFIED 32, MISSING 9). HOLD: gerçek kaynak üzerinde
   gerçek kayıt, gerçek FFmpeg süreci ve sahip kayıt klasörü.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
-
+- KAYIT: `evidence/record-unified-cp124-20261207.json` (denetim CP165: bu bölüm kanıt dosyasını adlandırmıyordu).
 ## CP125 — record.formats: textcenter kayıt biçimi kararları (eş çift, yazan tamamladı)
 
 - Eş çift: yazan Step5 Preview ajanı bu turda TAMAMLADI ve raporunu verdi
@@ -4141,7 +4141,7 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   ilerleme 17,25/59 = %29,24 (PARTIAL 18, UNVERIFIED 33, MISSING 8). HOLD:
   gerçek kaynak üzerinde gerçek kayıt, gerçek FFmpeg ve gerçek arşiv.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
-
+- KAYIT: `evidence/record-formats-cp125-20261207.json` (denetim CP165).
 ## CP126 — radio.rf.lab: RF spektrum tarama kararları (eş çift, ikinci üye bu tur çalıştı)
 
 - Eş çift: yazan Step5 Preview ajanı bu turda TAMAMLADI (649 satır).
@@ -4207,7 +4207,7 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   gerçek alıcıya karşı gerçek rtl_power taraması, gerçek çakışma
   tarayıcısı ve gerçek kilit.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
-
+- KAYIT: `evidence/radio-rf-lab-cp126-20261207.json` (denetim CP165).
 ## CP127 — record.ai.subtitles: kayıt sonrası altyazı kararları (eş çift, ikinci üye çalıştı)
 
 - Eş çift: yazan Step5 Preview ajanı bu turda TAMAMLADI (796 satır).
@@ -4275,7 +4275,7 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   gerçek kayıtlı dosyada gerçek transkripsiyon, gerçek ffmpeg/whisper
   zinciri ve gerçek transkript deposu.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
-
+- KAYIT: `evidence/record-ai-subtitles-cp127-20261207.json` (denetim CP165).
 ## CP128 — record.library: OLUMSUZ BULGU (ayrı kaynak yok; CP124+CP125 yüzeyi)
 
 - Olumsuz bulgu turu (CP118/CP119 deseni): koordinatör kapsamlı konum
@@ -4303,7 +4303,7 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar değişmedi: analiz 1682 OK (20 skipped); host 203 OK; `check.py`
   passed; guard ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
-
+- KAYIT: `evidence/record-library-cp128-20261207.json` (denetim CP165).
 ## CP129 — install.oneline: tek satır kurulum kararları (eş çift, SAHİP ONAYLI çevrimdışı port)
 
 - Eş çift: yazan Step5 Preview ajanı bu turda TAMAMLADI (1049 satır).
@@ -4359,7 +4359,7 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   sistem-Kaffeine es-yaşamı).
 - Kurulum/merge/release HOLD; kurulu uygulama, kurulum artefaktı ve sahip
   verisi değişmedi.
-
+- KAYIT: `evidence/install-oneline-cp129-20261207.json` (denetim CP165).
 ## CP130 — install.preservation: ÇAPRAZ REFERANS (gerçek uygulama CP129'da)
 
 - Olumsuz bulgu turu (CP128 deseni): koordinatör konum aramasını
@@ -4381,7 +4381,7 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar değişmedi: analiz 1735 OK (20 skipped); host 203 OK;
   `check.py` passed; guard ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
-
+- KAYIT: `evidence/install-preservation-cp130-20261207.json` (denetim CP165).
 ## CP131 — install.rollback: OLUMSUZ BULGU (adlı `versions/` tablosu donmu ref'te YOK)
 
 - Olumsuz bulgu turu: koordinatör konum aramasını yaptı ve satırın adını
@@ -4421,7 +4421,7 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   3. veya yeni bir hedef/row tanımı.
 - Bu kayıt döngünün durduğunu ve nedenini kalıcı olarak belgeye alır;
   CP124-CP131 kanıtları `docs/portable-next/evidence/` altındadır.
-
+- KAYIT: `evidence/install-rollback-cp131-20261207.json` (denetim CP165).
 ## CP132 — ŞEMA /2 EVRİMİ: sahip onaylı, doğrulanmış parite kanıtı artık engel değil
 
 - SAHİP KARARI (owner authorization, 2026-12-09): "doğrulanmış parite
@@ -4462,7 +4462,7 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   tip/çelişki kontrolleri, bayrak kaldırılınca engelin geri dönmesi;
   eski politikayı kodlayan test yeni politikaya göre güncellendi.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
-
+- KAYIT: `docs/portable-next/feature-preservation.json` içindeki `owner_review` bloğu — bu karar kanıtının kendisidir (ayrı dosya yok; denetim CP165).
 ## CP133 — GERÇEK KABUL ÇALIŞMASI (sahip yetkisi, seçenek B): donmu kod GERÇEKTEN çalıştırıldı
 
 - SAHİP YETKİSİ (2026-12-09, seçenek B): tek seferlik gerçek kabul
@@ -4612,7 +4612,9 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   20 skipped; guard --check ok (exit 0); guard --require-ready exit 3
   (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
-
+- NOT (denetim CP165): bu pilotun kapısı aracın ERKEN sürümünde 21/21 olarak
+  koşuldu; sonraki 26 pilot 20/20. İki yerde de aynı sayı yazılı — kapsama
+  farkı değil, araç sürümü farkı; olumsuz biçimde de gizlenmedi.
 ## CP137 — İKİNCİ RUST PİLOTU (tv.epg): 20/20 kapı yeşil, 351/351 birebir, mesajlar dahil
 
 - SAHİP TALİMATI ("devam et artik beni bekleme", 2026-12-09, CP136
@@ -4773,7 +4775,7 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: dört gate (yeni konumdan) exit 0; pytest portable/analysis +
   portable/host -> 1918 passed, 20 skipped; guard --check ok.
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
-
+- KAYIT: `versions/v0.3.0-portable-next-20261210/manifest.json` — sürüm dizininin kendi manifesti (denetim CP165).
 ## CP141 — BEŞİNCİ RUST PİLOTU (record.unified): 20/20 kapı yeşil, 2936/2936 birebir, %100 coverage
 
 - SAHİP TALİMATI ("devam et otomize", 2026-12-10, CP140 devamı):
@@ -5805,4 +5807,64 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest portable/analysis + portable/host -> 1918 passed,
   20 skipped (değişmedi); guard --check ok (exit 0), --require-ready
   exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP165 — TAZE GİRDİ PARİTESİ (27 pilot fuzz), OBLIGATIONS ENVANTERİ ve KORUMA İDDİA DENETİMİ
+
+- SAHİP TALİMATI (CP164 devamı, 2026-12-14): beş paralel şerit kanıtı
+  kayıtlı vakaların ÖTESİNE taşıdı — hiçbir köprülenebilir birim kalmadığı
+  için (27/29; kalan ikisi kapalı) tur, lincin kendi doğruluğunu
+  sınamaya ve iddialarını denetlemeye gitti.
+- FUZZ (GLM-5.3 Flash: ilk 9; Step 5 Preview: 10-18; Nemotron 550B:
+  19-27): `rust-anything fuzz --json`, tohumlar 4101-4309, tek raunt,
+  --keep YOK, `versions/v0.3.0-portable-next-20261210/` içinden:
+  TOPLAM 22.739 TAZE VAKA (6.075 + 10.901 + 5.763), SIFIR SAPMA — hiçbir
+  tazed girdi portun dönüş değerini veya attığı hatayı orijinalinden
+  ayıran çıkmadı. Koordinatör üç sürprizli sayıyı farklı tohumla
+  yeniden koşup doğruladı (channel-handoff 0, tv-epg 2/2, dab-radio 2/2).
+- İNCE KAPSAM (dürüst sınır, YENİ KANIT sayılmadı): dört crate taze
+  kapsam ekleyemedi: channel-handoff-rs 0 taze vaka (ihraçları
+  tiplesiz; üreteç yalnızca kanonik 90 corpusunu üretir, kaydın
+  tamamı bu zaten — tohumdan bağımsız), singing-rs 0 (alfabe 341
+  kayıtlı vakada tükenmiş), tv-web-tv-rs 0 (taranacak fonksiyon yok,
+  564 vakası testlerden), tv-epg-rs 2 ve dab-radio-rs 1-2 taze vaka.
+  Bu dörtlünün paritesi kayıtlı vakalara ve kapılara dayanır, taze
+  girdilere değil.
+- OBLIGATIONS (GPT-6.2 Astra, `--json` iki kez, exit 0, hiçbir yazım
+  yok): portable/analysis'te 2.240 yükümlülük. export 2.001 (TAM denen
+  tek aile), error-path 220 (aracın kendi tanımı gereği kısmi: yalnızca
+  açık failure cümleleri), flag 12 kısmi, env 7 kısmi, command 0 ve
+  route 0 BİLİNMEYEN (numaralandırılmadı — yokluk kanıtı değil).
+  Araç numaralandıramadığı yerleri sözlü veriyor: worker.py:634 ve
+  speakers_sound.py:448.
+- EVIDENCE TUZAGI (dürüst): `--evidence` koşusu 2.240 yükümlülüğü
+  hepsini "kapsanmamış" çıkardı — crate'leri aradığı ALT KLASÖRDE
+  bulamadı (onlar versions/ dizininde). Bu sıfır bir ARTEFAKT, kapsama
+  kararı değil. Elle eşleştirmede 27 pilotun 463 birim-nitelikli
+  ihracatı haritayla BİREBİR uyuşuyor; eksik yok. Port dışında 1.538
+  ihracat var (çoğunlukla Python'da kasten bırakılan modül sabitleri ve
+  sınıf metotları; 184'i iki kapalı modülde), 34 açık raise cümlesi
+  kayıtlı hata vakasıyla SONUÇ olarak eşleşti (tümevarım dalga
+  kapsamı iddia edilmiyor).
+- DENETİM (GLM-5.3 Flash): ağırlıklı ölçüm BİREBİR yeniden türetildi
+  (59 satır, 18 PARTIAL / 36 UNVERIFIED / 5 MISSING -> 18,0/59 = %30,51);
+  registry beklenen gibi (iki küresel bayrak false, 59 fixture'ın 0'ı
+  true, 19 parity satırı — hepsi UNVERIFIED, CP133 politikası; parity'yi
+  1.0 saymak %54,66 verirdi, hiçbir iddia bunu kullanmıyor); 117 kanıt
+  dosyasının hepsi ayrıştırılabilir, 83'ü şema alanlarını taşıyor ve
+  CP124-CP164'ün adlandırdığı HER dosya tam uyumlu; üç kapı canlı
+  koşuldu: pytest 1918 passed / 20 skipped (exit 0), guard --check
+  exit 0, --require-ready exit 3 (HOLD değişmedi).
+- İKİ YAPIRSAL BOŞLUK BULUNDU, BİRİ KAPATILDI: (1) 41 bölümden 10'u
+  (CP124-CP132, CP140) kanıt dosyasını ADLANDIRMIYORDU — bu girişle
+  her birine tam işaretçi eklendi (CP132'nin kanıtı registry'nin
+  owner_review bloğu, CP140'ın kanıtı sürüm dizininin manifest.json'u);
+  (2) eski 34 kanıt dosyasında (çoğunlukla 2026-11-30..12-03 dönemi,
+  yardımcı raporlar) şema alanları eksik — uydurma değerle
+  retro-fitlemek yerine olduğu gibi bırakıldı. CP136'nın kapısı erken
+  araç sürümünde 21/21 idi (sonraki 26 pilot 20/20): iki yerde de aynı
+  yazıldığı için yeniden yazılmadı, not düşüldü.
+- KAYIT: `evidence/fresh-input-parity-cp165-20261214.json`. Registry
+  DEĞİŞMEDİ: iki küresel bayrak false, ağırlıklı ölçüm %30,51 (18,0/59).
+  Taze girdi paritesi satır terfisi DEĞİL (CP133).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
