@@ -5915,3 +5915,63 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped (değişmedi); guard --check
   exit 0; --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP167 — MARKER ÇÖZMELEMESİ DALGA 2 (19.397 sapma, 5 pilot; panikler ve bağlama katmanı truthiness'i dahil)
+
+- SAHİP TALİMATI (CP166 devamı): boş-konteyner süpürmesi sonraki altı
+  pilota geçti ve bulgular tür olarak daha ağirdi: yanlış dal, çıktıya
+  sızan marker anahtarları, 720 PANİK ve pyo3 BAĞLAMA katmanının kendi
+  truthiness'i.
+- SONUÇ (Step 5 Preview şeridi + yazdığı salt-okunur replica
+  /tmp/opencode/verify-round/sweep.py): 160.140 marker varyantından
+  19.397 sapma — queue-integrity 8.924, npu-backend 3.458,
+  radio-capture 2.752, radio-buffer 2.688, record-ai-subtitles 1.575;
+  radio-rf-lab TEMİZ (56.160 varyant, canlı Python objeleriyle çalıştığı
+  için tasarım gereği bağışık). Boş ve dolu marker aynı oranda sapıyor:
+  tetikleyen KONTEYNERİN TİPİ, doluluğu değil.
+- AİLE A (marker çözmelemesi, CP166'nın derin hali): $set kendi
+  anahtarıyla iter ediliyordu; marker anahtarları biçimlendirilmiş metne,
+  dönüş değerine ve ffmpeg argv'sine sızıyordu (render_status,
+  rolling_lag_samples, bounded_admission, decode_audio_command,
+  subtitle_clock); gerçek bir set hash'lenebilirken marker dict
+  "unhashable" sanılıyordu; Python repr'ları (set(), (1,), b'hi')
+  hiç üretilmiyordu.
+- AİLE B (PANİKLER, npu-backend): lib.rs'teki `as_str().unwrap()` bir
+  tuple/set marker'ını PanicException'a çeviriyordu (orijinal donmu
+  ValueError'ını atıyor) — 720 vaka. worker-rs kalıbına geçildi: bağlama
+  değeri olduğu gibi alıyor.
+- AİLE C (BAĞLAMA KATMANI TRUTHINESS'i): pyo3'nun tipli `bool` çıkarımı
+  bool olmayan marker'ı sınırda reddediyordu (queue-integrity:
+  music_mode/speech_priority/broadcaster); `as_bool().unwrap_or(false)`
+  truthy marker'ı sessizce false okuyordu (npu: profile_backend,
+  npu_engine_name); bir port.rs yeri `!= json!(true)` ile karşılaştırıyordu
+  (record-ai-subtitles: caption_guard). Hepsi artık portun kendi
+  truthy'i ile karar veriyor.
+- ONARIM: queue-integrity, radio-buffer, radio-capture (GPT-6.2 Astra
+  şeritleri — ilk Nemotron ataması iki kez sağlayıcı taşıma hatasıyla
+  düştü, Astra'ya taşındı); npu-backend (Step 5 Preview);
+  record-ai-subtitles (koordinatör: py_iter/py_str/py_add/
+  py_round_input_error/py_index/subtitle_line_text marker-faithful Python
+  semantiği kazandı — tip başına concat reddi ve tuple-vs-set subscript
+  mesajları dahil).
+- DOĞRULAMA (hepsi koordinatör tekrar koştu): kapı 20/20 exit 0 ve kayıtlı
+  vakaların tamamı eşleşiyor (queue-integrity 499/499, radio-buffer
+  1709/1709, radio-capture 1722/1722, record-ai-subtitles 908/908,
+  npu-backend 1874/1874); TAM havuz tekrar oynatması sıfır sapma
+  (17.292 + 27.816 + 22.824 + 16.260 + 19.788 = 103.980 varyant); düz
+  üreteçle taze tohumlarda da temiz (npu 548, record-ai-subtitles 2.763).
+  npu şeridi kendi derin probasını da koştu (989.545 + 1.750 karşılaştırma)
+  ve havuzun ötesinde bir hata daha buldu (readiness'in nodes/arch'i donmu
+  reddiden ÖNCE hesaplanıyordu) — düzeltildi. Replica araca karşı
+  doğrulandı (queue-integrity 4712: replica 95/105 = araç 95/105).
+- KAPSAM DURUMU: 27 pilotun 21'i süpürüldü ve temiz/düzeltildi doğrulandı;
+  kalan altısı (channel-handoff, channel-prefs, dab-radio, fm-rds,
+  lyrics-sync, model-market) GLM şeridinin süpürmesinde. channel-handoff'ın
+  sıfır-taze-vaka boşluğu hâlâ açık (tiplesiz ihraçlar). "Kayıtların
+  ötesinde bayt birebirllik" iddiası 21 crate için DOĞRULANMIŞ, kalan
+  altısı için sürüyor.
+- KAYIT: `evidence/marker-decoding-cp167-20261215.json`. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped (değişmedi); guard --check
+  exit 0; --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

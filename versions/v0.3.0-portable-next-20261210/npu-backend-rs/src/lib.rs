@@ -422,10 +422,10 @@ fn validate_language_py(py: Python<'_>, value: Bound<'_, PyAny>) -> PyResult<Py<
 }
 
 fn choose_backend_inner(bound: Vec<serde_json::Value>) -> Result<serde_json::Value, String> {
-    let out = port::choose_backend(
-        bound[0].clone(),
-        bound[1].clone().as_str().unwrap().to_string(),
-    )?;
+    // The selection is bound as a plain value: the frozen `selection not in
+    // BACKENDS` refuses anything that is not one of the four strings, so the
+    // port's own membership decides instead of a typed `str` extraction.
+    let out = port::choose_backend(bound[0].clone(), bound[1].clone())?;
     Ok(out)
 }
 
@@ -478,7 +478,9 @@ fn hardware_issue_py(
 }
 
 fn profile_backend_inner(bound: Vec<serde_json::Value>) -> Result<serde_json::Value, String> {
-    let out = port::profile_backend(bound[0].clone(), bound[1].as_bool().unwrap_or(false))?;
+    // `hailo_ready` is bound as a plain value: the frozen `and hailo_ready`
+    // takes the port's own truthiness of whatever the caller passed.
+    let out = port::profile_backend(bound[0].clone(), bound[1].clone())?;
     Ok(out)
 }
 
@@ -508,10 +510,10 @@ fn profile_backend_py(
 }
 
 fn npu_engine_name_inner(bound: Vec<serde_json::Value>) -> Result<serde_json::Value, String> {
-    let out = port::npu_engine_name(
-        bound[0].as_bool().unwrap_or(false),
-        bound[1].as_bool().unwrap_or(false),
-    )?;
+    // Both flags are bound as plain values: the frozen `if hailo_ready` and
+    // `if ov_ready` take the port's own truthiness of whatever the caller
+    // passed, which a typed `bool` extraction would refuse as false.
+    let out = port::npu_engine_name(bound[0].clone(), bound[1].clone())?;
     Ok(out)
 }
 
@@ -587,8 +589,10 @@ fn npu_device_summary_py(
 fn requested_backend_choice_inner(
     bound: Vec<serde_json::Value>,
 ) -> Result<serde_json::Value, String> {
-    let out =
-        port::requested_backend_choice(bound[0].clone(), bound[1].as_str().unwrap().to_string())?;
+    // The backend is bound as a plain value: the frozen `== "off"` and `not
+    // in CAPTION_BACKENDS` decide for themselves, and the language refusal
+    // spells the language with the port's own `str()`.
+    let out = port::requested_backend_choice(bound[0].clone(), bound[1].clone())?;
     Ok(out)
 }
 

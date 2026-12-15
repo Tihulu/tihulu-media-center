@@ -346,118 +346,31 @@ fn unpickled_error(py: Python<'_>, kind: &str, text: &str) -> Py<PyAny> {
         .unbind()
 }
 
-mod py_str {
-    use pyo3::prelude::*;
-    use pyo3::types::PyString;
-
-    fn lone(obj: &Bound<'_, PyAny>) -> bool {
-        obj.is_instance_of::<PyString>() && obj.extract::<String>().is_err()
-    }
-
-    fn refused(name: &str) -> PyErr {
-        pyo3::exceptions::PyTypeError::new_err(format!(
-            "argument '{name}': str holds a lone surrogate, which a Rust String cannot hold"
-        ))
-    }
-
-    #[allow(dead_code)]
-    fn one(obj: &Bound<'_, PyAny>, name: &str) -> PyResult<String> {
-        obj.extract::<String>()
-            .map_err(|e| if lone(obj) { refused(name) } else { e })
-    }
-
-    #[allow(dead_code)]
-    fn optional(obj: &Bound<'_, PyAny>, name: &str) -> PyResult<Option<String>> {
-        if obj.is_none() {
-            Ok(None)
-        } else {
-            one(obj, name).map(Some)
-        }
-    }
-
-    #[allow(dead_code)]
-    fn list(obj: &Bound<'_, PyAny>, name: &str) -> PyResult<Vec<String>> {
-        obj.extract::<Vec<String>>().map_err(|e| {
-            let holds_lone = !obj.is_instance_of::<PyString>()
-                && obj
-                    .try_iter()
-                    .is_ok_and(|items| items.flatten().any(|x| lone(&x)));
-            if holds_lone { refused(name) } else { e }
-        })
-    }
-
-    pub fn one_source_language(obj: &Bound<'_, PyAny>) -> PyResult<String> {
-        one(obj, "source_language")
-    }
-}
-
-fn accepted_whisper_segments_inner(
-    segments: serde_json::Value,
-    source_language: String,
-    detected_probability: Option<serde_json::Value>,
-    music_mode: bool,
-    speech_priority: bool,
-) -> Result<serde_json::Value, String> {
-    let out = port::accepted_whisper_segments(
-        segments,
-        source_language,
-        detected_probability,
-        music_mode,
-        speech_priority,
-    )?;
-    Ok(out)
-}
-
-/// `accepted_whisper_segments` - using pyo3's automatic argument parsing with signature attribute.
-/// Python signature: (segments, *, source_language="auto", detected_probability=None, music_mode=False, speech_priority=False)
 #[pyfunction]
-#[pyo3(name = "accepted_whisper_segments", signature = (segments, *, source_language="auto".to_string(), detected_probability=None, music_mode=false, speech_priority=false))]
-fn accepted_whisper_segments_py(
-    py: Python<'_>,
-    segments: Bound<'_, PyAny>,
-    #[pyo3(from_py_with = crate::py_str::one_source_language)] source_language: String,
-    detected_probability: Option<Bound<'_, PyAny>>,
-    music_mode: bool,
-    speech_priority: bool,
-) -> PyResult<Py<PyAny>> {
-    let segments: serde_json::Value =
-        crate::pyconv::FromPy::from_py(&segments).map_err(crate::error)?;
-    let detected_probability: Option<serde_json::Value> = match &detected_probability {
-        None => None,
-        Some(v) => Some(crate::pyconv::FromPy::from_py(v).map_err(crate::error)?),
-    };
-    accepted_whisper_segments_inner(
+#[pyo3(name = "accepted_whisper_segments", signature = (segments, *, source_language=None, detected_probability=None, music_mode=None, speech_priority=None), text_signature = "(segments, *, source_language='auto', detected_probability=None, music_mode=False, speech_priority=False)")]
+fn accepted_whisper_segments_py<'py>(
+    segments: &Bound<'py, PyAny>,
+    #[pyo3(from_py_with = pyconv::given)] source_language: Option<Bound<'py, PyAny>>,
+    detected_probability: Option<&Bound<'py, PyAny>>,
+    music_mode: Option<&Bound<'py, PyAny>>,
+    speech_priority: Option<&Bound<'py, PyAny>>,
+) -> PyResult<(Bound<'py, pyo3::types::PyList>, Option<&'static str>)> {
+    port::accepted_whisper_segments(
         segments,
-        source_language,
+        source_language.as_ref(),
         detected_probability,
         music_mode,
         speech_priority,
     )
-    .map_err(crate::error)
-    .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn strip_test_page_artifact_inner(
-    text: serde_json::Value,
-    broadcaster: bool,
-) -> Result<serde_json::Value, String> {
-    let out = port::strip_test_page_artifact(text, broadcaster)?;
-    Ok(out)
-}
-
-/// `strip_test_page_artifact` - using pyo3's automatic argument parsing with signature attribute.
-/// Python signature: (text, *, broadcaster=False)
 #[pyfunction]
-#[pyo3(name = "strip_test_page_artifact", signature = (text, *, broadcaster=false))]
-fn strip_test_page_artifact_py(
-    py: Python<'_>,
-    text: Bound<'_, PyAny>,
-    broadcaster: bool,
-) -> PyResult<Py<PyAny>> {
-    let text: serde_json::Value = crate::pyconv::FromPy::from_py(&text).map_err(crate::error)?;
-    strip_test_page_artifact_inner(text, broadcaster)
-        .map_err(crate::error)
-        .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
+#[pyo3(name = "strip_test_page_artifact", signature = (text, *, broadcaster=None), text_signature = "(text, *, broadcaster=False)")]
+fn strip_test_page_artifact_py<'py>(
+    text: &Bound<'py, PyAny>,
+    broadcaster: Option<&Bound<'py, PyAny>>,
+) -> PyResult<(Bound<'py, PyAny>, bool)> {
+    port::strip_test_page_artifact(text, broadcaster)
 }
 
 #[cfg(feature = "python-module")]

@@ -177,19 +177,89 @@ fn py_str(v: &Value) -> String {
         // The special floats stringify as the interpreter spells them.
         Value::Object(o) => match special_float(v) {
             Some(f) => special_str(f),
-            None => {
-                let inner: Vec<String> = o
-                    .iter()
-                    .map(|(k, val)| format!("'{}': {}", k, py_repr(val)))
-                    .collect();
-                format!("{{{}}}", inner.join(", "))
-            }
+            None => match marker_key(v) {
+                // The recorder's containers stringify as the Python values
+                // they stand for (CP166: the marker itself used to leak into
+                // formatted output).
+                Some("$bytes") => {
+                    let bytes: Vec<u8> = o
+                        .get("$bytes")
+                        .and_then(Value::as_array)
+                        .map(|items| {
+                            items
+                                .iter()
+                                .filter_map(|b| b.as_u64())
+                                .map(|b| b as u8)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    format!("b'{}'", String::from_utf8_lossy(&bytes))
+                }
+                Some("$tuple") => {
+                    let items = o
+                        .get("$tuple")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
+                    format_py_tuple(&items)
+                }
+                Some("$set") => {
+                    let items = o
+                        .get("$set")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
+                    if items.is_empty() {
+                        "set()".to_string()
+                    } else {
+                        let inner: Vec<String> = items.iter().map(py_repr).collect();
+                        format!("{{{}}}", inner.join(", "))
+                    }
+                }
+                Some("$utf16") | Some("$codepoints") => {
+                    // A lone-surrogate string: its code points, and a
+                    // replacement where Rust cannot hold the character.
+                    o.values()
+                        .next()
+                        .and_then(Value::as_array)
+                        .map(|points| {
+                            points
+                                .iter()
+                                .filter_map(|p| p.as_u64())
+                                .map(|cp| char::from_u32(cp as u32).unwrap_or('\u{FFFD}'))
+                                .collect::<String>()
+                        })
+                        .unwrap_or_default()
+                }
+                Some("$undefined") => "None".to_string(),
+                _ => {
+                    let inner: Vec<String> = o
+                        .iter()
+                        .map(|(k, val)| format!("'{}': {}", k, py_repr(val)))
+                        .collect();
+                    format!("{{{}}}", inner.join(", "))
+                }
+            },
         },
         Value::String(s) => s.clone(),
         Value::Array(a) => {
             let inner: Vec<String> = a.iter().map(py_repr).collect();
             format!("[{}]", inner.join(", "))
         }
+    }
+}
+
+/// Python's `str` of a tuple: the empty one is (), a one-element tuple keeps
+/// its trailing comma.
+fn format_py_tuple(items: &[Value]) -> String {
+    if items.is_empty() {
+        return "()".to_string();
+    }
+    let inner: Vec<String> = items.iter().map(py_repr).collect();
+    if items.len() == 1 {
+        format!("({},)", inner[0])
+    } else {
+        format!("({})", inner.join(", "))
     }
 }
 
@@ -227,7 +297,22 @@ fn type_name(v: &Value) -> &'static str {
         Value::Array(_) => "list",
         // The special floats stand for numbers, so they are named as floats.
         Value::Object(_) if special_float(v).is_some() => "float",
-        Value::Object(_) => "dict",
+        // The recorder's single-key markers stand for the Python containers
+        // JSON cannot hold, and the interpreter names them by their own type
+        // (CP166: the marker never occurred inside a recorded error, so the
+        // ports had called every marker a dict).
+        Value::Object(o) => match o.keys().next().map(String::as_str) {
+            Some("$bytes") => "bytes",
+            Some("$tuple") => "tuple",
+            Some("$set") => "set",
+            Some("$dict") => "dict",
+            Some("$int") => "int",
+            Some("$float") => "float",
+            Some("$path") => "PosixPath",
+            Some("$utf16") | Some("$codepoints") => "str",
+            Some("$undefined") => "NoneType",
+            _ => "dict",
+        },
     }
 }
 
@@ -249,6 +334,19 @@ fn py_cmp_error(op: &str, left: &Value, right: &Value) -> String {
 fn py_round_input_error(v: &Value) -> String {
     match v {
         Value::String(_) | Value::Array(_) => {
+            format!(
+                "TypeError: type {} doesn't define __round__ method",
+                type_name(v)
+            )
+        }
+        // A bytes, tuple or lone-surrogate string repeats under the frozen
+        // multiplication and the round then refuses it by its own type.
+        Value::Object(_)
+            if matches!(
+                marker_key(v),
+                Some("$bytes") | Some("$tuple") | Some("$utf16") | Some("$codepoints")
+            ) =>
+        {
             format!(
                 "TypeError: type {} doesn't define __round__ method",
                 type_name(v)
@@ -344,11 +442,39 @@ fn py_le(a: &Value, b: &Value) -> Result<bool, String> {
 /// Python `row[key]` on a plain JSON value: a dict reads the key (a missing
 /// key is the KeyError), and every other type raises the interpreter's
 /// subscript error.
+/// The recorder's single-key marker a mapping stands for, if any.
+fn marker_key(v: &Value) -> Option<&str> {
+    match v {
+        Value::Object(o) if o.len() == 1 => o.keys().next().map(String::as_str),
+        _ => None,
+    }
+}
+
 fn py_index(row: &Value, key: &str) -> Result<Value, String> {
     match row {
-        Value::Object(o) => match o.get(key) {
-            Some(v) => Ok(v.clone()),
-            None => Err(format!("KeyError: '{}'", key)),
+        Value::Object(o) => match marker_key(row) {
+            // A bytes value is subscriptable by int only, and a tuple or a
+            // set is not subscriptable at all (CP166: the marker never
+            // reached a recorded subscript, so the dict path answered).
+            Some("$bytes") => {
+                Err("TypeError: byte indices must be integers or slices, not str".to_string())
+            }
+            // A tuple is subscriptable, so the interpreter refuses the string
+            // index by its own message; a set is not subscriptable at all.
+            Some("$tuple") => {
+                Err("TypeError: tuple indices must be integers or slices, not str".to_string())
+            }
+            Some("$set") => Err(format!(
+                "TypeError: '{}' object is not subscriptable",
+                type_name(row)
+            )),
+            Some("$utf16") | Some("$codepoints") => {
+                Err("TypeError: string indices must be integers, not 'str'".to_string())
+            }
+            Some(_) | None => match o.get(key) {
+                Some(v) => Ok(v.clone()),
+                None => Err(format!("KeyError: '{}'", key)),
+            },
         },
         Value::String(_) => {
             Err("TypeError: string indices must be integers, not 'str'".to_string())
@@ -371,7 +497,33 @@ fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
     match items {
         Value::Array(rows) => Ok(rows.clone()),
         Value::String(s) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
-        Value::Object(o) => Ok(o.keys().map(|k| json!(k.clone())).collect()),
+        Value::Object(o) => match marker_key(items) {
+            // A tuple or a set iterates its items, bytes its byte values, and
+            // a dict its keys (CP166: the marker's own key was iterated).
+            Some("$tuple") | Some("$set") => Ok(o
+                .values()
+                .next()
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default()),
+            Some("$bytes") => Ok(o
+                .get("$bytes")
+                .and_then(Value::as_array)
+                .map(|bytes| {
+                    bytes
+                        .iter()
+                        .filter_map(|b| b.as_u64())
+                        .map(|b| json!(b))
+                        .collect()
+                })
+                .unwrap_or_default()),
+            // A lone-surrogate string iterates its characters.
+            Some("$utf16") | Some("$codepoints") => Ok(py_str(items)
+                .chars()
+                .map(|c| json!(c.to_string()))
+                .collect()),
+            Some(_) | None => Ok(o.keys().map(|k| json!(k.clone())).collect()),
+        },
         other => Err(format!(
             "TypeError: '{}' object is not iterable",
             type_name(other)
@@ -406,13 +558,69 @@ fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
             joined.extend(y.iter().cloned());
             Ok(json!(joined))
         }
-        // A str or list on the left spells its operand error as the
-        // interpreter's concatenation refusal, named for the left value.
+        // A tuple concatenates a tuple, and bytes concatenate bytes: the
+        // interpreter names the left type in the refusal otherwise (CP166).
+        (Value::Object(x), Value::Object(y))
+            if matches!(marker_key(a), Some("$tuple"))
+                && matches!(marker_key(b), Some("$tuple")) =>
+        {
+            let mut items = x
+                .get("$tuple")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            items.extend(
+                y.get("$tuple")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default(),
+            );
+            Ok(json!({"$tuple": items}))
+        }
+        (Value::Object(x), Value::Object(y))
+            if matches!(marker_key(a), Some("$bytes"))
+                && matches!(marker_key(b), Some("$bytes")) =>
+        {
+            let mut bytes: Vec<u8> = x
+                .get("$bytes")
+                .and_then(Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|b| b.as_u64())
+                        .map(|b| b as u8)
+                        .collect::<Vec<u8>>()
+                })
+                .unwrap_or_default();
+            bytes.extend(
+                y.get("$bytes")
+                    .and_then(Value::as_array)
+                    .map(|items| {
+                        items
+                            .iter()
+                            .filter_map(|b| b.as_u64())
+                            .map(|b| b as u8)
+                            .collect::<Vec<u8>>()
+                    })
+                    .unwrap_or_default(),
+            );
+            Ok(json!({"$bytes": bytes}))
+        }
+        // A str, list or tuple on the left spells its operand error as the
+        // interpreter's concatenation refusal, named for the left value; a
+        // bytes on the left spells its own.
         (Value::String(_) | Value::Array(_), _) => Err(format!(
             "TypeError: can only concatenate {} (not \"{}\") to {}",
             type_name(a),
             type_name(b),
             type_name(a)
+        )),
+        (Value::Object(_), _) if matches!(marker_key(a), Some("$bytes")) => {
+            Err(format!("TypeError: can't concat {} to bytes", type_name(b)))
+        }
+        (Value::Object(_), _) if matches!(marker_key(a), Some("$tuple")) => Err(format!(
+            "TypeError: can only concatenate tuple (not \"{}\") to tuple",
+            type_name(b)
         )),
         _ => Err(py_op_error("+", a, b)),
     }
@@ -1007,13 +1215,14 @@ pub fn caption_guard(
     if caption_medium_allowed(medium)? != json!(true) {
         return Ok(json!(INVALID_MEDIUM_REFUSAL));
     }
-    if caption_language_allowed(
+    // Python truthiness, not equality with True: a truthy non-bool keeps
+    // the guard open (CP166: a set marker read as a refusal before).
+    if !truthy(&caption_language_allowed(
         language,
         target.clone(),
         language_known.clone(),
         target_known.clone(),
-    )? != json!(true)
-    {
+    )?) {
         return Ok(json!(UNSUPPORTED_LANGUAGE_REFUSAL));
     }
     if caption_timing_allowed(start, end)? != json!(true) {
@@ -1151,6 +1360,14 @@ pub fn subtitle_content(
 pub fn subtitle_line_text(content: serde_json::Value) -> Result<serde_json::Value, String> {
     let text = match &content {
         Value::String(s) => s.clone(),
+        // A bytes content is refused by the frozen pattern itself, not by a
+        // lower regex layer (CP166).
+        Value::Object(o) if matches!(marker_key(&content), Some("$bytes")) => {
+            let _ = o;
+            return Err(
+                "TypeError: cannot use a string pattern on a bytes-like object".to_string(),
+            );
+        }
         other => {
             return Err(format!(
                 "TypeError: expected string or bytes-like object, got '{}'",

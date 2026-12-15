@@ -1,0 +1,49 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "second wave of recorder-marker decoding repairs: 19,397 fresh-input divergences in five pilots fixed, including 720 panics and a pyo3 binding-layer truthiness family",
+  "date": "2026-12-15",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "c31f67a",
+  "head_at_finish": "c31f67a",
+  "head_note": "the commit carrying this evidence records itself; c31f67a (CP166) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin...' continued (CP167): the empty-container sweep moved to the next six pilots and the divergences it found were worse in kind - wrong branches, marker keys leaking into outputs and ffmpeg argv, 720 process panics and a truthiness family living in the pyo3 binding layer itself. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP167",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/{queue-integrity-rs,radio-buffer-rs,radio-capture-rs,record-ai-subtitles-rs,npu-backend-rs}/src/{port.rs,lib.rs}",
+      "portable/analysis/rust/audit.jsonl (the tool's own gate/fuzz appends)",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/marker-decoding-cp167-20261215.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals; read-only reference for the fixes)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "radio-rf-lab-rs was swept and needed no change (it keeps operands as live Python objects and uses Python's own truthiness - 56,160 marker variants, 0 divergences)"
+  },
+  "surface": {
+    "sweep_result": "the second sweep lane (Step 5 Preview) fuzzed six pilots (seeds 4711-4716) and, because the tool prints at most 20 of N mismatches, wrote a read-only replica (/tmp/opencode/verify-round/sweep.py) that decodes the markers into the Python values the original sees and calls both sides: 19,397 divergences out of 160,140 marker variants in five crates (queue-integrity 8,924, npu-backend 3,458, radio-capture 2,752, radio-buffer 2,688, record-ai-subtitles 1,575; radio-rf-lab clean). Empty and non-empty markers diverge at the same rate, so the trigger is the container's type, not its emptiness",
+    "family_A_marker_decoding": "the same root cause as CP166 wave 1, deeper: markers iterated as their own key ($set), marker keys leaking into formatted text, returned values and ffmpeg argv (render_status, rolling_lag_samples, bounded_admission, decode_audio_command, subtitle_clock), the wrong branch for an unhashable key (a real set is hashable, the marker dict is not), and Python reprs the port never produced (set(), (1,), b'hi')",
+    "family_B_panics": "npu-backend-rs panicked on 720 cases: `bound[1].as_str().unwrap()` (choose_backend, requested_backend_choice in lib.rs) turned a tuple/set marker into a PanicException, where the original raises its frozen ValueError. Unacceptable; eliminated - the bindings now take the value as it arrives, like worker-rs",
+    "family_C_binding_truthiness": "a truthiness family the CP166 port.rs patch could not see: pyo3's typed `bool` extraction refuses a non-bool marker at the boundary (queue-integrity: music_mode/speech_priority/broadcaster), and `as_bool().unwrap_or(false)` reads a truthy marker as silently false (npu-backend: profile_backend, npu_engine_name), and one port.rs site compared with `!= json!(true)` instead of Python truthiness (record-ai-subtitles: caption_guard). All now decide inside the port with the patched truthy",
+    "fixes_by": "queue-integrity-rs, radio-buffer-rs and radio-capture-rs by GPT-6.2 Astra lanes (the first Nemotron assignment died twice in a provider transport error and was relaunched on Astra); npu-backend-rs by Step 5 Preview; record-ai-subtitles-rs by the coordinator (py_iter/py_str/py_add/py_round_input_error/py_index/subtitle_line_text grew marker-aware Python semantics, including Python's per-type concatenation refusals and tuple-vs-set subscript messages)",
+    "verification": "the coordinator re-ran every verification himself: gates exit 0 with 20 passes and all recorded cases matching (queue-integrity 499/499, radio-buffer 1709/1709, radio-capture 1722/1722, record-ai-subtitles 908/908, npu-backend 1874/1874), and the replica replayed the FULL pools at mismatched=0 on every one: queue-integrity 17,292/17,292, radio-buffer 27,816/27,816, radio-capture 22,824/22,824, record-ai-subtitles 16,260/16,260, npu-backend 19,788/19,788 (103,980 variants in total); plain built-in-generator fuzz on fresh seeds also clean (npu 548, record-ai-subtitles 2,763, queue-integrity 197, radio-buffer 399, radio-capture 840). The npu lane additionally ran its own deep-substitution probe (989,545 + 1,750 comparisons) which caught one bug beyond the shipped pool - readiness's nodes/arch computed before the frozen refusal - now fixed",
+    "replica_check": "the coordinator validated the replica against the tool itself before trusting it (queue-integrity seed 4712: replica 95 passed / 105 mismatched, tool 95 passed / 105 failed - identical)"
+  },
+  "pairing": {
+    "writers": "nvidia/stepfun-ai/step-5-preview (the sweep of six pilots + the replica + the npu-backend repair), openai/gpt-6.2-astra (queue-integrity; radio-buffer + radio-capture), coordinator (record-ai-subtitles and all re-verification)",
+    "reviewer": "rust-anything gate 5.2.0 / fuzz on toolchain 1.97 plus the coordinator's independent re-runs"
+  },
+  "tests": {
+    "runner": "the lanes' commands plus the coordinator's re-verification of all five crates",
+    "result": "gates 20/20 exit 0 on all five; full-pool replays 0 mismatches; fresh-seed plain fuzz 0 mismatches; the tool's own marker-fuzz seeds (4711 etc.) also 0",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59). A faithful-port repair is not a row promotion"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

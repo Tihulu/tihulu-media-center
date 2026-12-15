@@ -32,25 +32,6 @@ const CAPTURE_BUDGET_REFUSAL: &str = "Invalid radio capture budget";
 // Python semantics helpers
 // ---------------------------------------------------------------------------
 
-/// The recorder's encoding of the bytes JSON cannot hold, as a plain
-/// one-key mapping.
-fn bytes_of(v: &Value) -> Option<Vec<u8>> {
-    let o = match v {
-        Value::Object(o) if o.len() == 1 => o,
-        _ => return None,
-    };
-    let items = o.get("$bytes")?.as_array()?;
-    let mut out = Vec::with_capacity(items.len());
-    for item in items {
-        out.push(item.as_u64().map(|n| n as u8)?);
-    }
-    Some(out)
-}
-
-fn to_bytes(bytes: &[u8]) -> Value {
-    json!({"$bytes": bytes})
-}
-
 /// Python truthiness of the JSON-decoded value.
 fn truthy(v: &Value) -> bool {
     match v {
@@ -117,7 +98,26 @@ fn int_of(v: &Value) -> Option<i64> {
     }
 }
 
+/// Container markers carry the elements in Python iteration order.
+fn container(v: &Value) -> Option<(&str, &[Value])> {
+    let object = v.as_object()?;
+    if object.len() != 1 {
+        return None;
+    }
+    let (key, payload) = object.iter().next()?;
+    let kind = match key.as_str() {
+        "$set" => "set",
+        "$tuple" => "tuple",
+        "$bytes" => "bytes",
+        _ => return None,
+    };
+    Some((kind, payload.as_array()?))
+}
+
 fn type_name(v: &Value) -> String {
+    if let Some((kind, _)) = container(v) {
+        return kind.to_owned();
+    }
     match v {
         Value::Null => "NoneType".to_string(),
         Value::Bool(_) => "bool".to_string(),
@@ -132,8 +132,6 @@ fn type_name(v: &Value) -> String {
         Value::Array(_) => "list".to_string(),
         // The special floats stand for numbers, so they are named as floats.
         Value::Object(_) if crate::pyconv::special_float(v).is_some() => "float".to_string(),
-        // The recorder's bytes marker stands for the bytes it encodes.
-        Value::Object(_) if bytes_of(v).is_some() => "bytes".to_string(),
         Value::Object(_) => "dict".to_string(),
     }
 }
@@ -162,6 +160,17 @@ fn py_cmp_error(op: &str, left: &Value, right: &Value) -> String {
 fn py_lt(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x < y);
+    }
+    if let (Some((left_kind, x)), Some((right_kind, y))) = (container(a), container(b))
+        && left_kind == right_kind
+        && matches!(left_kind, "tuple" | "bytes")
+    {
+        for (left, right) in x.iter().zip(y) {
+            if !py_eq(left, right) {
+                return py_lt(left, right);
+            }
+        }
+        return Ok(x.len() < y.len());
     }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x < y),
@@ -228,6 +237,23 @@ fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(crate::pyconv::float(x + y));
     }
+    if let Some((kind @ ("tuple" | "bytes"), left)) = container(a) {
+        if let Some((right_kind, right)) = container(b)
+            && kind == right_kind
+        {
+            let key = if kind == "bytes" { "$bytes" } else { "$tuple" };
+            let joined = [left, right].concat();
+            return Ok(json!({(key): joined}));
+        }
+        return Err(if kind == "bytes" {
+            format!("TypeError: can't concat {} to bytes", type_name(b))
+        } else {
+            format!(
+                "TypeError: can only concatenate tuple (not \"{}\") to tuple",
+                type_name(b)
+            )
+        });
+    }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(json!(format!("{}{}", x, y))),
         (Value::Array(x), Value::Array(y)) => {
@@ -235,25 +261,11 @@ fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
             joined.extend(y.iter().cloned());
             Ok(json!(joined))
         }
-        (Value::Object(_), Value::Object(_)) => match (bytes_of(a), bytes_of(b)) {
-            (Some(mut x), Some(y)) => {
-                x.extend(y);
-                Ok(to_bytes(&x))
-            }
-            _ => Err(py_op_error("+", a, b)),
-        },
-        // A str, a list or bytes on the left spells its operand error as the
-        // interpreter's concatenation refusal, named for the left value; a
-        // dict (or anything else without +) raises the operand error.
         (Value::String(_) | Value::Array(_), _) => Err(format!(
             "TypeError: can only concatenate {} (not \"{}\") to {}",
             type_name(a),
             type_name(b),
             type_name(a)
-        )),
-        (Value::Object(_), _) if bytes_of(a).is_some() => Err(format!(
-            "TypeError: can only concatenate bytes (not \"{}\") to bytes",
-            type_name(b)
         )),
         _ => Err(py_op_error("+", a, b)),
     }
@@ -272,18 +284,20 @@ fn py_mul(a: &Value, b: &Value) -> Result<Value, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(crate::pyconv::float(x * y));
     }
+    for (sequence, count) in [(a, b), (b, a)] {
+        if let Some((kind @ ("tuple" | "bytes"), values)) = container(sequence)
+            && let Some(n) = int_of(count)
+        {
+            let repeated: Vec<_> = (0..n).flat_map(|_| values.iter()).collect();
+            let key = if kind == "bytes" { "$bytes" } else { "$tuple" };
+            return Ok(json!({(key): repeated}));
+        }
+    }
     // A repetition repeats by the integer operand on EITHER side: a str, a
     // list or bytes times an int, and an int times a str, a list or bytes.
     // Any other pair is the operand TypeError.
     let times_of =
         |v: &Value| -> Option<usize> { int_of(v).map(|n| if n < 0 { 0 } else { n as usize }) };
-    let repeated = |items: &[u8], times: usize| -> Vec<u8> {
-        let mut out = Vec::with_capacity(items.len() * times);
-        for _ in 0..times {
-            out.extend_from_slice(items);
-        }
-        out
-    };
     if let (Value::String(s), Some(times)) = (a, times_of(b)) {
         return Ok(json!(s.repeat(times)));
     }
@@ -304,16 +318,6 @@ fn py_mul(a: &Value, b: &Value) -> Result<Value, String> {
         }
         return Ok(json!(out));
     }
-    if let (Value::Object(_), Some(times)) = (a, times_of(b))
-        && let Some(bytes) = bytes_of(a)
-    {
-        return Ok(to_bytes(&repeated(&bytes, times)));
-    }
-    if let (Some(times), Value::Object(_)) = (times_of(a), b)
-        && let Some(bytes) = bytes_of(b)
-    {
-        return Ok(to_bytes(&repeated(&bytes, times)));
-    }
     Err(py_op_error("*", a, b))
 }
 
@@ -330,6 +334,9 @@ fn py_op_error(op: &str, left: &Value, right: &Value) -> String {
 /// its characters, a list its items, and anything else raises the
 /// interpreter's iteration error.
 fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
+    if let Some((_, values)) = container(items) {
+        return Ok(values.to_vec());
+    }
     match items {
         Value::Array(rows) => Ok(rows.clone()),
         Value::String(s) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
@@ -347,16 +354,13 @@ fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
 /// to the end, the zero index reads the whole value (-0 is 0), and both a
 /// positive and a negative index select from their own start position.
 fn py_tail(v: &Value, count: &Value) -> Result<Value, String> {
-    let start = int_of(count).ok_or_else(|| py_cmp_error("<", v, &json!(0)))?;
-    if let Some(bytes) = bytes_of(v) {
-        let from = if start == 0 {
-            0
-        } else if start > 0 {
-            (start as usize).min(bytes.len())
-        } else {
-            (bytes.len() as i64 + start).max(0) as usize
-        };
-        return Ok(to_bytes(&bytes[from..]));
+    let start = int_of(count)
+        .ok_or("TypeError: slice indices must be integers or None or have an __index__ method")?;
+    if let Some((kind @ ("tuple" | "bytes"), values)) = container(v) {
+        let len = values.len() as i64;
+        let from = if start < 0 { len + start } else { start }.clamp(0, len) as usize;
+        let key = if kind == "bytes" { "$bytes" } else { "$tuple" };
+        return Ok(json!({(key): &values[from..]}));
     }
     match v {
         Value::String(text) => {
@@ -400,7 +404,7 @@ pub fn validate_capture_budget(
     // out-of-bound capacity is refused with the frozen message even when
     // the sample rate would raise its own TypeError — the frozen `or`
     // never reaches the rate comparison then.
-    if !(py_ge(&queue_size, &json!(MIN_QUEUE_SIZE))? && py_le(&queue_size, &json!(MAX_QUEUE_SIZE))?)
+    if !(py_le(&json!(MIN_QUEUE_SIZE), &queue_size)? && py_le(&queue_size, &json!(MAX_QUEUE_SIZE))?)
     {
         return Err(format!("ValueError: {}", CAPTURE_BUDGET_REFUSAL));
     }

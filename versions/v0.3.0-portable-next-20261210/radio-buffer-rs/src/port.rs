@@ -160,7 +160,26 @@ fn is_int(v: &Value) -> bool {
     }
 }
 
+/// Container markers carry the elements in Python iteration order.
+fn container(v: &Value) -> Option<(&str, &[Value])> {
+    let object = v.as_object()?;
+    if object.len() != 1 {
+        return None;
+    }
+    let (key, payload) = object.iter().next()?;
+    let kind = match key.as_str() {
+        "$set" => "set",
+        "$tuple" => "tuple",
+        "$bytes" => "bytes",
+        _ => return None,
+    };
+    Some((kind, payload.as_array()?))
+}
+
 fn type_name(v: &Value) -> String {
+    if let Some((kind, _)) = container(v) {
+        return kind.to_owned();
+    }
     match v {
         Value::Null => "NoneType".to_string(),
         Value::Bool(_) => "bool".to_string(),
@@ -184,6 +203,20 @@ fn type_name(v: &Value) -> String {
 /// interpreter's own rules (optional surrounding blanks, an optional sign
 /// and single underscores between digits).
 fn py_int(v: &Value) -> Result<i64, String> {
+    if let Some(("bytes", values)) = container(v) {
+        let bytes: Vec<_> = values
+            .iter()
+            .map(|v| v.as_u64().unwrap_or_default() as u8)
+            .collect();
+        return std::str::from_utf8(&bytes)
+            .ok()
+            .filter(|s| s.is_ascii())
+            .and_then(parse_py_int)
+            .ok_or_else(|| {
+                let shown: String = bytes_repr(values).chars().take(200).collect();
+                format!("ValueError: invalid literal for int() with base 10: {shown}")
+            });
+    }
     match v {
         Value::Bool(b) => Ok(i64::from(*b)),
         Value::Number(n) if !n.is_f64() => Ok(n.as_i64().unwrap_or(0)),
@@ -295,8 +328,49 @@ fn str_repr(s: &str) -> String {
     out
 }
 
+/// Python's bytes literal uses printable ASCII and two-digit hexadecimal escapes.
+fn bytes_repr(values: &[Value]) -> String {
+    let bytes: Vec<_> = values
+        .iter()
+        .map(|v| v.as_u64().unwrap_or_default() as u8)
+        .collect();
+    let quote = if bytes.contains(&b'\'') && !bytes.contains(&b'"') {
+        b'"'
+    } else {
+        b'\''
+    };
+    let mut repr = format!("b{}", char::from(quote));
+    for b in bytes {
+        match b {
+            b'\t' => repr.push_str("\\t"),
+            b'\r' => repr.push_str("\\r"),
+            b'\n' => repr.push_str("\\n"),
+            b if b == quote || b == b'\\' => {
+                repr.push('\\');
+                repr.push(char::from(b));
+            }
+            32..=126 => repr.push(char::from(b)),
+            _ => repr.push_str(&format!("\\x{b:02x}")),
+        }
+    }
+    repr.push(char::from(quote));
+    repr
+}
+
 /// Python `str()` for the value shapes this surface sees.
 fn py_str(v: &Value) -> String {
+    if let Some((kind, values)) = container(v) {
+        if kind == "bytes" {
+            return bytes_repr(values);
+        }
+        let body = values.iter().map(py_repr).collect::<Vec<_>>().join(", ");
+        return match (kind, values.len()) {
+            ("tuple", 1) => format!("({body},)"),
+            ("tuple", _) => format!("({body})"),
+            (_, 0) => "set()".to_owned(),
+            _ => format!("{{{body}}}"),
+        };
+    }
     match v {
         Value::Null => "None".to_string(),
         Value::Bool(b) => if *b { "True" } else { "False" }.to_string(),
@@ -429,6 +503,15 @@ fn py_mul(a: &Value, b: &Value) -> Result<Value, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(crate::pyconv::float(x * y));
     }
+    for (sequence, count) in [(a, b), (b, a)] {
+        if let Some((kind @ ("tuple" | "bytes"), values)) = container(sequence)
+            && let Some(n) = int_of(count)
+        {
+            let repeated: Vec<_> = (0..n).flat_map(|_| values.iter()).collect();
+            let key = if kind == "bytes" { "$bytes" } else { "$tuple" };
+            return Ok(json!({(key): repeated}));
+        }
+    }
     // A repetition only repeats by the integer operand; any other right
     // operand is the operand TypeError.
     let times = match int_of(b) {
@@ -461,6 +544,23 @@ fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
     }
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(crate::pyconv::float(x + y));
+    }
+    if let Some((kind @ ("tuple" | "bytes"), left)) = container(a) {
+        if let Some((right_kind, right)) = container(b)
+            && kind == right_kind
+        {
+            let key = if kind == "bytes" { "$bytes" } else { "$tuple" };
+            let joined = [left, right].concat();
+            return Ok(json!({(key): joined}));
+        }
+        return Err(if kind == "bytes" {
+            format!("TypeError: can't concat {} to bytes", type_name(b))
+        } else {
+            format!(
+                "TypeError: can only concatenate tuple (not \"{}\") to tuple",
+                type_name(b)
+            )
+        });
     }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(json!(format!("{}{}", x, y))),
@@ -533,6 +633,9 @@ fn py_ceil(v: &Value) -> Result<Value, String> {
 /// its characters, a list its items, and anything else raises the
 /// interpreter's iteration error.
 fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
+    if let Some((_, values)) = container(items) {
+        return Ok(values.to_vec());
+    }
     match items {
         Value::Array(rows) => Ok(rows.clone()),
         Value::String(s) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
@@ -678,6 +781,9 @@ pub fn render_status(
 ) -> Result<serde_json::Value, String> {
     // Exactly one placeholder is substituted, like the frozen single
     // `.arg()` call.
+    if let Some(("bytes", _)) = container(&format_text) {
+        return Err("TypeError: a bytes-like object is required, not 'str'".to_owned());
+    }
     let text = match &format_text {
         Value::String(s) => s.clone(),
         other => {
@@ -880,8 +986,8 @@ pub fn validate_benchmark_buffer(
     // The offline benchmark only runs with a buffer argument inside
     // 0–60000 ms; a value the bounds cannot compare with raises the
     // interpreter's comparison TypeError, not the frozen refusal.
-    if !(py_le(&current_buffer_ms, &json!(BUFFER_MAX_MS))?
-        && py_le(&json!(BUFFER_MIN_MS), &current_buffer_ms)?)
+    if !(py_le(&json!(BUFFER_MIN_MS), &current_buffer_ms)?
+        && py_le(&current_buffer_ms, &json!(BUFFER_MAX_MS))?)
     {
         return Err(format!("ValueError: {}", BENCHMARK_BUFFER_REFUSAL));
     }
