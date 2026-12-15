@@ -56,8 +56,9 @@ const PTY_LABEL_LIMIT: usize = 80;
 const MIN_SLIDE_BYTES: usize = 40;
 
 /// The frozen channel preset shape: a DAB block 5–9 or 10–13 with an upper-case
-/// hexadecimal sub-channel letter. Anything else degrades to UNKNOWN.
-const CHANNEL_RE: &str = r"(?:[5-9]|1[0-3])[A-F]";
+/// hexadecimal sub-channel letter. Anything else degrades to UNKNOWN. The frozen
+/// line matches it with `fullmatch`, so the port anchors it the same way.
+const CHANNEL_RE: &str = r"^(?:[5-9]|1[0-3])[A-F]$";
 
 /// The frozen service-id shape (line 63).
 const SID_RE: &str = r"^0x[0-9a-fA-F]{4,8}$";
@@ -133,6 +134,8 @@ fn truthy(v: &Value) -> bool {
             Some(f) => f != 0.0,
             None => match recorder_container_empty(v) {
                 Some(empty) => !empty,
+                // A decoded `None` is falsy, whatever its marker object is.
+                None if marker_key(v) == Some("$undefined") => false,
                 None => !o.is_empty(),
             },
         },
@@ -165,40 +168,138 @@ fn recorder_container_empty(v: &Value) -> Option<bool> {
 
 /// The number as f64, Python-comparable: a bool is an int in Python, and
 /// the special floats are the numbers they stand for.
-#[allow(dead_code)]
-fn num(v: &Value) -> Option<f64> {
-    match v {
-        Value::Bool(b) => Some(if *b { 1.0 } else { 0.0 }),
-        Value::Object(_) => crate::pyconv::special_float(v),
-        other => other.as_f64(),
-    }
-}
-
 /// The integer a Python int-compatible value carries: a JSON int, a bool
 /// (which is an int) and a Python int too large for JSON, which crosses as
 /// the recorder's `$int` marker.
-#[allow(dead_code)]
-fn int_of(v: &Value) -> Option<i64> {
+/// Python `type(x) is int` for the comparisons and the slice indices.
+/// The recorder's single-key marker a mapping stands for, if any: the JSON
+/// encoding of a bytes, a tuple, a set, a mapping with a non-string key, a
+/// string with lone surrogates, an int beyond JSON's reach or a special float.
+/// The port's parameters cross as Python objects, so `pyconv` rebuilds these
+/// markers from the values the interpreter hands over.
+fn marker_key(v: &Value) -> Option<&str> {
     match v {
-        Value::Bool(b) => Some(i64::from(*b)),
-        Value::Number(n) if !n.is_f64() => n.as_i64(),
-        Value::Object(o) if o.len() == 1 => o.get("$int")?.as_str()?.parse::<i64>().ok(),
+        Value::Object(o) if o.len() == 1 => o.keys().next().map(String::as_str),
         _ => None,
     }
 }
 
-/// Python `type(x) is int` for the comparisons and the slice indices.
-#[allow(dead_code)]
-fn is_int(v: &Value) -> bool {
-    match v {
-        Value::Bool(_) => true,
-        Value::Number(n) => !n.is_f64(),
-        Value::Object(o) => o.len() == 1 && o.get("$int").is_some(),
-        _ => false,
+/// The Python type a decoded value stands for, when it is not the plain JSON
+/// value it looks like. Every other one-key mapping is an ordinary dict, and a
+/// mapping with several keys is one too.
+fn container(v: &Value) -> Option<&'static str> {
+    Some(match marker_key(v)? {
+        "$bytes" => "bytes",
+        "$tuple" => "tuple",
+        "$set" => "set",
+        "$dict" => "dict",
+        "$utf16" | "$codepoints" => "str",
+        "$undefined" => "NoneType",
+        "$int" => "int",
+        "$float" | "$num" => "float",
+        "$path" => "PosixPath",
+        _ => return None,
+    })
+}
+
+/// True for a decoded value that stands for a scalar rather than a container: a
+/// big int, a special float, the decoded `None` or a path. Those have no
+/// subscript, no `len` and no iteration, whatever their mapping looks like.
+fn is_scalar(v: &Value) -> bool {
+    crate::pyconv::special_float(v).is_some()
+        || matches!(container(v), Some("int" | "NoneType" | "PosixPath"))
+}
+
+/// True for a decoded value that is a Python mapping: a plain JSON object, or a
+/// `$dict` marker standing for a mapping whose keys are not all strings.
+fn is_mapping(v: &Value) -> bool {
+    matches!(v, Value::Object(_))
+        && !matches!(
+            container(v),
+            Some("bytes" | "tuple" | "set" | "str" | "NoneType" | "int" | "PosixPath")
+        )
+}
+
+/// The byte values a `$bytes` marker stands for.
+fn bytes_of(v: &Value) -> Vec<u8> {
+    marker_numbers(v).iter().map(|b| *b as u8).collect()
+}
+
+/// The array a marker's payload holds.
+fn marker_items(v: &Value, marker: &str) -> Vec<Value> {
+    v.get(marker)
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// The numbers a marker's payload holds, for the list-of-numbers markers.
+fn marker_numbers(v: &Value) -> Vec<u64> {
+    match marker_key(v) {
+        Some(marker) => marker_items(v, marker)
+            .iter()
+            .filter_map(serde_json::Value::as_u64)
+            .collect(),
+        None => Vec::new(),
     }
 }
 
-#[allow(dead_code)]
+/// The `[key, value]` pairs a `$dict` marker stands for.
+fn dict_pairs(v: &Value) -> Vec<(Value, Value)> {
+    marker_items(v, "$dict")
+        .iter()
+        .filter_map(|pair| match pair.as_array().map(Vec::as_slice) {
+            Some([k, value]) => Some((k.clone(), value.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The text a `$utf16`/`$codepoints` marker stands for: the interpreter's own
+/// lone-surrogate string, whose units Rust cannot hold, kept as far as it goes.
+/// A high then a low surrogate unit are one character, exactly as the
+/// interpreter's own UTF-16 decoding reads them.
+fn surrogate_text(v: &Value) -> String {
+    let units = marker_numbers(v);
+    // A `$codepoints` list holds whole characters; a `$utf16` list holds UTF-16
+    // code units, where a surrogate pair stands for one.
+    let pair_units = marker_key(v) == Some("$utf16");
+    let mut out = String::new();
+    let mut index = 0;
+    while index < units.len() {
+        let unit = units[index] as u32;
+        index += 1;
+        if pair_units
+            && (0xD800..0xDC00).contains(&unit)
+            && index < units.len()
+            && (0xDC00..0xE000).contains(&(units[index] as u32))
+        {
+            let low = units[index] as u32;
+            index += 1;
+            let point = 0x1_0000 + ((unit - 0xD800) << 10) + (low - 0xDC00);
+            out.push(char::from_u32(point).unwrap_or('\u{FFFD}'));
+            continue;
+        }
+        out.push(char::from_u32(unit).unwrap_or('\u{FFFD}'));
+    }
+    out
+}
+
+/// The text of a decoded string: a JSON string, or the string a lone-surrogate
+/// marker stands for.
+fn text_of(v: &Value) -> Option<String> {
+    match v {
+        Value::String(s) => Some(s.clone()),
+        Value::Object(_) if matches!(marker_key(v), Some("$utf16") | Some("$codepoints")) => {
+            Some(surrogate_text(v))
+        }
+        _ => None,
+    }
+}
+
+/// Python `type(x).__name__` for a decoded value: the interpreter spells the
+/// name of the container a marker stands for, never of the mapping itself
+/// (a `$set` payload was named "dict" and a bytes payload "dict" too).
 fn type_name(v: &Value) -> String {
     match v {
         Value::Null => "NoneType".to_string(),
@@ -213,41 +314,185 @@ fn type_name(v: &Value) -> String {
         Value::String(_) => "str".to_string(),
         Value::Array(_) => "list".to_string(),
         Value::Object(_) if crate::pyconv::special_float(v).is_some() => "float".to_string(),
-        Value::Object(o) if o.len() == 1 && o.get("$bytes").is_some() => "bytes".to_string(),
-        Value::Object(_) => "dict".to_string(),
+        Value::Object(_) => match container(v) {
+            Some(name) => name.to_string(),
+            None => "dict".to_string(),
+        },
     }
 }
 
-/// Python `str()` for the value shapes this surface sees.
+/// Python `str()` for the value shapes this surface sees. A marker stringifies
+/// as the Python value it stands for, so `service_source_id` spells a bytes sid
+/// `b''` and a tuple sid `(1,)`, exactly as `str.format` does in the original.
 fn py_str(v: &Value) -> String {
     match v {
         Value::Null => "None".to_string(),
         Value::Bool(b) => if *b { "True" } else { "False" }.to_string(),
         Value::Number(n) => n.to_string(),
         Value::String(s) => s.clone(),
-        Value::Object(o) => match crate::pyconv::special_float(v) {
-            Some(f) => special_str(f),
-            None => {
-                let inner: Vec<String> = o
-                    .iter()
-                    .map(|(k, val)| format!("'{}': {}", k, py_repr(val)))
-                    .collect();
-                format!("{{{}}}", inner.join(", "))
-            }
-        },
         Value::Array(a) => {
             let inner: Vec<String> = a.iter().map(py_repr).collect();
             format!("[{}]", inner.join(", "))
         }
+        Value::Object(o) => match crate::pyconv::special_float(v) {
+            Some(f) => special_str(f),
+            None => match marker_key(v) {
+                Some("$bytes") => format_py_bytes(&bytes_of(v)),
+                Some("$tuple") => format_py_tuple(&marker_items(v, "$tuple")),
+                Some("$set") => {
+                    let items = marker_items(v, "$set");
+                    if items.is_empty() {
+                        "set()".to_string()
+                    } else {
+                        let inner: Vec<String> = items.iter().map(py_repr).collect();
+                        format!("{{{}}}", inner.join(", "))
+                    }
+                }
+                Some("$dict") => format_py_dict(&dict_pairs(v)),
+                Some("$utf16") | Some("$codepoints") => surrogate_text(v),
+                Some("$undefined") => "None".to_string(),
+                Some("$int") => o
+                    .get("$int")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string(),
+                Some("$path") => o
+                    .get("$path")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string(),
+                Some("$float") => {
+                    // A float the recorder keeps as its own text stringifies as
+                    // the interpreter spells a float.
+                    let parsed = o
+                        .get("$float")
+                        .and_then(Value::as_str)
+                        .and_then(|text| text.parse::<f64>().ok())
+                        .unwrap_or(f64::NAN);
+                    special_str(parsed)
+                }
+                _ => {
+                    // A plain mapping: each key as its `repr`, in insertion
+                    // order, exactly as the interpreter spells a dict.
+                    let pairs: Vec<(Value, Value)> =
+                        o.iter().map(|(k, val)| (json!(k), val.clone())).collect();
+                    format_py_dict(&pairs)
+                }
+            },
+        },
     }
+}
+
+/// Python `repr()` of a bytes object: the interpreter's own quote choice and
+/// escapes, so a non-ASCII byte is `\xff` and never the lossy text of it.
+fn format_py_bytes(bytes: &[u8]) -> String {
+    let quote = if bytes.contains(&b'\'') && !bytes.contains(&b'"') {
+        '"'
+    } else {
+        '\''
+    };
+    let mut out = format!("b{}", quote);
+    for byte in bytes {
+        match *byte {
+            b if b == quote as u8 => out.push_str(&format!("\\{}", quote)),
+            b'\\' => out.push_str("\\\\"),
+            b'\n' => out.push_str("\\n"),
+            b'\r' => out.push_str("\\r"),
+            b'\t' => out.push_str("\\t"),
+            b if b.is_ascii_graphic() || b == b' ' => out.push(b as char),
+            b => out.push_str(&format!("\\x{:02x}", b)),
+        }
+    }
+    out.push(quote);
+    out
+}
+
+/// Python's `str` of a tuple: the empty one is `()`, a one-element tuple keeps
+/// its trailing comma.
+fn format_py_tuple(items: &[Value]) -> String {
+    if items.is_empty() {
+        return "()".to_string();
+    }
+    let inner: Vec<String> = items.iter().map(py_repr).collect();
+    if items.len() == 1 {
+        format!("({},)", inner[0])
+    } else {
+        format!("({})", inner.join(", "))
+    }
+}
+
+/// Python's `str` of a mapping: each key as its `repr`, in insertion order.
+fn format_py_dict(pairs: &[(Value, Value)]) -> String {
+    if pairs.is_empty() {
+        return "{}".to_string();
+    }
+    let inner: Vec<String> = pairs
+        .iter()
+        .map(|(k, v)| format!("{}: {}", py_repr(k), py_repr(v)))
+        .collect();
+    format!("{{{}}}", inner.join(", "))
 }
 
 /// Python `repr()` for the value shapes this surface sees.
 fn py_repr(v: &Value) -> String {
     match v {
-        Value::String(s) => format!("'{}'", s),
+        Value::String(s) => format_py_str(s),
         other => py_str(other),
     }
+}
+
+/// Python's own `repr` of a `str`: the quote it picks, the escapes it writes and
+/// the way it spells a character it does not consider printable.
+fn format_py_str(s: &str) -> String {
+    // Python picks a double quote only when the text holds a single quote and
+    // no double quote, so the result never escapes a quote it could avoid.
+    let quote = if s.contains('\'') && !s.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
+    let mut out = String::from(quote);
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c == quote => out.push_str(&format!("\\{quote}")),
+            // A character Python does not count as printable is spelled by its
+            // code point, with the escape the interpreter's width uses.
+            c if !py_printable(c) => {
+                let point = c as u32;
+                if point < 0x100 {
+                    out.push_str(&format!("\\x{point:02x}"));
+                } else if point < 0x1_0000 {
+                    out.push_str(&format!("\\u{point:04x}"));
+                } else {
+                    out.push_str(&format!("\\U{point:08x}"));
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    out.push(quote);
+    out
+}
+
+/// Python's `str.isprintable()`: every character except the control, format,
+/// separator, private-use and non-character categories; ASCII space itself is
+/// printable.
+fn py_printable(c: char) -> bool {
+    if c.is_ascii() {
+        return c == ' ' || c.is_ascii_graphic();
+    }
+    let point = c as u32;
+    !matches!(
+        point,
+        0x80..=0x9f | 0xa0 | 0xad | 0x61c | 0x1680 | 0x2000..=0x200f | 0x2028..=0x202f
+            | 0x205f | 0x2060..=0x2064 | 0x2066..=0x206f | 0x3000 | 0xfeff | 0xfff9..=0xfffb
+            | 0xd800..=0xdfff | 0xfdd0..=0xfdef | 0xfffe..=0xffff | 0xe000..=0xf8ff
+            | 0xf0000..=0x10ffff
+    )
 }
 
 /// Python `str()`/`repr()` of a special float.
@@ -267,267 +512,178 @@ fn special_str(x: f64) -> String {
 
 /// Python `==` on plain JSON values: numbers compare across int and float,
 /// lists and dicts structurally, and every other pair is unequal.
-#[allow(dead_code)]
-fn py_eq(a: &Value, b: &Value) -> bool {
-    if let (Some(x), Some(y)) = (num(a), num(b)) {
-        return x == y;
-    }
-    a == b
-}
-
-#[allow(dead_code)]
-fn py_cmp_error(op: &str, left: &Value, right: &Value) -> String {
-    format!(
-        "TypeError: '{}' not supported between instances of '{}' and '{}'",
-        op,
-        type_name(left),
-        type_name(right)
-    )
-}
-
 /// Python `<` on plain JSON values, with the interpreter's rules.
-#[allow(dead_code)]
-fn py_lt(a: &Value, b: &Value) -> Result<bool, String> {
-    if let (Some(x), Some(y)) = (num(a), num(b)) {
-        return Ok(x < y);
-    }
-    match (a, b) {
-        (Value::String(x), Value::String(y)) => Ok(x < y),
-        (Value::Array(x), Value::Array(y)) => {
-            for (xa, ya) in x.iter().zip(y.iter()) {
-                if !py_eq(xa, ya) {
-                    return py_lt(xa, ya);
-                }
-            }
-            Ok(x.len() < y.len())
-        }
-        _ => Err(py_cmp_error("<", a, b)),
-    }
-}
-
 /// Python `>` on plain JSON values, with the interpreter's rules.
-#[allow(dead_code)]
-fn py_gt(a: &Value, b: &Value) -> Result<bool, String> {
-    if let (Some(x), Some(y)) = (num(a), num(b)) {
-        return Ok(x > y);
-    }
-    match (a, b) {
-        (Value::String(x), Value::String(y)) => Ok(x > y),
-        (Value::Array(x), Value::Array(y)) => {
-            for (xa, ya) in x.iter().zip(y.iter()) {
-                if !py_eq(xa, ya) {
-                    return py_gt(xa, ya);
-                }
-            }
-            Ok(x.len() > y.len())
-        }
-        _ => Err(py_cmp_error(">", a, b)),
-    }
-}
-
 /// Python `max(0, x)`: the item that wins the frozen `x > 0` comparison.
-#[allow(dead_code)]
-fn py_max0(v: &Value) -> Result<Value, String> {
-    if py_gt(v, &json!(0))? {
-        Ok(v.clone())
-    } else {
-        Ok(json!(0))
-    }
-}
-
 /// Python `a // b`: the floor division. Integer operands stay integers (the
 /// division floors toward negative infinity) and the interpreter's operand
 /// TypeError refuses every other pair.
-#[allow(dead_code)]
-fn py_floordiv(a: &Value, b: &Value) -> Result<Value, String> {
-    if let (Some(x), Some(y)) = (int_of(a), int_of(b))
-        && y != 0
-    {
-        return Ok(json!(x.div_euclid(y)));
-    }
-    match (num(a), num(b)) {
-        (Some(x), Some(y)) => Ok(crate::pyconv::float((x / y).floor())),
-        _ => Err(format!(
-            "TypeError: unsupported operand type(s) for //: '{}' and '{}'",
-            type_name(a),
-            type_name(b)
-        )),
-    }
-}
-
 /// Python `a % b`: the floored modulo, whose result carries the divisor's
 /// sign.
-#[allow(dead_code)]
-fn py_mod(a: &Value, b: &Value) -> Result<Value, String> {
-    if let (Some(x), Some(y)) = (int_of(a), int_of(b))
-        && y != 0
-    {
-        return Ok(json!(x.rem_euclid(y)));
-    }
-    match (num(a), num(b)) {
-        (Some(x), Some(y)) => {
-            let rest = x % y;
-            Ok(crate::pyconv::float(
-                if rest != 0.0 && (rest < 0.0) != (y < 0.0) {
-                    rest + y
-                } else {
-                    rest
-                },
-            ))
-        }
-        _ => Err(format!(
-            "TypeError: unsupported operand type(s) for %: '{}' and '{}'",
-            type_name(a),
-            type_name(b)
-        )),
-    }
-}
-
 /// Python `x / n`: the true division, with the interpreter's operand
 /// TypeError for a value it cannot carry and the overflow refusal for an int
 /// too large to become a float.
-#[allow(dead_code)]
-fn py_div(value: &Value, by: i64) -> Result<f64, String> {
-    match value {
-        Value::Bool(b) => Ok(if *b { 1.0 } else { 0.0 } / by as f64),
-        Value::Number(n) => match n.as_f64() {
-            Some(f) => Ok(f / by as f64),
-            None => Err("OverflowError: integer division result too large for a float".to_string()),
-        },
-        Value::Object(_) => match crate::pyconv::special_float(value) {
-            Some(f) => Ok(f / by as f64),
-            None => Err(format!(
-                "TypeError: unsupported operand type(s) for /: '{}' and 'int'",
-                type_name(value)
-            )),
-        },
-        other => Err(format!(
-            "TypeError: unsupported operand type(s) for /: '{}' and 'int'",
-            type_name(other)
-        )),
-    }
-}
-
 /// Python `"%02d" % x`: two digits, zero padded, from an int or the truncated
 /// float the frozen formatting accepts — and a non-finite float is refused
 /// by name, exactly as the interpreter's `%d` refuses it.
-#[allow(dead_code)]
-fn py_pct_02d(v: &Value) -> Result<String, String> {
-    let f = match v {
-        Value::Number(n) if !n.is_f64() => return Ok(format!("{:02}", n.as_i64().unwrap_or(0))),
-        Value::Number(n) => n.as_f64().unwrap_or(0.0),
-        Value::Bool(b) => {
-            return Ok(format!("{:02}", i64::from(*b)));
-        }
-        other => match int_of(other) {
-            Some(i) => return Ok(format!("{:02}", i)),
-            None => num(other).unwrap_or(0.0),
-        },
-    };
-    if f.is_nan() {
-        return Err("ValueError: cannot convert float NaN to integer".to_string());
-    }
-    if f.is_infinite() {
-        return Err("ValueError: cannot convert float infinity to integer".to_string());
-    }
-    Ok(format!("{:02}", f.trunc() as i64))
-}
-
 /// Python `"%0.1f" % x`: one decimal, and the interpreter's lowercase
 /// spellings for the non-finite values.
-#[allow(dead_code)]
-fn py_pct_1f(x: f64) -> String {
-    if x.is_nan() {
-        "nan".to_string()
-    } else if x == f64::INFINITY {
-        "inf".to_string()
-    } else if x == f64::NEG_INFINITY {
-        "-inf".to_string()
-    } else {
-        format!("{:.1}", x)
+/// Python `x[key]`: a mapping reads the key (a missing key is the KeyError) and
+/// every other container spells its own subscript refusal, so a `$set` payload
+/// is "'set' object is not subscriptable" and a `$tuple` payload names tuple
+/// indices, never the mapping's.
+fn py_index(row: &Value, key: &str) -> Result<Value, String> {
+    match row {
+        // A scalar a marker stands for is not subscriptable at all.
+        Value::Object(_) if is_scalar(row) => Err(format!(
+            "TypeError: '{}' object is not subscriptable",
+            type_name(row)
+        )),
+        Value::Object(o) => match marker_key(row) {
+            // A bytes value is subscriptable by int only, and a tuple or a
+            // set is not subscriptable at all.
+            Some("$bytes") => {
+                Err("TypeError: byte indices must be integers or slices, not str".to_string())
+            }
+            Some("$tuple") => {
+                Err("TypeError: tuple indices must be integers or slices, not str".to_string())
+            }
+            Some("$set") => Err(format!(
+                "TypeError: '{}' object is not subscriptable",
+                type_name(row)
+            )),
+            Some("$utf16") | Some("$codepoints") => {
+                Err("TypeError: string indices must be integers, not 'str'".to_string())
+            }
+            // A path is not subscriptable either.
+            Some("$path") => Err(format!(
+                "TypeError: '{}' object is not subscriptable",
+                type_name(row)
+            )),
+            // A `$dict` marker stands for a mapping with non-string keys: its
+            // own payload is the mapping to read.
+            Some("$dict") => dict_pairs(row)
+                .into_iter()
+                .find(|(k, _)| k.as_str() == Some(key))
+                .map(|(_, v)| v)
+                .ok_or_else(|| format!("KeyError: '{}'", key)),
+            Some(_) | None => match o.get(key) {
+                Some(v) => Ok(v.clone()),
+                None => Err(format!("KeyError: '{}'", key)),
+            },
+        },
+        Value::String(_) => {
+            Err("TypeError: string indices must be integers, not 'str'".to_string())
+        }
+        Value::Array(_) => {
+            // The interpreter spells the list refusal without quoting the type.
+            Err("TypeError: list indices must be integers or slices, not str".to_string())
+        }
+        other => Err(format!(
+            "TypeError: '{}' object is not subscriptable",
+            type_name(other)
+        )),
     }
 }
 
 /// Python `len(x)`: characters for a str, elements for a list, keys for a
-/// dict, and the interpreter's refusal for anything else.
-#[allow(dead_code)]
+/// mapping, byte values for bytes — and the interpreter's refusal for anything
+/// else, so a special float has no `len`.
 fn py_len(v: &Value) -> Result<usize, String> {
+    let no_len = || format!("TypeError: object of type '{}' has no len()", type_name(v));
     match v {
         Value::String(s) => Ok(s.chars().count()),
         Value::Array(a) => Ok(a.len()),
-        Value::Object(o) if crate::pyconv::special_float(v).is_none() => Ok(o.len()),
-        other => Err(format!(
-            "TypeError: object of type '{}' has no len()",
-            type_name(other)
+        Value::Object(_) if crate::pyconv::special_float(v).is_some() => Err(no_len()),
+        Value::Object(_) => match container(v) {
+            Some("bytes") => Ok(bytes_of(v).len()),
+            Some("tuple") => Ok(marker_items(v, "$tuple").len()),
+            Some("set") => Ok(marker_items(v, "$set").len()),
+            Some("dict") => Ok(dict_pairs(v).len()),
+            Some("str") => Ok(surrogate_text(v).chars().count()),
+            // A big int, a special float, a decoded `None` or a path has none.
+            Some("int" | "float" | "NoneType" | "PosixPath") => Err(no_len()),
+            // Every other mapping is an ordinary dict, whose `len` is its keys.
+            _ => Ok(v.as_object().map_or(0, serde_json::Map::len)),
+        },
+        _ => Err(no_len()),
+    }
+}
+
+/// Python's slice bound for `text[:limit]`: an int (a bool is an int) bounds
+/// the slice, `None` leaves it unbounded, and every other type is the
+/// interpreter's slice refusal. None means "no bound".
+fn slice_bound(limit: &Value) -> Result<Option<i128>, String> {
+    match limit {
+        Value::Null => Ok(None),
+        Value::Bool(b) => Ok(Some(i128::from(*b))),
+        Value::Number(n) if !n.is_f64() => Ok(Some(i128::from(n.as_i64().unwrap_or(0)))),
+        Value::Object(o) if o.len() == 1 && o.get("$int").is_some() => {
+            // An int beyond JSON's reach keeps its value, so the slice reads it.
+            let digits = o.get("$int").and_then(Value::as_str).unwrap_or("0");
+            Ok(Some(digits.parse::<i128>().unwrap_or(0)))
+        }
+        _ => Err(
+            "TypeError: slice indices must be integers or None or have an __index__ method"
+                .to_string(),
+        ),
+    }
+}
+
+/// Python's `prefix + value` where the frozen prefix is a str: only a str
+/// concatenates, and every other type is the interpreter's own concatenation
+/// refusal, named after the value it could not carry.
+fn concat_str(prefix: &str, value: &Value) -> Result<String, String> {
+    match text_of(value) {
+        Some(text) => Ok(format!("{prefix}{text}")),
+        None => Err(format!(
+            "TypeError: can only concatenate str (not \"{}\") to str",
+            type_name(value)
         )),
     }
+}
+/// tuple is sliced, a mapping is subscripted by the slice itself and refuses it
+/// as an unhashable key, and anything else — a set included — is not
+/// subscriptable at all.
+fn py_slice_take(v: &Value, limit: usize) -> Result<Vec<Value>, String> {
+    let items = match v {
+        Value::Array(items) => items.clone(),
+        Value::String(s) => s.chars().map(|c| json!(c.to_string())).collect(),
+        Value::Object(_) if is_scalar(v) || matches!(marker_key(v), Some("$set")) => {
+            return Err(format!(
+                "TypeError: '{}' object is not subscriptable",
+                type_name(v)
+            ));
+        }
+        Value::Object(_) => match marker_key(v) {
+            Some("$bytes") => bytes_of(v).iter().map(|b| json!(b)).collect(),
+            Some("$tuple") => marker_items(v, "$tuple"),
+            // A mapping read by a slice key: the interpreter spells the
+            // KeyError with the slice itself, not with its own type refusal.
+            _ => {
+                return Err(format!("KeyError: slice(None, {limit}, None)"));
+            }
+        },
+        other => {
+            return Err(format!(
+                "TypeError: '{}' object is not subscriptable",
+                type_name(other)
+            ));
+        }
+    };
+    Ok(items.into_iter().take(limit).collect())
 }
 
 /// Python iteration over a plain JSON value: a dict yields its keys, a string
 /// its characters, a list its items, and anything else raises the
 /// interpreter's iteration error.
-#[allow(dead_code)]
-fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
-    match items {
-        Value::Array(rows) => Ok(rows.clone()),
-        Value::String(s) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
-        Value::Object(o) if crate::pyconv::special_float(items).is_none() => {
-            Ok(o.keys().map(|k| json!(k.clone())).collect())
-        }
-        other => Err(format!(
-            "TypeError: '{}' object is not iterable",
-            type_name(other)
-        )),
-    }
-}
-
 /// Python `left + suffix` where the frozen suffix is a str: a str
 /// concatenates, a list spells the interpreter's concatenation refusal named
 /// for the left value, and every other left operand raises the operand
 /// TypeError.
-#[allow(dead_code)]
-fn concat_suffix(left: &Value, suffix: &str) -> Result<String, String> {
-    match left {
-        Value::String(s) => Ok(format!("{}{}", s, suffix)),
-        Value::Array(_) => {
-            Err("TypeError: can only concatenate list (not \"str\") to list".to_string())
-        }
-        other => Err(format!(
-            "TypeError: unsupported operand type(s) for +: '{}' and 'str'",
-            type_name(other)
-        )),
-    }
-}
-
 /// The frozen scheme pattern `^[a-zA-Z][a-zA-Z0-9+.-]*://` on code points,
 /// exactly as the interpreter matches it.
-#[allow(dead_code)]
-fn has_scheme_prefix(text: &str) -> bool {
-    let mut chars = text.char_indices();
-    match chars.next() {
-        Some((_, c)) if c.is_ascii_alphabetic() => {}
-        _ => return false,
-    }
-    for (index, c) in chars {
-        if c == ':' {
-            return text[index..].starts_with("://");
-        }
-        if !(c.is_ascii_alphanumeric() || c == '+' || c == '-' || c == '.') {
-            return false;
-        }
-    }
-    false
-}
-
 /// The frozen `%1`/`%2`/`%3` replacement of a tooltip template.
-#[allow(dead_code)]
-fn fill_tooltip(template: &str, first: &str, second: &str, third: &str) -> String {
-    template
-        .replace("%1", first)
-        .replace("%2", second)
-        .replace("%3", third)
-}
-
 /// Regex helpers with OnceLock for frozen patterns.
 fn channel_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
@@ -547,6 +703,13 @@ fn slide_path_regex() -> &'static Regex {
     RE.get_or_init(|| Regex::new(SLIDE_PATH_RE).expect("frozen slide path regex compiles"))
 }
 
+/// The frozen whitespace run pattern of `clean_text`.
+fn whitespace_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    // INFALLIBLE: `\s+` is a frozen constant that always compiles
+    RE.get_or_init(|| Regex::new(r"\s+").expect("frozen whitespace regex compiles"))
+}
+
 // ---------------------------------------------------------------------------
 // The ported decisions
 // ---------------------------------------------------------------------------
@@ -555,66 +718,48 @@ fn slide_path_regex() -> &'static Regex {
 ///
 /// The companion's whitespace collapse and character bound behind every
 /// decoder label: a non-string is empty and every whitespace run becomes a
-/// single space before the frozen truncation.
-pub fn clean_text(value: Value, limit: i64) -> Result<Value, String> {
-    if !value.is_string() {
-        return Ok(json!(""));
-    }
-    let text = value.as_str().unwrap();
-    // re.sub(r"\s+", " ", value).strip()[:limit]
-    let collapsed = Regex::new(r"\s+").unwrap().replace_all(text, " ");
-    let trimmed = collapsed.trim();
-    // Python slice semantics: negative limit means from end, but clamped
-    // Note: limit is always >= 0 here since None/bool are handled in decoder_label
-    let limited: String = if limit < 0 {
-        let len = trimmed.chars().count() as i64;
-        let end = (len + limit).max(0) as usize;
-        trimmed.chars().take(end).collect()
-    } else {
-        trimmed.chars().take(limit as usize).collect()
+/// single space before the frozen truncation. `limit` is `None` when the caller
+/// left the argument out, so the frozen default applies, and the decoded `None`
+/// when it passed one, which leaves the slice unbounded — the two are different
+/// calls in Python and stay different here.
+pub fn clean_text(value: Value, limit: Option<Value>) -> Result<Value, String> {
+    let limit = match limit {
+        None => Some(json!(CLEAN_TEXT_DEFAULT_LIMIT)),
+        given => given,
     };
-    Ok(json!(limited))
+    clean_text_with_limit(value, limit)
 }
 
-/// Python's slice semantics for clean_text: handle None (no limit) and bool (as int)
+/// The frozen character bound of `clean_text` when no limit is passed.
+const CLEAN_TEXT_DEFAULT_LIMIT: i64 = 4000;
+
+/// The frozen label bound `decoder_label` hands to `clean_text`.
+const LABEL_DEFAULT_LIMIT: i64 = LABEL_LIMIT as i64;
+
+/// Python's slice semantics for `clean_text`: the value must be a string (a
+/// lone-surrogate one is a string too), and a limit the interpreter cannot use
+/// as a slice index is its own refusal, raised only once the value is known to
+/// be a string — exactly where the original's `[:limit]` stands.
 fn clean_text_with_limit(value: Value, limit: Option<Value>) -> Result<Value, String> {
-    if !value.is_string() {
+    let Some(text) = text_of(&value) else {
         return Ok(json!(""));
-    }
-    // INFALLIBLE: already checked value.is_string()
-    let text = value.as_str().unwrap();
-    // INFALLIBLE: static regex pattern
-    let collapsed = Regex::new(r"\s+").unwrap().replace_all(text, " ");
-    let trimmed = collapsed.trim();
-
-    let limit_val = match limit {
-        None => trimmed.chars().count() as i64, // No limit = full string (should not happen with decoder_label fix)
-        Some(v) => {
-            // Python: bool is int, None means full slice
-            // Other types (dict, list, str) raise TypeError
-            if v.as_bool().is_some() {
-                // INFALLIBLE: already checked as_bool().is_some()
-                if v.as_bool().unwrap() { 1 } else { 0 }
-            } else if v.is_null() {
-                trimmed.chars().count() as i64
-            } else if v.is_number() {
-                // INFALLIBLE: is_number() guarantees as_i64() or as_f64() works
-                v.as_i64().unwrap_or(trimmed.chars().count() as i64)
-            } else {
-                return Err(
-                    "TypeError: slice indices must be integers or None or have an __index__ method"
-                        .to_string(),
-                );
-            }
-        }
     };
-
-    let limited: String = if limit_val < 0 {
-        let len = trimmed.chars().count() as i64;
-        let end = (len + limit_val).max(0) as usize;
-        trimmed.chars().take(end).collect()
-    } else {
-        trimmed.chars().take(limit_val as usize).collect()
+    let collapsed = whitespace_regex().replace_all(&text, " ");
+    let trimmed = collapsed.trim();
+    let bound = match limit {
+        Some(limit) => slice_bound(&limit)?,
+        None => None,
+    };
+    let chars: Vec<char> = trimmed.chars().collect();
+    let len = chars.len() as i128;
+    let limited: String = match bound {
+        // A negative bound counts from the end and clamps at the start.
+        Some(bound) if bound < 0 => chars
+            .into_iter()
+            .take((len + bound).max(0) as usize)
+            .collect(),
+        Some(bound) => chars.into_iter().take(bound as usize).collect(),
+        None => chars.into_iter().collect(),
     };
     Ok(json!(limited))
 }
@@ -626,23 +771,43 @@ fn clean_text_with_limit(value: Value, limit: Option<Value>) -> Result<Value, St
 /// FIRST present key wins, recursively; anything else (`None`, a number, a
 /// list) is the empty string, never a guess.
 pub fn decoder_label(value: Value, limit: Option<Value>) -> Result<Value, String> {
-    if value.is_string() {
+    if text_of(&value).is_some() {
         // Python: decoder_label has default limit=LABEL_LIMIT, clean_text has default limit=4000
-        // When decoder_label calls clean_text, it passes its limit parameter
+        // When decoder_label calls clean_text, it passes its limit parameter.
+        // An absent limit is the frozen default; a decoded `None` keeps the
+        // slice unbounded, as `clean_text(value, None)` does.
         let effective_limit = match limit {
-            Some(v) => Some(v),
-            None => Some(json!(LABEL_LIMIT as i64)),
+            Some(given) => Some(given),
+            None => Some(json!(LABEL_DEFAULT_LIMIT)),
         };
         return clean_text_with_limit(value, effective_limit);
     }
-    if value.is_object() {
+    if is_mapping(&value) {
         for key in LABEL_KEYS {
-            if let Some(inner) = value.get(key) {
-                return decoder_label(inner.clone(), limit.clone());
+            if let Some(inner) = dict_get(&value, key) {
+                return decoder_label(inner, limit.clone());
             }
         }
     }
     Ok(json!(""))
+}
+
+/// A `dict.get(key)`: the value, or `None` when the key is absent — the shape
+/// every derived field of a parsed service record reads.
+fn field<'a>(dict: &'a Value, key: &str) -> Option<&'a Value> {
+    dict.get(key)
+}
+
+/// The value a mapping read gives for `key`: the mapping's own key, or the key
+/// of the mapping a `$dict` marker stands for. `None` when the key is absent.
+fn dict_get(mapping: &Value, key: &str) -> Option<Value> {
+    if let Some(found) = mapping.get(key) {
+        return Some(found.clone());
+    }
+    dict_pairs(mapping)
+        .into_iter()
+        .find(|(k, _)| k.as_str() == Some(key))
+        .map(|(_, v)| v)
 }
 
 /// Port of `safe_sid` (`dab_radio.py:231`).
@@ -705,43 +870,10 @@ pub fn decoder_timestamp(epoch: Value) -> Result<Value, String> {
 /// A response shorter than 40 bytes is not an image; the frozen validation
 /// of a genuine PNG/JPEG slide stays in the live `MediaStore.save`.
 pub fn mot_slide_accepted(raw: Value) -> Result<Value, String> {
-    // Python: len(raw) - raises TypeError for non-sequence types
-    // Dict has len() in Python (number of keys)
-    let len = match &raw {
-        Value::String(s) => s.len(),
-        Value::Array(a) => a.len(),
-        Value::Object(o) => {
-            if o.get("$bytes").is_some() {
-                o.get("$bytes")
-                    .and_then(|b| b.as_array())
-                    .map(|a| a.len())
-                    .unwrap_or(0)
-            } else {
-                o.len() // dict has len in Python
-            }
-        }
-        _ => {
-            let type_name = match &raw {
-                Value::Null => "NoneType",
-                Value::Bool(_) => "bool",
-                Value::Number(n) => {
-                    if n.is_f64() {
-                        "float"
-                    } else {
-                        "int"
-                    }
-                }
-                Value::String(_) => "str",
-                Value::Array(_) => "list",
-                Value::Object(_) => "dict",
-            };
-            return Err(format!(
-                "TypeError: object of type '{}' has no len()",
-                type_name
-            ));
-        }
-    };
-    Ok(json!(len >= MIN_SLIDE_BYTES))
+    // Python: `len(raw)` on the decoded value — characters for a str, keys for
+    // a mapping, byte values for bytes — refuses a number by the interpreter's
+    // own message.
+    Ok(json!(py_len(&raw)? >= MIN_SLIDE_BYTES))
 }
 
 /// Port of `channel_label` (`dab_radio.py:271`).
@@ -751,47 +883,23 @@ pub fn mot_slide_accepted(raw: Value) -> Result<Value, String> {
 /// it, so exactly this normalized text reaches the preset regex and the
 /// `welle:<channel>:<sid>` source ids.
 pub fn channel_label(raw: Value) -> Result<Value, String> {
-    // raw is bytes in Python - raw.decode("ascii", errors="ignore")
-    // Raises AttributeError if raw doesn't have decode method
-    // Only bytes-like objects (bytes, bytearray) have decode in Python
-    // In our JSON representation, bytes are represented as $bytes marker
-    let text = match &raw {
-        Value::Object(o) if o.get("$bytes").is_some() => {
-            // Decode bytes as ASCII with errors="ignore"
-            // INFALLIBLE: already checked $bytes exists and is an array
-            let bytes: Vec<u8> = o
-                .get("$bytes")
-                .unwrap() // INFALLIBLE: $bytes key exists
-                .as_array()
-                .unwrap() // INFALLIBLE: $bytes value is an array
-                .iter()
-                .filter_map(|b| b.as_u64().map(|x| x as u8))
-                .collect();
-            String::from_utf8_lossy(&bytes).to_string()
-        }
+    // raw is bytes in Python - raw.decode("ascii", errors="ignore"). Only a
+    // bytes-like object has `decode`, so every other type is the interpreter's
+    // own AttributeError, named by the type a marker stands for.
+    let bytes = match &raw {
+        Value::Object(_) if marker_key(&raw) == Some("$bytes") => bytes_of(&raw),
         _ => {
-            let type_name = match &raw {
-                Value::Null => "NoneType",
-                Value::Bool(_) => "bool",
-                Value::Number(n) => {
-                    if n.is_f64() {
-                        "float"
-                    } else {
-                        "int"
-                    }
-                }
-                Value::String(_) => "str",
-                Value::Array(_) => "list",
-                Value::Object(_) => "dict",
-            };
             return Err(format!(
                 "AttributeError: '{}' object has no attribute 'decode'",
-                type_name
+                type_name(&raw)
             ));
         }
     };
     // ASCII decode with errors="ignore", strip, upper
-    let ascii_text: String = text.chars().filter(|c| c.is_ascii()).collect();
+    let ascii_text: String = String::from_utf8_lossy(&bytes)
+        .chars()
+        .filter(|c| c.is_ascii())
+        .collect();
     let normalized = ascii_text.trim().to_uppercase();
     Ok(json!(normalized))
 }
@@ -804,41 +912,41 @@ pub fn channel_label(raw: Value) -> Result<Value, String> {
 /// of guessing a receive frequency, and a non-string raises the frozen
 /// `TypeError` from the regex rather than being silently coerced.
 pub fn normalized_channel(channel: Value) -> Result<Value, String> {
-    let s = match channel.as_str() {
-        Some(s) => s,
-        None => {
-            let type_name = match &channel {
-                Value::Null => "NoneType",
-                Value::Bool(_) => "bool",
-                Value::Number(n) => {
-                    if n.is_f64() {
-                        "float"
-                    } else {
-                        "int"
-                    }
-                }
-                Value::String(_) => "str",
-                Value::Array(_) => "list",
-                Value::Object(_) => "dict",
-            };
-            return Err(format!(
-                "TypeError: expected string or bytes-like object, got '{}'",
-                type_name
-            ));
-        }
-    };
-    if !channel_regex().is_match(s) {
+    let text = channel_text(&channel)?;
+    if !channel_regex().is_match(&text) {
         Ok(json!(UNKNOWN_CHANNEL))
-    } else {
+    } else if matches!(channel, Value::String(_)) {
         Ok(channel)
+    } else {
+        // The answer is the channel the interpreter holds: the decoded string.
+        Ok(json!(text))
     }
+}
+
+/// The text a str parameter holds, or the interpreter's own refusal when the
+/// value cannot be matched against the frozen str pattern: a bytes value is
+/// refused by the pattern itself and every other type by `re`'s argument check.
+fn channel_text(value: &Value) -> Result<String, String> {
+    if let Some(text) = text_of(value) {
+        return Ok(text);
+    }
+    Err(if matches!(marker_key(value), Some("$bytes")) {
+        "TypeError: cannot use a string pattern on a bytes-like object".to_string()
+    } else {
+        format!(
+            "TypeError: expected string or bytes-like object, got '{}'",
+            type_name(value)
+        )
+    })
 }
 
 /// Port of `service_source_id` (`dab_radio.py:297`).
 ///
 /// The frozen `welle:<channel>:<sid>` source-id rule (line 134).
 pub fn service_source_id(channel: Value, sid: Value) -> Result<Value, String> {
-    // Python's str() on None gives "None", not empty string
+    // Python's str() on None gives "None", not empty string, and `str.format`
+    // spells a bytes `b''`, a tuple `(1,)` and a set `{1}` — which `py_str`
+    // gives, because the decoded value is a marker here.
     let channel_str = py_str(&channel);
     let sid_str = py_str(&sid);
     let source_id = format!(
@@ -859,31 +967,11 @@ pub fn service_source_id(channel: Value, sid: Value) -> Result<Value, String> {
 /// posted `/channel`, a retune, a non-slide image path or any traversal
 /// attempt is refused before a request exists.
 pub fn local_endpoint_allowed(path: Value) -> Result<Value, String> {
-    let path_str = match path.as_str() {
-        Some(s) => s,
-        None => {
-            let type_name = match &path {
-                Value::Null => "NoneType",
-                Value::Bool(_) => "bool",
-                Value::Number(n) => {
-                    if n.is_f64() {
-                        "float"
-                    } else {
-                        "int"
-                    }
-                }
-                Value::String(_) => "str",
-                Value::Array(_) => "list",
-                Value::Object(_) => "dict",
-            };
-            return Err(format!(
-                "TypeError: expected string or bytes-like object, got '{}'",
-                type_name
-            ));
-        }
-    };
+    // The frozen membership test comes first and never matches a bytes value,
+    // so the pattern is what refuses it.
+    let path_str = channel_text(&path)?;
     let allowed =
-        path_str == "/channel" || path_str == "/mux.json" || slide_path_regex().is_match(path_str);
+        path_str == "/channel" || path_str == "/mux.json" || slide_path_regex().is_match(&path_str);
     Ok(json!(allowed))
 }
 
@@ -899,6 +987,78 @@ pub fn local_endpoint_refusal(path: Value) -> Result<Value, String> {
     }
 }
 
+/// The text `json.loads` reads from a decoded payload: a str as it is, bytes
+/// through the interpreter's own encoding detection, and every other type
+/// refused by `json.loads`'s message. Bytes that do not decode to text give no
+/// text, which is then an invalid JSON payload, exactly as the interpreter's.
+fn payload_text(payload: &Value) -> Result<String, String> {
+    if let Some(text) = text_of(payload) {
+        return Ok(text);
+    }
+    let bytes = match payload {
+        Value::Object(_) if marker_key(payload) == Some("$bytes") => bytes_of(payload),
+        _ => {
+            return Err(format!(
+                "TypeError: the JSON object must be str, bytes or bytearray, not {}",
+                type_name(payload)
+            ));
+        }
+    };
+    Ok(decode_json_bytes(&bytes).unwrap_or_default())
+}
+
+/// The encoding `json.loads` picks for a bytes payload: the interpreter's own
+/// detection — a byte-order mark first, then a zero byte among the leading
+/// positions, and UTF-8 otherwise.
+fn json_encoding(bytes: &[u8]) -> &'static str {
+    let starts = |mark: &[u8]| bytes.starts_with(mark);
+    if starts(&[0, 0, 0xFE, 0xFF]) || (starts(&[0xFF, 0xFE, 0, 0]) && bytes.len() >= 4) {
+        return "utf-32";
+    }
+    if starts(&[0xFE, 0xFF]) || starts(&[0xFF, 0xFE]) || bytes.first() == Some(&0) {
+        return "utf-16";
+    }
+    "utf-8"
+}
+
+/// A bytes payload as the text `json.loads` decodes it to: UTF-8 as it is (its
+/// byte-order mark dropped as `utf-8-sig` drops it), and UTF-16/32 by their
+/// code units. A payload that does not decode at all gives no text, which is
+/// then an invalid JSON payload — the same refusal the interpreter raises.
+fn decode_json_bytes(bytes: &[u8]) -> Option<String> {
+    let width = match json_encoding(bytes) {
+        "utf-16" => 2,
+        "utf-32" => 4,
+        // The UTF-8 byte-order mark is a prefix of the text, dropped here.
+        _ => {
+            let text = String::from_utf8(bytes.to_vec()).ok()?;
+            return Some(text.strip_prefix('\u{feff}').unwrap_or(&text).to_string());
+        }
+    };
+    // The code units, little-endian: a byte-order mark is its own unit value in
+    // the other endianness, so it falls away with the decoded text here.
+    let mut units: Vec<u64> = bytes
+        .chunks_exact(width)
+        .map(|chunk| {
+            let mut wide = [0u8; 8];
+            wide[..width].copy_from_slice(chunk);
+            u64::from_le_bytes(wide)
+        })
+        .collect();
+    if units.first() == Some(&0xFEFF) {
+        units.remove(0);
+    }
+    if width == 4 {
+        return units.iter().map(|u| char::from_u32(*u as u32)).collect();
+    }
+    Some(
+        units
+            .iter()
+            .map(|unit| char::from_u32(*unit as u32).unwrap_or('\u{FFFD}'))
+            .collect(),
+    )
+}
+
 /// Port of `parse_mux` (`dab_radio.py:332`).
 ///
 /// Decides everything that can be decided from the welle-cli mux document
@@ -908,79 +1068,19 @@ pub fn local_endpoint_refusal(path: Value) -> Result<Value, String> {
 /// every derived per-service row. `checked_at` is the frozen wall-clock
 /// field of the live result; every other key is a pure decision.
 pub fn parse_mux(payload: Value, channel: Value) -> Result<Value, String> {
-    // Payload size check - Python: len(payload) raises TypeError for non-sequence
-    let payload_len = match &payload {
-        Value::String(s) => s.len(),
-        Value::Array(a) => a.len(),
-        Value::Object(o) if o.get("$bytes").is_some() => o
-            .get("$bytes")
-            .and_then(|b| b.as_array())
-            .map(|a| a.len())
-            .unwrap_or(0),
-        Value::Object(o) => o.len(), // dict has len in Python
-        _ => {
-            let type_name = match &payload {
-                Value::Null => "NoneType",
-                Value::Bool(_) => "bool",
-                Value::Number(n) => {
-                    if n.is_f64() {
-                        "float"
-                    } else {
-                        "int"
-                    }
-                }
-                Value::String(_) => "str",
-                Value::Array(_) => "list",
-                Value::Object(_) => "dict",
-            };
-            return Err(format!(
-                "TypeError: object of type '{}' has no len()",
-                type_name
-            ));
-        }
-    };
+    // Payload size check - Python: `len(payload)` on the decoded value, which
+    // counts characters for a str, byte values for bytes and keys for a mapping
+    // and refuses every other type.
+    let payload_len = py_len(&payload)?;
     if payload_len > MUX_LIMIT {
         return Err(format!("dab_radio.DABError: {}", MUX_TOO_LARGE_REFUSAL));
     }
 
-    // JSON parse - Python: json.loads() raises TypeError for non-str/bytes/bytearray
-    let payload_str = match &payload {
-        Value::String(s) => s.clone(),
-        Value::Object(o) if o.get("$bytes").is_some() => {
-            // INFALLIBLE: already checked $bytes exists and is an array
-            let bytes: Vec<u8> = o
-                .get("$bytes")
-                .unwrap() // INFALLIBLE: $bytes key exists
-                .as_array()
-                .unwrap() // INFALLIBLE: $bytes value is an array
-                .iter()
-                .filter_map(|b| b.as_u64().map(|x| x as u8))
-                .collect();
-            String::from_utf8_lossy(&bytes).to_string()
-        }
-        _ => {
-            let type_name = match &payload {
-                Value::Null => "NoneType",
-                Value::Bool(_) => "bool",
-                Value::Number(n) => {
-                    if n.is_f64() {
-                        "float"
-                    } else {
-                        "int"
-                    }
-                }
-                Value::String(_) => "str",
-                Value::Array(_) => "list",
-                Value::Object(_) => "dict",
-            };
-            return Err(format!(
-                "TypeError: the JSON object must be str, bytes or bytearray, not {}",
-                type_name
-            ));
-        }
-    };
+    // JSON parse - Python: `json.loads()` reads str and bytes, and refuses every
+    // other type by the interpreter's own message, naming the real type.
+    let payload_text = payload_text(&payload)?;
 
-    let parsed_obj: Value = match serde_json::from_str(&payload_str) {
+    let parsed_obj: Value = match serde_json::from_str(&payload_text) {
         Ok(v) => v,
         Err(_) => return Err(format!("dab_radio.DABError: {}", INVALID_JSON_REFUSAL)),
     };
@@ -1018,11 +1118,12 @@ pub fn parse_mux(payload: Value, channel: Value) -> Result<Value, String> {
     let channel_str = channel_result.as_str().unwrap_or(UNKNOWN_CHANNEL);
 
     // Ensemble label
-    let ensemble_label = parsed_obj
-        .get("ensemble")
-        .and_then(|e| e.get("label"))
-        .cloned()
-        .unwrap_or(Value::Null);
+    let ensemble_label = field(
+        field(&parsed_obj, "ensemble").unwrap_or(&Value::Null),
+        "label",
+    )
+    .cloned()
+    .unwrap_or(Value::Null);
     let ensemble = decoder_label(ensemble_label, None)?;
 
     // Process services
@@ -1032,11 +1133,11 @@ pub fn parse_mux(payload: Value, channel: Value) -> Result<Value, String> {
             if !svc.is_object() {
                 continue;
             }
-            let sid = safe_sid(svc.get("sid").cloned().unwrap_or(Value::Null))?;
+            let sid = safe_sid(field(svc, "sid").cloned().unwrap_or(Value::Null))?;
             if sid.is_null() {
                 continue;
             }
-            let name = decoder_label(svc.get("label").cloned().unwrap_or(Value::Null), None)?;
+            let name = decoder_label(field(svc, "label").cloned().unwrap_or(Value::Null), None)?;
             let name_str = name.as_str().unwrap_or("");
             let final_name = if name_str.is_empty() {
                 UNLABELLED_SERVICE.to_string()
@@ -1044,18 +1145,18 @@ pub fn parse_mux(payload: Value, channel: Value) -> Result<Value, String> {
                 name_str.to_string()
             };
             let dls = decoder_label(
-                svc.get("dls_label").cloned().unwrap_or(Value::Null),
+                field(svc, "dls_label").cloned().unwrap_or(Value::Null),
                 Some(json!(DLS_LABEL_LIMIT)),
             )?;
             let dls_received_at =
-                decoder_timestamp(svc.get("dls_time").cloned().unwrap_or(Value::Null))?;
+                decoder_timestamp(field(svc, "dls_time").cloned().unwrap_or(Value::Null))?;
             let mot_received_at =
-                decoder_timestamp(svc.get("mot_time").cloned().unwrap_or(Value::Null))?;
+                decoder_timestamp(field(svc, "mot_time").cloned().unwrap_or(Value::Null))?;
             let program_type = decoder_label(
-                svc.get("ptystring").cloned().unwrap_or(Value::Null),
+                field(svc, "ptystring").cloned().unwrap_or(Value::Null),
                 Some(json!(PTY_LABEL_LIMIT)),
             )?;
-            let audio_advertised = json!(svc.get("url_mp3").map(truthy).unwrap_or(false));
+            let audio_advertised = json!(field(svc, "url_mp3").map(truthy).unwrap_or(false));
 
             items.push(obj(vec![
                 ("sid", sid),
@@ -1102,109 +1203,70 @@ pub fn parse_mux(payload: Value, channel: Value) -> Result<Value, String> {
 /// Port of `archive_plan` (`dab_radio.py:391`).
 ///
 /// The pure half of the frozen `DABReader.refresh`, verbatim.
-pub fn archive_plan(mux: Value, include_images: bool) -> Result<Value, String> {
-    // Python: mux["channel"] raises TypeError for non-subscriptable, KeyError for missing key
-    if !mux.is_object() {
-        let type_name = match &mux {
-            Value::Null => "NoneType",
-            Value::Bool(_) => "bool",
-            Value::Number(n) => {
-                if n.is_f64() {
-                    "float"
-                } else {
-                    "int"
-                }
-            }
-            Value::String(_) => "str",
-            Value::Array(_) => "list",
-            Value::Object(_) => "dict",
-        };
-        // Match Python's exact error messages
-        let msg = match type_name {
-            "list" => "list indices must be integers or slices, not str",
-            "str" => "string indices must be integers, not 'str'",
-            _ => &format!("'{}' object is not subscriptable", type_name),
-        };
-        return Err(format!("TypeError: {}", msg));
-    }
-    // For dict, check if 'channel' key exists
-    if !mux.get("channel").is_some() {
-        return Err("KeyError: 'channel'".to_string());
-    }
-    let channel = mux
-        .get("channel")
-        .and_then(|c| c.as_str())
-        .unwrap_or(UNKNOWN_CHANNEL);
-    let frequency = mux.get("frequency_hz").cloned().unwrap_or(Value::Null);
+pub fn archive_plan(mux: Value, include_images: Option<Value>) -> Result<Value, String> {
+    // The frozen reads are subscripts: a non-subscriptable mux is the
+    // interpreter's own refusal named for the type the caller passed, a
+    // missing key is the KeyError, and a bytes or tuple mux spells its own
+    // index refusal rather than being read as a mapping.
+    let channel = py_index(&mux, "channel")?;
+    let frequency = py_index(&mux, "frequency_hz")?;
+    // The frozen images flag is a Python truth test: a str, a list or a
+    // decoded `None` turns the slides off, and an absent one defaults to True.
+    let images = match &include_images {
+        None => true,
+        Some(given) => truthy(given),
+    };
+    // The frozen frequency precondition is `if not frequency`, so any falsy
+    // value — an absent, None, empty or zero frequency — keeps the service out
+    // of the archive, exactly as the interpreter's truth test decides.
+    let archived = truthy(&frequency);
 
     let mut events = Vec::new();
     let mut slides = Vec::new();
 
-    let services = mux.get("services").cloned().unwrap_or(Value::Null);
-    if let Some(services_arr) = services.as_array() {
-        for service in services_arr.iter().take(ARCHIVE_SERVICE_LIMIT) {
-            if !service.is_object() {
-                continue;
-            }
-            if frequency.is_null() {
-                continue;
-            }
-            let sid = service.get("sid").cloned().unwrap_or(Value::Null);
-            let sid_str = sid.as_str().unwrap_or("");
-            let source = service_source_id(json!(channel), json!(sid_str))?;
+    let rows = py_slice_take(&py_index(&mux, "services")?, ARCHIVE_SERVICE_LIMIT)?;
+    for service in rows {
+        if !archived {
+            continue;
+        }
+        let sid = py_index(&service, "sid")?;
+        let source = service_source_id(channel.clone(), sid.clone())?;
 
-            // DLS event: requires non-empty label AND genuine decoder time
-            let dls = service.get("dls").cloned().unwrap_or(Value::Null);
-            let dls_received_at = service
-                .get("dls_received_at")
-                .cloned()
-                .unwrap_or(Value::Null);
+        // DLS event: requires non-empty label AND genuine decoder time
+        let dls = py_index(&service, "dls")?;
+        let dls_received_at = py_index(&service, "dls_received_at")?;
+        if truthy(&dls) && truthy(&dls_received_at) {
+            events.push(obj(vec![
+                ("source_id", source.clone()),
+                ("title", json!(DLS_TITLE)),
+                ("body", dls),
+                ("station", py_index(&service, "name")?),
+                ("language", json!(DLS_LANGUAGE)),
+                ("frequency_hz", frequency.clone()),
+                ("medium", json!(DLS_MEDIUM)),
+                ("provenance", json!(DLS_PROVENANCE)),
+                ("received_at", dls_received_at),
+            ]));
+        }
 
-            if !dls.is_null() && !dls_received_at.is_null() {
-                let dls_str = dls.as_str().unwrap_or("");
-                if !dls_str.is_empty() {
-                    events.push(obj(vec![
-                        ("source_id", source.clone()),
-                        ("title", json!(DLS_TITLE)),
-                        ("body", json!(dls_str)),
-                        (
-                            "station",
-                            service.get("name").cloned().unwrap_or(Value::Null),
-                        ),
-                        ("language", json!(DLS_LANGUAGE)),
-                        ("frequency_hz", frequency.clone()),
-                        ("medium", json!(DLS_MEDIUM)),
-                        ("provenance", json!(DLS_PROVENANCE)),
-                        ("received_at", dls_received_at),
-                    ]));
-                }
-            }
-
-            // MOT slide: requires genuine slide time and images requested
-            if include_images {
-                let mot_received_at = service
-                    .get("mot_received_at")
-                    .cloned()
-                    .unwrap_or(Value::Null);
-                if !mot_received_at.is_null() {
-                    slides.push(obj(vec![
-                        ("endpoint", json!(format!("/slide/{}", sid_str))),
-                        ("medium", json!(MOT_MEDIUM)),
-                        (
-                            "station",
-                            service.get("name").cloned().unwrap_or(Value::Null),
-                        ),
-                        ("source_id", source.clone()),
-                        ("frequency_hz", frequency.clone()),
-                        ("received_at", mot_received_at),
-                        ("provenance", json!(MOT_PROVENANCE)),
-                    ]));
-                }
+        // MOT slide: requires genuine slide time and images requested
+        if images {
+            let mot_received_at = py_index(&service, "mot_received_at")?;
+            if truthy(&mot_received_at) {
+                slides.push(obj(vec![
+                    ("endpoint", json!(concat_str("/slide/", &sid)?)),
+                    ("medium", json!(MOT_MEDIUM)),
+                    ("station", py_index(&service, "name")?),
+                    ("source_id", source.clone()),
+                    ("frequency_hz", frequency.clone()),
+                    ("received_at", mot_received_at),
+                    ("provenance", json!(MOT_PROVENANCE)),
+                ]));
             }
         }
     }
 
-    let archive_notice = if frequency.is_null() {
+    let archive_notice = if !archived {
         json!(ARCHIVE_NOTICE)
     } else {
         Value::Null

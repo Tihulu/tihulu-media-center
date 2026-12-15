@@ -5975,3 +5975,51 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped (değişmedi); guard --check
   exit 0; --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP168 — SÜPÜRME TAMAMLANDI: 27/27 pilot temiz (dalga 3: dab-radio + lyrics-sync onarımı)
+
+- SAHİP TALİMATI (CP167 devamı): son altı pilotin süpürmesi envanteri
+  kapattı — channel-handoff, channel-prefs, fm-rds, model-market TEMİZ
+  (23/200/200/200 taze vaka, sıfır sapma); dab-radio (20 sapma, 6 sınıf)
+  ve lyrics-sync (18 sapma, 5 sınıf) onarıldı.
+- ÜÇ DALGADA BULUNAN TOPLAM: 14 + 156 + 19.397 + 38 = 19.605 sapma —
+  kayıtların ötesinde taze girdilerle bulunan her biri düzeltildi veya
+  belgelendi.
+- DAB-RADIO (Step 5 Preview): clean_text(value, limit: i64) ve
+  archive_plan(mux, include_images: bool) sınırlarında pyo3 çıkarımı
+  çözülmüş konteyner reddediyordu (her iki parametre artık Bound<PyAny>
+  + port_value; dilim kuralları ve truthiness gövdede); py_str/py_repr
+  marker çözmiyordu; type_name "dict" diyordu; regex bytes'i yanlış
+  mesajla reddediyordu; marker subscript KeyError dönüyordu. Şerit kendi
+  derin probalarıyla bulduğu ek sapmaları da çözdü (dict dilimi
+  KeyError, str-only concat, frequency_hz'de truthiness-vs-is-None, len()
+  karakter sayımı, json.loads reddi, fullmatch anchoring) ve 17 kullanılmayan
+  iskelet yardımcısını sildi (1119 -> 870 satır).
+- LYRICS-SYNC (GPT-6.2 Astra): py_str $bytes'i ham bırakıyor ve boş $set'i
+  {} yazıyordu — bu BİR KARARI SESSİZCE ÇEVİRİYORDU (matches_record
+  anahtarları findall ile katlıyor: "{}" -> "" ama "set()" -> "set"),
+  yani bir vakada Python False dediğinde port True diyordu; dict_get tuple
+  marker'ını eşleme sayıyordu; cue_at/srt_cue_blocks marker'ın kendi
+  anahtarını iter ediyordu; type_name float() reddinde "dict" diyordu.
+  İkinci tohum üç sapma daha buldu (bayt değerli duration, tuple timestamp),
+  hepsi düzeltildi.
+- DOĞRULAMA (koordinatör tekrar koştu): iki crate'de kapı 20/20 exit 0 ve
+  kayıtlı vakaların tamamı eşleşiyor (dab-radio 1126/1126, lyrics-sync
+  1658/1658); corpus tohumlarının tekrar oynatması sıfır sapma (4703/4951,
+  4705/4961); üçüncü taze tohumlar da temiz (4964, 4963); düz üreteç taze
+  tohumda temiz (2/2, 622/622).
+- BELGELENEN SINIR (gizlenmedi): yalnız-surogat str'leri Rust String'inde
+  taşınamaz; port U+FFFD koyar (referans crate record-ai-subtitles de aynı).
+  Hiçbir kayıtlı vaka, yerleşik üreteç ve zorunlu süpürme bu değerlere
+  ulaşamaz; yalnızca dab-radio şeridinin kendi derine probe'u görür
+  (2.604 vaka, tamamı bu sınıf).
+- HAT DURUMU: 27/27 pilot süpürüldü VE temiz — her crate kapısı 20/20
+  (kayıtlı vakaların tamamı eşleşir), taze girdi süpürmeleri sıfır sapma,
+  düz üreteç taze tohumlarda temiz. İki sınır dürüstçe açık:
+  channel-handoff'in sıfır taze-vaka kapsamı (tiplesiz ihraçlar) ve
+  yalnız-surogat yerine koyması.
+- KAYIT: `evidence/marker-decoding-cp168-20261216.json`. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped (değişmedi); guard --check
+  exit 0; --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

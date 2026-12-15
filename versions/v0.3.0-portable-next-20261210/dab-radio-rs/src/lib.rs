@@ -239,16 +239,42 @@ fn unpickled_error(py: Python<'_>, kind: &str, text: &str) -> Py<PyAny> {
         .unbind()
 }
 
-fn clean_text_inner(value: Bound<'_, PyAny>, limit: i64) -> Result<serde_json::Value, String> {
-    let value: serde_json::Value = crate::pyconv::FromPy::from_py(&value)?;
-    let out = port::clean_text(value, limit)?;
+/// Every ported parameter crosses as a Python object and is decoded here, so
+/// the port sees the values the interpreter actually hands over: `{"$int": ...}`
+/// for an int beyond 64 bits, `{"$bytes": ...}` for bytes, `{"$num": ...}` for the
+/// special floats and `{"$tuple": ...}`/`{"$set": ...}`/`{"$dict": ...}` for the
+/// containers. A typed `i64`/`bool` extraction would refuse values the frozen
+/// lines themselves decide on, with the wrong message and sometimes before the
+/// port could answer at all.
+fn port_value(obj: &Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
+    crate::pyconv::FromPy::from_py(obj)
+}
+
+/// A parameter the port takes by value, absent or given: an absent one is the
+/// Python default the port spells itself, never `None`.
+fn optional(obj: Option<Bound<'_, PyAny>>) -> Result<Option<serde_json::Value>, String> {
+    match obj {
+        Some(given) => port_value(&given).map(Some),
+        None => Ok(None),
+    }
+}
+
+fn clean_text_inner(
+    value: Bound<'_, PyAny>,
+    limit: Option<Bound<'_, PyAny>>,
+) -> Result<serde_json::Value, String> {
+    let out = port::clean_text(port_value(&value)?, optional(limit)?)?;
     Ok(out)
 }
 
 /// `clean_text`.
 #[pyfunction]
-#[pyo3(name = "clean_text", signature = (value, limit=4000))]
-fn clean_text_py(py: Python<'_>, value: Bound<'_, PyAny>, limit: i64) -> PyResult<Py<PyAny>> {
+#[pyo3(name = "clean_text", signature = (value, limit=None))]
+fn clean_text_py(
+    py: Python<'_>,
+    value: Bound<'_, PyAny>,
+    #[pyo3(from_py_with = crate::pyconv::given)] limit: Option<Bound<'_, PyAny>>,
+) -> PyResult<Py<PyAny>> {
     clean_text_inner(value, limit)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
@@ -433,20 +459,19 @@ fn parse_mux_py(
 
 fn archive_plan_inner(
     mux: Bound<'_, PyAny>,
-    include_images: bool,
+    include_images: Option<Bound<'_, PyAny>>,
 ) -> Result<serde_json::Value, String> {
-    let mux: serde_json::Value = crate::pyconv::FromPy::from_py(&mux)?;
-    let out = port::archive_plan(mux, include_images)?;
+    let out = port::archive_plan(port_value(&mux)?, optional(include_images)?)?;
     Ok(out)
 }
 
 /// `archive_plan`.
 #[pyfunction]
-#[pyo3(name = "archive_plan", signature = (mux, include_images=true))]
+#[pyo3(name = "archive_plan", signature = (mux, include_images=None))]
 fn archive_plan_py(
     py: Python<'_>,
     mux: Bound<'_, PyAny>,
-    include_images: bool,
+    #[pyo3(from_py_with = crate::pyconv::given)] include_images: Option<Bound<'_, PyAny>>,
 ) -> PyResult<Py<PyAny>> {
     archive_plan_inner(mux, include_images)
         .map_err(crate::error)

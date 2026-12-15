@@ -94,6 +94,15 @@ fn truthy(v: &Value) -> bool {
         },
     }
 }
+fn marker_key(v: &Value) -> Option<&str> {
+    let object = v.as_object()?;
+    if object.len() == 1 {
+        object.keys().next().map(String::as_str)
+    } else {
+        None
+    }
+}
+
 /// The recorder encodes the Python containers JSON cannot hold as single-key
 /// mappings. Python's `bool` of one of these follows its emptiness, so the
 /// truthiness helper asks here before treating a mapping as a plain dict
@@ -176,12 +185,15 @@ fn type_name(v: &Value) -> String {
         Value::Array(_) => "list".to_string(),
         // The special floats stand for numbers, so they are named as floats.
         Value::Object(_) if crate::pyconv::special_float(v).is_some() => "float".to_string(),
-        // The recorder's bytes marker stands for the bytes it encodes.
-        Value::Object(o) if o.len() == 1 && o.get("$bytes").is_some() => "bytes".to_string(),
-        // A tuple crossing stands for the tuple it encodes.
-        Value::Object(o) if o.len() == 1 && o.get("$tuple").is_some() => "tuple".to_string(),
-        // A `$repr` marker stays the plain mapping it decodes to.
-        Value::Object(_) => "dict".to_string(),
+        Value::Object(_) => match marker_key(v) {
+            Some("$bytes") => "bytes",
+            Some("$tuple") => "tuple",
+            Some("$set") => "set",
+            Some("$utf16" | "$codepoints") => "str",
+            Some("$int") => "int",
+            _ => "dict",
+        }
+        .to_string(),
     }
 }
 
@@ -298,7 +310,15 @@ fn py_to_float(v: &Value) -> Result<f64, String> {
         Value::Number(n) => n
             .as_f64()
             .ok_or_else(|| "OverflowError: int too large to convert to float".to_string()),
-        // A `$num` marker was answered above; a `$int` marker is an int.
+        Value::Object(_) if matches!(marker_key(v), Some("$bytes" | "$utf16" | "$codepoints")) => {
+            Python::attach(|py| -> PyResult<f64> {
+                let value = crate::pyconv::to_py(py, v)?;
+                py.get_type::<pyo3::types::PyFloat>()
+                    .call1((value,))?
+                    .extract()
+            })
+            .map_err(|error| error.to_string())
+        }
         Value::Object(_) => Err(format!(
             "TypeError: float() argument must be a string or a real number, not '{}'",
             type_name(v)
@@ -537,6 +557,13 @@ fn py_str_repr(s: &str) -> String {
 fn py_repr(v: &Value) -> String {
     match v {
         Value::String(s) => py_str_repr(s),
+        _ if matches!(marker_key(v), Some("$utf16" | "$codepoints")) => Python::attach(|py| {
+            crate::pyconv::to_py(py, v)?
+                .bind(py)
+                .repr()?
+                .extract::<String>()
+        })
+        .unwrap_or_else(|_| py_str(v)),
         other => py_str(other),
     }
 }
@@ -560,6 +587,11 @@ fn py_str(v: &Value) -> String {
         Value::Object(o) if o.len() == 1 => {
             if let Some(f) = crate::pyconv::special_float(v) {
                 py_float_repr(f)
+            } else if matches!(marker_key(v), Some("$bytes" | "$utf16" | "$codepoints")) {
+                Python::attach(|py| {
+                    crate::pyconv::to_py(py, v).map(|object| object.bind(py).to_string())
+                })
+                .unwrap_or_else(|_| v.to_string())
             } else if let Some(items) = o.get("$tuple").and_then(Value::as_array) {
                 let inner: Vec<String> = items.iter().map(py_repr).collect();
                 if items.len() == 1 {
@@ -568,10 +600,10 @@ fn py_str(v: &Value) -> String {
                     format!("({})", inner.join(", "))
                 }
             } else if let Some(items) = o.get("$set").and_then(Value::as_array) {
-                // A set is unordered; the recorder orders its elements, and
-                // no recorded case reaches `str()` of one.
-                let mut texts: Vec<String> = items.iter().map(py_repr).collect();
-                texts.sort();
+                if items.is_empty() {
+                    return "set()".to_string();
+                }
+                let texts: Vec<String> = items.iter().map(py_repr).collect();
                 format!("{{{}}}", texts.join(", "))
             } else if let Some(pairs) = o.get("$dict").and_then(Value::as_array) {
                 let inner: Vec<String> = pairs
@@ -1424,6 +1456,36 @@ fn lrc_line_match(remainder: &str) -> Option<(i64, i64, Option<String>, String)>
     ))
 }
 
+fn py_iter(value: &Value) -> Result<Vec<Value>, String> {
+    match value {
+        Value::Array(items) => Ok(items.clone()),
+        Value::String(text) => Ok(text.chars().map(|c| json!(c.to_string())).collect()),
+        Value::Object(_)
+            if matches!(
+                marker_key(value),
+                Some("$bytes" | "$set" | "$tuple" | "$dict" | "$utf16" | "$codepoints")
+            ) =>
+        {
+            Python::attach(|py| {
+                let object = crate::pyconv::to_py(py, value).map_err(|e| e.to_string())?;
+                object
+                    .bind(py)
+                    .try_iter()
+                    .map_err(|e| e.to_string())?
+                    .map(|item| crate::pyconv::from_py(&item.map_err(|e| e.to_string())?))
+                    .collect()
+            })
+        }
+        Value::Object(o) if type_name(value) == "dict" => {
+            Ok(o.keys().map(|key| json!(key)).collect())
+        }
+        _ => Err(format!(
+            "TypeError: '{}' object is not iterable",
+            type_name(value)
+        )),
+    }
+}
+
 /// Port of `cue_at` (`lyrics_sync.py:282`).
 pub fn cue_at(
     cues: serde_json::Value,
@@ -1437,19 +1499,7 @@ pub fn cue_at(
     }
     // `starts = [cue.start for cue in cues]`: the attribute is named for the
     // interpreter, so a non-cue element (every materialized value) refuses.
-    let elements: Vec<Value> = match &cues {
-        Value::Array(items) => items.clone(),
-        Value::String(text) => text.chars().map(|c| json!(c.to_string())).collect(),
-        Value::Object(o) if crate::pyconv::special_float(&cues).is_none() => {
-            o.keys().map(|k| json!(k.clone())).collect()
-        }
-        other => {
-            return Err(format!(
-                "TypeError: '{}' object is not iterable",
-                type_name(other)
-            ));
-        }
-    };
+    let elements = py_iter(&cues)?;
     let mut starts: Vec<Value> = Vec::with_capacity(elements.len());
     for element in &elements {
         starts.push(attribute(element, "start")?);
@@ -1702,11 +1752,11 @@ pub fn matches_record(
     // `record.get("trackName", "")`: the attribute is named for the
     // interpreter, so a non-dict record refuses before any folding.
     let missing = Value::String(String::new());
-    let track = dict_get(&record, "trackName", &missing)?;
+    let track = dict_get(&record, &json!("trackName"), &missing)?;
     if metadata_key_of_text(&py_str(&track))? != metadata_key_of_text(&py_str(&title))? {
         return Ok(json!(false));
     }
-    let artist_field = dict_get(&record, "artistName", &missing)?;
+    let artist_field = dict_get(&record, &json!("artistName"), &missing)?;
     Ok(json!(
         metadata_key_of_text(&py_str(&artist_field))? == metadata_key_of_text(&py_str(&artist))?
     ))
@@ -1714,20 +1764,21 @@ pub fn matches_record(
 
 /// `dict.get(key, default)`: a plain mapping's str key, a `$dict` mapping's
 /// key by equality, the interpreter's AttributeError elsewhere.
-fn dict_get(record: &Value, key: &str, default: &Value) -> Result<Value, String> {
+fn dict_get(record: &Value, key: &Value, default: &Value) -> Result<Value, String> {
     match record {
-        Value::Object(o) => {
-            if let Some(found) = o.get(key) {
-                return Ok(found.clone());
-            }
-            if let Some(pairs) = o.get("$dict").and_then(Value::as_array) {
+        Value::Object(o) if type_name(record) == "dict" => {
+            if marker_key(record) == Some("$dict")
+                && let Some(pairs) = o.get("$dict").and_then(Value::as_array)
+            {
                 for pair in pairs {
                     if let Some([k, v]) = pair.as_array().map(Vec::as_slice)
-                        && py_eq(k, &json!(key))
+                        && py_eq(k, key)
                     {
                         return Ok(v.clone());
                     }
                 }
+            } else if let Some(found) = key.as_str().and_then(|k| o.get(k)) {
+                return Ok(found.clone());
             }
             Ok(default.clone())
         }
@@ -1838,6 +1889,15 @@ fn py_mul_int(left: &Value, times: i64) -> Result<Product, String> {
             crate::pyconv::special_float(left).unwrap_or(left.as_f64().unwrap_or(f64::NAN))
                 * times as f64,
         )),
+        Value::String(_) | Value::Array(_) => Ok(Product::Unroundable(type_name(left))),
+        Value::Object(_)
+            if matches!(
+                marker_key(left),
+                Some("$tuple" | "$bytes" | "$utf16" | "$codepoints")
+            ) =>
+        {
+            Ok(Product::Unroundable(type_name(left)))
+        }
         Value::Object(_) => match crate::pyconv::special_float(left) {
             Some(f) => Ok(Product::Float(f * times as f64)),
             None => {
@@ -1856,14 +1916,6 @@ fn py_mul_int(left: &Value, times: i64) -> Result<Product, String> {
                 }
             }
         },
-        Value::String(_) => Ok(Product::Unroundable("str".to_string())),
-        Value::Array(items) => {
-            let mut out = Vec::with_capacity(items.len() * times.max(0) as usize);
-            for _ in 0..times.max(0) {
-                out.extend(items.iter().cloned());
-            }
-            Ok(Product::Unroundable("list".to_string()))
-        }
     }
 }
 
@@ -1879,19 +1931,7 @@ pub fn srt_cue_blocks(
 ) -> Result<serde_json::Value, String> {
     let translations = translations.unwrap_or(Value::Null);
     let include_original = include_original.unwrap_or(Value::Null);
-    let elements: Vec<Value> = match &cues {
-        Value::Array(items) => items.clone(),
-        Value::String(text) => text.chars().map(|c| json!(c.to_string())).collect(),
-        Value::Object(o) if crate::pyconv::special_float(&cues).is_none() => {
-            o.keys().map(|k| json!(k.clone())).collect()
-        }
-        other => {
-            return Err(format!(
-                "TypeError: '{}' object is not iterable",
-                type_name(other)
-            ));
-        }
-    };
+    let elements = py_iter(&cues)?;
     let mut lines: Vec<Value> = Vec::new();
     for (position, cue) in elements.iter().enumerate() {
         let index = position + 1; // `enumerate(cues, 1)`
@@ -1903,7 +1943,7 @@ pub fn srt_cue_blocks(
         }
         // `translated = translations.get(i) if translations else None`
         let translated = match &translations {
-            value if truthy(value) => dict_get_int(value, index)?,
+            value if truthy(value) => dict_get(value, &json!(index), &Value::Null)?,
             _ => Value::Null,
         };
         // `text = cue.text if include_original or not translated else ""`
@@ -1930,28 +1970,4 @@ pub fn srt_cue_blocks(
         )));
     }
     Ok(Value::Array(lines))
-}
-
-/// `translations.get(i)` for the enumerate index. A plain (str-keyed)
-/// mapping never matches an int key; a `$dict` mapping matches by the
-/// interpreter's hash equality, so `2` finds a `2.0` key.
-fn dict_get_int(record: &Value, index: usize) -> Result<Value, String> {
-    match record {
-        Value::Object(o) => {
-            if let Some(pairs) = o.get("$dict").and_then(Value::as_array) {
-                for pair in pairs {
-                    if let Some([k, v]) = pair.as_array().map(Vec::as_slice)
-                        && py_eq(k, &json!(index))
-                    {
-                        return Ok(v.clone());
-                    }
-                }
-            }
-            Ok(Value::Null)
-        }
-        other => Err(format!(
-            "AttributeError: '{}' object has no attribute 'get'",
-            type_name(other)
-        )),
-    }
 }
