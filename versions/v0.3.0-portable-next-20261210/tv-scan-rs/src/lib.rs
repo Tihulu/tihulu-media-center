@@ -382,6 +382,7 @@ mod py_str {
         })
     }
 
+    #[allow(dead_code)]
     pub fn one_source(obj: &Bound<'_, PyAny>) -> PyResult<String> {
         one(obj, "source")
     }
@@ -756,7 +757,11 @@ fn auto_t2_normal_applies_py(
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn sql_free_key_fixed_inner(source: String) -> Result<String, String> {
+fn sql_free_key_fixed_inner(source: Bound<'_, PyAny>) -> Result<String, String> {
+    // The port takes the object as it arrives, not a str: Python's `in`
+    // decides per shape (CP166: a bytes source is refused by `in` itself, a
+    // container answers by membership).
+    let source: serde_json::Value = crate::pyconv::FromPy::from_py(&source)?;
     let out = port::sql_free_key_fixed(source)?;
     Ok(out)
 }
@@ -764,9 +769,7 @@ fn sql_free_key_fixed_inner(source: String) -> Result<String, String> {
 /// `sql_free_key_fixed`.
 #[pyfunction]
 #[pyo3(name = "sql_free_key_fixed", signature = (source))]
-fn sql_free_key_fixed_py(
-    #[pyo3(from_py_with = crate::py_str::one_source)] source: String,
-) -> PyResult<String> {
+fn sql_free_key_fixed_py(source: Bound<'_, PyAny>) -> PyResult<String> {
     sql_free_key_fixed_inner(source).map_err(crate::error)
 }
 

@@ -9,6 +9,7 @@
 
 #![forbid(unsafe_code)]
 
+use pyo3::prelude::*;
 use serde_json::{Map, Value, json};
 
 // ---------------------------------------------------------------------------
@@ -91,9 +92,36 @@ fn truthy(v: &Value) -> bool {
             // The special floats keep Python's truthiness: NaN is truthy,
             // the infinities are truthy and -0.0 is falsy.
             Some(f) => f != 0.0,
-            None => !o.is_empty(),
+            None => match recorder_container_empty(v) {
+                Some(empty) => !empty,
+                None => !o.is_empty(),
+            },
         },
     }
+}
+/// The recorder encodes the Python containers JSON cannot hold as single-key
+/// mappings. Python's `bool` of one of these follows its emptiness, so the
+/// truthiness helper asks here before treating a mapping as a plain dict
+/// (CP166: empty bytes/tuple/set/dict never occurred in any recording, and
+/// the ports had branched as if truthy).
+fn recorder_container_empty(v: &Value) -> Option<bool> {
+    let o = match v {
+        Value::Object(o) if o.len() == 1 => o,
+        _ => return None,
+    };
+    let (marker, payload) = o.iter().next()?;
+    if !matches!(
+        marker.as_str(),
+        "$bytes" | "$tuple" | "$set" | "$dict" | "$codepoints" | "$utf16"
+    ) {
+        return None;
+    }
+    Some(match payload.as_array() {
+        Some(items) => items.is_empty(),
+        // A container marker whose payload is not an array still stands for
+        // a non-empty Python container in this line's recordings.
+        None => false,
+    })
 }
 
 /// The number as f64, Python-comparable: a bool is an int in Python, and
@@ -141,10 +169,19 @@ fn type_name(v: &Value) -> String {
         }
         Value::String(_) => "str".to_string(),
         Value::Array(_) => "list".to_string(),
-        // The special floats stand for numbers, so they are named as floats.
-        Value::Object(_) if crate::pyconv::special_float(v).is_some() => "float".to_string(),
-        // The recorder's bytes marker stands for the bytes it encodes.
-        Value::Object(o) if o.len() == 1 && o.get("$bytes").is_some() => "bytes".to_string(),
+        Value::Object(o) if o.len() == 1 => match o.keys().next().map(String::as_str) {
+            Some("$bytes") => "bytes",
+            Some("$tuple") => "tuple",
+            Some("$set") => "set",
+            Some("$int") => "int",
+            Some("$float" | "$num") => "float",
+            Some("$path") => "PosixPath",
+            Some("$utf16" | "$codepoints") => "str",
+            Some("$undefined") => "NoneType",
+            Some("$object") => o["$object"].as_str().unwrap_or("object"),
+            _ => "dict",
+        }
+        .to_string(),
         Value::Object(_) => "dict".to_string(),
     }
 }
@@ -394,7 +431,16 @@ fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
     match items {
         Value::Array(rows) => Ok(rows.clone()),
         Value::String(s) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
-        Value::Object(o) if crate::pyconv::special_float(items).is_none() => {
+        Value::Object(_) if recorder_container_empty(items).is_some() => Python::attach(|py| {
+            let decoded = crate::pyconv::to_py(py, items).map_err(|e| e.to_string())?;
+            decoded
+                .bind(py)
+                .try_iter()
+                .map_err(|e| e.to_string())?
+                .map(|item| crate::pyconv::from_py(&item.map_err(|e| e.to_string())?))
+                .collect()
+        }),
+        Value::Object(o) if type_name(items) == "dict" => {
             Ok(o.keys().map(|k| json!(k.clone())).collect())
         }
         other => Err(format!(
@@ -464,6 +510,11 @@ pub fn is_local_file(path: serde_json::Value) -> Result<serde_json::Value, Strin
     }
     let text = match &path {
         Value::String(s) => s.clone(),
+        other if type_name(other) == "bytes" => {
+            return Err(
+                "TypeError: cannot use a string pattern on a bytes-like object".to_string(),
+            );
+        }
         other => {
             return Err(format!(
                 "TypeError: expected string or bytes-like object, got '{}'",

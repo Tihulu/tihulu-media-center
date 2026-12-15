@@ -199,10 +199,37 @@ fn truthy(v: &Value) -> bool {
             None => match marker_key(v) {
                 Some("$bytes") => !marker_bytes(v).unwrap_or_default().is_empty(),
                 Some("$undefined") => false,
-                _ => !o.is_empty(),
+                _ => match recorder_container_empty(v) {
+                    Some(empty) => !empty,
+                    None => !o.is_empty(),
+                },
             },
         },
     }
+}
+/// The recorder encodes the Python containers JSON cannot hold as single-key
+/// mappings. Python's `bool` of one of these follows its emptiness, so the
+/// truthiness helper asks here before treating a mapping as a plain dict
+/// (CP166: empty bytes/tuple/set/dict never occurred in any recording, and
+/// the ports had branched as if truthy).
+fn recorder_container_empty(v: &Value) -> Option<bool> {
+    let o = match v {
+        Value::Object(o) if o.len() == 1 => o,
+        _ => return None,
+    };
+    let (marker, payload) = o.iter().next()?;
+    if !matches!(
+        marker.as_str(),
+        "$bytes" | "$tuple" | "$set" | "$dict" | "$codepoints" | "$utf16"
+    ) {
+        return None;
+    }
+    Some(match payload.as_array() {
+        Some(items) => items.is_empty(),
+        // A container marker whose payload is not an array still stands for
+        // a non-empty Python container in this line's recordings.
+        None => false,
+    })
 }
 
 /// The number as f64, Python-comparable: a bool is an int in Python, and
@@ -569,6 +596,20 @@ fn iterable_refusal(v: &Value) -> String {
 /// Python `item in container` for the containers this surface sees: set,
 /// tuple and list membership, dict key membership, the str/bytes substring
 /// checks, and the interpreter's refusals for everything else.
+/// Python's `int in bytes`: the value looked for among the byte values, and
+/// None for every other shape (a float needle is refused, not searched).
+fn bytes_membership_needle(v: &Value) -> Option<i128> {
+    match v {
+        Value::Bool(b) => Some(i128::from(*b)),
+        Value::Number(n) if n.is_i64() || n.is_u64() => n.as_i64().map(i128::from),
+        Value::Object(o) if o.len() == 1 => o
+            .get("$int")
+            .and_then(Value::as_str)
+            .and_then(|digits| digits.parse::<i128>().ok()),
+        _ => None,
+    }
+}
+
 fn py_contains(container: &Value, item: &Value) -> Result<bool, String> {
     match container {
         Value::String(text) => match py_string(item) {
@@ -593,18 +634,24 @@ fn py_contains(container: &Value, item: &Value) -> Result<bool, String> {
                 .unwrap_or(&Vec::new())
                 .iter()
                 .any(|element| py_eq(element, item))),
-            Some("$bytes") => match marker_bytes(item) {
-                Some(needle) => {
-                    let bytes = marker_bytes(container).unwrap_or_default();
-                    Ok(bytes
-                        .windows(needle.len().max(1))
-                        .any(|window| window == needle.as_slice()))
+            Some("$bytes") => {
+                let bytes = marker_bytes(container).unwrap_or_default();
+                match bytes_membership_needle(item) {
+                    // An int (a bool is one): Python looks for its value
+                    // among the bytes (CP166: True in b"hi" is False, not a
+                    // refusal).
+                    Some(needle) => Ok(bytes.iter().any(|b| i128::from(*b) == needle)),
+                    None => match marker_bytes(item) {
+                        Some(needle) => Ok(bytes
+                            .windows(needle.len().max(1))
+                            .any(|window| window == needle.as_slice())),
+                        None => Err(format!(
+                            "TypeError: a bytes-like object is required, not '{}'",
+                            type_name(item)
+                        )),
+                    },
                 }
-                None => Err(format!(
-                    "TypeError: a bytes-like object is required, not '{}'",
-                    type_name(item)
-                )),
-            },
+            }
             Some(_) => Err(iterable_refusal(container)),
             None => {
                 // A plain dict (or the $dict marker): keys.
@@ -857,7 +904,14 @@ pub fn toggle_favorite(favorites: Value, url: Value) -> Result<Value, String> {
     }
     let is_set = marker_key(&favorites) == Some("$set");
     // `url in favorites`, with the interpreter's refusals spelled.
-    if !py_contains(&favorites, &url)? {
+    let found = py_contains(&favorites, &url)?;
+    // The set literal `{url}` is built before the operator runs, so a url
+    // Python cannot hash is refused here whatever the favorites are (CP166:
+    // a tuple favorites reached the `|` message instead).
+    if !hashable(&url) {
+        return Err(format!("TypeError: unhashable type: '{}'", type_name(&url)));
+    }
+    if !found {
         if !is_set {
             return Err(format!(
                 "TypeError: unsupported operand type(s) for |: '{}' and 'set'",

@@ -520,7 +520,7 @@ fn cue_response_inner(
     decoded_pcm: Bound<'_, PyAny>,
     window_ms: Bound<'_, PyAny>,
     segments: Bound<'_, PyAny>,
-    word_times: Option<bool>,
+    word_times: Option<Bound<'_, PyAny>>,
 ) -> Result<serde_json::Value, String> {
     port::cue_response(
         port_value(&request_id)?,
@@ -529,13 +529,19 @@ fn cue_response_inner(
         port_value(&decoded_pcm)?,
         port_value(&window_ms)?,
         port_value(&segments)?,
-        serde_json::Value::Bool(word_times.unwrap_or(false)),
+        // Absent keeps the frozen default; given takes the object as it is, so
+        // the port's truthiness sees what Python's `if` sees (CP166: a set or
+        // bytes word_times must not be refused at the boundary).
+        match word_times {
+            Some(given) => port_value(&given)?,
+            None => serde_json::Value::Bool(false),
+        },
     )
 }
 
 /// `cue_response`.
 #[pyfunction]
-#[pyo3(name = "cue_response", signature = (request_id, identity, position_ms, decoded_pcm, window_ms, segments, *, word_times=false))]
+#[pyo3(name = "cue_response", signature = (request_id, identity, position_ms, decoded_pcm, window_ms, segments, *, word_times=None))]
 fn cue_response_py(
     py: Python<'_>,
     request_id: Bound<'_, PyAny>,
@@ -544,7 +550,7 @@ fn cue_response_py(
     decoded_pcm: Bound<'_, PyAny>,
     window_ms: Bound<'_, PyAny>,
     segments: Bound<'_, PyAny>,
-    word_times: Option<bool>,
+    word_times: Option<Bound<'_, PyAny>>,
 ) -> PyResult<Py<PyAny>> {
     cue_response_inner(
         request_id,

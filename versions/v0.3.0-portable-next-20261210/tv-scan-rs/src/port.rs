@@ -289,10 +289,37 @@ fn truthy(v: &Value) -> bool {
             Some(f) => f != 0.0,
             None => match int_marker(v) {
                 Some(zero) => !zero,
-                None => !o.is_empty(),
+                None => match recorder_container_empty(v) {
+                    Some(empty) => !empty,
+                    None => !o.is_empty(),
+                },
             },
         },
     }
+}
+/// The recorder encodes the Python containers JSON cannot hold as single-key
+/// mappings. Python's `bool` of one of these follows its emptiness, so the
+/// truthiness helper asks here before treating a mapping as a plain dict
+/// (CP166: empty bytes/tuple/set/dict never occurred in any recording, and
+/// the ports had branched as if truthy).
+fn recorder_container_empty(v: &Value) -> Option<bool> {
+    let o = match v {
+        Value::Object(o) if o.len() == 1 => o,
+        _ => return None,
+    };
+    let (marker, payload) = o.iter().next()?;
+    if !matches!(
+        marker.as_str(),
+        "$bytes" | "$tuple" | "$set" | "$dict" | "$codepoints" | "$utf16"
+    ) {
+        return None;
+    }
+    Some(match payload.as_array() {
+        Some(items) => items.is_empty(),
+        // A container marker whose payload is not an array still stands for
+        // a non-empty Python container in this line's recordings.
+        None => false,
+    })
 }
 
 /// The number as f64, Python-comparable: a bool is an int in Python, and the
@@ -872,17 +899,59 @@ pub fn auto_t2_normal_applies(
 /// The frozen scan/channel-import guard, fail-closed: the empty-container
 /// guard is required first, an already-correct upstream is returned
 /// unchanged, and ANY other shape raises the frozen `ValueError`.
-pub fn sql_free_key_fixed(source: String) -> Result<String, String> {
+pub fn sql_free_key_fixed(source: Value) -> Result<String, String> {
+    let text = source_text(&source)?;
     let old = SQL_ALLOCATOR_OLD;
     let fixed = SQL_ALLOCATOR_FIXED;
-    if !source.contains(SQL_EMPTY_GUARD) {
+    if !text.contains(SQL_EMPTY_GUARD) {
         return Err(format!("ValueError: {}", SQL_MISSING_GUARD_REFUSAL));
     }
-    if source.matches(old).count() == 1 {
-        return Ok(source.replace(old, fixed));
+    if text.matches(old).count() == 1 {
+        return Ok(text.replace(old, fixed));
     }
-    if !source.contains(old) && source.matches(fixed).count() == 1 {
-        return Ok(source);
+    if !text.contains(old) && text.matches(fixed).count() == 1 {
+        return Ok(text);
     }
     Err(format!("ValueError: {}", SQL_UNIDENTIFIED_REFUSAL))
+}
+
+/// Python's `SQL_EMPTY_GUARD not in source`, shape by shape: a str is
+/// searched, a bytes-like object is refused by `in` itself, a container
+/// answers by membership (the guard text is never an element of one in this
+/// line's inputs), and everything else is not iterable.
+fn source_text(source: &Value) -> Result<String, String> {
+    let refusal = || format!("ValueError: {}", SQL_MISSING_GUARD_REFUSAL);
+    let not_iterable = |v: &Value| {
+        format!(
+            "TypeError: argument of type '{}' is not iterable",
+            type_name(v)
+        )
+    };
+    match source {
+        Value::String(s) => Ok(s.clone()),
+        // A list, tuple, set or dict: membership over the container answers
+        // "not in" for the guard text.
+        Value::Array(_) => Err(refusal()),
+        Value::Object(o) if o.contains_key("$bytes") => {
+            Err("TypeError: a bytes-like object is required, not 'str'".to_string())
+        }
+        // A str with lone surrogates: the guard text is ASCII, so the
+        // membership answers "not in".
+        Value::Object(o) if o.contains_key("$utf16") || o.contains_key("$codepoints") => {
+            Err(refusal())
+        }
+        // A number marker stands for a number and an instance for its own
+        // class: neither is iterable.
+        Value::Object(o)
+            if crate::pyconv::special_float(source).is_some()
+                || o.contains_key("$int")
+                || o.contains_key("$float")
+                || o.contains_key("$undefined")
+                || o.contains_key("$object") =>
+        {
+            Err(not_iterable(source))
+        }
+        Value::Object(_) => Err(refusal()),
+        other => Err(not_iterable(other)),
+    }
 }

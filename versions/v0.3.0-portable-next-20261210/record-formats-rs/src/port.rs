@@ -188,7 +188,8 @@ fn truthy(v: &Value) -> bool {
                 return f != 0.0;
             }
             match decoded_marker(v) {
-                Some("$tuple") | Some("$bytes") | Some("$set") => o
+                Some("$tuple") | Some("$bytes") | Some("$set") | Some("$dict") | Some("$utf16")
+                | Some("$codepoints") => o
                     .values()
                     .next()
                     .and_then(Value::as_array)
@@ -202,9 +203,8 @@ fn truthy(v: &Value) -> bool {
                 Some("$undefined") => false,
                 // A path is always truthy, and a datetime or an instance is
                 // truthy unless its class says otherwise; the string markers
-                // only ever hold non-empty text.
-                Some("$path") | Some("$moment") | Some("$object") | Some("$utf16")
-                | Some("$codepoints") => true,
+                // follow their own emptiness (CP166).
+                Some("$path") | Some("$moment") | Some("$object") => true,
                 // A plain dict — a recorded marker the decoder left alone
                 // included — truthies by its key count.
                 _ => !o.is_empty(),
@@ -822,10 +822,9 @@ fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
             type_name(b),
             type_name(a)
         )),
-        (Value::Object(_), _) if is_bytes(a) => Err(format!(
-            "TypeError: can only concatenate bytes (not \"{}\") to bytes",
-            type_name(b)
-        )),
+        (Value::Object(_), _) if is_bytes(a) => {
+            Err(format!("TypeError: can't concat {} to bytes", type_name(b)))
+        }
         (Value::Object(_), _) if is_tuple(a) => Err(format!(
             "TypeError: can only concatenate tuple (not \"{}\") to tuple",
             type_name(b)

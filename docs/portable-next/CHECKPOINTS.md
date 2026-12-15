@@ -5868,3 +5868,50 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   DEĞİŞMEDİ: iki küresel bayrak false, ağırlıklı ölçüm %30,51 (18,0/59).
   Taze girdi paritesi satır terfisi DEĞİL (CP133).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP166 — GERÇEK PARİTE HATALARI BULUNDU VE DÜZELDİ (boş-konteyner truthiness + marker çözmelemesi, dalga 1)
+
+- SAHİP TALİMATI (CP165 devamı): ince kapsamı kapatmak için yazılan ÖZEL
+  ÜRETECLER gerçek hatalar buldu — kanıt zinciri işe yarıyor.
+- HATA AİLESİ 1 (truthiness): portlar kaydedicinin BOŞ konteyner
+  marker'larını ({"$bytes": []}, {"$tuple": []}, {"$set": []}) doğru
+  sayıyordu; Python bool() yanlış diyor. 14 sapma (singing 11, tv-web-tv
+  3). Hiçbir kayıt boş olanı içermediği için bütün kapılar geçmişti.
+  19 crate'de `recorder_container_empty` ile düzeltildi (record-formats
+  ve translation-market kendi kollarıyla).
+- HATA AİLESİ 2 (marker çözmelemesi): boş-konteyner süpürmesi
+  (gen_empty.py, tohumlar 47xx) 9 crate'de 156 sapma buldu — tek kök
+  neden: marker'lar ham JSON objesi olarak porta geliyor, portlar onu
+  düz dict sayıyordu. Hata mesajları 'dict' diyordu Python 'set'/'bytes'/
+  'tuple' dediğinde (tv-timeshift 58, tv-epg 51, tv-tune 15); sonuçlar
+  marker anahtarı taşıyordu (record-unified 11); sınır bir bool olmayan
+  word_times'i Python'ın kendi kontrolünden ÖNCE reddediyordu (worker 10);
+  bir kaynak `in`'in kendisinden önce reddediliyordu (tv-scan 7);
+  JSONDecodeError'a ValueError ön eki ekleniyordu (remote-gpu 1);
+  bytes birleştirme hatasının metni farklıydı (record-formats 3).
+- ONARIM: singing, tv-web-tv, worker, tv-timeshift, tv-scan koordinatör
+  tarafından; tv-epg, record-formats, tv-tune, record-unified, remote-gpu
+  iki GPT-6.2 Astra şeridi tarafından. tv-web-tv iki geçişte tamamlandı
+  (hash'lenemeyen url'un küme literali + Python'ın int-in-bytes üyeliği).
+- DOĞRULAMA (hepsi koordinatör tekrar koştu): kapı 20/20 exit 0 (kayıtlı
+  vakaların tamamı eşleşiyor: record-unified 2936/2936, tv-tune 3341/3341,
+  worker 3628/3628, tv-epg 351/351); corpus tohumunun tekrar oynatması
+  200/200 sıfır sapma; düz üreteçle taze tohumlarda da sıfır sapma
+  (worker 1947, record-unified 1796, tv-tune 1533).
+- radio_language (sınıf-only) SCRATCH sınavında kesin kapandı: analyze
+  `bridgeable: 0` diyor, bridge "every export must stay in Python" diyerek
+  reddediyor (özel metotlar + public attribute'lar), record'un sınıf
+  metodu kavramı yok. Karar artık kanıtlı.
+- AÇIK KALAN (saklanmadan): kalan 16 crate'in süpürmesi iki şeritte
+  sürüyor (GLM-5.3: channel-handoff, channel-prefs, dab-radio, fm-rds,
+  lyrics-sync, model-market; Step 5: npu-backend, queue-integrity,
+  radio-buffer, radio-capture, radio-rf-lab, record-ai-subtitles).
+  channel-handoff'ın sıfır-taze-vaka boşluğu bu turda da kapanamadı
+  (tiplesiz ihraçlar; üreteç kaydın kanonik corpusunu üretiyor). Bu
+  nedenle "kayıtların ötesinde bayt birebirllik" iddiası şimdilik YALNIZCA
+  süpürülmüş 17 crate için doğrulanmıştır.
+- KAYIT: `evidence/marker-decoding-cp166-20261215.json`. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped (değişmedi); guard --check
+  exit 0; --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

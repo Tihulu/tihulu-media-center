@@ -141,9 +141,36 @@ fn truthy(v: &Value) -> bool {
         Value::Array(a) => !a.is_empty(),
         Value::Object(o) => match crate::pyconv::special_float(v) {
             Some(f) => f != 0.0,
-            None => !o.is_empty(),
+            None => match recorder_container_empty(v) {
+                Some(empty) => !empty,
+                None => !o.is_empty(),
+            },
         },
     }
+}
+/// The recorder encodes the Python containers JSON cannot hold as single-key
+/// mappings. Python's `bool` of one of these follows its emptiness, so the
+/// truthiness helper asks here before treating a mapping as a plain dict
+/// (CP166: empty bytes/tuple/set/dict never occurred in any recording, and
+/// the ports had branched as if truthy).
+fn recorder_container_empty(v: &Value) -> Option<bool> {
+    let o = match v {
+        Value::Object(o) if o.len() == 1 => o,
+        _ => return None,
+    };
+    let (marker, payload) = o.iter().next()?;
+    if !matches!(
+        marker.as_str(),
+        "$bytes" | "$tuple" | "$set" | "$dict" | "$codepoints" | "$utf16"
+    ) {
+        return None;
+    }
+    Some(match payload.as_array() {
+        Some(items) => items.is_empty(),
+        // A container marker whose payload is not an array still stands for
+        // a non-empty Python container in this line's recordings.
+        None => false,
+    })
 }
 
 /// The number as f64, Python-comparable: a bool is an int in Python, and

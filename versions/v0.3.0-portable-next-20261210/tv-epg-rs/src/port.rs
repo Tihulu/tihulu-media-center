@@ -134,9 +134,36 @@ fn truthy(v: &Value) -> bool {
             // The special floats keep Python's truthiness: NaN is truthy,
             // the infinities are truthy and -0.0 is falsy.
             Some(f) => f != 0.0,
-            None => !o.is_empty(),
+            None => match recorder_container_empty(v) {
+                Some(empty) => !empty,
+                None => !o.is_empty(),
+            },
         },
     }
+}
+/// The recorder encodes the Python containers JSON cannot hold as single-key
+/// mappings. Python's `bool` of one of these follows its emptiness, so the
+/// truthiness helper asks here before treating a mapping as a plain dict
+/// (CP166: empty bytes/tuple/set/dict never occurred in any recording, and
+/// the ports had branched as if truthy).
+fn recorder_container_empty(v: &Value) -> Option<bool> {
+    let o = match v {
+        Value::Object(o) if o.len() == 1 => o,
+        _ => return None,
+    };
+    let (marker, payload) = o.iter().next()?;
+    if !matches!(
+        marker.as_str(),
+        "$bytes" | "$tuple" | "$set" | "$dict" | "$codepoints" | "$utf16"
+    ) {
+        return None;
+    }
+    Some(match payload.as_array() {
+        Some(items) => items.is_empty(),
+        // A container marker whose payload is not an array still stands for
+        // a non-empty Python container in this line's recordings.
+        None => false,
+    })
 }
 
 /// The recorder's encoding of the floats JSON cannot hold — NaN, ±Infinity
@@ -198,13 +225,62 @@ fn py_str(v: &Value) -> String {
 
 /// Python `repr()` for the value shapes this surface sees.
 fn py_repr(v: &Value) -> String {
+    match marker(v) {
+        Some(("$tuple", Value::Array(items))) => {
+            let parts: Vec<_> = items.iter().map(py_repr).collect();
+            let comma = if parts.len() == 1 { "," } else { "" };
+            return format!("({}{comma})", parts.join(", "));
+        }
+        Some(("$bytes", Value::Array(items))) => {
+            let bytes: Vec<_> = items
+                .iter()
+                .filter_map(Value::as_u64)
+                .map(|n| n as u8)
+                .collect();
+            let quote = if bytes.contains(&b'\'') && !bytes.contains(&b'"') {
+                b'"'
+            } else {
+                b'\''
+            };
+            let mut repr = format!("b{}", char::from(quote));
+            for byte in bytes {
+                match byte {
+                    b'\n' => repr.push_str("\\n"),
+                    b'\r' => repr.push_str("\\r"),
+                    b'\t' => repr.push_str("\\t"),
+                    b if b == quote || b == b'\\' => {
+                        repr.push('\\');
+                        repr.push(char::from(b));
+                    }
+                    32..=126 => repr.push(char::from(byte)),
+                    _ => repr.push_str(&format!("\\x{byte:02x}")),
+                }
+            }
+            repr.push(char::from(quote));
+            return repr;
+        }
+        Some(("$undefined", _)) => return "None".to_owned(),
+        Some(("$int" | "$float", Value::String(number))) => return number.clone(),
+        _ => {}
+    }
     match v {
         Value::String(s) => format!("'{}'", s),
         other => py_str(other),
     }
 }
 
-fn type_name(v: &Value) -> &'static str {
+fn marker(v: &Value) -> Option<(&str, &Value)> {
+    let object = v.as_object()?;
+    if object.len() != 1 {
+        return None;
+    }
+    object
+        .iter()
+        .next()
+        .map(|(key, value)| (key.as_str(), value))
+}
+
+fn type_name(v: &Value) -> &str {
     match v {
         Value::Null => "NoneType",
         Value::Bool(_) => "bool",
@@ -217,9 +293,18 @@ fn type_name(v: &Value) -> &'static str {
         }
         Value::String(_) => "str",
         Value::Array(_) => "list",
-        // The special floats stand for numbers, so they are named as floats.
-        Value::Object(_) if special_float(v).is_some() => "float",
-        Value::Object(_) => "dict",
+        Value::Object(_) => match marker(v) {
+            Some(("$num" | "$float", _)) => "float",
+            Some(("$int", _)) => "int",
+            Some(("$bytes", _)) => "bytes",
+            Some(("$tuple", _)) => "tuple",
+            Some(("$set", _)) => "set",
+            Some(("$path", _)) => "PosixPath",
+            Some(("$codepoints" | "$utf16", _)) => "str",
+            Some(("$undefined", _)) => "NoneType",
+            Some(("$object", name)) => name.as_str().unwrap_or("object"),
+            _ => "dict",
+        },
     }
 }
 
@@ -238,6 +323,10 @@ fn concat_refusal(other: &Value) -> String {
 fn concat_suffix(left: &Value, suffix: &str) -> Result<String, String> {
     match left {
         Value::String(s) => Ok(format!("{}{}", s, suffix)),
+        v if type_name(v) == "bytes" => Err("TypeError: can't concat str to bytes".into()),
+        v if type_name(v) == "tuple" => {
+            Err("TypeError: can only concatenate tuple (not \"str\") to tuple".into())
+        }
         Value::Array(_) => {
             Err("TypeError: can only concatenate list (not \"str\") to list".to_string())
         }
@@ -277,7 +366,17 @@ fn py_slice(text: &str, from: usize, to: usize) -> String {
 /// `.get` raises the interpreter's AttributeError.
 fn mapping_get(mapping: &Value, key: &str) -> Result<Option<Value>, String> {
     match mapping {
-        Value::Object(o) if special_float(mapping).is_none() => Ok(o.get(key).cloned()),
+        Value::Object(o) if type_name(mapping) == "dict" => {
+            if let Some(("$dict", Value::Array(pairs))) = marker(mapping) {
+                return Ok(pairs
+                    .iter()
+                    .rev()
+                    .find(|pair| pair[0].as_str() == Some(key))
+                    .and_then(|pair| pair.get(1))
+                    .cloned());
+            }
+            Ok(o.get(key).cloned())
+        }
         other => Err(format!(
             "AttributeError: '{}' object has no attribute 'get'",
             type_name(other)
@@ -288,22 +387,7 @@ fn mapping_get(mapping: &Value, key: &str) -> Result<Option<Value>, String> {
 /// Python `mapping[key]` on the availability answer: a missing key is the
 /// KeyError, and a non-mapping raises the subscript error.
 fn subscript(mapping: &Value, key: &str) -> Result<Value, String> {
-    match mapping {
-        Value::Object(o) if special_float(mapping).is_none() => match o.get(key) {
-            Some(v) => Ok(v.clone()),
-            None => Err(format!("KeyError: '{}'", key)),
-        },
-        Value::String(_) => {
-            Err("TypeError: string indices must be integers, not 'str'".to_string())
-        }
-        Value::Array(_) => {
-            Err("TypeError: list indices must be integers or slices, not str".to_string())
-        }
-        other => Err(format!(
-            "TypeError: '{}' object is not subscriptable",
-            type_name(other)
-        )),
-    }
+    mapping_get(mapping, key)?.ok_or_else(|| format!("KeyError: '{}'", key))
 }
 
 /// The frozen qualifier tables by name, and the frozen `const` rule:
@@ -323,14 +407,25 @@ fn dimensions_of(name: &str) -> Option<&'static str> {
 /// first, so an unhashable one raises by type and a hashable non-str reaches
 /// the refusal sentence's concatenation.
 fn table_name(name: &Value) -> Result<String, String> {
-    match name {
-        Value::String(s) => Ok(s.clone()),
-        Value::Array(_) => Err("TypeError: unhashable type: 'list'".to_string()),
-        // The special floats stand for numbers, which hash, so they reach
-        // the concatenation refusal named "float".
-        Value::Object(_) if special_float(name).is_some() => Err(concat_refusal(name)),
-        Value::Object(_) => Err("TypeError: unhashable type: 'dict'".to_string()),
-        other => Err(concat_refusal(other)),
+    // Set membership accepts a mutable set as a frozenset lookup key.
+    if type_name(name) != "set" {
+        require_hashable(name)?;
+    }
+    name.as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| concat_refusal(name))
+}
+
+fn require_hashable(value: &Value) -> Result<(), String> {
+    match type_name(value) {
+        kind @ ("dict" | "list" | "set") => Err(format!("TypeError: unhashable type: '{kind}'")),
+        "tuple" => {
+            if let Some(items) = value["$tuple"].as_array() {
+                items.iter().try_for_each(require_hashable)?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
     }
 }
 
@@ -361,13 +456,10 @@ pub fn epg_table_declaration(name: serde_json::Value) -> Result<serde_json::Valu
             Some(d) => d,
             None => return Err(format!("KeyError: '{}'", s)),
         },
-        Value::Array(_) | Value::Object(_) => {
-            return Err(format!(
-                "TypeError: unhashable type: '{}'",
-                type_name(&name)
-            ));
+        other => {
+            require_hashable(other)?;
+            return Err(format!("KeyError: {}", py_repr(other)));
         }
-        other => return Err(format!("KeyError: {}", py_str(other))),
     };
     let qualifier = epg_table_qualifier(name.clone())?;
     Ok(json!(format!(
@@ -385,6 +477,11 @@ pub fn epg_genre_table_rewrite(source: serde_json::Value) -> Result<serde_json::
     // terminator, refuse when it is missing; only then rewrite.
     let mut text = match &source {
         Value::String(s) => s.clone(),
+        v if type_name(v) == "bytes" => {
+            return Err(
+                "TypeError: argument should be integer or bytes-like object, not 'str'".into(),
+            );
+        }
         other => {
             return Err(format!(
                 "AttributeError: '{}' object has no attribute 'find'",
@@ -460,6 +557,9 @@ pub fn epg_genre_call_rewrite(
     }
     let src = match &source {
         Value::String(s) => s.clone(),
+        v if type_name(v) == "bytes" => {
+            return Err("TypeError: a bytes-like object is required, not 'str'".into());
+        }
         other => {
             return Err(format!(
                 "AttributeError: '{}' object has no attribute 'replace'",
