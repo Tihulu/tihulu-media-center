@@ -6158,3 +6158,35 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
   --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP172 — SON KAPSAM BOŞLUĞU KAPANDI: channel-handoff artık taze girdiyle doğrulanıyor
+
+- SAHİP TALİMATI (CP171 devamı): pilot hattının son açık sınırı —
+  channel-handoff-rs'nin SIFIR taze-girdi kapsamı — elle yazılmış bir
+  girdi üreteciyle kapatıldı (kayıttan türetmek yerine EL İLE tasarlamak).
+- NEDEN BOŞTU: iki ihracatı tiplesiz; kayıttan türetilen her üreteç
+  (yerleşik ve özel) yalnızca kaydın kendi 90 vakalık kanonik tip
+  corpusunu üretiyordu — kayıtlı kanıt vardı, TAZE kanıt yoktu.
+- ÇÖZÜM (/tmp/opencode/gen_ch_hand.py): owner_marker_filename için GERÇEK
+  socket yolu yazımları — mutlak/bağıl dizinler, özel
+  tihulu-dvb-<PID>.sock adı sınır PID'lerle (0, 1, 65535, 65536,
+  4294967295, 4294967296, aşırı uzun, baştaki sıfır, boş), yabancı ve
+  harf-varyantlı adlar, path.name'i boşaltan son ayırıcılar, gömülü NUL
+  baytı, unicode adlar, çok derin yollar; parse_tune_marker için GERÇEK
+  üç-integer yükleri — donmu sınırlar (epoch < 1, service/multiplex >
+  65535, sıfır-servis-ile-sıfır-olmayan-mux reddi, Idle/Stop 0 0 biçimi),
+  boşluk/satır sonu varyantları, tam genişlik rakamlar, çok büyük ve
+  negatif tamsayılar, yanlış aritiler ve str olmayan ham değerler.
+- SONUÇ: dört tohum (6001-6004) x 200 vaka = 800 TAZE KARŞILAŞTIRMA,
+  hepsi bayt-birebir, sıfır sapma, kept=0 (hiçbir kayda bir şey eklenmedi).
+- HAT DURUMU: 27/27 pilotun artık TAZE GİRDİ kanıtı var — kapı 20/20
+  (49.629 kayıtlı vaka) + kap süpürmeleri + 2.154.612 karşılaştırmalık
+  derin probe + bu elle-yazılmış kapsam. Açık sınırlar ikiye indi:
+  yalnız-surogat yerine koyması ve tv-tune'un 17 pyo3 bağlama reddi.
+- ÖZET BELGESİ güncellendi: `docs/portable-next/PILOT-LINE-SUMMARY.md`
+  sınır bölümü kapatmayı kaydediyor.
+- KAYIT: `evidence/channel-handoff-coverage-cp172-20261216.json`.
+  Registry DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59).
+- Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

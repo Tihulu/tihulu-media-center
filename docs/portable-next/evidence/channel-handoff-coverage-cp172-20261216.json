@@ -1,0 +1,46 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "channel-handoff-rs's fresh-input coverage gap closed with a hand-crafted input generator (800 fresh cases, four seeds, all byte-identical)",
+  "date": "2026-12-16",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "72ea483",
+  "head_at_finish": "72ea483",
+  "head_note": "the commit carrying this evidence records itself; 72ea483 (CP171) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin...' continued (CP172): the last open boundary of the pilot line - channel-handoff-rs's zero fresh-input coverage - was closed by writing an input generator by hand instead of deriving one from the recording. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP172",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/PILOT-LINE-SUMMARY.md (the boundary section now records the closure)",
+      "portable/analysis/rust/audit.jsonl (the tool's own fuzz appends)",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/channel-handoff-coverage-cp172-20261216.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "all 27 pilot crates (fuzzed, not edited, in this pass)"
+    ]
+  },
+  "surface": {
+    "the_gap": "channel-handoff-rs exports two untyped functions (owner_marker_filename, parse_tune_marker). Every derived generator - the built-in one and the recording-derived custom ones - emitted only the recording's own 90-case canonical type-shape corpus, so the crate had recorded-case proof but NO fresh-input proof. CP166-CP168 stated this boundary openly rather than papering over it",
+    "the_fix": "a hand-crafted generator (/tmp/opencode/gen_ch_hand.py, not derived from the recording) emits genuinely fresh, in-domain inputs for both functions: for owner_marker_filename, real socket-path spellings - absolute and relative directories, the private tihulu-dvb-<PID>.sock name with PIDs across the boundaries (0, 1, 65535, 65536, 4294967295, 4294967296, over-long, leading zeros, empty), foreign and case-variant names, trailing separators that empty path.name, embedded NUL bytes, unicode names, very deep paths; for parse_tune_marker, real three-integer payloads with the frozen bounds (epoch < 1, service/multiplex > 65535, the zero-service-with-nonzero-mux refusal, the Idle/Stop 0 0 form), whitespace and newline variants, fullwidth digits, huge and negative integers, wrong arities, and non-str raw values",
+    "result": "four seeds (6001-6004) x 200 cases: 800 fresh comparisons, ALL byte-identical, zero mismatches, kept=0 (no recording touched). With this, every one of the 27 pilots now has fresh-input proof: gates 20/20 over 49,629 recorded cases, the container sweeps, the 2,154,612-comparison deep-substitution probe, and - now - hand-crafted in-domain fresh inputs for the one crate the derived generators could not cover",
+    "remaining_boundaries": "with channel-handoff closed, two boundaries remain and are stated plainly: the U+FFFD substitution for lone-surrogate strings (unreachable by recorded cases, the built-in generator and the required sweeps) and tv-tune-rs's 17 generated-pyo3 argument-binding refusals (reachable only by direct wrong-arity calls; repairing means hand-written wrappers that refresh would clobber and that would push the crate past the gate's size ratio)"
+  },
+  "pairing": {
+    "writers": "coordinator (the generator, the runs and the summary update)",
+    "reviewer": "rust-anything fuzz 5.2.0 on toolchain 1.97"
+  },
+  "tests": {
+    "runner": "the coordinator's four seeded fuzz runs",
+    "result": "800/800 fresh cases byte-identical; no recording appended",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59). Closing a verification boundary is not a row promotion"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

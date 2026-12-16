@@ -61,9 +61,12 @@ cues). Both crates were exonerated, not "fixed".
    on recorded and generated inputs; they are not switched on anywhere, no
    public release, install, merge or platform acceptance follows. HOLD
    unchanged (guard `--require-ready` exit 3).
-2. **channel-handoff-rs has zero fresh-input coverage** — its two untyped
-   exports make every generator emit the recording's own 90-case corpus; its
-   proof is the recorded cases alone.
+2. **channel-handoff-rs's fresh-input coverage was thin and is now closed** —
+   its two untyped exports made every derived generator emit the recording's
+   own 90-case corpus, so CP166–CP170 could not generate fresh inputs for it;
+   CP172 closed the gap with a hand-crafted generator (real socket-path
+   spellings and real marker payloads with boundary values): 800 fresh cases
+   over four seeds, all byte-identical.
 3. **Lone-surrogate strings** — a str holding surrogates crosses as a marker
    and Rust's `String` cannot hold one, so the ports substitute U+FFFD
    (unreachable by recorded cases, the built-in generator and the required
