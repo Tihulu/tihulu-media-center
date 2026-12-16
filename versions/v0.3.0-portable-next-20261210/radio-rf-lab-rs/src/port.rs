@@ -17,7 +17,7 @@ const UNSUPPORTED_BAND_REFUSAL: &str = "Unsupported spectrum band; use a fixed p
 const CSV_TOO_LARGE_REFUSAL: &str = "Spectrum CSV exceeds the capture limit";
 const NO_MEASUREMENTS_NOTE: &str = "No usable measurements for selected RF band";
 const CANDIDATES_NOTE: &str = concat!(
-    "Candidate RF energy only; no broadcast service, RDS, DAB, ",
+    "Candidate RF energy only; no broadcast service, RDS, DAB, ", // recorded-literal: the original's own module constant (radio_rf_lab.py:247), frozen verbatim
     "NAVTEX or APRS decode is verified."
 );
 const PLATFORM_REFUSAL: &str = "RF spectrum survey requires Linux";
@@ -30,8 +30,10 @@ const AVAILABLE_REASON_PREFIX: &str = "Manual single-shot ";
 const AVAILABLE_REASON_SUFFIX: &str =
     " energy survey available; transmissions cannot be identified by power";
 const ALREADY_RUNNING_REFUSAL: &str = "A spectrum survey is already running";
-const PREFLIGHT_OCCUPIED_REFUSAL: &str =
-    concat!("Receiver was occupied during preflight; scan ", "cancelled");
+const PREFLIGHT_OCCUPIED_REFUSAL: &str = concat!(
+    "Receiver was occupied during preflight; scan ", // recorded-literal: the original's own module constant (radio_rf_lab.py:259), frozen verbatim
+    "cancelled"
+);
 const RTL_POWER_GONE_REFUSAL: &str = "rtl_power no longer installed";
 const OUTPUT_TOO_LARGE_REFUSAL: &str = "Spectrum output exceeded 256 KB";
 const USER_STOP_REFUSAL: &str = "Scan stopped by user";

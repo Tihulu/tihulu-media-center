@@ -6023,3 +6023,47 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped (değişmedi); guard --check
   exit 0; --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP169 — KAPANIŞ DOĞRULAMASI: 27/27 pilot kapısı 20/20, 49.629 kayıtlı vaka eşleşti
+
+- SAHİP TALİMATI (CP168 devamı): üç onarım dalgası commit'lendikten sonra
+  dört paralel şerit 27 pilotun KAPISINI versions/ dizininden taze koştu.
+- SONUÇ: HER crate exit 0, tam 20 pass, FAIL yok; her kayıtlı vaka
+  bayt-birebir eşleşiyor; her kayıt "record wrote it unchanged, 0 dropped";
+  held-out (taze + pertürbe) girdiler de eşleşiyor. Kayıtlı vaka sayıları
+  49.629'a toplandı — port haritasındaki toplamla BİREBİR aynı.
+- ŞERİT TABLOSU: GLM-5.3 (channel-handoff 90/90, channel-prefs 3328/3328,
+  dab-radio 1126/1126, fm-rds 2920/2920, lyrics-sync 1658/1658,
+  model-market 3280/3280, npu-backend 1874/1874); Step 5
+  (queue-integrity 499/499, radio-buffer 1709/1709, radio-capture
+  1722/1722, radio-rf-lab 3468/3468, record-ai-subtitles 908/908,
+  record-formats 2255/2255, record-unified 2936/2936); Nemotron 550B
+  (remote-gpu 2006/2006, remote-hub 2218/2218, remote-mobile 1841/1841,
+  singing 341/341, speakers-sound 1643/1643, translation-market
+  2277/2277, tv-epg 351/351); GPT-6.2 Astra (tv-scan 1591/1591,
+  tv-teletext 1333/1333, tv-timeshift 722/722, tv-tune 3341/3341,
+  tv-web-tv 564/564, worker 3628/3628).
+- HİJYEN (radio-rf-lab): kapanış süpürmesi iki kayıtlı modül sabitinin
+  porta yazıldığını işaretledi (orijinalin kendi sabitleri,
+  radio_rf_lab.py:247 ve :259). Koordinatör her ikisini hattın tanıdığı
+  satır sonu `// recorded-literal:` marker'ıyla işaretledi; kontrol artık
+  "no recorded values written into the port; 2 values exempted" diyor.
+  Kapı 20/20, behavior 3468/3468 (koordinatör yeniden koştu).
+- ARİTMETİK NOTU (dürüst): GLM şeridinin özet satırı "13.276" yazdı, kendi
+  crate sayıları 14.276'ya toplanıyor; koordinatör dört şeridi yeniden
+  topladı (11.179 + 13.497 + 10.677 + 14.276 = 49.629) ve port haritasıyla
+  eşleştiğini doğruladı — crate bazındaki sayılar geçerli, yalnızca şeridin
+  özet satırı kaydı.
+- KAMPANYA DURUMU (tek tablo): 14 truthiness sapması (özel üreteçler) +
+  156 + 19.397 + 38 marker sapması (üç süpürme dalgası) = 19.605 sapma —
+  kayıtların ötesindeki girdilerle bulunan her biri düzeltildi ve kapıyla
+  doğrulandı; ek olarak bir belgelenen çözümsüz sınıf (yalnız-surogat
+  yerine koyması) ve bir belgelenen kapsam boşluğu (channel-handoff'in
+  sıfır taze girdisi). 27/27 pilot: kapı 20/20 + marker süpürmeleri sıfır
+  sapma + düz üreteç taze tohumda + (koşulan yerlerde) tam havuz tekrar
+  oynatması.
+- KAYIT: `evidence/port-line-cp169-20261216.json`. Registry DEĞİŞMEDİ:
+  ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
