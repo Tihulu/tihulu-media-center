@@ -264,6 +264,14 @@ fn py_iter(v: &Value) -> Result<Vec<Value>, String> {
                 .and_then(Value::as_array)
                 .cloned()
                 .unwrap_or_default()),
+            // A set iterates its items (CP170 deep probe: the port refused
+            // the set, while the original's loop simply yields none for an
+            // empty one and the post-loop code runs).
+            Some("$set") => Ok(o
+                .get("$set")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default()),
             _ => Err(format!(
                 "TypeError: '{}' object is not iterable",
                 type_name(v)
@@ -291,6 +299,11 @@ fn py_index<'a>(v: &'a Value, key: &str) -> Result<&'a Value, String> {
         }
         Value::Object(o) if o.len() == 1 && o.contains_key("$tuple") => {
             Err("TypeError: tuple indices must be integers or slices, not str".to_string())
+        }
+        // A bytes value is subscriptable by int, so the interpreter refuses
+        // the string index by its own message (CP170 deep probe).
+        Value::Object(o) if o.len() == 1 && o.contains_key("$bytes") => {
+            Err("TypeError: byte indices must be integers or slices, not str".to_string())
         }
         other => Err(format!(
             "TypeError: '{}' object is not subscriptable",
@@ -936,6 +949,9 @@ pub fn whisper_entry(entry: Value) -> Result<Value, String> {
 pub fn is_non_speech_marker(text: Value) -> Result<bool, String> {
     let trimmed = match &text {
         Value::String(s) => py_strip(s),
+        // A bytes value strips in Python too, but never equals the str
+        // marker (CP170 deep probe).
+        Value::Object(o) if o.len() == 1 && o.contains_key("$bytes") => return Ok(false),
         // A lone surrogate is a str, and never the marker.
         Value::Object(_) if is_surrogate(&text) => return Ok(false),
         other => {

@@ -1332,6 +1332,14 @@ pub fn subtitle_content(
         let language = py_index(&row, "original_language")?;
         let marker = match &language {
             Value::String(s) => s.to_uppercase(),
+            // A bytes value upper-cases in Python too, and the frozen
+            // concatenation then refuses it (CP170 deep probe: the port
+            // fabricated the AttributeError instead).
+            Value::Object(o) if o.len() == 1 && o.contains_key("$bytes") => {
+                return Err(
+                    "TypeError: can only concatenate str (not \"bytes\") to str".to_string()
+                );
+            }
             other => {
                 return Err(format!(
                     "AttributeError: '{}' object has no attribute 'upper'",

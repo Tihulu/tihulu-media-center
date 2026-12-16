@@ -450,20 +450,20 @@ fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
     }
 }
 
-/// Python `left + suffix` where the frozen suffix is a str: a str
-/// concatenates, a list spells the interpreter's concatenation refusal named
-/// for the left value, and every other left operand raises the operand
-/// TypeError.
+/// Python `left + suffix` with a fixed string right operand.
 fn concat_suffix(left: &Value, suffix: &str) -> Result<String, String> {
     match left {
         Value::String(s) => Ok(format!("{}{}", s, suffix)),
         Value::Array(_) => {
             Err("TypeError: can only concatenate list (not \"str\") to list".to_string())
         }
-        other => Err(format!(
-            "TypeError: unsupported operand type(s) for +: '{}' and 'str'",
-            type_name(other)
-        )),
+        other => match type_name(other).as_str() {
+            "tuple" => Err("TypeError: can only concatenate tuple (not \"str\") to tuple".into()),
+            "bytes" => Err("TypeError: can't concat str to bytes".into()),
+            name => Err(format!(
+                "TypeError: unsupported operand type(s) for +: '{name}' and 'str'"
+            )),
+        },
     }
 }
 
@@ -584,18 +584,31 @@ pub fn nothing_recordable(
     Ok(json!(!truthy(&url_ok) || !truthy(&playing)))
 }
 
+/// Python bytes.strip() removes only the six ASCII whitespace bytes.
+fn bytes_strip_empty(v: &Value) -> Option<bool> {
+    let object = v.as_object()?;
+    if object.len() != 1 {
+        return None;
+    }
+    let bytes = object.get("$bytes")?.as_array()?;
+    Some(
+        bytes
+            .iter()
+            .all(|b| matches!(b.as_u64(), Some(9..=13 | 32))),
+    )
+}
+
 /// Port of `folder_usable` (`record_unified.py:257`).
 pub fn folder_usable(
     folder: serde_json::Value,
     mkpath_ok: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
-    // The frozen guard reads the folder's `.strip()`: a truthy non-str is
-    // refused by the interpreter's AttributeError.
     if !truthy(&folder) {
         return Ok(json!(false));
     }
-    let text = match &folder {
-        Value::String(s) => s.clone(),
+    let blank = match &folder {
+        Value::String(s) => s.trim().is_empty(),
+        bytes if let Some(empty) = bytes_strip_empty(bytes) => empty,
         other => {
             return Err(format!(
                 "AttributeError: '{}' object has no attribute 'strip'",
@@ -603,10 +616,7 @@ pub fn folder_usable(
             ));
         }
     };
-    if text.trim().is_empty() {
-        return Ok(json!(false));
-    }
-    Ok(json!(truthy(&mkpath_ok)))
+    Ok(json!(!blank && truthy(&mkpath_ok)))
 }
 
 /// Port of `capture_kind` (`record_unified.py:264`).
@@ -882,18 +892,31 @@ pub fn error_tail(
         Value::String(s) => s.clone(),
         _ => return Ok(json!("")),
     };
-    // The frozen `text[-limit:]`: a None limit is the unary-minus refusal,
-    // a non-int limit the slice-index refusal, and a bool is the int it is.
-    if limit.is_null() {
-        return Err("TypeError: bad operand type for unary -: 'NoneType'".to_string());
-    }
+    // Negation runs before the slice checks its index type.
     if !is_int(&limit) {
+        if num(&limit).is_none() {
+            return Err(format!(
+                "TypeError: bad operand type for unary -: '{}'",
+                type_name(&limit)
+            ));
+        }
         return Err(
             "TypeError: slice indices must be integers or None or have an __index__ method"
                 .to_string(),
         );
     }
-    let limit = int_of(&limit).unwrap_or(0);
+    // Out-of-range integers still clip to the appropriate end of the string.
+    let limit = int_of(&limit).unwrap_or_else(|| {
+        if limit
+            .get("$int")
+            .and_then(Value::as_str)
+            .is_some_and(|s| s.starts_with('-'))
+        {
+            i64::MIN
+        } else {
+            i64::MAX
+        }
+    });
     let chars: Vec<char> = text.chars().collect();
     let tail = if limit == 0 {
         // -0 is 0, so the slice reads the whole text, exactly as the
@@ -903,16 +926,24 @@ pub fn error_tail(
         let start = chars.len().saturating_sub(limit as usize);
         chars[start..].iter().collect::<String>()
     } else {
-        let cut = (chars.len() as i64 + limit).max(0) as usize;
-        chars[..cut].iter().collect::<String>()
+        chars
+            .iter()
+            .skip(limit.unsigned_abs() as usize)
+            .collect::<String>()
     };
     Ok(json!(tail))
 }
 
 /// Port of `targets_allowed` (`record_unified.py:434`).
 pub fn targets_allowed(targets: serde_json::Value) -> Result<serde_json::Value, String> {
-    // The frozen `(targets or "").strip()`: a truthy non-str is refused by
-    // the interpreter's AttributeError.
+    if let Some(blank) = bytes_strip_empty(&targets) {
+        return if blank {
+            Ok(json!(true))
+        } else {
+            // bytes.split(",") requires a bytes-like separator.
+            Err("TypeError: a bytes-like object is required, not 'str'".into())
+        };
+    }
     let text = match truthy(&targets) {
         true => match &targets {
             Value::String(s) => s.clone(),

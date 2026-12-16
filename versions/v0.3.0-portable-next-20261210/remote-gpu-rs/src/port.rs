@@ -619,8 +619,8 @@ fn py_len(v: &Value) -> Result<usize, String> {
         Value::String(s) => Ok(s.chars().count()),
         Value::Array(a) => Ok(a.len()),
         Value::Object(_) if crate::pyconv::special_float(v).is_none() => match marker_key(v) {
-            Some("$bytes") => Ok(marker_bytes(v).unwrap_or_default().len()),
-            Some("$dict") | None => Ok(v.as_object().map(Map::len).unwrap_or(0)),
+            Some("$bytes" | "$tuple" | "$set" | "$dict") => Ok(marker_items(v).map_or(0, Vec::len)),
+            None => Ok(v.as_object().map(Map::len).unwrap_or(0)),
             _ => Err(format!(
                 "TypeError: object of type '{}' has no len()",
                 type_name(v)
@@ -1661,34 +1661,15 @@ pub fn authorize(
 /// Python `hmac.compare_digest(authorization, expected)` over the value shapes
 /// this surface hands over, with the interpreter's refusals.
 fn compare_digest(authorization: &Value, expected: &str) -> Result<Value, String> {
-    match marker_key(authorization) {
-        Some("$bytes") => {
-            let bytes = marker_bytes(authorization).unwrap_or_default();
-            if bytes.len() != expected.len() {
-                return Ok(json!(false));
-            }
-            let mut same = 0u8;
-            for (index, byte) in bytes.iter().enumerate() {
-                same |= byte ^ expected.as_bytes()[index];
-            }
-            Ok(json!(same == 0))
-        }
-        _ => match authorization {
-            Value::String(text) => {
-                if !text.is_ascii() || !expected.is_ascii() {
-                    return Err(
-                        "TypeError: comparing strings with non-ASCII characters is not supported"
-                            .to_string(),
-                    );
-                }
-                Ok(json!(text == expected))
-            }
-            other => Err(format!(
-                "TypeError: unsupported operand types(s) or combination of types: '{}' and 'str'",
-                type_name(other)
-            )),
-        },
-    }
+    pyo3::Python::attach(|py| {
+        let header = crate::pyconv::ToPy::into_py(authorization.clone(), py)
+            .map_err(|error| interpreter_error(&error))?;
+        py.import("hmac")
+            .and_then(|module| module.call_method1("compare_digest", (header, expected)))
+            .and_then(|result| result.extract::<bool>())
+            .map(Value::Bool)
+            .map_err(|error| interpreter_error(&error))
+    })
 }
 
 /// Port of `worker_error_payload` (`remote_gpu.py:529`).
@@ -1799,8 +1780,7 @@ fn cuda_model_boundary() -> Value {
 /// The frozen body classification: JSON, an object, a string audio, the bounded
 /// even PCM and the frozen language rule, each with its own refusal.
 fn classify_worker_body(body: &Value, length: i64) -> Result<Value, String> {
-    let chunk = slice_head(body, length)?;
-    let item = match json_loads(&chunk) {
+    let item = match slice_head(body, length).and_then(|chunk| json_loads(&chunk)) {
         Ok(item) => item,
         Err(error) => return worker_422(&error),
     };
@@ -1853,9 +1833,19 @@ fn slice_head(body: &Value, length: i64) -> Result<Value, String> {
             let taken: Vec<u8> = bytes.iter().take(count).copied().collect();
             Ok(json!({"$bytes": taken}))
         }
+        Value::Object(_) if marker_key(body) == Some("$tuple") => {
+            let items = marker_items(body).map(Vec::as_slice).unwrap_or_default();
+            Ok(json!({"$tuple": &items[..count.min(items.len())]}))
+        }
         Value::Array(items) => {
             let taken: Vec<Value> = items.iter().take(count).cloned().collect();
             Ok(json!(taken))
+        }
+        // A dict, the $dict marker or a plain one, is subscripted by hash,
+        // and a slice key is the interpreter's KeyError (CP170 deep probe:
+        // the port answered the subscript refusal instead).
+        Value::Object(_) if matches!(marker_key(body), None | Some("$dict")) => {
+            Err(format!("KeyError: slice(None, {}, None)", length))
         }
         other => Err(format!(
             "TypeError: '{}' object is not subscriptable",

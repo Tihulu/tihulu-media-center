@@ -352,13 +352,6 @@ pub fn voice_prediction(probabilities: Value, age_score: Value) -> Decision<Valu
     )
 }
 const KINDS: [&str; 5] = ["music", "hum", "applause", "laughter", "noise"];
-fn unhashable(value: &Value) -> Option<&str> {
-    match typename(value) {
-        name @ ("list" | "dict" | "set") => Some(name),
-        "tuple" => seq(value)?.iter().find_map(unhashable),
-        _ => None,
-    }
-}
 fn prefix(events: &Value, language: &Value) -> Decision<String> {
     let Some(rows) = events.as_array() else {
         return Ok(String::new());
@@ -383,8 +376,18 @@ fn prefix(events: &Value, language: &Value) -> Decision<String> {
     let mut tags = Vec::new();
     for row in rows.iter().take(5) {
         let kind = field(row, "type");
-        if let Some(ty) = unhashable(kind) {
-            return Err(format!("TypeError: unhashable type: '{ty}'"));
+        // Match Python's `kind not in VALID_SOUND_EVENTS` where VALID_SOUND_EVENTS is a frozenset:
+        // - set (any): returns False, so condition is True → continue (skip row)
+        // - dict/list: raises TypeError → propagate error
+        // - bytes/tuple: hashable, returns False → continue (skip row)
+        // - str: normal lookup
+        match typename(kind) {
+            "set" => continue, // Python: set in frozenset returns False
+            "dict" | "list" => {
+                // Python: raises TypeError
+                return Err(format!("TypeError: unhashable type: '{}'", typename(kind)));
+            }
+            _ => {} // bytes, tuple, str, etc. fall through to normal comparison
         }
         let Some(index) = KINDS.iter().position(|k| kind == k) else {
             continue;

@@ -6067,3 +6067,57 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
   --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP170 — DERİN YER DEĞİŞTİRME SINAMASI: 27/27 pilot temiz (2.154.612 karşılaştırma)
+
+- SAHİP TALİMATI (CP169 devamı): kapıların ötesinde yeni bir doğrulama
+  katmanı eklendi — kayıtlı her vakanın her İÇ İÇE yoluna her marker'ı
+  yerleştiren derin probe (/tmp/opencode/verify-round/deep_probe.py).
+- YÖNTEM: kayıtlı vaka + her argümanın her iç yolunda marker yerleştirme
+  (boş ve birkaç dolu), iki tarafa KOPYA ile çağrı, değer/hata metni/stdout
+  karşılaştırması. worker-rs ile doğrulandı, sonra 27 pilotun tamamı
+  --max 200000 ile koşuldu: 2.154.612 KARŞILAŞTIRMA, HER crate'de sıfır
+  sapma.
+- BULUNAN VE DÜZELTENLER (~1.600 sapma, 10 crate): pyo3 sınırlarında
+  erken red (worker, tv-tune, record-unified); bytes'ta VAR OLAN Python
+  metotları için uydurma AttributeError (record-unified, record-ai-subtitles,
+  worker); **-mapping anahtar kelime hatalarının birebir çoğaltımı (tv-tune:
+  "got an unexpected keyword argument" / "missing 5 required keyword-only
+  arguments" donmu imza sırasıyla); dict üzerinde slice anahtarının
+  KeyError'u (remote-gpu: KeyError: slice(None, 17, None)); dict.update'un
+  uzunluk ValueError'u (remote-mobile); hash'lenemeyen olay tipinin
+  varsayılana düşmesi (speakers-sound); tip başına concat reddi
+  (record-unified); regex'in bytes reddi metni (record-formats);
+  marker-farkında py_get (tv-tune); marker-şekilli dict'i erken çözen
+  pyconv girdi katmanı (remote-hub, lyrics-sync).
+- ONARANLAR: koordinatör (worker, record-ai-subtitles, remote-gpu slice
+  KeyError, remote-mobile dict-update), GPT-6.2 Astra (record-unified,
+  remote-gpu, record-formats), Nemotron 550B (speakers-sound,
+  remote-mobile), Step 5 Preview (tv-tune), GLM-5.3 Flash (lyrics-sync,
+  remote-hub).
+- PROBE'NİN İKİ KENDİ HATASI (yanlış sapma üretti, düzeltildi, belgelendi):
+  (1) iki taraf AYNI değiştirilebilir argümanlarla çağrılıyordu — orijinal
+  yerinde değiştirince (channel-prefs'in toggle/swap'ı) port çoktan
+  değişmiş durumda çalışıyordu; 178 HAYALET sapma. Kopya ile birlikte
+  channel-prefs 135.637/135.637 temiz. (2) decoders $float/$path'i ve
+  enc şeffaf objeleri kaydedicinin KURALIYLA ({"$repr": sınıf adı,
+  "text": str(v)}) karşılaştırmıyordu — lyrics-sync'in 174 sarmalayıcı
+  satırı bu konvansiyon boşluğuydu; 26 satır daha orijinalin
+  PYTHONHASHSEED bağımlı eşit-zaman sırasıydı (farklı tohumlarla
+  kanıtlandı). İki crate bu bulgularla ROSSE çıktı, onarılmadı.
+- DOĞRULAMA (koordinatör hepsini tekrar koştu): kapı 20/20 exit 0 ve kayıtlı
+  vakaların tamamı eşleşiyor (worker 3628/3628, record-unified 2936/2936,
+  speakers-sound 1643/1643, remote-mobile 1841/1841, remote-gpu
+  2006/2006, record-formats 2255/2255, tv-tune 3341/3341, lyrics-sync
+  1658/1658, remote-hub 2218/2218, record-ai-subtitles 908/908); derin
+  probe 200.000 bütçede sıfır sapma; düz üreteç taze tohumda temiz.
+- AÇIK SINIRLAR (üçü de dürüstçe yazıldı): channel-handoff'in sıfır taze
+  kapsamı; yalnız-surogat str'lerde U+FFFD yerine koyması; tv-tune'un
+  üretilmiş pyo3 katmanındaki 17 argüman bağlama reddi (çoğul/tekil,
+  "-only" yokluğu) — yalnızca doğrudan yanlış aritide çağrılarla
+  erişilebilir, onarımı refresh tarafından ezilir ve boyut oranını aşar.
+- KAYIT: `evidence/deep-substitution-cp170-20261216.json`. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

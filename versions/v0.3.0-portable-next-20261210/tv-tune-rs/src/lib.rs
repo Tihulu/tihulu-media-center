@@ -16,20 +16,29 @@ pub mod pynum;
 #[allow(unused_imports)]
 use pynum::Num;
 
-/// Python's "and"-joined list of quoted names for a binding error.
-fn listed_names(names: &[&str]) -> String {
+/// Python's "and"-joined list of quoted names for a binding error: the
+/// interpreter spells three or more with the comma before the "and" too.
+pub(crate) fn listed_names(names: &[&str]) -> String {
     let quoted: Vec<String> = names.iter().map(|name| format!("'{}'", name)).collect();
     match quoted.split_last() {
         None => String::new(),
         Some((last, [])) => last.clone(),
-        Some((last, head)) => format!("{} and {}", head.join(", "), last),
+        Some((last, head)) => {
+            if head.len() == 1 {
+                format!("{} and {}", head.join(", "), last)
+            } else {
+                format!("{}, and {}", head.join(", "), last)
+            }
+        }
     }
 }
 
 /// Python's argument binding for a ported surface. The recording keeps an
 /// absent optional argument apart from an explicit `None`, because the frozen
 /// defaults are not `None`'s behaviour, so every parameter is bound by name
-/// and the frozen default fills only the absent ones.
+/// and the frozen default fills only the absent ones. `keyword_only` names
+/// the parameters that stand after the frozen `*`: they are bound by name
+/// only, exactly as the interpreter binds them.
 fn bind_args(
     args: &Bound<'_, pyo3::types::PyTuple>,
     kwargs: Option<&Bound<'_, pyo3::types::PyDict>>,
@@ -37,26 +46,40 @@ fn bind_args(
     params: &[&str],
     required: &[usize],
     defaults: &[serde_json::Value],
-    keyword_only: bool,
+    keyword_only: &[usize],
 ) -> Result<Vec<serde_json::Value>, String> {
     let mut slots: Vec<Option<serde_json::Value>> = vec![None; params.len()];
     let given = args.len();
-    if keyword_only && given > 0 {
+    let given_word = if given == 1 { "was" } else { "were" };
+    // The interpreter's own positional capacity: every parameter that is not
+    // keyword-only, and how many of those are required.
+    let positional = params.len() - keyword_only.len();
+    let required_positional = required
+        .iter()
+        .filter(|index| !keyword_only.contains(index))
+        .count();
+    if positional == 0 && given > 0 {
         return Err(format!(
             "TypeError: {}() takes 0 positional arguments but {} {} given",
-            name,
-            given,
-            if given == 1 { "was" } else { "were" }
+            name, given, given_word
         ));
     }
-    if !keyword_only && given > params.len() {
+    if given > positional {
+        // A capacity with no optional positional parameter is spelled as one
+        // number; with one, as the interpreter's "from ... to ...".
+        if required_positional == positional {
+            return Err(format!(
+                "TypeError: {}() takes {} positional argument{} but {} {} given",
+                name,
+                positional,
+                if positional == 1 { "" } else { "s" },
+                given,
+                given_word
+            ));
+        }
         return Err(format!(
             "TypeError: {}() takes from {} to {} positional arguments but {} {} given",
-            name,
-            required.len(),
-            params.len(),
-            given,
-            if given == 1 { "was" } else { "were" }
+            name, required_positional, positional, given, given_word
         ));
     }
     for (position, value) in args.iter().enumerate() {
@@ -85,18 +108,25 @@ fn bind_args(
             slots[slot] = Some(crate::pyconv::FromPy::from_py(&value)?);
         }
     }
-    let missing: Vec<&str> = required
-        .iter()
-        .copied()
-        .filter(|index| slots[*index].is_none())
-        .map(|index| params[index])
-        .collect();
+    let missing_of = |only_keyword_only: bool| -> Vec<&str> {
+        required
+            .iter()
+            .filter(|index| {
+                keyword_only.contains(index) == only_keyword_only && slots[**index].is_none()
+            })
+            .map(|index| params[*index])
+            .collect()
+    };
+    // The interpreter reports the missing positional arguments first, and
+    // only then the missing keyword-only ones.
+    let (missing, kind) = if !missing_of(false).is_empty() {
+        (missing_of(false), "positional")
+    } else if !missing_of(true).is_empty() {
+        (missing_of(true), "keyword-only")
+    } else {
+        (Vec::new(), "")
+    };
     if !missing.is_empty() {
-        let kind = if keyword_only {
-            "keyword-only"
-        } else {
-            "positional"
-        };
         return Err(format!(
             "TypeError: {}() missing {} required {} argument{}: {}",
             name,
@@ -607,7 +637,7 @@ fn frontend_refusal_message_py(
         ],
         &[0, 1, 2],
         &[serde_json::Value::Null, json!([])],
-        false,
+        &[],
     )
     .map_err(crate::error)?;
     frontend_refusal_message_inner(
@@ -730,7 +760,7 @@ fn marker_name_for_socket_py(
         &["socket_path", "absolute_path"],
         &[0],
         &[serde_json::Value::Null],
-        false,
+        &[],
     )
     .map_err(crate::error)?;
     marker_name_for_socket_inner(
@@ -816,7 +846,9 @@ fn observe_owner_marker_py(
         &["socket_path", "marker_bytes", "absolute_path", "file_facts"],
         &[0, 1],
         &[serde_json::Value::Null, serde_json::Value::Null],
-        false,
+        // The frozen `*, absolute_path=None, file_facts=None`: both are
+        // keyword-only, so the surface takes two positional arguments.
+        &[2, 3],
     )
     .map_err(crate::error)?;
     observe_owner_marker_inner(

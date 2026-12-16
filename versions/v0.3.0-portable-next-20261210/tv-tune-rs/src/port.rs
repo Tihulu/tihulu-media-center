@@ -557,6 +557,145 @@ fn is_bool(v: &Value) -> bool {
     matches!(v, Value::Bool(_))
 }
 
+/// The recorder's marker key of a value that stands for one, if any: a
+/// one-key mapping whose key is not a marker is a plain dict with that key,
+/// so only a `$`-key counts.
+fn marker_key(v: &Value) -> Option<&str> {
+    match v {
+        Value::Object(o) if o.len() == 1 => o.keys().next().map(String::as_str),
+        _ => None,
+    }
+}
+
+/// Python `isinstance(x, dict)`: a plain mapping, or the recorder's `$dict`
+/// marker for a mapping whose keys are not all strings. Every other marker
+/// stands for a Python value that is NOT a mapping (bytes, tuple, set, str,
+/// a number, a path, an instance), and the frozen surface never reads one of
+/// those as a dict.
+fn is_dict(v: &Value) -> bool {
+    match v {
+        Value::Object(_) => match marker_key(v) {
+            Some(key) => !key.starts_with('$') || key == "$dict",
+            None => true,
+        },
+        _ => false,
+    }
+}
+
+/// The entries of a mapping, in the order Python iterates them. The recorder
+/// writes a mapping whose keys are not all strings as its `$dict` pairs.
+fn dict_entries(v: &Value) -> Vec<(Value, Value)> {
+    match v {
+        Value::Object(o) => match marker_key(v) {
+            Some("$dict") => o
+                .get("$dict")
+                .and_then(Value::as_array)
+                .map(|pairs| {
+                    pairs
+                        .iter()
+                        .filter_map(|pair| match pair.as_array().map(Vec::as_slice) {
+                            Some([key, value]) => Some((key.clone(), value.clone())),
+                            _ => None,
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            _ => o
+                .iter()
+                .map(|(key, value)| (json!(key.clone()), value.clone()))
+                .collect(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+/// Python `row.get(key)`: a mapping answers the key's value, and every other
+/// type raises the interpreter's `AttributeError`, spelled with the value's
+/// own Python type name — the frozen surface never guesses a mapping.
+fn py_get(row: &Value, key: &str) -> Result<Option<Value>, String> {
+    match row {
+        Value::Object(_) => match marker_key(row) {
+            // A recorder marker stands for a Python value that is not a
+            // mapping (bytes, tuple, set, str, a number, a path...), so its
+            // `.get` is the interpreter's refusal, by its own type.
+            Some(marker) if marker.starts_with('$') && marker != "$dict" => Err(format!(
+                "AttributeError: '{}' object has no attribute 'get'",
+                type_name(row)
+            )),
+            _ => Ok(dict_entries(row)
+                .into_iter()
+                .find(|(k, _)| k.as_str() == Some(key))
+                .map(|(_, value)| value)),
+        },
+        other => Err(format!(
+            "AttributeError: '{}' object has no attribute 'get'",
+            type_name(other)
+        )),
+    }
+}
+
+/// The frozen keyword-only parameter names of `marker_read_allowed`, in the
+/// frozen signature order: the order the interpreter lists them in when it
+/// reports the missing ones.
+const MARKER_READ_PARAMS: [&str; 5] = [
+    "regular_file",
+    "symlink",
+    "owner_uid",
+    "expected_uid",
+    "size",
+];
+
+/// Python's `marker_read_allowed(**file_facts)` binding, spelled as the
+/// interpreter spells each refusal, in the interpreter's own order:
+/// 1. the value after `**` must be a mapping;
+/// 2. its keys must be strings;
+/// 3. an unexpected keyword is refused before a missing one;
+/// 4. a missing keyword-only argument is listed in signature order.
+fn unpack_marker_read_allowed(facts: &Value) -> Result<Vec<Value>, String> {
+    if !is_dict(facts) {
+        return Err(format!(
+            "TypeError: tv_tune.marker_read_allowed() argument after ** must be a mapping, not {}",
+            type_name(facts)
+        ));
+    }
+    let entries = dict_entries(facts);
+    if entries
+        .iter()
+        .any(|(key, _)| !matches!(key, Value::String(_)))
+    {
+        return Err("TypeError: keywords must be strings".to_string());
+    }
+    let mut bound: Vec<Option<Value>> = vec![None; MARKER_READ_PARAMS.len()];
+    for (key, value) in entries {
+        // INFALLIBLE: every key is a String: checked just above
+        let key = key.as_str().expect("string key checked");
+        match MARKER_READ_PARAMS.iter().position(|param| *param == key) {
+            Some(index) => bound[index] = Some(value),
+            None => {
+                return Err(format!(
+                    "TypeError: marker_read_allowed() got an unexpected keyword argument '{}'",
+                    key
+                ));
+            }
+        }
+    }
+    let missing: Vec<&str> = MARKER_READ_PARAMS
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| bound[*index].is_none())
+        .map(|(_, name)| *name)
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "TypeError: marker_read_allowed() missing {} required keyword-only argument{}: {}",
+            missing.len(),
+            if missing.len() == 1 { "" } else { "s" },
+            crate::listed_names(&missing)
+        ));
+    }
+    Ok(bound.into_iter().flatten().collect())
+}
+
 // ---------------------------------------------------------------------------
 // Placeholder rendering (ported from tv_tune.py)
 // ---------------------------------------------------------------------------
@@ -643,23 +782,32 @@ pub fn targeted_transponders() -> Result<Value, String> {
 
 /// Port of `_device_present` helper (`tv_tune.py:415`).
 fn device_present(entry: &Value) -> bool {
-    if !matches!(entry, Value::Object(_)) {
+    // The frozen `isinstance(entry, dict)` gate: a value that is not a
+    // mapping has no device entry at all, and its `.get` is never read.
+    if !is_dict(entry) {
         return false;
     }
-    entry.get("device").is_some_and(|v| !v.is_null())
+    match py_get(entry, "device") {
+        Ok(Some(v)) => !v.is_null(),
+        _ => false,
+    }
 }
 
 /// Port of `_configured_source_name` helper (`tv_tune.py:433`).
 fn configured_source_name(configured: &Value) -> Option<String> {
-    if let Value::String(s) = configured {
-        Some(s.clone())
-    } else if let Value::Object(o) = configured {
-        o.get("name")
-            .and_then(|v| v.as_str())
-            .map(|s| s.to_string())
-    } else {
-        None
+    // A configured source is its plain name string, or an object carrying a
+    // `name` key; anything else — including an empty or absent name — has no
+    // usable source name.
+    if type_name(configured) == "str" {
+        return Some(py_str(configured));
     }
+    if is_dict(configured)
+        && let Ok(Some(name)) = py_get(configured, "name")
+        && type_name(&name) == "str"
+    {
+        return Some(py_str(&name));
+    }
+    None
 }
 
 /// Port of `connected_frontend_count` (`tv_tune.py:422`).
@@ -677,17 +825,14 @@ pub fn usable_source_names(device_configs: Value) -> Result<Value, String> {
         if !device_present(&entry) {
             continue;
         }
-        let configs = entry.get("configs");
-        let configs_iter = match configs {
-            Some(Value::Array(a)) => a.clone(),
-            Some(Value::Object(_)) => {
-                // Treat as iterable - configs is Some here
-                // INFALLIBLE: configs is Some because we matched Some(Value::Object(_))
-                match py_iter(configs.expect("configs is Some")) {
-                    Ok(v) => v,
-                    Err(_) => continue,
-                }
-            }
+        // `entry.get("configs", ())`: the frozen default is an empty tuple,
+        // and only a list or a tuple is ever walked.
+        let configs = py_get(&entry, "configs")?.unwrap_or_else(|| json!([]));
+        let configs_iter = match &configs {
+            Value::Array(a) => a.clone(),
+            // A tuple iterates its items; every other type (a mapping, a set,
+            // a string, a number) skips the device entirely.
+            value if type_name(value) == "tuple" => py_iter(value)?,
             _ => continue,
         };
         for configured in configs_iter {
@@ -966,23 +1111,10 @@ pub fn marker_read_allowed(
 
 /// Port of `tune_marker_identity` (`tv_tune.py:676`).
 pub fn tune_marker_identity(raw: Value) -> Result<Value, String> {
-    // The raw value must be bytes or bytearray
+    // The frozen `isinstance(raw, (bytes, bytearray))` gate: a str, a list or
+    // any other type is refused before the grammar is read, never coerced.
     let bytes: Vec<u8> = match &raw {
-        Value::String(s) => s.as_bytes().to_vec(),
-        Value::Array(a) => {
-            // Try to convert array of numbers to bytes
-            let mut result = Vec::new();
-            for item in a {
-                if let Some(n) = item.as_u64() {
-                    result.push(n as u8);
-                } else {
-                    return Ok(Value::Null);
-                }
-            }
-            result
-        }
         Value::Object(o) if o.len() == 1 && o.get("$bytes").is_some() => {
-            // Handle the $bytes marker
             let inner = o.get("$bytes").unwrap();
             if let Value::Array(arr) = inner {
                 let mut result = Vec::new();
@@ -1050,20 +1182,18 @@ pub fn observe_owner_marker(
         return Ok(Value::Null);
     }
 
-    if let Some(facts) = file_facts.filter(|value| type_name(value) != "NoneType") {
-        let kind = type_name(&facts);
-        if kind != "dict" {
-            return Err(format!(
-                "TypeError: tv_tune.marker_read_allowed() argument after ** must be a mapping, not {kind}"
-            ));
-        }
-        let regular = facts.get("regular_file").cloned().unwrap_or(json!(false));
-        let symlink = facts.get("symlink").cloned().unwrap_or(json!(false));
-        let owner_uid = facts.get("owner_uid").cloned().unwrap_or(json!(0));
-        let expected_uid = facts.get("expected_uid").cloned().unwrap_or(json!(0));
-        let size = facts.get("size").cloned().unwrap_or(json!(0));
-
-        let allowed = marker_read_allowed(regular, symlink, owner_uid, expected_uid, size)?;
+    if let Some(facts) = file_facts.filter(|value| !value.is_null()) {
+        // The frozen `marker_read_allowed(**file_facts)`: the interpreter's
+        // own `**` binding decides, and it answers the missing-required and
+        // unexpected-keyword refusals itself rather than a default.
+        let bound = unpack_marker_read_allowed(&facts)?;
+        let allowed = marker_read_allowed(
+            bound[0].clone(),
+            bound[1].clone(),
+            bound[2].clone(),
+            bound[3].clone(),
+            bound[4].clone(),
+        )?;
         if !py_bool(&allowed) {
             return Ok(Value::Null);
         }
@@ -1158,23 +1288,19 @@ pub fn local_tv_url_allowed(value: Value) -> Result<Value, String> {
 
 /// Port of `channel_entries_allowed` (`tv_tune.py:761`).
 pub fn channel_entries_allowed(payload: Value) -> Result<Value, String> {
-    // Validate payload structure
-    let (version, channels) = match &payload {
-        Value::Object(o) => {
-            let version = o.get("version").cloned().unwrap_or(json!(0));
-            let channels = o.get("channels").cloned().unwrap_or(json!([]));
-            (version, channels)
-        }
-        _ => return Ok(json!([])),
-    };
-
+    // The frozen payload gate: a version-1 object whose `channels` member is
+    // a LIST. Anything else is unconfigured, and a non-mapping payload is
+    // never read as one.
+    if !is_dict(&payload) {
+        return Ok(json!([]));
+    }
+    let version = py_get(&payload, "version")?.unwrap_or(Value::Null);
     if !py_eq(&version, &json!(CHANNEL_CONFIG_VERSION)) {
         return Ok(json!([]));
     }
-
-    let channel_list = match py_iter(&channels) {
-        Ok(list) => list,
-        Err(_) => return Ok(json!([])),
+    let channels = py_get(&payload, "channels")?.unwrap_or(Value::Null);
+    let Value::Array(channel_list) = channels else {
+        return Ok(json!([]));
     };
 
     let mut result = Vec::new();
@@ -1182,16 +1308,15 @@ pub fn channel_entries_allowed(payload: Value) -> Result<Value, String> {
     let key_re = regex::Regex::new(CHANNEL_KEY_PATTERN).map_err(|e| e.to_string())?;
 
     for item in channel_list.into_iter().take(MAX_CHANNELS) {
-        if !matches!(item, Value::Object(_)) {
+        if !is_dict(&item) {
             continue;
         }
 
-        let key = item.get("id").cloned().unwrap_or(Value::Null);
-        let name = item.get("name").cloned().unwrap_or(Value::Null);
-        let url = item.get("url").cloned().unwrap_or(Value::Null);
+        let key = py_get(&item, "id")?.unwrap_or(Value::Null);
+        let name = py_get(&item, "name")?.unwrap_or(Value::Null);
 
         // Validate URL first (frozen order matters)
-        let url_valid = match local_tv_url_allowed(url.clone()) {
+        let url_valid = match local_tv_url_allowed(py_get(&item, "url")?.unwrap_or(Value::Null)) {
             Ok(v) => v,
             Err(_) => continue,
         };
@@ -1302,21 +1427,14 @@ pub fn require_upstream_lease(upstream_authorized: Value) -> Result<Value, Strin
 /// Port of `selected_relay_channel` (`tv_tune.py:858`).
 pub fn selected_relay_channel(channels: Value, channel_id: Value) -> Result<Value, String> {
     let channel_list = py_iter(&channels)?;
-    let id_str = to_str(&channel_id);
 
     for channel in channel_list {
-        // Python: channel.get("id") - throws AttributeError if channel is not a mapping
-        if !matches!(channel, Value::Object(_)) {
-            return Err(format!(
-                "AttributeError: '{}' object has no attribute 'get'",
-                type_name(&channel)
-            ));
-        }
-        // INFALLIBLE: channel is Object because we checked matches!(channel, Value::Object(_))
-        let o = channel.as_object().expect("channel is Object");
-        if let Some(id) = o.get("id")
-            && py_eq(id, &json!(id_str))
-        {
+        // The frozen `channel.get("id")`: a value that is not a mapping has
+        // no `.get`, and the interpreter names it by its own Python type (a
+        // set, bytes, a tuple, a number...), never as a dict. An absent id
+        // reads as `None`, which still compares equal to a `None` channel id.
+        let id = py_get(&channel, "id")?.unwrap_or(Value::Null);
+        if py_eq(&id, &channel_id) {
             return Ok(channel);
         }
     }

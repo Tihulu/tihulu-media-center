@@ -669,13 +669,21 @@ fn pair_of(item: &Value, index: usize) -> Result<Option<(Value, Value)>, String>
         Value::Array(items) => items.clone(),
         Value::String(s) => s.chars().map(|c| json!(c.to_string())).collect(),
         Value::Object(_) => match marker_key(item) {
-            Some("$tuple") => marker_items(item).cloned().unwrap_or_default(),
+            Some("$tuple") | Some("$set") => marker_items(item).cloned().unwrap_or_default(),
             Some("$bytes") => marker_bytes(item)
                 .unwrap_or_default()
                 .into_iter()
                 .map(|b| json!(b))
                 .collect(),
-            _ => return Ok(None),
+            Some("$dict") | None | Some(_) => {
+                // A dict unpacks its KEYS as the pair, and its length drives
+                // the frozen ValueError (CP170 deep probe: a plain dict element
+                // answered "not a pair" instead of the length refusal).
+                match item {
+                    Value::Object(o) => o.keys().map(|k| json!(k.clone())).collect(),
+                    _ => return Ok(None),
+                }
+            }
         },
         _ => return Ok(None),
     };
@@ -725,13 +733,23 @@ fn py_int(v: &Value) -> Result<i64, String> {
                     .unwrap_or("0"),
             ),
             Some("$num") => Ok(crate::pyconv::special_float(v).unwrap_or(f64::NAN).trunc() as i64),
-            Some("$bytes") => match std::str::from_utf8(&marker_bytes(v).unwrap_or_default()) {
-                Ok(text) => parse_int_text(text),
-                Err(_) => Err(format!(
-                    "ValueError: invalid literal for int() with base 10: {}",
-                    bytes_str(marker_bytes(v).unwrap_or_default())
-                )),
-            },
+            Some("$bytes") => {
+                let bytes = marker_bytes(v).unwrap_or_default();
+                // Python's int(bytes) shows the bytes repr in the error (b'...'), not the decoded string.
+                let bytes_repr = bytes_str(bytes.clone());
+                match std::str::from_utf8(&bytes) {
+                    Ok(text) => parse_int_text(text).map_err(|_| {
+                        format!(
+                            "ValueError: invalid literal for int() with base 10: {}",
+                            bytes_repr
+                        )
+                    }),
+                    Err(_) => Err(format!(
+                        "ValueError: invalid literal for int() with base 10: {}",
+                        bytes_repr
+                    )),
+                }
+            }
             _ => Err(int_refusal(v)),
         },
         other => Err(int_refusal(other)),

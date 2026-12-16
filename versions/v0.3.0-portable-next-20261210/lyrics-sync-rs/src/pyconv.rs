@@ -228,12 +228,29 @@ pub fn from_py(obj: &Bound<'_, PyAny>) -> Result<Value, String> {
             entries.push((key, value));
         }
         return Ok(if entries.iter().all(|(k, _)| k.is_ok()) {
-            Value::Object(
+            let object = Value::Object(
                 entries
                     .into_iter()
                     .filter_map(|(k, v)| Some((k.ok()?, v)))
                     .collect::<Map<_, _>>(),
-            )
+            );
+            // A one-key `$...` dict is a recorder marker the decoders leave as
+            // a plain dict (`$float`, `$path`, ...): the original sees that
+            // dict, not the value its key stands for. Carry it as a `$dict`
+            // pair list, so materializing reads back the same one-key dict
+            // instead of decoding the marker; a live float or path keeps its
+            // own encoding and still materializes as itself.
+            match &object {
+                Value::Object(map) if map.len() == 1 => {
+                    let (key, value) = map.iter().next().expect("one entry");
+                    if key.starts_with('$') {
+                        marked("$dict", json!([[key, value]]))
+                    } else {
+                        object
+                    }
+                }
+                _ => object,
+            }
         } else {
             let pairs: Vec<Value> = entries
                 .into_iter()
@@ -758,6 +775,48 @@ fn entry(py: Python<'_>, key: &str, inner: &Value) -> PyResult<Py<PyAny>> {
     })
 }
 
+/// One live class per `$repr` marker name, built once: `type(name, (object,),
+/// ...)` with `__slots__`, so an instance carries no `__dict__` (the
+/// recorder spells such an instance by its repr, not by attrs) and a
+/// `__repr__` that spells the stored text.
+fn repr_class(py: Python<'_>, name: &str) -> PyResult<Py<PyAny>> {
+    static CLASSES: pyo3::sync::PyOnceLock<
+        std::sync::Mutex<std::collections::HashMap<String, Py<PyAny>>>,
+    > = pyo3::sync::PyOnceLock::new();
+    let classes = CLASSES.get_or_init(py, || {
+        std::sync::Mutex::new(std::collections::HashMap::new())
+    });
+    if let Some(found) = classes
+        .lock()
+        .ok()
+        .and_then(|made| made.get(name).map(|found| found.clone_ref(py)))
+    {
+        return Ok(found);
+    }
+    let globals = pyo3::types::PyDict::new(py);
+    py.run(
+        cr"
+class marker:
+    __slots__ = ('text',)
+    def __repr__(self):
+        return self.text
+",
+        Some(&globals),
+        None,
+    )?;
+    let class = globals
+        .get_item("marker")?
+        .expect("the snippet defines marker")
+        .cast_into::<pyo3::types::PyType>()?;
+    class.setattr("__name__", name)?;
+    class.setattr("__qualname__", name)?;
+    let bound = class.into_any().unbind();
+    if let Ok(mut made) = classes.lock() {
+        made.insert(name.to_string(), bound.clone_ref(py));
+    }
+    Ok(bound)
+}
+
 /// `to_py` for a value the caller is done with: each part is freed as soon as it is converted,
 /// while it is still in the cache, instead of in a separate pass over the whole tree.
 pub fn into_py(py: Python<'_>, v: Value) -> PyResult<Py<PyAny>> {
@@ -767,6 +826,25 @@ pub fn into_py(py: Python<'_>, v: Value) -> PyResult<Py<PyAny>> {
                 items.into_iter().map(|x| into_py(py, x)).collect();
             PyList::new(py, items?)?.into_any().unbind()
         }
+        // The recorder's spelling of an instance JSON cannot hold: its class
+        // name and its repr text. Materialize the live object, so the caller's
+        // own encoder spells the instance again through `repr()` — a plain
+        // dict would answer for different Python values on each side.
+        Value::Object(o) if o.len() == 2 => match (o.get("$repr"), o.get("text")) {
+            (Some(Value::String(name)), Some(Value::String(text))) => {
+                let class = repr_class(py, name)?;
+                let object = class.bind(py).call0()?;
+                object.setattr("text", text)?;
+                object.into_any().unbind()
+            }
+            _ => {
+                let dict = PyDict::new(py);
+                for (k, x) in o {
+                    dict.set_item(k, into_py(py, x)?)?;
+                }
+                dict.into_any().unbind()
+            }
+        },
         Value::Object(o) if o.len() == 1 => {
             let (key, inner) = o.into_iter().next().expect("one entry");
             match (key.as_str(), inner) {

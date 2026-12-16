@@ -1129,6 +1129,11 @@ fn recordings_listed(entries: &Value, glob_pattern: &str) -> Result<Value, Strin
         // pattern cannot run on is refused by the interpreter's match.
         let text = match &name {
             Value::String(s) => s.clone(),
+            value if is_bytes(value) => {
+                return Err(
+                    "TypeError: cannot use a string pattern on a bytes-like object".to_string(),
+                );
+            }
             other => {
                 return Err(format!(
                     "TypeError: expected string or bytes-like object, got '{}'",

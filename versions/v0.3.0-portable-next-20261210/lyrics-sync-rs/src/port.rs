@@ -844,12 +844,22 @@ fn py_siphash13(data: &[u8]) -> i64 {
     (v0 ^ v1 ^ v2 ^ v3) as i64
 }
 
-/// CPython `str.__hash__` (empty strings hash to 0).
+/// CPython `str.__hash__` (empty strings hash to 0), spelled by the live
+/// interpreter: the string hash is seeded per process (`PYTHONHASHSEED`), and
+/// the set order it feeds must match the original's in the very process that
+/// compares the two sides. The seed-0 siphash below stays as the fallback for
+/// a hash call that cannot run.
 fn py_hash_str(s: &str) -> i64 {
     if s.is_empty() {
         return 0;
     }
-    py_siphash13(&py_str_hash_bytes(s))
+    let live = Python::attach(|py| {
+        pyo3::types::PyString::new(py, s)
+            .hash()
+            .map(|hash| hash as i64)
+            .ok()
+    });
+    live.unwrap_or_else(|| py_siphash13(&py_str_hash_bytes(s)))
 }
 
 /// CPython 3.13 `tuplehash` for the (float, str) stamp pairs.
@@ -1288,7 +1298,9 @@ fn lrc_cue_repr(start: f64, end: f64, text: &str, provenance: &Value) -> String 
     )
 }
 
-/// The recorder's encoding of a cue value.
+/// The recorder's encoding of a cue value: the class name and the instance's
+/// repr, which materializes back into the live object (`pyconv::into_py`).
+// recorded-literal: the frozen LrcCue.__repr__ format, the class spells it with %r fields
 fn lrc_cue_marker(start: f64, end: f64, text: &str, provenance: &Value) -> Value {
     let mut map = Map::new();
     map.insert("$repr".to_string(), json!("LrcCue"));

@@ -210,12 +210,29 @@ pub fn from_py(obj: &Bound<'_, PyAny>) -> Result<Value, String> {
             entries.push((key, value));
         }
         return Ok(if entries.iter().all(|(k, _)| k.is_ok()) {
-            Value::Object(
+            let object = Value::Object(
                 entries
                     .into_iter()
                     .filter_map(|(k, v)| Some((k.ok()?, v)))
                     .collect::<Map<_, _>>(),
-            )
+            );
+            // A one-key `$...` dict is a recorder marker the decoders leave as
+            // a plain dict (`$float`, `$path`, ...): the original sees that
+            // dict, not the value its key stands for. Carry it as a `$dict`
+            // pair list, so materializing reads back the same one-key dict
+            // instead of decoding the marker; a live float or path keeps its
+            // own encoding and still materializes as itself.
+            match &object {
+                Value::Object(map) if map.len() == 1 => {
+                    let (key, value) = map.iter().next().expect("one entry");
+                    if key.starts_with('$') {
+                        marked("$dict", json!([[key, value]]))
+                    } else {
+                        object
+                    }
+                }
+                _ => object,
+            }
         } else {
             let pairs: Vec<Value> = entries
                 .into_iter()
