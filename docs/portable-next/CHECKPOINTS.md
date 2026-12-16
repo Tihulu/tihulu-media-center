@@ -6233,3 +6233,23 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
   --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP174 — ÖZET BELGESİ GÜNCELLENDİ: açık teknik sınır BİR (yalnız-surogat)
+
+- SAHİP TALİMATI (CP173 devamı): CP173'te tv-tune'un argüman bağlama reddi
+  kapandığı için sahip özetindeki sınır listesi güncellendi.
+- GÜNCEL DURUM: 27/27 pilotun BİLİNEN her sapma sınıfı kapalı — kapı 20/20
+  (49.629 kayıtlı vaka; onarımlardan önce ve sonra), kap süpürmeleri,
+  2.154.612 karşılaştırmalık derin probe, düz fuzz, channel-handoff'in 800
+  elle-yazılmı taze vakası ve argüman bağlama yazımları (sekiz-biçim probu).
+- AÇIK TEKNİN SINIR TEK: yalnız-surogat str'lerde U+FFFD yerine koyması
+  (Rust String taşıyamıyor; kayıtlı vaka, yerleşik üreteç ve zorunlu
+  süpürmelerle erişilemez, yalnızca ad-hoc prob ulaşır). Politika sınırı
+  ayrı: tam çalışma zamanı paritesi/HOLD.
+- ÖZET: `docs/portable-next/PILOT-LINE-SUMMARY.md` — doğrulama katmanları
+  tablosuna argüman bağlama satırı eklendi; sınır listesinde tv-tune ve
+  channel-handoff kapatıldı olarak işaretlendi.
+- Registry DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak
+  false. Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

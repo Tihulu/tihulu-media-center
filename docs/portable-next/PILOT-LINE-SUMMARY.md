@@ -26,6 +26,7 @@ Total recorded cases: **49,629**, matched byte for byte by every pilot.
 | Container-marker sweep (top-level) | custom generator + `fuzz --generator` | clean on every crate (multi-seed) |
 | Full-pool replay | read-only replica (`sweep.py`, validated byte-exact against the tool) | clean: 103,980 variants in wave 2 plus the per-crate corpora |
 | Deep-substitution probe | `deep_probe.py` | clean: **2,154,612 comparisons**, every marker at every nested path of every recorded case |
+| Argument-binding spellings | eight-shape wrong-arity probe over every export | clean: zero divergences (CP173 closed tv-tune-rs's 17+2 refusals) |
 | Checker self-test | `rust-anything selftest --strict` | 15 of 16 planted wrong ports refused, one correct port passed; the one gap is the tool's own documented one (a port printing extra real stdout) |
 | Obligations inventory | `rust-anything obligations` | 2,240 obligations inventoried; exports the only complete family; the rest recorded as partial/unknown with the tool's own wording |
 
@@ -57,6 +58,8 @@ cues). Both crates were exonerated, not "fixed".
 
 ## What is NOT proven (stated plainly, not hidden)
 
+The policy boundary is item 1; the only open technical boundary is item 3.
+
 1. **Full runtime parity** — the pilots reproduce the frozen decision halves
    on recorded and generated inputs; they are not switched on anywhere, no
    public release, install, merge or platform acceptance follows. HOLD
@@ -71,11 +74,13 @@ cues). Both crates were exonerated, not "fixed".
    and Rust's `String` cannot hold one, so the ports substitute U+FFFD
    (unreachable by recorded cases, the built-in generator and the required
    sweeps; only an ad-hoc probe reaches it).
-4. **tv-tune-rs's 17 pyo3 argument-binding refusals** — the generated layer's
-   plural/singular spellings and missing "-only"; reachable only by direct
-   wrong-arity calls, and repairing means hand-written wrappers that
-   `rust-anything refresh` would clobber and that would push the crate past
-   the gate's size ratio.
+4. ~~**tv-tune-rs's 17 pyo3 argument-binding refusals**~~ — **closed in
+   CP173**: the twelve affected pyfunctions now use the crate's hand-written
+   `bind_args` pattern, which spells the interpreter's binding errors exactly,
+   including the keyword-first precedence and the "(and N keyword-only
+   argument(s))" tail. Verified by an eight-shape probe over all 25
+   comparable exports (zero divergences), the gate (20/20, size 1.6x), the
+   deep probe (159,977/159,977) and the plain fuzz (1,550/1,550).
 
 ## Registry position (unchanged by policy, CP133)
 
