@@ -1,0 +1,47 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv-tune-rs's 17 argument-binding refusals plus the two deeper spelling/order cases closed: the tool-generated pyo3 layer now spells the interpreter's binding errors exactly",
+  "date": "2026-12-16",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "e7ee76b",
+  "head_at_finish": "e7ee76b",
+  "head_note": "the commit carrying this evidence records itself; e7ee76b (CP172) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin...' continued (CP173): the last known divergence class in the pilot line - tv-tune-rs's pyo3 argument-binding refusals - was measured, then closed in two passes. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP173",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/tv-tune-rs/src/lib.rs (twelve pyfunctions converted to the hand-written bind_args pattern, plus bind_args itself corrected)",
+      "portable/analysis/rust/audit.jsonl (the tool's own gate/fuzz appends)",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/binding-refusals-cp173-20261216.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "the other 26 pilot crates"
+    ]
+  },
+  "surface": {
+    "the_family": "the tool-generated pyo3 layer spelled the interpreter's argument-binding errors differently from Python: 'takes 1 positional ARGUMENTS' where Python spells the singular (ten functions), 'missing N required keyword ARGUMENTS' where Python spells 'keyword-ONLY arguments' (marker_read_allowed, five probes), and pyo3's 'takes no arguments'/'takes no keyword arguments' where Python spells 'takes 0 positional arguments but N were given'/'got an unexpected keyword argument' (targeted_transonders, two probes). All are reachable only by direct wrong-arity or wrong-keyword calls - the gates, the recordings and the generated inputs never reach them - which is why the campaign had documented them as a boundary",
+    "first_pass": "GPT-6.2 Astra converted the twelve affected pyfunctions to the crate's existing hand-written bind_args pattern (already used by three functions), keeping each Python-visible signature exactly as the frozen original has it. The size check surprisingly kept passing at 1114 lines of Rust for 703 lines of Python (1.6x), so no revert was needed",
+    "second_pass": "the coordinator's wider probe (eight call shapes per export, including a positional argument plus a valid keyword, and an unknown keyword plus a missing one) found two deeper cases the first pass missed, both from Python's actual precedence: (1) the interpreter binds the keyword arguments FIRST and reports an unknown name or a multiple-values conflict before any positional-capacity message; (2) when keyword-only arguments were given alongside, the capacity message carries the parenthetical tail - 'takes 0 positional arguments but 1 positional argument (and 1 keyword-only argument) were given' - and a positional argument never lands in a keyword-only slot. bind_args was rewritten to Python's precedence: positional binding into the positional capacity only, keyword binding in order (unknown name, multiple values), then the capacity refusal with the tail, then the missing-argument refusals",
+    "verification": "post-fix: the coordinator's eight-shape probe over all 25 comparable exports prints ZERO diverging lines; the gate exits 0 with 20 passes and no FAIL (size 1114/703 at 1.6x, behavior 3341/3341 recorded cases); the deep-substitution probe stays at 159,977/159,977 with mismatched=0; the plain built-in generator on seed 5101 passes 1,550/1,550 with nothing appended to the recording",
+    "line_status": "with this, every known divergence class in the pilot line is closed: gates 20/20 over 49,629 recorded cases on all 27 pilots (twice, before and after repairs), container sweeps clean, the 2,154,612-comparison deep-substitution probe clean, plain built-in fuzz clean, hand-crafted fresh inputs for channel-handoff-rs (800 cases), and now the argument-binding spellings. The single documented boundary that remains is the U+FFFD substitution for lone-surrogate strings, which Rust's String cannot represent"
+  },
+  "pairing": {
+    "writers": "openai/gpt-6.2-astra (the twelve-function bind_args conversion), coordinator (the wider probe that found the two deeper cases, the bind_args precedence rewrite, and all re-verification)",
+    "reviewer": "rust-anything gate 5.2.0 / fuzz on toolchain 1.97 plus the coordinator's eight-shape binding probe"
+  },
+  "tests": {
+    "runner": "the coordinator's binding probe, gate, deep probe and plain fuzz",
+    "result": "0 diverging probes over 25 exports x 8 call shapes; gate 20/20; deep probe 159,977/0; plain fuzz 1,550/0",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59). Closing a divergence class is not a row promotion"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

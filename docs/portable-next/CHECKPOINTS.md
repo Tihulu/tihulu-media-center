@@ -6190,3 +6190,46 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
   --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP173 — SON SAPMA SINIFI KAPANDI: tv-tune'un 17+2 argüman bağlama reddi
+
+- SAHİP TALİMATI (CP172 devamı): pilot hattının bilinen SON sapma sınıfı —
+  tv-tune-rs'nin üretilmiş pyo3 katmanındaki argüman bağlama reddi — ölçüldü
+  ve iki geçişte kapatıldı.
+- AİLE (17): "takes 1 positional ARGUMENTS" (Python tekil yazıyor; on
+  fonksiyon), "missing N required keyword ARGUMENTS" (Python
+  "keyword-ONLY arguments"; marker_read_allowed, beş prob), pyo3'nun
+  "takes no arguments"/"takes no keyword arguments" (Python "takes 0
+  positional arguments but N were given"/"got an unexpected keyword
+  argument"; targeted_transonders, iki prob). Hepsi yalnızca doğrudan
+  yanlış aritide/anahtarla çağrılarla erişilebilir — kapılar, kayıtlar ve
+  üretilen girdiler asla ulaşamıyor.
+- GEÇİŞ 1 (GPT-6.2 Astra): on iki etkilenen pyfunction, crate'teki elle
+  yazılmış bind_args kalıbına çevrildi (üç fonksiyon zaten kullanıyordu);
+  boyut kontrolü 1114 satır/703 Python satırı (1.6x) ile GEÇTİ — geri almaya
+  gerek kalmadı.
+- GEÇİŞ 2 (koordinatör): genişletilmiş prob (ihraç başına SEKİZ çağrı
+  biçimi) ikisi daha derin vaka buldu — ikisi de Python'ın GERÇEK
+  önceliğinden: (1) yorumlayıcı anahtar kelimeleri ÖNCE bağlar ve herhangi
+  bir konumsal kapasite mesajından ÖNCE bilinmeyen adı/çoklu değeri bildirir;
+  (2) keyword-only argümanlar da verildiğinde kapasite mesajı parantezli
+  kuyruk taşır — "takes 0 positional arguments but 1 positional argument
+  (and 1 keyword-only argument) were given" — ve konumsal bir argüman ASLA
+  keyword-only slot'una düşmez. bind_args Python'ın sırasına yeniden
+  yazıldı.
+- DOĞRULAMA (koordinatör): sekiz-biçim bağlama probu 25 ihraç üzerinde SIFIR
+  sapma; kapı 20/20 exit 0 (boyut 1.6x, behavior 3341/3341); derin probe
+  159.977/159.977 sıfır sapma; düz üreteç 5101 tohumunda 1550/1550.
+- HAT DURUMU: pilot hattının BİLİNEN her sapma sınıfı kapandı — 27/27 kapı
+  20/20 (49.629 kayıtlı vaka, onarımlardan önce ve sonra), kap süpürmeleri,
+  2.154.612 karşılaştırmalık derin probe, düz fuzz, channel-handoff'in 800
+  elle-yazılmı taze vakası ve şimdi argüman bağlama yazımları. Kalan tek
+  belgelenen sınır: yalnız-surogat str'lerde U+FFFD yerine koyması (Rust
+  String taşıyamıyor).
+- ÖZET BELGESİ güncellenmeli: sınır listesinden tv-tune'un 17 reddi
+  çıkarıldı (bir sonraki commit).
+- KAYIT: `evidence/binding-refusals-cp173-20261216.json`. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

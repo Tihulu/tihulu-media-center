@@ -6,6 +6,7 @@
 #![cfg_attr(not(feature = "python-module"), allow(dead_code, unused_imports))]
 
 use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyTuple};
 use serde_json::json;
 
 pub mod js;
@@ -58,33 +59,20 @@ fn bind_args(
         .iter()
         .filter(|index| !keyword_only.contains(index))
         .count();
-    if positional == 0 && given > 0 {
-        return Err(format!(
-            "TypeError: {}() takes 0 positional arguments but {} {} given",
-            name, given, given_word
-        ));
-    }
-    if given > positional {
-        // A capacity with no optional positional parameter is spelled as one
-        // number; with one, as the interpreter's "from ... to ...".
-        if required_positional == positional {
-            return Err(format!(
-                "TypeError: {}() takes {} positional argument{} but {} {} given",
-                name,
-                positional,
-                if positional == 1 { "" } else { "s" },
-                given,
-                given_word
-            ));
-        }
-        return Err(format!(
-            "TypeError: {}() takes from {} to {} positional arguments but {} {} given",
-            name, required_positional, positional, given, given_word
-        ));
-    }
+    // 1. The positional arguments are bound into the positional slots only;
+    // an argument past the capacity - or any argument at all for an
+    // all-keyword-only call - stays unbound and the capacity refusal below
+    // names it.
     for (position, value) in args.iter().enumerate() {
-        slots[position] = Some(crate::pyconv::FromPy::from_py(&value)?);
+        if position < positional {
+            slots[position] = Some(crate::pyconv::FromPy::from_py(&value)?);
+        }
     }
+    // 2. The keyword arguments are bound in the given order, and the
+    // interpreter's refusals (an unknown name, a name already bound) come
+    // BEFORE every capacity or missing-argument message (CP173: the port
+    // answered the positional capacity first).
+    let mut keyword_only_given = 0usize;
     if let Some(kwargs) = kwargs {
         for (key, value) in kwargs.iter() {
             let key: String = key
@@ -106,7 +94,40 @@ fn bind_args(
                 ));
             }
             slots[slot] = Some(crate::pyconv::FromPy::from_py(&value)?);
+            if keyword_only.contains(&slot) {
+                keyword_only_given += 1;
+            }
         }
+    }
+    // 3. The positional capacity, and when keyword-only arguments were given
+    // alongside, the interpreter's parenthetical tail naming them.
+    if given > positional {
+        let count = |n: usize| if n == 1 { "argument" } else { "arguments" };
+        let tail = if keyword_only_given > 0 {
+            format!(
+                "{} positional {} (and {} keyword-only {}) were given",
+                given,
+                count(given),
+                keyword_only_given,
+                count(keyword_only_given)
+            )
+        } else {
+            format!("{} {} given", given, given_word)
+        };
+        return Err(if required_positional == positional {
+            format!(
+                "TypeError: {}() takes {} positional {} but {}",
+                name,
+                positional,
+                count(positional),
+                tail
+            )
+        } else {
+            format!(
+                "TypeError: {}() takes from {} to {} positional arguments but {}",
+                name, required_positional, positional, tail
+            )
+        });
     }
     let missing_of = |only_keyword_only: bool| -> Vec<&str> {
         required
@@ -147,6 +168,17 @@ fn bind_args(
             }
         })
         .collect())
+}
+
+fn bind_one(
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
+    name: &str,
+    param: &str,
+) -> PyResult<serde_json::Value> {
+    Ok(bind_args(args, kwargs, name, &[param], &[0], &[], &[])
+        .map_err(crate::error)?
+        .remove(0))
 }
 
 fn error(message: String) -> PyErr {
@@ -398,88 +430,67 @@ fn scan_source_list_py(
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn is_targeted_scan_source_inner(
-    source_name: Bound<'_, PyAny>,
-) -> Result<serde_json::Value, String> {
-    let source_name: serde_json::Value = crate::pyconv::FromPy::from_py(&source_name)?;
-    let out = port::is_targeted_scan_source(source_name)?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "is_targeted_scan_source", signature = (source_name))]
+#[pyo3(name = "is_targeted_scan_source", signature = (*args, **kwargs), text_signature = "(source_name)")]
 fn is_targeted_scan_source_py(
     py: Python<'_>,
-    source_name: Bound<'_, PyAny>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<Py<PyAny>> {
-    is_targeted_scan_source_inner(source_name)
+    let source_name = bind_one(args, kwargs, "is_targeted_scan_source", "source_name")?;
+    port::is_targeted_scan_source(source_name)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn t2_transponder_properties_inner(
-    frequency_hz: Bound<'_, PyAny>,
-) -> Result<serde_json::Value, String> {
-    let frequency_hz: serde_json::Value = crate::pyconv::FromPy::from_py(&frequency_hz)?;
-    let out = port::t2_transponder_properties(frequency_hz)?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "t2_transponder_properties", signature = (frequency_hz))]
+#[pyo3(name = "t2_transponder_properties", signature = (*args, **kwargs), text_signature = "(frequency_hz)")]
 fn t2_transponder_properties_py(
     py: Python<'_>,
-    frequency_hz: Bound<'_, PyAny>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<Py<PyAny>> {
-    t2_transponder_properties_inner(frequency_hz)
+    let frequency_hz = bind_one(args, kwargs, "t2_transponder_properties", "frequency_hz")?;
+    port::t2_transponder_properties(frequency_hz)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn targeted_transponders_inner() -> Result<serde_json::Value, String> {
-    let out = port::targeted_transponders()?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "targeted_transponders", signature = ())]
-fn targeted_transponders_py(py: Python<'_>) -> PyResult<Py<PyAny>> {
-    targeted_transponders_inner()
+#[pyo3(name = "targeted_transponders", signature = (*args, **kwargs), text_signature = "()")]
+fn targeted_transponders_py(
+    py: Python<'_>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
+) -> PyResult<Py<PyAny>> {
+    bind_args(args, kwargs, "targeted_transponders", &[], &[], &[], &[]).map_err(crate::error)?;
+    port::targeted_transponders()
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn connected_frontend_count_inner(
-    device_configs: Bound<'_, PyAny>,
-) -> Result<serde_json::Value, String> {
-    let device_configs: serde_json::Value = crate::pyconv::FromPy::from_py(&device_configs)?;
-    let out = port::connected_frontend_count(device_configs)?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "connected_frontend_count", signature = (device_configs))]
+#[pyo3(name = "connected_frontend_count", signature = (*args, **kwargs), text_signature = "(device_configs)")]
 fn connected_frontend_count_py(
     py: Python<'_>,
-    device_configs: Bound<'_, PyAny>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<Py<PyAny>> {
-    connected_frontend_count_inner(device_configs)
+    let device_configs = bind_one(args, kwargs, "connected_frontend_count", "device_configs")?;
+    port::connected_frontend_count(device_configs)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn usable_source_names_inner(
-    device_configs: Bound<'_, PyAny>,
-) -> Result<serde_json::Value, String> {
-    let device_configs: serde_json::Value = crate::pyconv::FromPy::from_py(&device_configs)?;
-    let out = port::usable_source_names(device_configs)?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "usable_source_names", signature = (device_configs))]
-fn usable_source_names_py(py: Python<'_>, device_configs: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    usable_source_names_inner(device_configs)
+#[pyo3(name = "usable_source_names", signature = (*args, **kwargs), text_signature = "(device_configs)")]
+fn usable_source_names_py(
+    py: Python<'_>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
+) -> PyResult<Py<PyAny>> {
+    let device_configs = bind_one(args, kwargs, "usable_source_names", "device_configs")?;
+    port::usable_source_names(device_configs)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
@@ -506,16 +517,15 @@ fn source_matches_connected_py(
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn reacquire_retry_delay_ms_inner(attempt: Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
-    let attempt: serde_json::Value = crate::pyconv::FromPy::from_py(&attempt)?;
-    let out = port::reacquire_retry_delay_ms(attempt)?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "reacquire_retry_delay_ms", signature = (attempt))]
-fn reacquire_retry_delay_ms_py(py: Python<'_>, attempt: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    reacquire_retry_delay_ms_inner(attempt)
+#[pyo3(name = "reacquire_retry_delay_ms", signature = (*args, **kwargs), text_signature = "(attempt)")]
+fn reacquire_retry_delay_ms_py(
+    py: Python<'_>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
+) -> PyResult<Py<PyAny>> {
+    let attempt = bind_one(args, kwargs, "reacquire_retry_delay_ms", "attempt")?;
+    port::reacquire_retry_delay_ms(attempt)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
@@ -723,16 +733,15 @@ fn unusable_frontend_note_py(
     .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn socket_owner_pid_inner(socket_name: Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
-    let socket_name: serde_json::Value = crate::pyconv::FromPy::from_py(&socket_name)?;
-    let out = port::socket_owner_pid(socket_name)?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "socket_owner_pid", signature = (socket_name))]
-fn socket_owner_pid_py(py: Python<'_>, socket_name: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    socket_owner_pid_inner(socket_name)
+#[pyo3(name = "socket_owner_pid", signature = (*args, **kwargs), text_signature = "(socket_name)")]
+fn socket_owner_pid_py(
+    py: Python<'_>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
+) -> PyResult<Py<PyAny>> {
+    let socket_name = bind_one(args, kwargs, "socket_owner_pid", "socket_name")?;
+    port::socket_owner_pid(socket_name)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
@@ -776,47 +785,49 @@ fn marker_name_for_socket_py(
 }
 
 // marker_read_allowed is keyword-only
-fn marker_read_allowed_inner(
-    regular_file: Bound<'_, PyAny>,
-    symlink: Bound<'_, PyAny>,
-    owner_uid: Bound<'_, PyAny>,
-    expected_uid: Bound<'_, PyAny>,
-    size: Bound<'_, PyAny>,
-) -> Result<serde_json::Value, String> {
-    let regular_file: serde_json::Value = crate::pyconv::FromPy::from_py(&regular_file)?;
-    let symlink: serde_json::Value = crate::pyconv::FromPy::from_py(&symlink)?;
-    let owner_uid: serde_json::Value = crate::pyconv::FromPy::from_py(&owner_uid)?;
-    let expected_uid: serde_json::Value = crate::pyconv::FromPy::from_py(&expected_uid)?;
-    let size: serde_json::Value = crate::pyconv::FromPy::from_py(&size)?;
-    let out = port::marker_read_allowed(regular_file, symlink, owner_uid, expected_uid, size)?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "marker_read_allowed", signature = (*, regular_file, symlink, owner_uid, expected_uid, size))]
+#[pyo3(name = "marker_read_allowed", signature = (*args, **kwargs), text_signature = "(*, regular_file, symlink, owner_uid, expected_uid, size)")]
 fn marker_read_allowed_py(
     py: Python<'_>,
-    regular_file: Bound<'_, PyAny>,
-    symlink: Bound<'_, PyAny>,
-    owner_uid: Bound<'_, PyAny>,
-    expected_uid: Bound<'_, PyAny>,
-    size: Bound<'_, PyAny>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<Py<PyAny>> {
-    marker_read_allowed_inner(regular_file, symlink, owner_uid, expected_uid, size)
-        .map_err(crate::error)
-        .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
-}
-
-fn tune_marker_identity_inner(raw: Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
-    let raw: serde_json::Value = crate::pyconv::FromPy::from_py(&raw)?;
-    let out = port::tune_marker_identity(raw)?;
-    Ok(out)
+    let mut bound = bind_args(
+        args,
+        kwargs,
+        "marker_read_allowed",
+        &[
+            "regular_file",
+            "symlink",
+            "owner_uid",
+            "expected_uid",
+            "size",
+        ],
+        &[0, 1, 2, 3, 4],
+        &[],
+        &[0, 1, 2, 3, 4],
+    )
+    .map_err(crate::error)?;
+    port::marker_read_allowed(
+        bound[0].take(),
+        bound[1].take(),
+        bound[2].take(),
+        bound[3].take(),
+        bound[4].take(),
+    )
+    .map_err(crate::error)
+    .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
 #[pyfunction]
-#[pyo3(name = "tune_marker_identity", signature = (raw))]
-fn tune_marker_identity_py(py: Python<'_>, raw: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    tune_marker_identity_inner(raw)
+#[pyo3(name = "tune_marker_identity", signature = (*args, **kwargs), text_signature = "(raw)")]
+fn tune_marker_identity_py(
+    py: Python<'_>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
+) -> PyResult<Py<PyAny>> {
+    let raw = bind_one(args, kwargs, "tune_marker_identity", "raw")?;
+    port::tune_marker_identity(raw)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
@@ -869,30 +880,28 @@ fn observe_owner_marker_py(
     .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn local_tv_url_allowed_inner(value: Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
-    let value: serde_json::Value = crate::pyconv::FromPy::from_py(&value)?;
-    let out = port::local_tv_url_allowed(value)?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "local_tv_url_allowed", signature = (value))]
-fn local_tv_url_allowed_py(py: Python<'_>, value: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    local_tv_url_allowed_inner(value)
+#[pyo3(name = "local_tv_url_allowed", signature = (*args, **kwargs), text_signature = "(value)")]
+fn local_tv_url_allowed_py(
+    py: Python<'_>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
+) -> PyResult<Py<PyAny>> {
+    let value = bind_one(args, kwargs, "local_tv_url_allowed", "value")?;
+    port::local_tv_url_allowed(value)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn channel_entries_allowed_inner(payload: Bound<'_, PyAny>) -> Result<serde_json::Value, String> {
-    let payload: serde_json::Value = crate::pyconv::FromPy::from_py(&payload)?;
-    let out = port::channel_entries_allowed(payload)?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "channel_entries_allowed", signature = (payload))]
-fn channel_entries_allowed_py(py: Python<'_>, payload: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    channel_entries_allowed_inner(payload)
+#[pyo3(name = "channel_entries_allowed", signature = (*args, **kwargs), text_signature = "(payload)")]
+fn channel_entries_allowed_py(
+    py: Python<'_>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
+) -> PyResult<Py<PyAny>> {
+    let payload = bind_one(args, kwargs, "channel_entries_allowed", "payload")?;
+    port::channel_entries_allowed(payload)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
@@ -948,22 +957,20 @@ fn requires_boolean_flags_py(
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
 
-fn require_upstream_lease_inner(
-    upstream_authorized: Bound<'_, PyAny>,
-) -> Result<serde_json::Value, String> {
-    let upstream_authorized: serde_json::Value =
-        crate::pyconv::FromPy::from_py(&upstream_authorized)?;
-    let out = port::require_upstream_lease(upstream_authorized)?;
-    Ok(out)
-}
-
 #[pyfunction]
-#[pyo3(name = "require_upstream_lease", signature = (upstream_authorized))]
+#[pyo3(name = "require_upstream_lease", signature = (*args, **kwargs), text_signature = "(upstream_authorized)")]
 fn require_upstream_lease_py(
     py: Python<'_>,
-    upstream_authorized: Bound<'_, PyAny>,
+    args: &Bound<'_, PyTuple>,
+    kwargs: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<Py<PyAny>> {
-    require_upstream_lease_inner(upstream_authorized)
+    let upstream_authorized = bind_one(
+        args,
+        kwargs,
+        "require_upstream_lease",
+        "upstream_authorized",
+    )?;
+    port::require_upstream_lease(upstream_authorized)
         .map_err(crate::error)
         .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
 }
