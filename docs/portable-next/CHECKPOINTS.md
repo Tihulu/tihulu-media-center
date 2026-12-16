@@ -6293,3 +6293,25 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
   --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP176 — SET-İÇİ PROBE: sıfır sapma; bu mimariyle erişilen her açı tükendi
+
+- SAHİP TALİMATI (CP175 devamı): son sınır ölçüldükten sonra, derin probe'nin
+  KARARLI olarak atladığı tek açı — set değerli argümanların İÇİNE marker
+  yerleştirme (küme elemanlarının kararlı yolu yok) — kontrol edildi.
+- YÖNTEM: kayıtlı vakaların set taşıyanlarında (49.626 vakanın tamamında
+  yalnızca 34 set marker'ı geçiyor) elemanlara ve iç yollara marker
+  yerleştirme, iki tarafa kopya ile çağrı, karşılaştırma. Python'da hiç
+  var olamayacak (hash'lenemez) değişimler geçersiz sayılıp atlandı.
+- SONUÇ: SIFIR sapma — 27 pilotun tamaminda. Bu, derin probe'nun atladığı
+  son yer değiştirme açısını kapattı.
+- HAT DURUMU (tam): 27/27 kapı 20/20 (49.629 kayıtlı vaka; onarımlardan önce
+  ve sonra), kap süpürmeleri, 2.154.612 karşılaştırmalık derin probe, düz
+  üreteç taze tohumda, channel-handoff'in 800 elle-yazılmı taze vakası,
+  argüman bağlama yazımları ve şimdi set-içi marker'lar — hepsi temiz.
+  Tek açık teknik sınır: ölçülmüş yalniz-surogat yerine koyması (CP175).
+- KAYIT: `evidence/set-interior-probe-cp176-20261216.json`. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

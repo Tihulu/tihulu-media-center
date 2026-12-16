@@ -1,0 +1,43 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "the set-interior marker probe: markers substituted inside set-valued arguments of every recorded case that carries a set - zero divergences across all 27 pilots",
+  "date": "2026-12-16",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "5a70380",
+  "head_at_finish": "5a70380",
+  "head_note": "the commit carrying this evidence records itself; 5a70380 (CP175) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin...' continued (CP176): with the last boundary measured, the campaign checked the one substitution angle the deep probe could not address stably - markers INSIDE set-valued arguments (a set's elements have no stable path, so the deep probe skips them). No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP176",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/set-interior-probe-cp176-20261216.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "all 27 pilot crates (probed, not edited)"
+    ]
+  },
+  "surface": {
+    "the_probe": "a set-interior probe: for every recorded case whose arguments carry a set (the recordings hold only 34 set markers across all 49,629 cases), markers (b'', b'hi', (), (1,), (1, 2)) were substituted into the set's elements and into every nested path, with per-side deep copies, and the two sides compared. Substitutions that would make an element unhashable - which could not exist in Python at all - were skipped as invalid rather than compared",
+    "result": "ZERO divergences across every set-carrying recorded case of all 27 pilots. This closes the last substitution angle the deep-substitution probe deliberately skipped (a set's elements carry no stable path)",
+    "position": "the pilot line's verification is now complete at every angle this architecture can reach: 27/27 gates 20/20 over 49,629 recorded cases (before and after the repairs), the container sweeps, the 2,154,612-comparison deep-substitution probe, the plain built-in fuzz on fresh seeds, channel-handoff-rs's 800 hand-crafted fresh inputs, the argument-binding spellings, and now the set-interior markers. The single open technical boundary remains the measured lone-surrogate substitution (CP175)"
+  },
+  "pairing": {
+    "writers": "coordinator (the probe and its read-only run)",
+    "reviewer": "the same comparison machinery the CP166-CP170 campaigns used, applied to set interiors"
+  },
+  "tests": {
+    "runner": "the coordinator's set-interior probe",
+    "result": "0 divergences; every substitution that would be unhashable in Python skipped as invalid",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}
