@@ -6253,3 +6253,43 @@ Evidence: `evidence/format-capabilities-20261203.json`.
   false. Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
   --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP175 — YALNIZ-SUROGAT SINIRI ÖLÇÜLDÜ: 17/27 crate; hattek açık teknik sınır bu
+
+- SAHİP TALİMATI (CP174 devamı): bilinen son sapma sınıfı kapandıktan sonra
+  kampanya, son belgelenen sınırı — yalniz-surogat yerine koyması — not
+  olarak bırakmak yerine ÖLÇTÜ.
+- YÖNTEM: derin probe'nin sürat varyanti (/tmp/opencode/verify-round/
+  sur_probe.py — her kayıtlı vakanın her iç yoluna yalniz-surogat marker'ı)
+  27 pilotun tamaminda --max 60000 ile koşuldu.
+- ÖLÇÜM: 27'den 17 crate'si sapıyor (her biri 200 satır sınırinda — alt
+  sınır): dab-radio, lyrics-sync, npu-backend, radio-buffer, radio-capture,
+  record-ai-subtitles, record-formats, record-unified, remote-gpu,
+  remote-mobile, tv-epg, tv-scan, tv-teletext, tv-timeshift, tv-tune,
+  tv-web-tv, worker. On crate TEMİZ: channel-handoff, channel-prefs, fm-rds,
+  model-market, queue-integrity, radio-rf-lab, remote-hub, singing,
+  speakers-sound, translation-market.
+- KARAKTER: iki davranış, tek mimari neden (Rust String yalniz-surogat
+  taşıyamaz): (a) port U+FFFD koyup devam eder — ÇIKTI farklı olur
+  (dab-radio clean_text '\ud800' yerine '\ufffd'; tv-tune scan_source_list;
+  record-formats argv); (b) portun str yardımcıları marker'ı farklı mesaj
+  veya hata türüyle reddeder (npu-backend UnicodeEncodeError; record-unified
+  "expected string or bytes-like object"; worker/radio-buffer subscript ve
+  operand mesajları).
+- ERİŞİLEBİLİRLİK: bu girdiler hattın koştuğu HIÇBİR doğrulama katmanıyla
+  üretilemez — 49.629 kayıtlı vakanın hiçbirinde yok; yerleşik üreteç
+  üretemez; kap süpürmeleri ve derin probe onları kasten dışlıyor; yalnızca
+  sürat probu ulaşır. Üretimde pilotlar hiçbir yerde AÇIK değil.
+- NEDEN ŞİMDİ ONARILMADI: sadik gösterim, her crate'nin pyconv ve str
+  yardımcıları boyunca kod noktası koruyan bir dizgi türü ister (surogatlı
+  str'yi codepoints marker'i olarak taşı, her karşılaştırma ve biçimde
+  koru, geri ver) — 17 crate'de büyük bir mimari değişiklik, bu yüzeyin
+  hiçbir çağrganının üretemediği bir girdi sınıfı için. Sınır ÖLÇÜLÜP
+  karakterize edilerek belgelendi; istenirse ayrı bir kampanya.
+- ÖZET BELGESİ güncellendi: sınir 3 artık ölçülmüş sayıları taşıyor ve
+  hattek açık teknik sınır olarak yazılı.
+- KAYIT: `evidence/surrogate-boundary-cp175-20261216.json`. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
