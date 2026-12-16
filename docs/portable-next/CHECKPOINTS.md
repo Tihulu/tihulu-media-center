@@ -6121,3 +6121,40 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
   --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP171 — ONARIM SONRASI KAPANIŞ KAPILARI: 27/27 pilot 20/20, 49.629 kayıtlı vaka (tekrar)
+
+- SAHİP TALİMATI (CP170 devamı): derin probe dalgası commit'lendikten sonra dört
+  paralel şerit 27 pilotun KAPISINI tekrar koştu — onarımların hiçbir
+  kaydı oynatmamış olduğunu kanıtlamak için.
+- SONUÇ: HER crate exit 0, tam 20 pass, FAIL yok; her kayıtlı vaka
+  bayt-birebir eşleşiyor. Şeritlerin kayıtlı vaka sayıları 49.629'a
+  toplandı — port haritasındaki toplamla BİREBİR, yani hiçbir kayıt
+  oynamamış.
+- ŞERİT TABLOSU: GLM-5.3 (channel-handoff 90/90, channel-prefs 3328/3328,
+  dab-radio 1126/1126, fm-rds 2920/2920, lyrics-sync 1658/1658,
+  model-market 3280/3280, npu-backend 1874/1874 = 14.276); Step 5
+  (queue-integrity 499/499, radio-buffer 1709/1709, radio-capture
+  1722/1722, radio-rf-lab 3468/3468, record-ai-subtitles 908/908,
+  record-formats 2255/2255, record-unified 2936/2936 = 13.497);
+  Nemotron 550B (remote-gpu 2006/2006, remote-hub 2218/2218,
+  remote-mobile 1841/1841, singing 341/341, speakers-sound 1643/1643,
+  translation-market 2277/2277, tv-epg 351/351 = 10.677); GPT-6.2 Astra
+  (tv-scan 1591/1591, tv-teletext 1333/1333, tv-timeshift 722/722,
+  tv-tune 3341/3341, tv-web-tv 564/564, worker 3628/3628 = 11.179).
+- HAT DURUMU (tam): 27/27 kapı 20/20 (CP169 ve şimdi CP171, onarımlardan
+  sonra); kapılar + düz süpürmeler + düz fuzz + tam havuz tekrar
+  oynatmaları + 2.154.612 karşılaştırmalık derin probe — hepsi temiz.
+- ÖZET BELGESİ: `docs/portable-next/PILOT-LINE-SUMMARY.md` yazıldı
+  (sahip için konsolide kayıt): hattın ne olduğu (27 Rust pilotu, KURULABİLİR
+  release DEĞİL), yedi doğrulama katmanı ve durumları, kampanyanın bulup
+  düzelttiği (~21.000 sapma, dört dalga), yanlış sapma üreten iki probe
+  hatası ve ross çıkan iki crate, doğrulanMAYAN dört sınır (tam çalışma
+  zamanı paritesi/HOLD, channel-handoff'in sıfır taze kapsamı,
+  yalnız-surogat yerine koyması, tv-tune'un 17 pyo3 bağlama reddi),
+  değişmeyen registry konumu (%30,51) ve kanıtların yeri.
+- KAYIT: `evidence/post-repair-gates-cp171-20261216.json`. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
