@@ -6369,3 +6369,40 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
   --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP178 — DONANIM FİXTURE KAMPANYASI: hazır, test edilmiş, DENENDİ — negatif bulgu (burada DVB-T sinyali yok)
+
+- SAHİP ONAYI ("onay", 2026-12-17): registry'de hareket edebilecek tek iki
+  satır tv.epg ve tv.timeshift (ikisi de MISSING, baseline DOC_ONLY;
+  adaylar yeşil: tv-epg-rs 351/351, tv-timeshift-rs 722/722); ikisi de
+  gerçek EIT/kayıt kanıtı istiyor. Kampanya hazırlandı ve tamamen denendi.
+- ARAÇLAR (hazır ve test edilmiş): DVBv5 tarama dosyası üreteci (UHF
+  474-858 MHz, 8 MHz) ve EIT çıkarıcı (PID 0x0012, EN 300 468: olay id,
+  MJD+BCD başlangıç, süre, running status, içerik tanımlayıcısının tür
+  nibble'ları) — SENTETİK bir transport akışında uçtan uca doğrulandı
+  (olay 1001, tür nibble'ı 6 tam çözüldü). Çıkarıcı yalnızca yapıyı
+  verir (id, zaman, tür kodu), yani fixture registry kurallarına uygun
+  kalır.
+- DENEME (onaylı): adapter0 = Realtek RTL2832 (DVB-T): UHF bandının
+  tamamı (474-626 MHz 20 kanal + 634-858 MHz 29 kanal, QPSK/8K) — HİÇBİR
+  frekansta servis kilidi yok. adapter1 = Silicon Labs Si2168: sekiz
+  frekansta gürültü tabanı (-62 dBm), servis kilidi yok.
+- NEGATİF BULGU: bu konumda DVB-T sinyali YOK — menzilde mux yok veya
+  tuner'lara anten bağlı değil. Kampanyanın kalan adımları (EIT çıkarma,
+  aday-pilot karşılaştırması, timeshift ölçümleri, fixture ve registry
+  teklifi) hazır; eksik olan yalnızca kilitli sinyal.
+- GEREKEN: menzildeki bir DVB-T muxine (veya anten takılı bir konuma)
+  taşınmak. Sonraki yol hazır: dvbv5-scan ile mux kilidi ve
+  channels.conf, dvbv5-zap -o ile beş dakikalık EIT'li TS kaydı,
+  epg_extract.py ile gerçek olaylar, gerçek tür nibble'ları üzerinde
+  aday+pilot bayt-birebir kıyas, on dakikalık kayıt ile timeshift
+  parametreleri, ardından fixture + kanıt + CP133 kuralıyla registry
+  teklifi.
+- KONUM: satırlar MISSING kalır, ağırlıklı ölçüm %30,51 (18,0/59).
+  Negatif bir yakalama denemesi bu satırlar için KANIT DEĞİLDİR ve
+  öyle kaydedilmedi.
+- KAYIT: `evidence/hardware-capture-cp178-20261217.json`. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
