@@ -127,6 +127,78 @@ fn recorder_container_empty(v: &Value) -> Option<bool> {
     })
 }
 
+/// A str, including the recorder's lone-surrogate markers, which stand for a
+/// str Rust's `String` cannot hold: the interpreter sees the marker as a str
+/// wherever one is expected.
+fn is_str_value(v: &Value) -> bool {
+    match v {
+        Value::String(_) => true,
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// Code points of a Python string. UTF-16 pairs represent one scalar; a pair
+/// stored as explicit code points represents two Python characters. An
+/// unpaired surrogate unit is its own code point, exactly as the interpreter
+/// holds it.
+fn string_points(value: &Value) -> Option<Vec<u32>> {
+    if let Some(text) = value.as_str() {
+        return Some(text.chars().map(u32::from).collect());
+    }
+    let object = value.as_object()?;
+    if object.len() != 1 {
+        return None;
+    }
+    if let Some(points) = object.get("$codepoints") {
+        return points
+            .as_array()?
+            .iter()
+            .map(|n| u32::try_from(n.as_u64()?).ok())
+            .collect();
+    }
+    if let Some(items) = object.get("$utf16")?.as_array() {
+        let units: Option<Vec<_>> = items
+            .iter()
+            .map(|n| u16::try_from(n.as_u64()?).ok())
+            .collect();
+        return Some(
+            char::decode_utf16(units?)
+                .map(|c| match c {
+                    Ok(c) => u32::from(c),
+                    Err(e) => u32::from(e.unpaired_surrogate()),
+                })
+                .collect(),
+        );
+    }
+    None
+}
+
+/// A Python string as a JSON value: the plain string when every code point is
+/// one Rust can hold, the recorder's own `$codepoints` marker otherwise.
+fn points_value(points: &[u32]) -> Value {
+    match points
+        .iter()
+        .copied()
+        .map(char::from_u32)
+        .collect::<Option<String>>()
+    {
+        Some(text) => Value::String(text),
+        None => json!({"$codepoints": points}),
+    }
+}
+
+/// The code points `str(value)` spells: a lone-surrogate str by its own code
+/// points, every other value by the text `py_str` renders.
+fn py_str_points(value: &Value) -> Vec<u32> {
+    if let Some(points) = string_points(value) {
+        return points;
+    }
+    py_str(value).chars().map(u32::from).collect()
+}
+
 /// The number as f64, Python-comparable: a bool is an int in Python, and
 /// the special floats are the numbers they stand for.
 fn num(v: &Value) -> Option<f64> {
@@ -194,6 +266,8 @@ fn type_name(v: &Value) -> String {
         Value::Array(_) => "list".to_string(),
         // The special floats stand for numbers, so they are named as floats.
         Value::Object(_) if crate::pyconv::special_float(v).is_some() => "float".to_string(),
+        // A lone-surrogate str is a str.
+        Value::Object(_) if is_str_value(v) => "str".to_string(),
         Value::Object(_) => "dict".to_string(),
     }
 }
@@ -216,6 +290,15 @@ fn py_int(v: &Value) -> Result<i64, String> {
                 let shown: String = bytes_repr(values).chars().take(200).collect();
                 format!("ValueError: invalid literal for int() with base 10: {shown}")
             });
+    }
+    // A str — a lone-surrogate one included — parses on its code points, and
+    // the refused literal quotes the interpreter's own repr of it.
+    if is_str_value(v) && !v.is_string() {
+        let points = string_points(v).unwrap_or_default();
+        return parse_py_int_points(&points).ok_or_else(|| {
+            let shown: String = str_repr_points(&points).chars().take(200).collect();
+            format!("ValueError: invalid literal for int() with base 10: {shown}")
+        });
     }
     match v {
         Value::Bool(b) => Ok(i64::from(*b)),
@@ -298,6 +381,74 @@ fn parse_py_int(text: &str) -> Option<i64> {
     Some(if negative { -value } else { value })
 }
 
+/// Python's int() parsing over code points: the same decimal spelling, with
+/// the surrounding blanks Python's own `strip` takes (the C0 separators too).
+fn parse_py_int_points(points: &[u32]) -> Option<i64> {
+    let is_blank = |point: u32| -> bool {
+        matches!(
+            char::from_u32(point),
+            Some(
+                '\t' | '\n'
+                    | '\u{0b}'
+                    | '\u{0c}'
+                    | '\r'
+                    | '\u{1c}'
+                    | '\u{1d}'
+                    | '\u{1e}'
+                    | '\u{1f}'
+                    | ' '
+                    | '\u{85}'
+                    | '\u{a0}'
+                    | '\u{1680}'
+                    | '\u{2000}'
+                    ..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}'
+            )
+        )
+    };
+    let start = points
+        .iter()
+        .position(|p| !is_blank(*p))
+        .unwrap_or(points.len());
+    let body = &points[start..];
+    let end = body
+        .iter()
+        .rposition(|p| !is_blank(*p))
+        .map_or(0, |last| last + 1);
+    let body = &body[..end];
+    let (negative, digits) = match body.first() {
+        Some(0x2D) => (true, &body[1..]),
+        Some(0x2B) => (false, &body[1..]),
+        Some(_) => (false, body),
+        None => return None,
+    };
+    if digits.is_empty() {
+        return None;
+    }
+    let mut value: i64 = 0;
+    let mut previous_underscore = false;
+    let mut seen_digit = false;
+    for point in digits {
+        if *point == u32::from('_') {
+            // An underscore must sit between two digits.
+            if !seen_digit || previous_underscore {
+                return None;
+            }
+            previous_underscore = true;
+            continue;
+        }
+        let digit = char::from_u32(*point)?.to_digit(10)?;
+        if previous_underscore {
+            previous_underscore = false;
+        }
+        seen_digit = true;
+        value = value.checked_mul(10)?.checked_add(i64::from(digit))?;
+    }
+    if previous_underscore || !seen_digit {
+        return None;
+    }
+    Some(if negative { -value } else { value })
+}
+
 /// Python `repr()` of a str: the quote the interpreter picks and the
 /// escapes it writes.
 fn str_repr(s: &str) -> String {
@@ -322,6 +473,75 @@ fn str_repr(s: &str) -> String {
                 out.push(c);
             }
             c => out.push(c),
+        }
+    }
+    out.push(quote);
+    out
+}
+
+/// Python `str().isprintable()`: false for the C0/C1 controls, the format and
+/// separator characters, the surrogates and the private-use blocks.
+fn py_isprintable(c: char) -> bool {
+    !matches!(
+        c as u32,
+        0x00..=0x1f | 0x7f..=0x9f
+            | 0xa0
+            | 0xad
+            | 0x600..=0x605
+            | 0x61c
+            | 0x6dd
+            | 0x70f
+            | 0x8e2
+            | 0x180e
+            | 0x2000..=0x200f
+            | 0x2028..=0x202f
+            | 0x205f..=0x206f
+            | 0x3000
+            | 0xfeff
+            | 0xfff9..=0xfffb
+            | 0x110bd
+            | 0x110cd
+            | 0x13430..=0x1343f
+            | 0x1bca0..=0x1bca3
+            | 0x1d173..=0x1d17a
+            | 0xe0001
+            | 0xe0020..=0xe007f
+            | 0xe000..=0xf8ff
+            | 0xf0000..=0xffffd
+            | 0x100000..=0x10fffd
+    )
+}
+
+/// Python `repr()` of a str, spelled over code points so a lone surrogate
+/// takes the `\\udNNNN` escape the interpreter writes for it.
+fn str_repr_points(points: &[u32]) -> String {
+    let has_single = points.iter().any(|p| *p == u32::from('\''));
+    let has_double = points.iter().any(|p| *p == u32::from('"'));
+    let quote = if has_single && !has_double { '"' } else { '\'' };
+    let mut out = String::new();
+    out.push(quote);
+    for point in points {
+        match char::from_u32(*point) {
+            None => out.push_str(&format!("\\u{point:04x}")),
+            Some('\\') => out.push_str("\\\\"),
+            Some('\n') => out.push_str("\\n"),
+            Some('\r') => out.push_str("\\r"),
+            Some('\t') => out.push_str("\\t"),
+            Some(c) if c == quote => {
+                out.push('\\');
+                out.push(c);
+            }
+            Some(c) if !py_isprintable(c) => {
+                let code = u32::from(c);
+                if code < 0x100 {
+                    out.push_str(&format!("\\x{code:02x}"));
+                } else if code < 0x10000 {
+                    out.push_str(&format!("\\u{code:04x}"));
+                } else {
+                    out.push_str(&format!("\\U{code:08x}"));
+                }
+            }
+            Some(c) => out.push(c),
         }
     }
     out.push(quote);
@@ -398,6 +618,9 @@ fn py_str(v: &Value) -> String {
 fn py_repr(v: &Value) -> String {
     match v {
         Value::String(s) => str_repr(s),
+        // A lone-surrogate str reprs by its own code points: the ASCII escape
+        // the interpreter spells, `'\\ud800'`-shaped.
+        _ if is_str_value(v) => str_repr_points(&string_points(v).unwrap_or_default()),
         other => py_str(other),
     }
 }
@@ -425,6 +648,10 @@ fn py_eq(a: &Value, b: &Value) -> bool {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return x == y;
     }
+    // A str equals a str by its code points, a lone-surrogate one included.
+    if is_str_value(a) && is_str_value(b) {
+        return string_points(a) == string_points(b);
+    }
     a == b
 }
 
@@ -441,6 +668,9 @@ fn py_cmp_error(op: &str, left: &Value, right: &Value) -> String {
 fn py_le(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x <= y);
+    }
+    if is_str_value(a) && is_str_value(b) {
+        return Ok(string_points(a) <= string_points(b));
     }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x <= y),
@@ -460,6 +690,9 @@ fn py_le(a: &Value, b: &Value) -> Result<bool, String> {
 fn py_ge(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x >= y);
+    }
+    if is_str_value(a) && is_str_value(b) {
+        return Ok(string_points(a) >= string_points(b));
     }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x >= y),
@@ -512,24 +745,29 @@ fn py_mul(a: &Value, b: &Value) -> Result<Value, String> {
             return Ok(json!({(key): repeated}));
         }
     }
-    // A repetition only repeats by the integer operand; any other right
-    // operand is the operand TypeError.
-    let times = match int_of(b) {
-        Some(n) if n >= 0 => n as usize,
-        Some(_) => 0,
-        None => return Err(py_op_error("*", a, b)),
-    };
-    match a {
-        Value::String(s) => Ok(json!(s.repeat(times))),
-        Value::Array(items) => {
-            let mut out = Vec::with_capacity(items.len() * times);
-            for _ in 0..times {
-                out.extend(items.iter().cloned());
-            }
-            Ok(json!(out))
+    // A repetition repeats by the integer operand on EITHER side: a str (a
+    // lone-surrogate one included) or a list times an int, and an int times a
+    // str or a list. Any other pair is the operand TypeError.
+    let times_of =
+        |v: &Value| -> Option<usize> { int_of(v).map(|n| if n < 0 { 0 } else { n as usize }) };
+    for (sequence, times) in [(a, times_of(b)), (b, times_of(a))] {
+        let Some(times) = times else {
+            continue;
+        };
+        if let Some(points) = string_points(sequence) {
+            return Ok(points_value(&points.repeat(times)));
         }
-        _ => Err(py_op_error("*", a, b)),
+        let items = match sequence {
+            Value::Array(items) => items,
+            _ => continue,
+        };
+        let mut out = Vec::with_capacity(items.len() * times);
+        for _ in 0..times {
+            out.extend(items.iter().cloned());
+        }
+        return Ok(json!(out));
     }
+    Err(py_op_error("*", a, b))
 }
 
 /// Python `a + b`: numbers add (int + int stays an int), strings and lists
@@ -563,6 +801,18 @@ fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
         });
     }
     match (a, b) {
+        // Strings concatenate on the code points, a lone-surrogate one
+        // included, so the built text is a marker again when one flows
+        // through; every other right operand is the concatenation refusal.
+        _ if is_str_value(a) && is_str_value(b) => {
+            let mut points = string_points(a).unwrap_or_default();
+            points.extend(string_points(b).unwrap_or_default());
+            Ok(points_value(&points))
+        }
+        _ if is_str_value(a) => Err(format!(
+            "TypeError: can only concatenate str (not \"{}\") to str",
+            type_name(b)
+        )),
         (Value::String(x), Value::String(y)) => Ok(json!(format!("{}{}", x, y))),
         (Value::Array(x), Value::Array(y)) => {
             let mut joined = x.clone();
@@ -639,6 +889,13 @@ fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
     match items {
         Value::Array(rows) => Ok(rows.clone()),
         Value::String(s) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
+        // A str iterates its characters, a lone-surrogate one included: each
+        // code point is one character.
+        _ if is_str_value(items) => Ok(string_points(items)
+            .unwrap_or_default()
+            .iter()
+            .map(|p| points_value(&[*p]))
+            .collect()),
         Value::Object(o) if crate::pyconv::special_float(items).is_none() => {
             Ok(o.keys().map(|k| json!(k.clone())).collect())
         }
@@ -651,13 +908,17 @@ fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
 
 /// The frozen playing-station guard `(?:0x)?[A-Fa-f0-9]{1,8}` applied with
 /// full-match semantics: an optional ``0x`` prefix and at most eight hex
-/// digits, the whole identifier consumed.
-fn is_playing_sid(sid: &str) -> bool {
-    let body = match sid.strip_prefix("0x") {
-        Some(rest) => rest,
-        None => sid,
+/// digits, the whole identifier consumed. A str is matched on its code
+/// points, a lone-surrogate one included (no surrogate is a hex digit).
+fn is_playing_sid_points(points: &[u32]) -> bool {
+    let body = if points.first() == Some(&u32::from('0')) && points.get(1) == Some(&u32::from('x'))
+    {
+        &points[2..]
+    } else {
+        points
     };
-    (1..=8).contains(&body.chars().count()) && body.chars().all(|c| c.is_ascii_hexdigit())
+    let hex = |point: &u32| char::from_u32(*point).is_some_and(|c| c.is_ascii_hexdigit());
+    (1..=8).contains(&body.len()) && body.iter().all(hex)
 }
 
 // ---------------------------------------------------------------------------
@@ -780,20 +1041,31 @@ pub fn render_status(
     value: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
     // Exactly one placeholder is substituted, like the frozen single
-    // `.arg()` call.
+    // `.arg()` call. The text and the substituted spelling join on the code
+    // points, so a lone surrogate in either flows through.
     if let Some(("bytes", _)) = container(&format_text) {
         return Err("TypeError: a bytes-like object is required, not 'str'".to_owned());
     }
-    let text = match &format_text {
-        Value::String(s) => s.clone(),
-        other => {
+    let text_points = match string_points(&format_text) {
+        Some(points) => points,
+        None => {
             return Err(format!(
                 "AttributeError: '{}' object has no attribute 'replace'",
-                type_name(other)
+                type_name(&format_text)
             ));
         }
     };
-    Ok(json!(text.replacen("%1", &py_str(&value), 1)))
+    let value_points = py_str_points(&value);
+    let needle = [u32::from('%'), u32::from('1')];
+    let mut points: Vec<u32> = Vec::with_capacity(text_points.len() + value_points.len());
+    let mut rest: &[u32] = &text_points;
+    if let Some(position) = rest.windows(2).position(|window| window == needle) {
+        points.extend_from_slice(&rest[..position]);
+        points.extend_from_slice(&value_points);
+        rest = &rest[position + 2..];
+    }
+    points.extend_from_slice(rest);
+    Ok(points_value(&points))
 }
 
 /// Port of `buffer_persistence` (`radio_buffer.py:392`).
@@ -816,9 +1088,9 @@ pub fn buffer_persistence(
 pub fn is_valid_playing_sid(sid: serde_json::Value) -> Result<serde_json::Value, String> {
     // Only a well-formed welle station identifier may trigger a media
     // reopen: a non-str is refused by the isinstance check.
-    let ok = match &sid {
-        Value::String(s) => is_playing_sid(s),
-        _ => false,
+    let ok = match string_points(&sid) {
+        Some(points) => is_playing_sid_points(&points),
+        None => false,
     };
     Ok(json!(ok))
 }
@@ -937,6 +1209,9 @@ pub fn auto_adjusts_now(
 fn py_gt(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x > y);
+    }
+    if is_str_value(a) && is_str_value(b) {
+        return Ok(string_points(a) > string_points(b));
     }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x > y),

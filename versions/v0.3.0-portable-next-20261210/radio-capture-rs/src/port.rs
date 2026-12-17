@@ -76,6 +76,69 @@ fn recorder_container_empty(v: &Value) -> Option<bool> {
     })
 }
 
+/// A str, including the recorder's lone-surrogate markers, which stand for a
+/// str Rust's `String` cannot hold: the interpreter sees the marker as a str
+/// wherever one is expected.
+fn is_str_value(v: &Value) -> bool {
+    match v {
+        Value::String(_) => true,
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// Code points of a Python string. UTF-16 pairs represent one scalar; a pair
+/// stored as explicit code points represents two Python characters. An
+/// unpaired surrogate unit is its own code point, exactly as the interpreter
+/// holds it.
+fn string_points(value: &Value) -> Option<Vec<u32>> {
+    if let Some(text) = value.as_str() {
+        return Some(text.chars().map(u32::from).collect());
+    }
+    let object = value.as_object()?;
+    if object.len() != 1 {
+        return None;
+    }
+    if let Some(points) = object.get("$codepoints") {
+        return points
+            .as_array()?
+            .iter()
+            .map(|n| u32::try_from(n.as_u64()?).ok())
+            .collect();
+    }
+    if let Some(items) = object.get("$utf16")?.as_array() {
+        let units: Option<Vec<_>> = items
+            .iter()
+            .map(|n| u16::try_from(n.as_u64()?).ok())
+            .collect();
+        return Some(
+            char::decode_utf16(units?)
+                .map(|c| match c {
+                    Ok(c) => u32::from(c),
+                    Err(e) => u32::from(e.unpaired_surrogate()),
+                })
+                .collect(),
+        );
+    }
+    None
+}
+
+/// A Python string as a JSON value: the plain string when every code point is
+/// one Rust can hold, the recorder's own `$codepoints` marker otherwise.
+fn points_value(points: &[u32]) -> Value {
+    match points
+        .iter()
+        .copied()
+        .map(char::from_u32)
+        .collect::<Option<String>>()
+    {
+        Some(text) => Value::String(text),
+        None => json!({"$codepoints": points}),
+    }
+}
+
 /// The number as f64, Python-comparable: a bool is an int in Python, and
 /// the special floats are the numbers they stand for.
 fn num(v: &Value) -> Option<f64> {
@@ -132,6 +195,8 @@ fn type_name(v: &Value) -> String {
         Value::Array(_) => "list".to_string(),
         // The special floats stand for numbers, so they are named as floats.
         Value::Object(_) if crate::pyconv::special_float(v).is_some() => "float".to_string(),
+        // A lone-surrogate str is a str.
+        Value::Object(_) if is_str_value(v) => "str".to_string(),
         Value::Object(_) => "dict".to_string(),
     }
 }
@@ -143,6 +208,10 @@ fn py_eq(a: &Value, b: &Value) -> bool {
     // nothing, not even itself, and -0.0 equals 0.
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return x == y;
+    }
+    // A str equals a str by its code points, a lone-surrogate one included.
+    if is_str_value(a) && is_str_value(b) {
+        return string_points(a) == string_points(b);
     }
     a == b
 }
@@ -172,6 +241,9 @@ fn py_lt(a: &Value, b: &Value) -> Result<bool, String> {
         }
         return Ok(x.len() < y.len());
     }
+    if is_str_value(a) && is_str_value(b) {
+        return Ok(string_points(a) < string_points(b));
+    }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x < y),
         (Value::Array(x), Value::Array(y)) => {
@@ -191,6 +263,9 @@ fn py_ge(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x >= y);
     }
+    if is_str_value(a) && is_str_value(b) {
+        return Ok(string_points(a) >= string_points(b));
+    }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x >= y),
         (Value::Array(x), Value::Array(y)) => {
@@ -209,6 +284,9 @@ fn py_ge(a: &Value, b: &Value) -> Result<bool, String> {
 fn py_gt(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x > y);
+    }
+    if is_str_value(a) && is_str_value(b) {
+        return Ok(string_points(a) > string_points(b));
     }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x > y),
@@ -255,6 +333,18 @@ fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
         });
     }
     match (a, b) {
+        // Strings concatenate on the code points, a lone-surrogate one
+        // included, so the built text is a marker again when one flows
+        // through; every other right operand is the concatenation refusal.
+        _ if is_str_value(a) && is_str_value(b) => {
+            let mut points = string_points(a).unwrap_or_default();
+            points.extend(string_points(b).unwrap_or_default());
+            Ok(points_value(&points))
+        }
+        _ if is_str_value(a) => Err(format!(
+            "TypeError: can only concatenate str (not \"{}\") to str",
+            type_name(b)
+        )),
         (Value::String(x), Value::String(y)) => Ok(json!(format!("{}{}", x, y))),
         (Value::Array(x), Value::Array(y)) => {
             let mut joined = x.clone();
@@ -293,9 +383,9 @@ fn py_mul(a: &Value, b: &Value) -> Result<Value, String> {
             return Ok(json!({(key): repeated}));
         }
     }
-    // A repetition repeats by the integer operand on EITHER side: a str, a
-    // list or bytes times an int, and an int times a str, a list or bytes.
-    // Any other pair is the operand TypeError.
+    // A repetition repeats by the integer operand on EITHER side: a str (a
+    // lone-surrogate one included), a list or bytes times an int, and an int
+    // times a str, a list or bytes. Any other pair is the operand TypeError.
     let times_of =
         |v: &Value| -> Option<usize> { int_of(v).map(|n| if n < 0 { 0 } else { n as usize }) };
     if let (Value::String(s), Some(times)) = (a, times_of(b)) {
@@ -303,6 +393,22 @@ fn py_mul(a: &Value, b: &Value) -> Result<Value, String> {
     }
     if let (Some(times), Value::String(s)) = (times_of(a), b) {
         return Ok(json!(s.repeat(times)));
+    }
+    if is_str_value(a)
+        && !a.is_string()
+        && let Some(times) = times_of(b)
+    {
+        return Ok(points_value(
+            &string_points(a).unwrap_or_default().repeat(times),
+        ));
+    }
+    if is_str_value(b)
+        && !b.is_string()
+        && let Some(times) = times_of(a)
+    {
+        return Ok(points_value(
+            &string_points(b).unwrap_or_default().repeat(times),
+        ));
     }
     if let (Value::Array(items), Some(times)) = (a, times_of(b)) {
         let mut out = Vec::with_capacity(items.len() * times);
@@ -340,6 +446,13 @@ fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
     match items {
         Value::Array(rows) => Ok(rows.clone()),
         Value::String(s) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
+        // A str iterates its characters, a lone-surrogate one included: each
+        // code point is one character.
+        _ if is_str_value(items) => Ok(string_points(items)
+            .unwrap_or_default()
+            .iter()
+            .map(|p| points_value(&[*p]))
+            .collect()),
         Value::Object(o) if crate::pyconv::special_float(items).is_none() => {
             Ok(o.keys().map(|k| json!(k.clone())).collect())
         }
@@ -361,6 +474,19 @@ fn py_tail(v: &Value, count: &Value) -> Result<Value, String> {
         let from = if start < 0 { len + start } else { start }.clamp(0, len) as usize;
         let key = if kind == "bytes" { "$bytes" } else { "$tuple" };
         return Ok(json!({(key): &values[from..]}));
+    }
+    // A str slices on its code points, a lone-surrogate one included, so the
+    // tail is a marker again when one flows through.
+    if is_str_value(v) && !v.is_string() {
+        let points = string_points(v).unwrap_or_default();
+        let from = if start == 0 {
+            0
+        } else if start > 0 {
+            (start as usize).min(points.len())
+        } else {
+            (points.len() as i64 + start).max(0) as usize
+        };
+        return Ok(points_value(&points[from..]));
     }
     match v {
         Value::String(text) => {
@@ -419,6 +545,9 @@ pub fn validate_capture_budget(
 fn py_le(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x <= y);
+    }
+    if is_str_value(a) && is_str_value(b) {
+        return Ok(string_points(a) <= string_points(b));
     }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x <= y),

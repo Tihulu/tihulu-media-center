@@ -241,8 +241,10 @@ fn py_strip(text: &str) -> Option<String> {
 /// the interpreter's own. `Ok(None)` when the text holds a lone surrogate a
 /// Rust `String` cannot hold, which the frozen `[a-z]{2,3}` fullmatch refuses
 /// anyway.
+#[allow(dead_code)]
 const PY_CODE_SHAPE: &str = r#"s.strip().lower().replace("-", "_")"#;
 
+#[allow(dead_code)]
 fn code_shape(text: &str) -> Result<Option<String>, String> {
     Python::attach(|py| {
         let locals = PyDict::new(py);
@@ -418,6 +420,90 @@ fn char_len(text: &str) -> usize {
     text.chars().count()
 }
 
+/// A str, including the recorder's lone-surrogate markers, which stand
+/// for a str Rust's String cannot hold.
+fn is_str_value(v: &Value) -> bool {
+    match v {
+        Value::String(_) => true,
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// A str that is a recorder marker for a lone surrogate (not a regular String).
+#[allow(dead_code)]
+fn is_str_marker(v: &Value) -> bool {
+    match v {
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// The code points of a str value (including marker values).
+/// Python's whitespace, by code point.
+fn py_is_space_cp(cp: u32) -> bool {
+    matches!(
+        cp,
+        0x09 | 0x0a | 0x0b | 0x0c | 0x0d | 0x20 | 0x1c | 0x1d | 0x1e | 0x1f | 0x85
+    )
+}
+
+/// The code points of a str value, surrogates included (CP177).
+fn str_cps(v: &Value) -> Vec<u32> {
+    match v {
+        Value::String(s) => s.chars().map(|c| c as u32).collect(),
+        Value::Object(o) if o.len() == 1 => {
+            if let Some(Value::Array(points)) = o.get("$codepoints") {
+                points
+                    .iter()
+                    .filter_map(|p| p.as_u64())
+                    .map(|x| x as u32)
+                    .collect()
+            } else if let Some(Value::Array(units)) = o.get("$utf16") {
+                units
+                    .iter()
+                    .filter_map(|u| u.as_u64())
+                    .map(|x| x as u32)
+                    .collect()
+            } else {
+                Vec::new()
+            }
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn str_codepoints(v: &Value) -> Vec<char> {
+    match v {
+        Value::String(s) => s.chars().collect(),
+        Value::Object(o) if o.len() == 1 => {
+            if let Some(Value::Array(points)) = o.get("$codepoints") {
+                return points
+                    .iter()
+                    .filter_map(|p| p.as_u64().and_then(|x| char::from_u32(x as u32)))
+                    .collect();
+            }
+            if let Some(Value::Array(units)) = o.get("$utf16") {
+                let mut chars = Vec::new();
+                for unit in units {
+                    if let Some(u) = unit.as_u64()
+                        && let Some(c) = char::from_u32(u as u32)
+                    {
+                        chars.push(c);
+                    }
+                }
+                return chars;
+            }
+            Vec::new()
+        }
+        _ => Vec::new(),
+    }
+}
+
 fn type_name(v: &Value) -> String {
     match v {
         Value::Null => "NoneType".to_string(),
@@ -504,30 +590,15 @@ fn py_iter(v: &Value) -> Result<Vec<Value>, String> {
                 .collect(),
             Some("$tuple") | Some("$set") => marker_items(v).cloned().unwrap_or_default(),
             Some("$dict") => dict_items(v).into_iter().map(|(k, _)| k).collect(),
-            Some("$utf16") => match to_python(v).and_then(|object| {
-                Python::attach(|py| {
-                    object
-                        .bind(py)
-                        .str()
-                        .and_then(|text| text.extract::<String>())
-                        .map_err(|e| e.to_string())
+            // A lone-surrogate str iterates its characters, each one a str
+            // value (CP177: the marker itself when a surrogate rides along).
+            Some("$utf16") | Some("$codepoints") => str_cps(v)
+                .into_iter()
+                .map(|cp| match char::from_u32(cp) {
+                    Some(c) => json!(c.to_string()),
+                    None => json!({"$codepoints": [cp]}),
                 })
-            }) {
-                Ok(text) => text.chars().map(|c| json!(c.to_string())).collect(),
-                Err(_) => Vec::new(),
-            },
-            Some("$codepoints") => match to_python(v).and_then(|object| {
-                Python::attach(|py| {
-                    object
-                        .bind(py)
-                        .str()
-                        .and_then(|text| text.extract::<String>())
-                        .map_err(|e| e.to_string())
-                })
-            }) {
-                Ok(text) => text.chars().map(|c| json!(c.to_string())).collect(),
-                Err(_) => Vec::new(),
-            },
+                .collect(),
             Some("$int") => return Err(refused("int")),
             Some("$path") => return Err(refused("PosixPath")),
             Some("$undefined") => return Err(refused("NoneType")),
@@ -555,17 +626,39 @@ fn py_iter(v: &Value) -> Result<Vec<Value>, String> {
 /// Placeholders such as `zz` are rejected rather than treated as a language
 /// whose model is unavailable.
 pub fn language_code(code: serde_json::Value) -> Result<serde_json::Value, String> {
-    let text = match &code {
-        Value::String(text) => text.clone(),
+    // The frozen `_normalize` (strip, lower-case, `-` to `_`) on the code
+    // points, so a lone surrogate survives to refuse the shape (CP177).
+    let points = match &code {
+        Value::String(text) => text.chars().map(|c| c as u32).collect::<Vec<_>>(),
+        v if is_str_value(v) => str_cps(v),
         _ => return Err(format!("ValueError: {CHOOSE_CODE_REFUSAL}")),
     };
-    let Some(value) = code_shape(&text)? else {
-        return Err(format!("ValueError: {ISO_SHAPE_REFUSAL}"));
-    };
-    // The frozen `_ISO_CODE` (`[a-z]{2,3}`) fullmatch: 2 or 3 ASCII letters.
-    if !(2..=3).contains(&char_len(&value)) || !value.chars().all(|c| c.is_ascii_lowercase()) {
+    let points: Vec<u32> = points
+        .into_iter()
+        .skip_while(|cp| py_is_space_cp(*cp))
+        .collect::<Vec<_>>();
+    let mut end = points.len();
+    while end > 0 && py_is_space_cp(points[end - 1]) {
+        end -= 1;
+    }
+    let points: Vec<u32> = points[..end]
+        .iter()
+        .map(|&cp| {
+            if cp == b'-' as u32 {
+                b'_' as u32
+            } else if (0x41..=0x5a).contains(&cp) {
+                cp + 0x20
+            } else {
+                cp
+            }
+        })
+        .collect();
+    // The frozen `_ISO_CODE` (`[a-z]{2,3}`) fullmatch: 2 or 3 ASCII letters,
+    // and a surrogate code point is not one.
+    if !(2..=3).contains(&points.len()) || !points.iter().all(|cp| (0x61..=0x7a).contains(cp)) {
         return Err(format!("ValueError: {ISO_SHAPE_REFUSAL}"));
     }
+    let value: String = points.iter().filter_map(|&cp| char::from_u32(cp)).collect();
     let normalized = LANGUAGE_ALIASES
         .iter()
         .find(|(alias, _)| *alias == value.as_str())
@@ -584,8 +677,28 @@ pub fn language_code(code: serde_json::Value) -> Result<serde_json::Value, Strin
 /// `und` is the DVB "undefined") all answer ``None``: an absent language is
 /// never a guessed language.
 pub fn spoken_language_code(value: serde_json::Value) -> Result<serde_json::Value, String> {
+    // The frozen reads on the code points, so a lone surrogate reaches the
+    // language validator instead of being dropped (CP177).
     let text = match &value {
         Value::String(text) => text.clone(),
+        v if is_str_value(v) => {
+            let mut points = str_cps(v);
+            while points.first().is_some_and(|cp| py_is_space_cp(*cp)) {
+                points.remove(0);
+            }
+            while points.last().is_some_and(|cp| py_is_space_cp(*cp)) {
+                points.pop();
+            }
+            if let Some(at) = points.iter().position(|cp| *cp == b'_' as u32)
+                && at == 3
+            {
+                points.truncate(at);
+            }
+            if points.iter().any(|cp| !(0x20..=0x7e).contains(cp)) {
+                return Ok(Value::Null);
+            }
+            points.iter().filter_map(|&cp| char::from_u32(cp)).collect()
+        }
         _ => return Ok(Value::Null),
     };
     // The frozen `value.strip()` before the script-tag strip.
@@ -714,8 +827,13 @@ pub fn mpeg_crc32(data: serde_json::Value) -> Result<serde_json::Value, String> 
 /// window — never an arbitrary Teletext page 150 news page read as speech, and
 /// never a float, a bool or a string digit that merely looks like a page.
 pub fn teletext_page_allowed(page: serde_json::Value) -> Result<serde_json::Value, String> {
-    let allowed = if page.as_str() == Some(TELETEXT_SUBTITLE_SELECTOR) {
-        true
+    let allowed = if is_str_value(&page) {
+        let text = if let Value::String(s) = &page {
+            s.clone()
+        } else {
+            str_codepoints(&page).into_iter().collect()
+        };
+        text == TELETEXT_SUBTITLE_SELECTOR
     } else if is_int(&page) {
         let value = int_of(&page).unwrap_or_default();
         (TELETEXT_PAGE_MIN as i128..=TELETEXT_PAGE_MAX as i128).contains(&value)

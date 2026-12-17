@@ -277,6 +277,57 @@ fn int_marker(v: &Value) -> Option<bool> {
     Some(mag.trim_start_matches('0').is_empty())
 }
 
+/// A str, including the recorder's lone-surrogate markers, which stand
+/// for a str Rust's String cannot hold.
+fn is_str_value(v: &Value) -> bool {
+    match v {
+        Value::String(_) => true,
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// A str that is a recorder marker for a lone surrogate (not a regular String).
+#[allow(dead_code)]
+fn is_str_marker(v: &Value) -> bool {
+    match v {
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// The code points of a str value (including marker values).
+fn str_codepoints(v: &Value) -> Vec<char> {
+    match v {
+        Value::String(s) => s.chars().collect(),
+        Value::Object(o) if o.len() == 1 => {
+            if let Some(Value::Array(points)) = o.get("$codepoints") {
+                return points
+                    .iter()
+                    .filter_map(|p| p.as_u64().and_then(|x| char::from_u32(x as u32)))
+                    .collect();
+            }
+            if let Some(Value::Array(units)) = o.get("$utf16") {
+                let mut chars = Vec::new();
+                for unit in units {
+                    if let Some(u) = unit.as_u64()
+                        && let Some(c) = char::from_u32(u as u32)
+                    {
+                        chars.push(c);
+                    }
+                }
+                return chars;
+            }
+            Vec::new()
+        }
+        _ => Vec::new(),
+    }
+}
+
 /// Python truthiness of the JSON-decoded value.
 fn truthy(v: &Value) -> bool {
     match v {
@@ -291,7 +342,13 @@ fn truthy(v: &Value) -> bool {
                 Some(zero) => !zero,
                 None => match recorder_container_empty(v) {
                     Some(empty) => !empty,
-                    None => !o.is_empty(),
+                    None => {
+                        if is_str_value(v) {
+                            !str_codepoints(v).is_empty()
+                        } else {
+                            !o.is_empty()
+                        }
+                    }
                 },
             },
         },
@@ -373,6 +430,8 @@ fn type_name(v: &Value) -> String {
                 "tuple".to_string()
             } else if o.contains_key("$set") {
                 "set".to_string()
+            } else if o.contains_key("$utf16") || o.contains_key("$codepoints") {
+                "str".to_string()
             } else {
                 "dict".to_string()
             }
@@ -381,6 +440,68 @@ fn type_name(v: &Value) -> String {
 }
 
 /// Python `repr()` of a string, for the `int()` error spellings.
+/// The code points of a str marker, surrogates included (CP177).
+fn marker_cps(v: &Value) -> Vec<u32> {
+    match v {
+        Value::Object(o) if o.len() == 1 => {
+            if let Some(Value::Array(points)) = o.get("$codepoints") {
+                points
+                    .iter()
+                    .filter_map(|p| p.as_u64())
+                    .map(|x| x as u32)
+                    .collect()
+            } else if let Some(Value::Array(units)) = o.get("$utf16") {
+                units
+                    .iter()
+                    .filter_map(|u| u.as_u64())
+                    .map(|x| x as u32)
+                    .collect()
+            } else {
+                Vec::new()
+            }
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// Python's repr of a str spelled by its code points: the lone surrogates
+/// become the `\udXXXX` escapes that lib.rs's error() turns back into the
+/// real characters.
+fn py_repr_cps(cps: &[u32]) -> String {
+    let has_single = cps.contains(&0x27);
+    let has_double = cps.contains(&0x22);
+    let (quote, escapable) = if has_single && !has_double {
+        ('"', '"')
+    } else {
+        ('\'', '\'')
+    };
+    let mut out = String::new();
+    out.push(quote);
+    for &cp in cps {
+        if (0xD800..0xE000).contains(&cp) {
+            out.push_str(&format!("\\u{:04x}", cp));
+            continue;
+        }
+        match char::from_u32(cp) {
+            Some('\\') => out.push_str("\\\\"),
+            Some('\n') => out.push_str("\\n"),
+            Some('\r') => out.push_str("\\r"),
+            Some('\t') => out.push_str("\\t"),
+            Some(c) if c == escapable => {
+                out.push('\\');
+                out.push(c);
+            }
+            Some(c) if (c as u32) < 0x20 || (c as u32) == 0x7f => {
+                out.push_str(&format!("\\x{:02x}", c as u32));
+            }
+            Some(c) => out.push(c),
+            None => out.push_str(&format!("\\u{:04x}", cp)),
+        }
+    }
+    out.push(quote);
+    out
+}
+
 fn py_repr_str(s: &str) -> String {
     let has_single = s.contains('\'');
     let has_double = s.contains('"');
@@ -584,6 +705,7 @@ fn int_type_error(v: &Value) -> String {
     )
 }
 
+/// Extract the string value (including from markers) for error messages.
 /// Python `int(x)`, with the interpreter's exact rules and error spellings.
 fn py_int(v: &Value) -> Result<PyInt, String> {
     match v {
@@ -618,6 +740,18 @@ fn py_int(v: &Value) -> Result<PyInt, String> {
                 }
             } else if o.contains_key("$bytes") {
                 int_from_bytes(v)
+            } else if o.contains_key("$codepoints") || o.contains_key("$utf16") {
+                // A str marker: parse its code points and spell the refusal
+                // with the interpreter's repr (CP177).
+                let cps = marker_cps(v);
+                let text: String = cps.iter().filter_map(|&cp| char::from_u32(cp)).collect();
+                match int_from_str(&text) {
+                    Ok(value) => Ok(value),
+                    Err(_) => Err(format!(
+                        "ValueError: invalid literal for int() with base 10: {}",
+                        py_repr_cps(&cps)
+                    )),
+                }
             } else {
                 Err(int_type_error(v))
             }

@@ -18,6 +18,8 @@
 
 use serde_json::{Map, Value, json};
 
+use crate::js;
+
 // ---------------------------------------------------------------------------
 // Frozen constants (quoted verbatim from record_formats.py)
 // ---------------------------------------------------------------------------
@@ -447,27 +449,32 @@ fn py_float_str(x: f64) -> String {
     if negative { format!("-{body}") } else { body }
 }
 
-/// The escaped body of a Python string repr, quote and all.
-fn py_str_repr(s: &str) -> String {
-    let has_single = s.contains('\'');
-    let has_double = s.contains('"');
-    let quote = if has_single && !has_double { '"' } else { '\'' };
-    let mut out = String::with_capacity(s.len() + 2);
+/// The escaped body of a Python string repr, quote and all, over the code
+/// points of the str: the ASCII escape for a lone surrogate (which a Rust
+/// char cannot hold) and the interpreter's escapes for the rest.
+fn py_str_repr(points: &[u32]) -> String {
+    let quote = if points.contains(&u32::from('\'')) && !points.contains(&u32::from('"')) {
+        '"'
+    } else {
+        '\''
+    };
+    let mut out = String::with_capacity(points.len() + 2);
     out.push(quote);
-    for c in s.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c == quote => {
+    for point in points {
+        match char::from_u32(*point) {
+            None => out.push_str(&format!("\\u{point:04x}")),
+            Some('\\') => out.push_str("\\\\"),
+            Some('\n') => out.push_str("\\n"),
+            Some('\r') => out.push_str("\\r"),
+            Some('\t') => out.push_str("\\t"),
+            Some(c) if c == quote => {
                 out.push('\\');
                 out.push(c);
             }
-            c if (c as u32) < 0x20 || (0x7F..0xA0).contains(&(c as u32)) => {
+            Some(c) if (c as u32) < 0x20 || (0x7F..0xA0).contains(&(c as u32)) => {
                 out.push_str(&format!("\\x{:02x}", c as u32));
             }
-            c => out.push(c),
+            Some(c) => out.push(c),
         }
     }
     out.push(quote);
@@ -493,13 +500,15 @@ fn py_bytes_repr(items: &[Value]) -> String {
     out
 }
 
-/// The text a `$utf16` marker decodes to, unpaired units replaced.
-fn utf16_text(items: &[Value]) -> String {
-    let units: Vec<u16> = items
-        .iter()
-        .map(|u| u.as_u64().unwrap_or(0) as u16)
-        .collect();
-    String::from_utf16_lossy(&units)
+/// Python `str()` for the value shapes this surface sees: a str (a
+/// lone-surrogate marker included) is itself, so the value-preserving paths
+/// echo the marker unchanged rather than spelling it, and `py_str` spells the
+/// shapes that have no Rust spelling of their own.
+fn rendered_str(v: &Value) -> Value {
+    if js::is_str_value(v) {
+        return v.clone();
+    }
+    json!(py_str(v))
 }
 
 /// Python `str()` for the value shapes this surface sees.
@@ -563,14 +572,6 @@ fn py_str(v: &Value) -> String {
                         .and_then(Value::as_str)
                         .unwrap_or_default()
                         .to_string();
-                }
-                Some("$utf16") | Some("$codepoints") => {
-                    return o
-                        .values()
-                        .next()
-                        .and_then(Value::as_array)
-                        .map(|items| utf16_text(items))
-                        .unwrap_or_default();
                 }
                 // The caller-supplied moment prints the way the interpreter
                 // spells a datetime.
@@ -647,7 +648,9 @@ fn py_tuple_repr(items: &[Value]) -> String {
 /// Python `repr()` for the value shapes this surface sees.
 fn py_repr(v: &Value) -> String {
     match v {
-        Value::String(s) => py_str_repr(s),
+        // A lone-surrogate marker is a str, and its repr is the
+        // interpreter's ASCII escape for the character Rust cannot hold.
+        other if js::is_str_value(other) => py_str_repr(&js::str_points(other).unwrap_or_default()),
         other => py_str(other),
     }
 }
@@ -655,6 +658,11 @@ fn py_repr(v: &Value) -> String {
 /// Python `==` on plain JSON values: numbers compare across int and float,
 /// lists and dicts structurally, and every other pair is unequal.
 fn py_eq(a: &Value, b: &Value) -> bool {
+    // Two strs compare code point by code point, so a lone surrogate on
+    // either side answers exactly as the interpreter's `==` does.
+    if js::is_str_value(a) && js::is_str_value(b) {
+        return str_cmp(a, b) == Some(std::cmp::Ordering::Equal);
+    }
     // Numbers compare across int, float and the special floats: NaN equals
     // nothing, not even itself, and -0.0 equals 0.
     if let (Some(x), Some(y)) = (num(a), num(b)) {
@@ -721,9 +729,18 @@ fn sequence_le(x: &[Value], y: &[Value]) -> Result<bool, String> {
 }
 
 /// Python `<` on plain JSON values, with the interpreter's rules.
+/// Two strs compared by code point, so a lone surrogate orders as Python
+/// orders it; `None` for any other pair.
+fn str_cmp(a: &Value, b: &Value) -> Option<std::cmp::Ordering> {
+    (js::is_str_value(a) && js::is_str_value(b)).then(|| js::str_points(a).cmp(&js::str_points(b)))
+}
+
 fn py_lt(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x < y);
+    }
+    if let Some(order) = str_cmp(a, b) {
+        return Ok(order.is_lt());
     }
     // A too-large int keeps its exact decimal comparison against the other
     // int; a mixed pair is the interpreter's refusal.
@@ -748,6 +765,9 @@ fn py_gt(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x > y);
     }
+    if let Some(order) = str_cmp(a, b) {
+        return Ok(order.is_gt());
+    }
     if let (Some(x), Some(y)) = (decimal_of(a), decimal_of(b)) {
         return Ok(!decimal_le(&x, &y));
     }
@@ -768,6 +788,9 @@ fn py_gt(a: &Value, b: &Value) -> Result<bool, String> {
 fn py_le(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x <= y);
+    }
+    if let Some(order) = str_cmp(a, b) {
+        return Ok(order.is_le());
     }
     if let (Some(x), Some(y)) = (decimal_of(a), decimal_of(b)) {
         return Ok(decimal_le(&x, &y));
@@ -796,6 +819,11 @@ fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(crate::pyconv::float(x + y));
     }
+    // Two strs concatenate by code point, so a lone surrogate survives
+    // instead of being replaced.
+    if js::is_str_value(a) && js::is_str_value(b) {
+        return Ok(js::join_text(&[a.clone(), b.clone()], ""));
+    }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(json!(format!("{}{}", x, y))),
         (Value::Array(x), Value::Array(y)) => {
@@ -816,6 +844,10 @@ fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
         // A str, a list, a tuple or bytes on the left spells its
         // concatenation refusal, named for the left value; everything else
         // raises the operand error.
+        (Value::Object(_), _) if js::is_str_value(a) => Err(format!(
+            "TypeError: can only concatenate str (not \"{}\") to str",
+            type_name(b)
+        )),
         (Value::String(_), _) | (Value::Array(_), _) => Err(format!(
             "TypeError: can only concatenate {} (not \"{}\") to {}",
             type_name(a),
@@ -840,16 +872,6 @@ fn py_add(a: &Value, b: &Value) -> Result<Value, String> {
 /// Python `str_value + other` where the left side is already the str the
 /// frozen concatenation built: a str joins, and every other right operand
 /// raises the interpreter's concatenation refusal.
-fn concat_str(left: &str, right: &Value) -> Result<String, String> {
-    match right {
-        Value::String(s) => Ok(format!("{}{}", left, s)),
-        other => Err(format!(
-            "TypeError: can only concatenate str (not \"{}\") to str",
-            type_name(other)
-        )),
-    }
-}
-
 /// Python iteration over a plain JSON value: a dict yields its keys, a
 /// string its characters, a list or tuple its items, bytes its ints, and
 /// anything else raises the interpreter's iteration error.
@@ -857,6 +879,12 @@ fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
     match items {
         Value::Array(rows) => Ok(rows.clone()),
         Value::String(s) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
+        // A lone-surrogate str iterates its code points.
+        value if js::is_str_value(value) => Ok(js::str_points(value)
+            .unwrap_or_default()
+            .iter()
+            .map(|p| js::points_value(&[*p]))
+            .collect()),
         Value::Object(o) if dict_like(items) => {
             if let Some(pairs) = o.get("$dict").and_then(Value::as_array) {
                 return Ok(pairs
@@ -887,6 +915,9 @@ fn py_len(v: &Value) -> Result<usize, String> {
     match v {
         Value::String(s) => Ok(s.chars().count()),
         Value::Array(a) => Ok(a.len()),
+        // A lone-surrogate str has the code-point count of the string it
+        // stands for, not the one key of the marker.
+        value if js::is_str_value(value) => Ok(js::str_points(value).map_or(0, |p| p.len())),
         Value::Object(o) if dict_like(v) => {
             if let Some(pairs) = o.get("$dict").and_then(Value::as_array) {
                 return Ok(pairs.len());
@@ -913,6 +944,11 @@ fn py_len(v: &Value) -> Result<usize, String> {
 fn py_head(v: &Value, count: usize) -> Result<Value, String> {
     match v {
         Value::String(s) => Ok(json!(s.chars().take(count).collect::<String>())),
+        // A lone-surrogate str slices on its code points.
+        value if js::is_str_value(value) => {
+            let points = js::str_points(value).unwrap_or_default();
+            Ok(js::points_value(&points[..count.min(points.len())]))
+        }
         Value::Array(items) => Ok(json!(items.iter().take(count).cloned().collect::<Vec<_>>())),
         Value::Object(_) if dict_like(v) => {
             // A dict is subscripted with the slice object itself, which is
@@ -968,16 +1004,18 @@ fn py_strftime_stamp(moment: &Value) -> Result<String, String> {
 /// `fnmatch.fnmatchcase(name, pattern)`: case-sensitive glob matching with
 /// the frozen patterns' `*` (any run of characters, including `/` and a
 /// newline), `?` (any one character) and `[...]` classes, anchored whole.
-fn fnmatchcase(name: &str, pattern: &str) -> bool {
-    let name: Vec<char> = name.chars().collect();
-    let pattern: Vec<char> = pattern.chars().collect();
+/// The name and the pattern are read as code points, so a lone surrogate on
+/// the name side is one character to the match, exactly as the interpreter
+/// sees it.
+fn fnmatchcase(name: &[u32], pattern: &str) -> bool {
+    let pattern: Vec<u32> = pattern.chars().map(u32::from).collect();
     let mut name_at = 0usize;
     let mut pattern_at = 0usize;
     // The last `*` seen and where the name read was then, for backtracking.
     let mut star_at: Option<usize> = None;
     let mut star_name_at = 0usize;
     while name_at < name.len() {
-        if pattern_at < pattern.len() && pattern[pattern_at] == '*' {
+        if pattern_at < pattern.len() && pattern[pattern_at] == u32::from('*') {
             star_at = Some(pattern_at);
             star_name_at = name_at;
             pattern_at += 1;
@@ -992,25 +1030,25 @@ fn fnmatchcase(name: &str, pattern: &str) -> bool {
             return false;
         }
     }
-    while pattern_at < pattern.len() && pattern[pattern_at] == '*' {
+    while pattern_at < pattern.len() && pattern[pattern_at] == u32::from('*') {
         pattern_at += 1;
     }
     pattern_at == pattern.len()
 }
 
 /// The pattern length the one element at `at` consumes.
-fn next_pattern_index(pattern: &[char], at: usize) -> usize {
-    if pattern[at] == '[' {
+fn next_pattern_index(pattern: &[u32], at: usize) -> usize {
+    if pattern[at] == u32::from('[') {
         // A class runs to its closing bracket; an unclosed one is literal.
-        let mut j = if at + 1 < pattern.len() && pattern[at + 1] == '!' {
+        let mut j = if at + 1 < pattern.len() && pattern[at + 1] == u32::from('!') {
             at + 2
         } else {
             at + 1
         };
-        if j < pattern.len() && pattern[j] == ']' {
+        if j < pattern.len() && pattern[j] == u32::from(']') {
             j += 1;
         }
-        while j < pattern.len() && pattern[j] != ']' {
+        while j < pattern.len() && pattern[j] != u32::from(']') {
             j += 1;
         }
         if j < pattern.len() {
@@ -1020,28 +1058,28 @@ fn next_pattern_index(pattern: &[char], at: usize) -> usize {
     at + 1
 }
 
-/// Whether the name character matches the one pattern element at `at`.
-fn glob_matches(c: char, pattern: &[char], at: usize) -> bool {
-    if pattern[at] == '?' {
+/// Whether the name code point matches the one pattern element at `at`.
+fn glob_matches(c: u32, pattern: &[u32], at: usize) -> bool {
+    if pattern[at] == u32::from('?') {
         return true;
     }
-    if pattern[at] == '[' {
+    if pattern[at] == u32::from('[') {
         let end = next_pattern_index(pattern, at);
         if end > at + 2 {
             let mut i = at + 1;
-            let negated = pattern[i] == '!';
+            let negated = pattern[i] == u32::from('!');
             if negated {
                 i += 1;
             }
             let mut first = true;
             let mut matched = false;
             while i < end - 1 {
-                if pattern[i] == ']' && first {
+                if pattern[i] == u32::from(']') && first {
                     // A leading ] is a literal member.
-                    if c == ']' {
+                    if c == u32::from(']') {
                         matched = true;
                     }
-                } else if i + 2 < end - 1 && pattern[i + 1] == '-' {
+                } else if i + 2 < end - 1 && pattern[i + 1] == u32::from('-') {
                     let low = pattern[i];
                     let high = pattern[i + 2];
                     if low <= c && c <= high {
@@ -1127,8 +1165,8 @@ fn recordings_listed(entries: &Value, glob_pattern: &str) -> Result<Value, Strin
         };
         // The frozen `fnmatch.fnmatchcase(name, pattern)`: a name the
         // pattern cannot run on is refused by the interpreter's match.
-        let text = match &name {
-            Value::String(s) => s.clone(),
+        let text: Vec<u32> = match &name {
+            value if js::is_str_value(value) => js::str_points(value).unwrap_or_default(),
             value if is_bytes(value) => {
                 return Err(
                     "TypeError: cannot use a string pattern on a bytes-like object".to_string(),
@@ -1196,8 +1234,9 @@ pub fn tv_pcm_tap_argv(pcm_fd: Value) -> Result<Value, String> {
         return Ok(json!([]));
     }
     let mut args: Vec<Value> = TV_PCM_TAP_ARGS.iter().map(|a| json!(a)).collect();
-    // The frozen `"pipe:%s" % (pcm_fd,)`: the descriptor's own str().
-    args.push(json!(format!("pipe:{}", py_str(&pcm_fd))));
+    // The frozen `"pipe:%s" % (pcm_fd,)`: the descriptor's own str(), which
+    // echoes a str (a lone surrogate included) as itself.
+    args.push(js::join_text(&[json!("pipe:"), rendered_str(&pcm_fd)], ""));
     Ok(json!(args))
 }
 
@@ -1232,14 +1271,21 @@ pub fn fm_recording_name(
         return Ok(Value::Null);
     }
     // The frozen line reads strftime + "-FM-" + str(hz) + "-" + session[:10]
-    // + ".mp3", evaluated left to right.
+    // + ".mp3", evaluated left to right: every str() of a non-str goes through
+    // the interpreter's own spelling, and a str joining the concatenation
+    // echoes its own code points (a lone surrogate included).
     let stamp = py_strftime_stamp(&moment)?;
-    let with_marker = format!("{}{}", stamp, FM_NAME_MARKER);
-    let with_hz = format!("{}{}", with_marker, py_str(&frequency_hz));
-    let with_dash = format!("{}{}", with_hz, "-");
     let prefix = py_head(&session, SESSION_PREFIX_LENGTH)?;
-    let with_prefix = concat_str(&with_dash, &prefix)?;
-    Ok(json!(format!("{}{}", with_prefix, FM_EXTENSION)))
+    Ok(js::join_text(
+        &[
+            json!(format!("{stamp}{FM_NAME_MARKER}")),
+            rendered_str(&frequency_hz),
+            json!("-"),
+            prefix,
+            json!(FM_EXTENSION),
+        ],
+        "",
+    ))
 }
 
 /// Port of `tv_recording_name` (`record_formats.py:325`).
@@ -1255,12 +1301,19 @@ pub fn tv_recording_name(
         return Ok(Value::Null);
     }
     let stamp = py_strftime_stamp(&moment)?;
-    let with_marker = format!("{}{}", stamp, TV_NAME_MARKER);
-    let with_channel = concat_str(&with_marker, &channel_id)?;
-    let with_dash = concat_str(&with_channel, &json!("-"))?;
     let prefix = py_head(&session, SESSION_PREFIX_LENGTH)?;
-    let with_prefix = concat_str(&with_dash, &prefix)?;
-    Ok(json!(format!("{}{}", with_prefix, TV_EXTENSION)))
+    // The frozen concatenation echoes the channel identifier as-is, so a
+    // non-str spells the interpreter's own refusal and a str joins on its
+    // own code points.
+    Ok(js::join_text(
+        &[
+            py_add(&json!(format!("{stamp}{TV_NAME_MARKER}")), &channel_id)?,
+            json!("-"),
+            prefix,
+            json!(TV_EXTENSION),
+        ],
+        "",
+    ))
 }
 
 /// Port of `session_prefix` (`record_formats.py:339`).

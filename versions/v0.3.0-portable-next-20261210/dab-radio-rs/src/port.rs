@@ -297,6 +297,69 @@ fn text_of(v: &Value) -> Option<String> {
     }
 }
 
+/// A str, including the recorder's lone-surrogate markers, which stand for a
+/// str Rust's `String` cannot hold: the interpreter sees the marker as a str
+/// wherever one is expected.
+fn is_str_value(v: &Value) -> bool {
+    match v {
+        Value::String(_) => true,
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// Code points of a Python string. UTF-16 pairs represent one scalar; a pair
+/// stored as explicit code points represents two Python characters. An
+/// unpaired surrogate unit is its own code point, exactly as the interpreter
+/// holds it.
+fn string_points(value: &Value) -> Option<Vec<u32>> {
+    if let Some(text) = value.as_str() {
+        return Some(text.chars().map(u32::from).collect());
+    }
+    let object = value.as_object()?;
+    if object.len() != 1 {
+        return None;
+    }
+    if let Some(points) = object.get("$codepoints") {
+        return points
+            .as_array()?
+            .iter()
+            .map(|n| u32::try_from(n.as_u64()?).ok())
+            .collect();
+    }
+    if let Some(items) = object.get("$utf16")?.as_array() {
+        let units: Option<Vec<_>> = items
+            .iter()
+            .map(|n| u16::try_from(n.as_u64()?).ok())
+            .collect();
+        return Some(
+            char::decode_utf16(units?)
+                .map(|c| match c {
+                    Ok(c) => u32::from(c),
+                    Err(e) => u32::from(e.unpaired_surrogate()),
+                })
+                .collect(),
+        );
+    }
+    None
+}
+
+/// A Python string as a JSON value: the plain string when every code point is
+/// one Rust can hold, the recorder's own `$codepoints` marker otherwise.
+fn points_value(points: &[u32]) -> Value {
+    match points
+        .iter()
+        .copied()
+        .map(char::from_u32)
+        .collect::<Option<String>>()
+    {
+        Some(text) => Value::String(text),
+        None => json!({"$codepoints": points}),
+    }
+}
+
 /// Python `type(x).__name__` for a decoded value: the interpreter spells the
 /// name of the container a marker stands for, never of the mapping itself
 /// (a `$set` payload was named "dict" and a bytes payload "dict" too).
@@ -437,8 +500,48 @@ fn format_py_dict(pairs: &[(Value, Value)]) -> String {
 fn py_repr(v: &Value) -> String {
     match v {
         Value::String(s) => format_py_str(s),
+        // A lone-surrogate str reprs by its own code points: the ASCII escape
+        // the interpreter spells, `'\ud800'`-shaped.
+        _ if is_str_value(v) => format_py_str_points(&string_points(v).unwrap_or_default()),
         other => py_str(other),
     }
+}
+
+/// Python's own `repr` of a `str`, spelled over code points so a lone
+/// surrogate takes the `\udNNNN` escape the interpreter writes for it.
+fn format_py_str_points(points: &[u32]) -> String {
+    let has_single = points.iter().any(|p| *p == u32::from('\''));
+    let has_double = points.iter().any(|p| *p == u32::from('"'));
+    let quote = if has_single && !has_double { '"' } else { '\'' };
+    let mut out = String::from(quote);
+    for point in points {
+        let c = char::from_u32(*point);
+        match c {
+            None => {
+                // A lone surrogate: Python does not count it printable and
+                // spells it with the four-digit lowercase escape.
+                out.push_str(&format!("\\u{point:04x}"));
+            }
+            Some('\\') => out.push_str("\\\\"),
+            Some('\n') => out.push_str("\\n"),
+            Some('\r') => out.push_str("\\r"),
+            Some('\t') => out.push_str("\\t"),
+            Some(c) if c == quote => out.push_str(&format!("\\{quote}")),
+            Some(c) if !py_printable(c) => {
+                let point = u32::from(c);
+                if point < 0x100 {
+                    out.push_str(&format!("\\x{point:02x}"));
+                } else if point < 0x1_0000 {
+                    out.push_str(&format!("\\u{point:04x}"));
+                } else {
+                    out.push_str(&format!("\\U{point:08x}"));
+                }
+            }
+            Some(c) => out.push(c),
+        }
+    }
+    out.push(quote);
+    out
 }
 
 /// Python's own `repr` of a `str`: the quote it picks, the escapes it writes and
@@ -600,7 +703,8 @@ fn py_len(v: &Value) -> Result<usize, String> {
             Some("tuple") => Ok(marker_items(v, "$tuple").len()),
             Some("set") => Ok(marker_items(v, "$set").len()),
             Some("dict") => Ok(dict_pairs(v).len()),
-            Some("str") => Ok(surrogate_text(v).chars().count()),
+            // A str's length is its code-point count, surrogates included.
+            Some("str") => Ok(string_points(v).unwrap_or_default().len()),
             // A big int, a special float, a decoded `None` or a path has none.
             Some("int" | "float" | "NoneType" | "PosixPath") => Err(no_len()),
             // Every other mapping is an ordinary dict, whose `len` is its keys.
@@ -633,9 +737,13 @@ fn slice_bound(limit: &Value) -> Result<Option<i128>, String> {
 /// Python's `prefix + value` where the frozen prefix is a str: only a str
 /// concatenates, and every other type is the interpreter's own concatenation
 /// refusal, named after the value it could not carry.
-fn concat_str(prefix: &str, value: &Value) -> Result<String, String> {
-    match text_of(value) {
-        Some(text) => Ok(format!("{prefix}{text}")),
+fn concat_str(prefix: &str, value: &Value) -> Result<Value, String> {
+    match string_points(value) {
+        Some(text) => {
+            let mut points: Vec<u32> = prefix.chars().map(u32::from).collect();
+            points.extend(text);
+            Ok(points_value(&points))
+        }
         None => Err(format!(
             "TypeError: can only concatenate str (not \"{}\") to str",
             type_name(value)
@@ -649,6 +757,13 @@ fn py_slice_take(v: &Value, limit: usize) -> Result<Vec<Value>, String> {
     let items = match v {
         Value::Array(items) => items.clone(),
         Value::String(s) => s.chars().map(|c| json!(c.to_string())).collect(),
+        // A str slices into its one-character strings, a lone-surrogate one
+        // included: each code point is one item.
+        _ if is_str_value(v) => string_points(v)
+            .unwrap_or_default()
+            .iter()
+            .map(|p| points_value(&[*p]))
+            .collect(),
         Value::Object(_) if is_scalar(v) || matches!(marker_key(v), Some("$set")) => {
             return Err(format!(
                 "TypeError: '{}' object is not subscriptable",
@@ -703,13 +818,6 @@ fn slide_path_regex() -> &'static Regex {
     RE.get_or_init(|| Regex::new(SLIDE_PATH_RE).expect("frozen slide path regex compiles"))
 }
 
-/// The frozen whitespace run pattern of `clean_text`.
-fn whitespace_regex() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    // INFALLIBLE: `\s+` is a frozen constant that always compiles
-    RE.get_or_init(|| Regex::new(r"\s+").expect("frozen whitespace regex compiles"))
-}
-
 // ---------------------------------------------------------------------------
 // The ported decisions
 // ---------------------------------------------------------------------------
@@ -741,27 +849,56 @@ const LABEL_DEFAULT_LIMIT: i64 = LABEL_LIMIT as i64;
 /// as a slice index is its own refusal, raised only once the value is known to
 /// be a string — exactly where the original's `[:limit]` stands.
 fn clean_text_with_limit(value: Value, limit: Option<Value>) -> Result<Value, String> {
-    let Some(text) = text_of(&value) else {
+    let Some(points) = string_points(&value) else {
         return Ok(json!(""));
     };
-    let collapsed = whitespace_regex().replace_all(&text, " ");
-    let trimmed = collapsed.trim();
     let bound = match limit {
         Some(limit) => slice_bound(&limit)?,
         None => None,
     };
-    let chars: Vec<char> = trimmed.chars().collect();
-    let len = chars.len() as i128;
-    let limited: String = match bound {
+    // The frozen `re.sub(r"\s+", " ", text)`: each whitespace run becomes one
+    // space. The `regex` crate's `\s` is the Unicode whitespace property, the
+    // same set `char::is_whitespace` reads, so the point-wise walk here agrees
+    // with the compiled pattern on every string it can hold.
+    let mut collapsed: Vec<u32> = Vec::with_capacity(points.len());
+    let mut in_run = false;
+    for point in points {
+        let space = char::from_u32(point).is_some_and(char::is_whitespace);
+        if space {
+            in_run = true;
+            continue;
+        }
+        if in_run {
+            collapsed.push(u32::from(' '));
+            in_run = false;
+        }
+        collapsed.push(point);
+    }
+    if in_run {
+        collapsed.push(u32::from(' '));
+    }
+    // `str.strip()`: the surrounding whitespace goes.
+    let trimmed_start = collapsed
+        .iter()
+        .position(|p| !char::from_u32(*p).is_some_and(char::is_whitespace))
+        .unwrap_or(collapsed.len());
+    let trimmed = &collapsed[trimmed_start..];
+    let trimmed_end = trimmed
+        .iter()
+        .rposition(|p| !char::from_u32(*p).is_some_and(char::is_whitespace))
+        .map_or(0, |last| last + 1);
+    let trimmed = &trimmed[..trimmed_end];
+    let len = trimmed.len() as i128;
+    let limited: &[u32] = match bound {
         // A negative bound counts from the end and clamps at the start.
-        Some(bound) if bound < 0 => chars
-            .into_iter()
-            .take((len + bound).max(0) as usize)
-            .collect(),
-        Some(bound) => chars.into_iter().take(bound as usize).collect(),
-        None => chars.into_iter().collect(),
+        Some(bound) if bound < 0 => {
+            let keep = (len + bound).max(0) as usize;
+            &trimmed[..keep.min(trimmed.len())]
+        }
+        Some(bound) => &trimmed[..(bound as usize).min(trimmed.len())],
+        None => trimmed,
     };
-    Ok(json!(limited))
+    Ok(points_value(limited))
 }
 
 /// Port of `decoder_label` (`dab_radio.py:214`).
@@ -771,7 +908,7 @@ fn clean_text_with_limit(value: Value, limit: Option<Value>) -> Result<Value, St
 /// FIRST present key wins, recursively; anything else (`None`, a number, a
 /// list) is the empty string, never a guess.
 pub fn decoder_label(value: Value, limit: Option<Value>) -> Result<Value, String> {
-    if text_of(&value).is_some() {
+    if is_str_value(&value) {
         // Python: decoder_label has default limit=LABEL_LIMIT, clean_text has default limit=4000
         // When decoder_label calls clean_text, it passes its limit parameter.
         // An absent limit is the frozen default; a decoded `None` keeps the
@@ -817,10 +954,13 @@ fn dict_get(mapping: &Value, key: &str) -> Option<Value> {
 /// upper/lower mix beyond the frozen character class, list, dict) is
 /// discarded, so a malformed record never enters an archive.
 pub fn safe_sid(value: Value) -> Result<Value, String> {
-    if value.is_string() {
-        // INFALLIBLE: already checked is_string()
-        let s = value.as_str().unwrap();
-        if sid_regex().is_match(s) {
+    // A str — a lone-surrogate one included, which never matches the frozen
+    // hexadecimal shape — is matched as text; the accepted one is handed back
+    // unchanged, so a marker keeps its own form.
+    if is_str_value(&value) {
+        // INFALLIBLE: already checked is_str_value()
+        let s = text_of(&value).unwrap_or_default();
+        if sid_regex().is_match(&s) {
             return Ok(value);
         }
     }
@@ -915,11 +1055,10 @@ pub fn normalized_channel(channel: Value) -> Result<Value, String> {
     let text = channel_text(&channel)?;
     if !channel_regex().is_match(&text) {
         Ok(json!(UNKNOWN_CHANNEL))
-    } else if matches!(channel, Value::String(_)) {
-        Ok(channel)
     } else {
-        // The answer is the channel the interpreter holds: the decoded string.
-        Ok(json!(text))
+        // The answer is the channel the interpreter holds: the string itself,
+        // carried through with its own form (a marker stays the marker).
+        Ok(channel)
     }
 }
 
@@ -946,17 +1085,23 @@ fn channel_text(value: &Value) -> Result<String, String> {
 pub fn service_source_id(channel: Value, sid: Value) -> Result<Value, String> {
     // Python's str() on None gives "None", not empty string, and `str.format`
     // spells a bytes `b''`, a tuple `(1,)` and a set `{1}` — which `py_str`
-    // gives, because the decoded value is a marker here.
-    let channel_str = py_str(&channel);
-    let sid_str = py_str(&sid);
-    let source_id = format!(
-        concat!(
-            "welle:", // recorded-literal: the frozen module spells this format string as adjacent literal pieces
-            "{}", ":", "{}"
-        ),
-        channel_str, sid_str,
-    );
-    Ok(json!(source_id))
+    // gives — and a lone-surrogate str keeps its code points, so the built
+    // text is a marker again when one flows through.
+    let mut points: Vec<u32> = "welle:".chars().map(u32::from).collect();
+    points.extend(py_str_points(&channel));
+    points.push(u32::from(':'));
+    points.extend(py_str_points(&sid));
+    Ok(points_value(&points))
+}
+
+/// The code points `str(value)` spells: a lone-surrogate str by its own code
+/// points, every other value by the text `py_str` renders (which never holds a
+/// surrogate).
+fn py_str_points(value: &Value) -> Vec<u32> {
+    if let Some(points) = string_points(value) {
+        return points;
+    }
+    py_str(value).chars().map(u32::from).collect()
 }
 
 /// Port of `local_endpoint_allowed` (`dab_radio.py:306`).
@@ -1113,9 +1258,13 @@ pub fn parse_mux(payload: Value, channel: Value) -> Result<Value, String> {
         ));
     }
 
-    // Normalize channel
+    // Normalize channel: the normalized name is the value itself (a
+    // lone-surrogate marker stays the marker), and the frequency lookup
+    // compares its code points with the frozen preset names.
     let channel_result = normalized_channel(channel)?;
-    let channel_str = channel_result.as_str().unwrap_or(UNKNOWN_CHANNEL);
+    let channel_points = string_points(&channel_result).unwrap_or_default();
+    let is_preset =
+        |name: &str| channel_points == name.chars().map(u32::from).collect::<Vec<u32>>();
 
     // Ensemble label
     let ensemble_label = field(
@@ -1173,7 +1322,7 @@ pub fn parse_mux(payload: Value, channel: Value) -> Result<Value, String> {
     // Frequency lookup
     let frequency_hz = DAB_HZ
         .iter()
-        .find(|(k, _)| *k == channel_str)
+        .find(|(k, _)| is_preset(k))
         .map(|(_, v)| json!(*v))
         .unwrap_or(Value::Null);
 
@@ -1190,7 +1339,7 @@ pub fn parse_mux(payload: Value, channel: Value) -> Result<Value, String> {
 
     Ok(obj(vec![
         ("receiver", json!(RECEIVER_STATEMENT)),
-        ("channel", json!(channel_str)),
+        ("channel", channel_result),
         ("frequency_hz", frequency_hz),
         ("ensemble", ensemble),
         ("services", json!(items)),
@@ -1254,7 +1403,7 @@ pub fn archive_plan(mux: Value, include_images: Option<Value>) -> Result<Value, 
             let mot_received_at = py_index(&service, "mot_received_at")?;
             if truthy(&mot_received_at) {
                 slides.push(obj(vec![
-                    ("endpoint", json!(concat_str("/slide/", &sid)?)),
+                    ("endpoint", concat_str("/slide/", &sid)?),
                     ("medium", json!(MOT_MEDIUM)),
                     ("station", py_index(&service, "name")?),
                     ("source_id", source.clone()),

@@ -1,0 +1,50 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "the lone-surrogate boundary closed: 17 of 27 pilots repaired so a str holding a lone surrogate is handled exactly as Python does, proven by 1,050,562 surrogate comparisons and the closing gate sweep",
+  "date": "2026-12-17",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "a484636",
+  "head_at_finish": "a484636",
+  "head_note": "the commit carrying this evidence records itself; a484636 (the git authorship policy, AGENTS) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'hepsini sirayla otomize yap' continued (CP177): the last open technical boundary - the lone-surrogate substitution measured in CP175 - was repaired across the line and verified at full scale. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP177",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/{17 crates}/src/{port.rs,lib.rs,js.rs}",
+      "portable/analysis/rust/audit.jsonl (the tool's own gate/fuzz appends)",
+      "docs/portable-next/PILOT-LINE-SUMMARY.md (the boundary section now records the closure)",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/surrogate-fidelity-cp177-20261217.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals; read-only reference)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "every recorded cases.jsonl (fuzz kept: 0 everywhere)"
+    ],
+    "note": "the 17 repaired crates: npu-backend-rs, record-ai-subtitles-rs, tv-tune-rs, tv-web-tv-rs, worker-rs (GPT-6.2 Astra), dab-radio-rs, lyrics-sync-rs, radio-buffer-rs, radio-capture-rs (GLM-5.3 Flash), record-formats-rs, record-unified-rs, remote-gpu-rs, remote-mobile-rs (Step 5 Preview), tv-epg-rs, tv-scan-rs, tv-timeshift-rs, tv-teletext-rs (coordinator). The ten crates that already handled surrogates correctly (channel-handoff, channel-prefs, fm-rds, model-market, queue-integrity, radio-rf-lab, remote-hub, singing, speakers-sound, translation-market) needed no change"
+  },
+  "surface": {
+    "the_boundary": "CP175 measured it: a Python str holding a lone surrogate crosses into the port as the recorder's markers ({\"$utf16\": units} / {\"$codepoints\": points}), and Rust's String cannot hold one; 17 of 27 crates diverged on such inputs - substituting U+FFFD in the output, dropping the character, refusing with a message Python never spells, or answering a different branch. No recorded case contains one, the built-in generator cannot produce one, and the sweeps exclude them: only the surrogate probe reaches them",
+    "the_repair": "per crate, the string family became surrogate-faithful: a str predicate that accepts the markers (py_iter over a str marker yields its one-character str values, marker values for the surrogate characters); every string operation (equality, ordering, len, strip, slice, split, concat, repeat, startswith, fnmatch, dict(), int()/float() refusals) works on the code points; value results carry the marker through (str_value, str_replace, concat_suffix return Values, not Strings); and the message paths have two spellings - the plain \\uXXXX repr escape that key_error's literal_eval reads back, and the braced \\u{XXXX} sentinel that the lib.rs boundary converts into the real character before raising",
+    "boundary_implementation_notes": "the sentinel machinery needed three corrections before it was right: the detector must match the 8-byte window (\\u{XXXX}), the fallback must push only the two escape characters (the whole prefix pushed twice duplicated the message), and the parse must read the exact four hex digits plus '}' wherever the sentinel sits (a strip_suffix on the whole remainder hides a sentinel with a trailing character). The Err-carrying messages use a marker carrier in lib.rs (remote-gpu's MARKED_VALUE_ERROR/MARKED_RUNTIME_ERROR pattern)",
+    "verification": "the surrogate-substitution probe at full scale (row cap 20,000, case budget 200,000): 1,050,562 comparisons across all 27 pilots, ZERO divergences. The deep-substitution probe stays clean on all 27; the closing gate sweep re-gated all 27 from the version directory - every crate exit 0, 20 passes, no FAIL, and every recorded case matching byte for byte (49,629 total, as the port map says)",
+    "fuzz_note": "the tool's built-in generator produces no cases for several of these units, so the surrogate lanes verified with a surrogate-substitution generator derived from each crate's recorded cases; every run reported kept: 0 - no recording was appended",
+    "position": "with CP177, every technical boundary the pilot-line campaigns could measure is closed: gates 20/20 over 49,629 recorded cases (verified twice, before and after the repairs), the container sweeps, the 2,154,612-comparison deep-substitution probe, the plain built-in fuzz on fresh seeds, channel-handoff-rs's 800 hand-crafted fresh inputs, the argument-binding spellings, and now the surrogate inputs. The only open boundary is the policy one: the pilots are switched on nowhere and full runtime parity, public releases, install, merge and platform acceptance remain HOLD"
+  },
+  "pairing": {
+    "writers": "nvidia/z-ai/glm-5.3-flash (dab-radio, lyrics-sync, radio-buffer, radio-capture), nvidia/stepfun-ai/step-5-preview (record-formats, record-unified, remote-gpu, remote-mobile), openai/gpt-6.2-astra (npu-backend, record-ai-subtitles, tv-tune, tv-web-tv, worker), coordinator (tv-epg, tv-scan, tv-timeshift, tv-teletext, the probe design, the sentinel corrections and all re-verification)",
+    "reviewer": "rust-anything gate 5.2.0 / fuzz on toolchain 1.97 plus the coordinator's independent full-scale re-runs of every crate"
+  },
+  "tests": {
+    "runner": "the lanes' commands plus the coordinator's independent verification",
+    "result": "surrogate probe: 27/27 at mismatched=0 over 1,050,562 comparisons; deep probe: 27/27 clean; closing gates: 27/27 exit 0 with 20 passes and 49,629 recorded cases matching",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59). Closing a divergence class is not a row promotion"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

@@ -14,6 +14,8 @@
 use pyo3::prelude::*;
 use serde_json::{Map, Value, json};
 
+use crate::js;
+
 // ---------------------------------------------------------------------------
 // Frozen constants (quoted verbatim from remote_gpu.py)
 // ---------------------------------------------------------------------------
@@ -59,6 +61,12 @@ const WORD_END_MAX: f64 = 60.0;
 /// The frozen protocol constants.
 const USER_AGENT: &str = "TIHULU-Remote-GPU/1";
 const AUTH_SCHEME: &str = "Bearer ";
+
+/// Rust strings cannot carry an exception's interpolated lone surrogate. The
+/// binding decodes the recorder value this refusal is written with before it
+/// constructs the ValueError.
+pub(crate) const MARKED_VALUE_ERROR: &str = "\0ValueError:";
+pub(crate) const MARKED_RUNTIME_ERROR: &str = "\0RuntimeError:";
 
 /// The frozen token-refusal statement the offline surface reports.
 const TOKEN_READ_REFUSAL: &str = concat!(
@@ -216,7 +224,9 @@ fn subscript(item: &Value, key: &str) -> Result<Value, String> {
         Value::Array(_) => {
             Err("TypeError: list indices must be integers or slices, not str".to_string())
         }
-        Value::String(_) => {
+        // A lone-surrogate marker is a str, and its subscript answer is the
+        // interpreter's own string-index refusal.
+        value if js::is_str_value(value) => {
             Err("TypeError: string indices must be integers, not 'str'".to_string())
         }
         Value::Object(_) => match marker_key(item) {
@@ -364,6 +374,17 @@ fn type_name(v: &Value) -> String {
     }
 }
 
+/// Python `str()` for the value shapes this surface sees: a str (a
+/// lone-surrogate marker included) is itself, so the value-preserving paths
+/// echo the marker unchanged rather than spelling it, and `py_str` spells the
+/// shapes that have no Rust spelling of their own.
+fn rendered_str(v: &Value) -> Value {
+    if js::is_str_value(v) {
+        return v.clone();
+    }
+    json!(py_str(v))
+}
+
 /// Python `str()` for the value shapes this surface sees.
 fn py_str(v: &Value) -> String {
     match v {
@@ -433,8 +454,43 @@ fn dict_items(v: &Value) -> Vec<(Value, Value)> {
 fn py_repr(v: &Value) -> String {
     match v {
         Value::String(s) => repr_str(s),
+        // A lone-surrogate marker is a str, and its repr is the
+        // interpreter's ASCII escape for the character Rust cannot hold.
+        other if js::is_str_value(other) => repr_points(&js::str_points(other).unwrap_or_default()),
         other => py_str(other),
     }
+}
+
+/// Python `repr()` of a str's code points: the ASCII escape for a lone
+/// surrogate (which a Rust char cannot hold) and the interpreter's escapes
+/// for the rest.
+fn repr_points(points: &[u32]) -> String {
+    let quote = if points.contains(&u32::from('\'')) && !points.contains(&u32::from('"')) {
+        '"'
+    } else {
+        '\''
+    };
+    let mut out = String::with_capacity(points.len() + 2);
+    out.push(quote);
+    for point in points {
+        match char::from_u32(*point) {
+            None => out.push_str(&format!("\\u{point:04x}")),
+            Some('\\') => out.push_str("\\\\"),
+            Some('\n') => out.push_str("\\n"),
+            Some('\r') => out.push_str("\\r"),
+            Some('\t') => out.push_str("\\t"),
+            Some(c) if c == quote => {
+                out.push('\\');
+                out.push(c);
+            }
+            Some(c) if (c as u32) < 0x20 || (0x7F..0xA0).contains(&(c as u32)) => {
+                out.push_str(&format!("\\x{:02x}", c as u32));
+            }
+            Some(c) => out.push(c),
+        }
+    }
+    out.push(quote);
+    out
 }
 
 /// Python `repr()` of a str: single quotes, double quotes when the text holds a
@@ -580,6 +636,11 @@ fn dict_str(pairs: &[(Value, Value)]) -> String {
 /// Python `==` on plain JSON values: numbers compare across int and float,
 /// lists and dicts structurally, and every other pair is unequal.
 fn py_eq(a: &Value, b: &Value) -> bool {
+    // Two strs compare code point by code point, so a lone surrogate on
+    // either side answers exactly as the interpreter's `==` does.
+    if js::is_str_value(a) && js::is_str_value(b) {
+        return js::str_points(a) == js::str_points(b);
+    }
     if let (Some(x), Some(y)) = (int_of(a), int_of(b)) {
         return x == y;
     }
@@ -606,6 +667,11 @@ fn py_gt(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x > y);
     }
+    // Two strs compare by code point, so a lone surrogate orders as Python
+    // orders it.
+    if js::is_str_value(a) && js::is_str_value(b) {
+        return Ok(js::str_points(a) > js::str_points(b));
+    }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x > y),
         _ => Err(cmp_error(">", a, b)),
@@ -618,6 +684,9 @@ fn py_len(v: &Value) -> Result<usize, String> {
     match v {
         Value::String(s) => Ok(s.chars().count()),
         Value::Array(a) => Ok(a.len()),
+        // A lone-surrogate str has the code-point count of the string it
+        // stands for, not the one key of the marker.
+        value if js::is_str_value(value) => Ok(js::str_points(value).map_or(0, |p| p.len())),
         Value::Object(_) if crate::pyconv::special_float(v).is_none() => match marker_key(v) {
             Some("$bytes" | "$tuple" | "$set" | "$dict") => Ok(marker_items(v).map_or(0, Vec::len)),
             None => Ok(v.as_object().map(Map::len).unwrap_or(0)),
@@ -636,6 +705,25 @@ fn py_len(v: &Value) -> Result<usize, String> {
 /// The first `count` characters of a Python str.
 fn str_head(text: &str, count: usize) -> String {
     text.chars().take(count).collect()
+}
+
+/// The first `count` code points of a Python str, a lone surrogate included.
+fn points_head(points: &[u32], count: usize) -> Vec<u32> {
+    points.iter().copied().take(count).collect()
+}
+
+/// The frozen `requested_backend or "\u{0}"` read as text for the allowlist
+/// gate: a plain str as it is, and a surrogate-bearing str still answers the
+/// frozen default, because no allowlisted backend holds a surrogate.
+fn rendered_backend(value: &Value) -> String {
+    if let Some(text) = value.as_str() {
+        return text.to_string();
+    }
+    js::points_value(&js::str_points(value).unwrap_or_default())
+        .as_str()
+        .filter(|text| !text.is_empty())
+        .unwrap_or("\u{0}")
+        .to_string()
 }
 
 /// Python's `str.strip()`: whitespace at both ends, with the interpreter's
@@ -675,6 +763,17 @@ fn py_int(v: &Value) -> Result<i64, String> {
             .unwrap_or(i64::MAX)),
         Value::Number(n) => Ok(n.as_f64().unwrap_or(f64::NAN).trunc() as i64),
         Value::String(s) => parse_int_text(s),
+        // A lone-surrogate str IS a string to `int()`: the interpreter reads
+        // its code points and spells the str with its own repr in the refusal.
+        value if js::is_str_value(value) => {
+            let points = js::str_points(value).unwrap_or_default();
+            parse_int_text(&js::points_text(&points)).map_err(|_| {
+                format!(
+                    "ValueError: invalid literal for int() with base 10: {}",
+                    repr_points(&points)
+                )
+            })
+        }
         Value::Object(_) => match marker_key(v) {
             Some("$int") => parse_int_text(
                 v.as_object()
@@ -747,6 +846,17 @@ fn py_float(v: &Value) -> Result<f64, String> {
             Ok(crate::pyconv::special_float(v).unwrap_or(f64::NAN))
         }
         Value::String(s) => parse_float_text(s),
+        // A lone-surrogate str IS a string to `float()`: the interpreter reads
+        // its code points and spells the str with its own repr in the refusal.
+        value if js::is_str_value(value) => {
+            let points = js::str_points(value).unwrap_or_default();
+            parse_float_text(&js::points_text(&points)).map_err(|_| {
+                format!(
+                    "ValueError: could not convert string to float: {}",
+                    repr_points(&points)
+                )
+            })
+        }
         Value::Object(_) => match marker_key(v) {
             Some("$int") => parse_float_text(
                 v.as_object()
@@ -851,9 +961,9 @@ fn parse_float_digits(body: &str) -> Option<f64> {
     cleaned.parse::<f64>().ok()
 }
 
-/// The frozen printable-ASCII check: every character inside 33..126.
-fn all_ord_printable(text: &str) -> bool {
-    text.chars().all(|c| (33u32..=126u32).contains(&(c as u32)))
+/// The frozen printable-ASCII check: every code point inside 33..126.
+fn all_ord_printable(points: &[u32]) -> bool {
+    points.iter().all(|p| (33..=126).contains(p))
 }
 
 /// Python `base64.b64encode(data).decode("ascii")`: the frozen standard base64
@@ -879,9 +989,9 @@ fn b64encode(data: &[u8]) -> String {
 /// Python `base64.b64decode(text, validate=True)`: the strict decode, delegated
 /// to the interpreter's own `base64` module, so both the decoded bytes and the
 /// `binascii.Error` refusal are exactly what the frozen call raises.
-fn b64decode_strict(text: &str) -> Result<Vec<u8>, String> {
+fn b64decode_strict(text: &Value) -> Result<Vec<u8>, String> {
     pyo3::Python::attach(|py| {
-        let value = pyo3::types::PyString::new(py, text);
+        let value = crate::pyconv::ToPy::into_py(text.clone(), py).map_err(|e| e.to_string())?;
         let kwargs = pyo3::types::PyDict::new(py);
         kwargs
             .set_item("validate", true)
@@ -1291,11 +1401,21 @@ fn json_loads(body: &Value) -> Result<Value, String> {
 /// Port of `validate_endpoint` (`remote_gpu.py:171`).
 pub fn validate_endpoint(value: serde_json::Value) -> Result<serde_json::Value, String> {
     // The frozen guard: a non-string or an over-512-character value is not an
-    // endpoint at all.
-    if !value.is_string() || py_len(&value)? > ENDPOINT_MAX_LEN {
+    // endpoint at all, and a lone-surrogate str IS a string to the isinstance.
+    let points = if !js::is_str_value(&value)
+        || js::str_points(&value).map_or(0, |p| p.len()) > ENDPOINT_MAX_LEN
+    {
         return Err("ValueError: Remote GPU endpoint must be a short HTTPS URL".to_string());
-    }
-    let text = value.as_str().unwrap_or_default().to_string();
+    } else {
+        js::str_points(&value).unwrap_or_default()
+    };
+    // The frozen parser reads ASCII structure only, so a code point Rust
+    // cannot hold is read as one character; the printable check below runs on
+    // the raw value and refuses it exactly as the interpreter's `ord(c)` does.
+    let text: String = points
+        .iter()
+        .map(|&p| char::from_u32(p).unwrap_or('\u{FFFD}'))
+        .collect();
     let parts = urlsplit(&text)?;
     // The whole URL decision: HTTPS-only, a hostname, no credentials, no query,
     // no fragment, and only the frozen empty/`/`/`/v1/transcribe` paths.
@@ -1322,7 +1442,7 @@ pub fn validate_endpoint(value: serde_json::Value) -> Result<serde_json::Value, 
     }
     // The frozen printable-ASCII check runs on the RAW value, not the stripped
     // one the parser saw.
-    if !all_ord_printable(&text) {
+    if !all_ord_printable(&points) {
         return Err("ValueError: Remote GPU URL must be printable ASCII".to_string());
     }
     let port = match parts.port() {
@@ -1367,18 +1487,18 @@ pub fn request_route(
 
 /// Port of `request_headers` (`remote_gpu.py:220`).
 pub fn request_headers(token: serde_json::Value) -> Result<serde_json::Value, String> {
-    // The frozen concatenation refuses a token that is not a str.
-    let text = match &token {
-        Value::String(text) => text.clone(),
-        other => {
-            return Err(format!(
-                "TypeError: can only concatenate str (not \"{}\") to str",
-                type_name(other)
-            ));
-        }
-    };
+    // The frozen concatenation refuses a token that is not a str, and a str
+    // token joins the scheme code point by code point, so a lone surrogate
+    // crosses into the header exactly as it left the caller.
+    if !js::is_str_value(&token) {
+        return Err(format!(
+            "TypeError: can only concatenate str (not \"{}\") to str",
+            type_name(&token)
+        ));
+    }
+    let header = js::join_text(&[json!(AUTH_SCHEME), token.clone()], "");
     Ok(obj(vec![
-        ("Authorization", json!(format!("{}{}", AUTH_SCHEME, text))),
+        ("Authorization", header),
         ("Content-Type", json!("application/json")),
         ("Accept", json!("application/json")),
         ("User-Agent", json!(USER_AGENT)),
@@ -1436,7 +1556,11 @@ pub fn classify_response(
     // Any non-200 status is refused; the int/float distinction is kept and the
     // message carries the frozen str() of the value.
     if !py_eq(&status, &json!(200)) {
-        return Err(format!("RuntimeError: Remote GPU HTTP {}", py_str(&status)));
+        let message = js::join_text(&[json!("Remote GPU HTTP "), rendered_str(&status)], "");
+        return Err(match message.as_str() {
+            Some(text) => format!("RuntimeError: {text}"),
+            None => format!("{MARKED_RUNTIME_ERROR}{message}"),
+        });
     }
     if py_len(&body)? > MAX_RESPONSE {
         return Err("RuntimeError: Remote GPU oversized response".to_string());
@@ -1477,8 +1601,8 @@ pub fn validate_pcm(pcm: serde_json::Value) -> Result<serde_json::Value, String>
 
 /// Port of `validate_source_language` (`remote_gpu.py:332`).
 pub fn validate_source_language(language: serde_json::Value) -> Result<serde_json::Value, String> {
-    match &language {
-        Value::String(text) if text.chars().count() <= LANGUAGE_MAX_LEN => Ok(language),
+    match js::str_points(&language) {
+        Some(points) if points.len() <= LANGUAGE_MAX_LEN => Ok(language),
         _ => Err("ValueError: Invalid source language".to_string()),
     }
 }
@@ -1493,13 +1617,7 @@ pub fn transcribe_payload(
     let bytes = marker_bytes(&pcm).unwrap_or_default();
     Ok(obj(vec![
         ("audio", json!(b64encode(&bytes))),
-        (
-            "language",
-            language
-                .as_str()
-                .map(|text| json!(text))
-                .unwrap_or(Value::Null),
-        ),
+        ("language", language),
     ]))
 }
 
@@ -1512,15 +1630,25 @@ pub fn parse_transcription(
     // characters.
     let error = py_get(&response, "error")?.cloned().unwrap_or(Value::Null);
     if truthy(&error) {
-        let message = str_head(&py_str(&error), 160);
-        return Err(format!("RuntimeError: Remote GPU failed: {}", message));
+        let message = points_head(
+            &js::str_points(&rendered_str(&error)).unwrap_or_default(),
+            160,
+        );
+        return Err(match js::points_value(&message).as_str() {
+            Some(text) => format!("RuntimeError: Remote GPU failed: {text}"),
+            None => format!(
+                "{MARKED_RUNTIME_ERROR}{}",
+                js::join_text(
+                    &[json!("Remote GPU failed: "), js::points_value(&message)],
+                    ""
+                )
+            ),
+        });
     }
     let text = py_get(&response, "text")?.cloned().unwrap_or(Value::Null);
     let words = py_get(&response, "words")?.cloned().unwrap_or(json!([]));
-    let text_ok = text.is_string()
-        && text
-            .as_str()
-            .is_some_and(|text| text.chars().count() <= TEXT_MAX_LEN);
+    let text_ok = js::is_str_value(&text)
+        && js::str_points(&text).is_some_and(|points| points.len() <= TEXT_MAX_LEN);
     if !(text_ok && words.is_array()) {
         return Err("RuntimeError: Remote CUDA returned invalid transcript".to_string());
     }
@@ -1533,7 +1661,11 @@ pub fn parse_transcription(
     } else {
         language
     };
-    let chosen_text = str_head(&py_str(&chosen), LANGUAGE_MAX_LEN);
+    let chosen_text = points_head(
+        &js::str_points(&rendered_str(&chosen)).unwrap_or_default(),
+        LANGUAGE_MAX_LEN,
+    );
+    let chosen_text = js::points_value(&chosen_text);
     // The frozen probability coercion: a falsy value is 0.
     let probability = py_get(&response, "language_probability")?
         .cloned()
@@ -1549,7 +1681,7 @@ pub fn parse_transcription(
     let items = words.as_array().cloned().unwrap_or_default();
     let mut kept: Vec<Value> = Vec::new();
     for word in items.iter().take(WORDS_MAX) {
-        if !is_dict(word) || !dict_get(word, "text").is_some_and(|text| text.is_string()) {
+        if !is_dict(word) || !dict_get(word, "text").is_some_and(js::is_str_value) {
             continue;
         }
         let start = dict_get(word, "start").cloned().unwrap_or(Value::Null);
@@ -1581,15 +1713,16 @@ pub fn parse_transcription(
 
 /// Port of `validate_token` (`remote_gpu.py:407`).
 pub fn validate_token(token: serde_json::Value) -> Result<serde_json::Value, String> {
-    let (length, ascii) = match &token {
-        Value::String(text) => (text.chars().count(), text.is_ascii()),
-        _ => (0, false),
-    };
-    if !(TOKEN_MIN_LEN..=TOKEN_MAX_LEN).contains(&length) || !ascii {
+    // A lone-surrogate str IS a string to the isinstance, so its code points
+    // count and their printability decides, exactly as the interpreter's
+    // `all(ord(c) in range(33, 127))` does.
+    let points = js::str_points(&token).unwrap_or_default();
+    if !(TOKEN_MIN_LEN..=TOKEN_MAX_LEN).contains(&points.len())
+        || !points.iter().all(|p| *p <= 0x7F)
+    {
         return Err("ValueError: Remote GPU token must be 16–256 ASCII characters".to_string());
     }
-    let text = token.as_str().unwrap_or_default().to_string();
-    if !all_ord_printable(&text) {
+    if !all_ord_printable(&points) {
         return Err("ValueError: Remote GPU token contains invalid characters".to_string());
     }
     Ok(token)
@@ -1646,23 +1779,23 @@ pub fn authorize(
 ) -> Result<serde_json::Value, String> {
     // The frozen constant-time comparison of the whole header against the
     // frozen "Bearer " + expected_token form.
-    let expected = match &expected_token {
-        Value::String(text) => format!("{}{}", AUTH_SCHEME, text),
-        other => {
-            return Err(format!(
-                "TypeError: can only concatenate str (not \"{}\") to str",
-                type_name(other)
-            ));
-        }
-    };
+    if !js::is_str_value(&expected_token) {
+        return Err(format!(
+            "TypeError: can only concatenate str (not \"{}\") to str",
+            type_name(&expected_token)
+        ));
+    }
+    let expected = js::join_text(&[json!(AUTH_SCHEME), expected_token], "");
     compare_digest(&authorization, &expected)
 }
 
 /// Python `hmac.compare_digest(authorization, expected)` over the value shapes
 /// this surface hands over, with the interpreter's refusals.
-fn compare_digest(authorization: &Value, expected: &str) -> Result<Value, String> {
+fn compare_digest(authorization: &Value, expected: &Value) -> Result<Value, String> {
     pyo3::Python::attach(|py| {
         let header = crate::pyconv::ToPy::into_py(authorization.clone(), py)
+            .map_err(|error| interpreter_error(&error))?;
+        let expected = crate::pyconv::ToPy::into_py(expected.clone(), py)
             .map_err(|error| interpreter_error(&error))?;
         py.import("hmac")
             .and_then(|module| module.call_method1("compare_digest", (header, expected)))
@@ -1674,7 +1807,11 @@ fn compare_digest(authorization: &Value, expected: &str) -> Result<Value, String
 
 /// Port of `worker_error_payload` (`remote_gpu.py:529`).
 pub fn worker_error_payload(exc: serde_json::Value) -> Result<serde_json::Value, String> {
-    Ok(obj(vec![("error", json!(str_head(&py_str(&exc), 160)))]))
+    let message = points_head(
+        &js::str_points(&rendered_str(&exc)).unwrap_or_default(),
+        160,
+    );
+    Ok(obj(vec![("error", js::points_value(&message))]))
 }
 
 /// The text one error string carries once its kind prefix is taken off: the
@@ -1784,13 +1921,10 @@ fn classify_worker_body(body: &Value, length: i64) -> Result<Value, String> {
         Ok(item) => item,
         Err(error) => return worker_422(&error),
     };
-    if !is_dict(&item) || !dict_get(&item, "audio").is_some_and(|audio| audio.is_string()) {
+    if !is_dict(&item) || !dict_get(&item, "audio").is_some_and(js::is_str_value) {
         return worker_422("Missing audio");
     }
-    let audio = dict_get(&item, "audio")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_string();
+    let audio = dict_get(&item, "audio").cloned().unwrap_or_default();
     let pcm = match b64decode_strict(&audio) {
         Ok(pcm) => pcm,
         Err(error) => return worker_422(&error),
@@ -1801,10 +1935,8 @@ fn classify_worker_body(body: &Value, length: i64) -> Result<Value, String> {
     let language = dict_get(&item, "language")
         .cloned()
         .unwrap_or(json!("auto"));
-    if !language.is_string()
-        || language
-            .as_str()
-            .is_none_or(|text| text.chars().count() > LANGUAGE_MAX_LEN)
+    if !js::is_str_value(&language)
+        || js::str_points(&language).is_none_or(|points| points.len() > LANGUAGE_MAX_LEN)
     {
         return worker_422("Invalid language");
     }
@@ -1828,6 +1960,11 @@ fn slice_head(body: &Value, length: i64) -> Result<Value, String> {
     let count = if length < 0 { 0 } else { length as usize };
     match body {
         Value::String(text) => Ok(json!(str_head(text, count))),
+        // A lone-surrogate str slices on its code points.
+        value if js::is_str_value(value) => Ok(js::points_value(&points_head(
+            &js::str_points(value).unwrap_or_default(),
+            count,
+        ))),
         Value::Object(_) if marker_key(body) == Some("$bytes") => {
             let bytes = marker_bytes(body).unwrap_or_default();
             let taken: Vec<u8> = bytes.iter().take(count).copied().collect();
@@ -1921,20 +2058,29 @@ pub fn requested_backend_choice(
     requested_backend: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
     // "auto" is a speech-detection MODE, not an ISO language code.
-    let supported = language
-        .as_str()
-        .is_some_and(|text| SUPPORTED_LANGUAGES.contains(&text));
+    let supported = js::str_points(&language).is_some_and(|points| {
+        SUPPORTED_LANGUAGES
+            .iter()
+            .any(|code| code.chars().map(u32::from).eq(points.iter().copied()))
+    });
     if !py_eq(&language, &json!("auto")) && !supported {
-        return Err(format!(
-            "ValueError: Unsupported transcription language: {}",
-            py_str(&language)
-        ));
+        let message = js::join_text(
+            &[
+                json!("Unsupported transcription language: "),
+                rendered_str(&language),
+            ],
+            "",
+        );
+        return Err(match message.as_str() {
+            Some(text) => format!("ValueError: {text}"),
+            None => format!("{MARKED_VALUE_ERROR}{message}"),
+        });
     }
     if py_eq(&requested_backend, &json!("off")) {
         return Err("RuntimeError: Offline transcription disabled in Settings".to_string());
     }
-    let backend = requested_backend.as_str().unwrap_or("\u{0}");
-    if !CALLER_BACKENDS.contains(&backend) {
+    let backend = rendered_backend(&requested_backend);
+    if !CALLER_BACKENDS.contains(&backend.as_str()) {
         return Err("RuntimeError: Invalid offline speech backend".to_string());
     }
     Ok(requested_backend)
@@ -1953,17 +2099,12 @@ pub fn validate_remote_settings(values: serde_json::Value) -> Result<serde_json:
         }
     }
     let url = subscript(&values, "remote_gpu_url")?;
-    let url_ok = url.is_string()
-        && url
-            .as_str()
-            .is_some_and(|text| text.chars().count() <= ENDPOINT_MAX_LEN);
+    let url_ok = js::is_str_value(&url)
+        && js::str_points(&url).is_some_and(|points| points.len() <= ENDPOINT_MAX_LEN);
     if !url_ok {
         return Err("ValueError: Invalid remote GPU URL".to_string());
     }
-    let backend = subscript(&values, "backend")?
-        .as_str()
-        .unwrap_or("\u{0}")
-        .to_string();
+    let backend = rendered_backend(&subscript(&values, "backend")?);
     let enabled = subscript(&values, "remote_gpu_enabled")?;
     if backend == "remote" && !truthy(&enabled) {
         return Err("ValueError: Enable remote GPU explicitly before selecting it".to_string());

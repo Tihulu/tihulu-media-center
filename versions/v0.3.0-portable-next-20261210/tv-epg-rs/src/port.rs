@@ -320,9 +320,25 @@ fn concat_refusal(other: &Value) -> String {
 /// concatenates, a list spells the interpreter's concatenation refusal
 /// named for the left value, and every other left operand raises the
 /// operand TypeError.
-fn concat_suffix(left: &Value, suffix: &str) -> Result<String, String> {
+fn concat_suffix(left: &Value, suffix: &str) -> Result<Value, String> {
     match left {
-        Value::String(s) => Ok(format!("{}{}", s, suffix)),
+        Value::String(s) => Ok(json!(format!("{}{}", s, suffix))),
+        v if is_str_value(v) => {
+            // A lone-surrogate str concatenates by code points, and the
+            // result keeps the marker (CP177).
+            let mut points: Vec<u32> = str_cps(v);
+            points.extend(suffix.chars().map(|c| c as u32));
+            Ok(if points.iter().any(|cp| (0xD800..=0xDFFF).contains(cp)) {
+                json!({"$codepoints": points})
+            } else {
+                json!(
+                    points
+                        .iter()
+                        .filter_map(|&cp| char::from_u32(cp))
+                        .collect::<String>()
+                )
+            })
+        }
         v if type_name(v) == "bytes" => Err("TypeError: can't concat str to bytes".into()),
         v if type_name(v) == "tuple" => {
             Err("TypeError: can only concatenate tuple (not \"str\") to tuple".into())
@@ -360,6 +376,201 @@ fn py_slice(text: &str, from: usize, to: usize) -> String {
         return String::new();
     }
     chars[from..to].iter().collect()
+}
+
+/// The code points of a str value (including marker values).
+fn str_codepoints(v: &Value) -> Vec<char> {
+    match v {
+        Value::String(s) => s.chars().collect(),
+        Value::Object(o) if o.len() == 1 => {
+            if let Some(Value::Array(points)) = o.get("$codepoints") {
+                return points
+                    .iter()
+                    .filter_map(|p| p.as_u64().and_then(|x| char::from_u32(x as u32)))
+                    .collect();
+            }
+            if let Some(Value::Array(units)) = o.get("$utf16") {
+                let mut chars = Vec::new();
+                for unit in units {
+                    if let Some(u) = unit.as_u64()
+                        && let Some(c) = char::from_u32(u as u32)
+                    {
+                        chars.push(c);
+                    }
+                }
+                return chars;
+            }
+            Vec::new()
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// A str, including the recorder's lone-surrogate markers, which stand
+/// for a str Rust's String cannot hold.
+fn is_str_value(v: &Value) -> bool {
+    match v {
+        Value::String(_) => true,
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// The code points of a str value (including marker values) as a String.
+fn str_codepoints_str(v: &Value) -> String {
+    str_codepoints(v).into_iter().collect()
+}
+
+/// The code points of a str value, surrogates included (CP177: Rust's char
+/// cannot hold a lone surrogate, so the comparisons keep the numbers).
+fn str_cps(v: &Value) -> Vec<u32> {
+    match v {
+        Value::String(s) => s.chars().map(|c| c as u32).collect(),
+        Value::Object(o) if o.len() == 1 => {
+            if let Some(Value::Array(points)) = o.get("$codepoints") {
+                points
+                    .iter()
+                    .filter_map(|p| p.as_u64())
+                    .map(|x| x as u32)
+                    .collect()
+            } else if let Some(Value::Array(units)) = o.get("$utf16") {
+                units
+                    .iter()
+                    .filter_map(|u| u.as_u64())
+                    .map(|x| x as u32)
+                    .collect()
+            } else {
+                Vec::new()
+            }
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// Python `str.replace(from_, to_)` on code points, surrogates included: the
+/// answer keeps the recorder's marker when one rides along (CP177).
+fn str_replace(v: &Value, from_: &str, to_: &str) -> Value {
+    let points = str_cps(v);
+    let needle: Vec<u32> = from_.chars().map(|c| c as u32).collect();
+    let replacement: Vec<u32> = to_.chars().map(|c| c as u32).collect();
+    let mut out: Vec<u32> = Vec::new();
+    let mut index = 0;
+    while index < points.len() {
+        if needle.is_empty() {
+            out.extend_from_slice(&points[index..]);
+            break;
+        }
+        if index + needle.len() <= points.len() && points[index..index + needle.len()] == needle[..]
+        {
+            out.extend_from_slice(&replacement);
+            index += needle.len();
+        } else {
+            out.push(points[index]);
+            index += 1;
+        }
+    }
+    if out.iter().any(|cp| (0xD800..=0xDFFF).contains(cp)) {
+        json!({"$codepoints": out})
+    } else {
+        json!(
+            out.iter()
+                .filter_map(|&cp| char::from_u32(cp))
+                .collect::<String>()
+        )
+    }
+}
+
+/// A str value as the port hands it on: the text itself, or the recorder's
+/// marker when a lone surrogate rides along (Rust's String cannot hold one).
+fn str_value(v: &Value) -> Value {
+    match v {
+        Value::String(s) => json!(s),
+        Value::Object(o) if o.len() == 1 => {
+            if let Some(Value::Array(points)) = o.get("$codepoints") {
+                return json!({"$codepoints": points});
+            }
+            if let Some(Value::Array(units)) = o.get("$utf16") {
+                return json!({"$utf16": units});
+            }
+            Value::Null
+        }
+        _ => Value::Null,
+    }
+}
+
+/// A str value (including markers) rendered for error messages: surrogate
+/// code points are spelled as the six-character ASCII escapes `\udXXXX`.
+/// One surrogate code point as the frozen messages spell it: the plain
+/// repr escape, or the braced sentinel the boundary turns into the real
+/// character.
+fn escape_cp(cp: u32, sentinel: bool) -> String {
+    if sentinel {
+        format!("\\u{{{:04x}}}", cp)
+    } else {
+        format!("\\u{:04x}", cp)
+    }
+}
+
+fn err_str(v: &Value) -> String {
+    err_spelled(v, false)
+}
+
+/// The same spelling for a message that EMBEDS the value: a lone surrogate
+/// becomes the `\u{XXXX}` sentinel, which lib.rs's error() turns back into
+/// the real character (CP177; a repr keeps the plain `\uXXXX` text).
+fn err_value(v: &Value) -> String {
+    err_spelled(v, true)
+}
+
+fn err_spelled(v: &Value, sentinel: bool) -> String {
+    if let Value::String(s) = v {
+        return s
+            .chars()
+            .map(|c| {
+                let cp = c as u32;
+                if (0xD800..=0xDFFF).contains(&cp) {
+                    escape_cp(cp, sentinel)
+                } else {
+                    c.to_string()
+                }
+            })
+            .collect();
+    }
+    // Marker: extract raw code points (including surrogates) and render surrogates as escapes.
+    let mut out = String::new();
+    if let Value::Object(o) = v
+        && o.len() == 1
+    {
+        if let Some(Value::Array(points)) = o.get("$codepoints") {
+            for p in points {
+                if let Some(cp) = p.as_u64() {
+                    let cp = cp as u32;
+                    if (0xD800..=0xDFFF).contains(&cp) {
+                        out.push_str(&escape_cp(cp, sentinel));
+                    } else if let Some(c) = char::from_u32(cp) {
+                        out.push(c);
+                    }
+                }
+            }
+            return out;
+        }
+        if let Some(Value::Array(units)) = o.get("$utf16") {
+            for u in units {
+                if let Some(cp) = u.as_u64() {
+                    let cp = cp as u32;
+                    if (0xD800..=0xDFFF).contains(&cp) {
+                        out.push_str(&escape_cp(cp, sentinel));
+                    } else if let Some(c) = char::from_u32(cp) {
+                        out.push(c);
+                    }
+                }
+            }
+            return out;
+        }
+    }
+    out
 }
 
 /// Python `mapping.get(key)`: a missing key is None, and a value without
@@ -411,9 +622,20 @@ fn table_name(name: &Value) -> Result<String, String> {
     if type_name(name) != "set" {
         require_hashable(name)?;
     }
-    name.as_str()
-        .map(str::to_owned)
-        .ok_or_else(|| concat_refusal(name))
+    // For string values (including markers), extract the code points and check.
+    // For non-string hashable values (int, bool, etc.), raise the concatenation refusal.
+    if is_str_value(name) {
+        let codepoints: String = str_codepoints(name).into_iter().collect();
+        let text = err_value(name);
+        if is_genre_table(&codepoints) {
+            Ok(codepoints)
+        } else {
+            Err(format!("ValueError: {}{}", MISSING_TABLE_REFUSAL, text))
+        }
+    } else {
+        // Non-string hashable value: raise concatenation refusal like Python does
+        Err(concat_refusal(name))
+    }
 }
 
 fn require_hashable(value: &Value) -> Result<(), String> {
@@ -436,9 +658,7 @@ fn require_hashable(value: &Value) -> Result<(), String> {
 /// Port of `epg_table_qualifier` (`tv_epg.py:248`).
 pub fn epg_table_qualifier(name: serde_json::Value) -> Result<serde_json::Value, String> {
     let text = table_name(&name)?;
-    if !is_genre_table(&text) {
-        return Err(format!("ValueError: {}{}", MISSING_TABLE_REFUSAL, text));
-    }
+    // table_name now returns the actual codepoints string on success.
     Ok(json!(if text != "braNibble2Str" {
         "const "
     } else {
@@ -451,23 +671,30 @@ pub fn epg_table_declaration(name: serde_json::Value) -> Result<serde_json::Valu
     // The frozen `dict(EPG_GENRE_TABLES)[name]` runs first: an unknown name
     // is the KeyError, an unhashable one the TypeError, and only then the
     // qualifier decision.
-    let dimensions = match &name {
-        Value::String(s) => match dimensions_of(s) {
+    // First, check if the name is hashable (like Python's dict lookup does).
+    if type_name(&name) != "set" {
+        require_hashable(&name)?;
+    }
+    // For string values (including markers), do the lookup.
+    if is_str_value(&name) {
+        let name_str = err_str(&name);
+        let codepoints: String = str_codepoints(&name).into_iter().collect();
+        let dimensions = match dimensions_of(&codepoints) {
             Some(d) => d,
-            None => return Err(format!("KeyError: '{}'", s)),
-        },
-        other => {
-            require_hashable(other)?;
-            return Err(format!("KeyError: {}", py_repr(other)));
-        }
-    };
-    let qualifier = epg_table_qualifier(name.clone())?;
-    Ok(json!(format!(
-        "static {}QByteArray {}{} = {{",
-        qualifier.as_str().unwrap_or(""),
-        name.as_str().unwrap_or(""),
-        dimensions
-    )))
+            None => return Err(format!("KeyError: '{}'", name_str)),
+        };
+        let qualifier = epg_table_qualifier(name.clone())?;
+        Ok(json!(format!(
+            "static {}QByteArray {}{} = {{",
+            qualifier.as_str().unwrap_or(""),
+            name_str,
+            dimensions
+        )))
+    } else {
+        // Non-string hashable value (int, bool, etc.): not in the table, so KeyError.
+        // Use py_repr to get the Python repr of the value.
+        Err(format!("KeyError: {}", py_repr(&name)))
+    }
 }
 
 /// Port of `epg_genre_table_rewrite` (`tv_epg.py:272`).
@@ -477,6 +704,7 @@ pub fn epg_genre_table_rewrite(source: serde_json::Value) -> Result<serde_json::
     // terminator, refuse when it is missing; only then rewrite.
     let mut text = match &source {
         Value::String(s) => s.clone(),
+        v if is_str_value(v) => str_codepoints_str(v),
         v if type_name(v) == "bytes" => {
             return Err(
                 "TypeError: argument should be integer or bytes-like object, not 'str'".into(),
@@ -497,7 +725,13 @@ pub fn epg_genre_table_rewrite(source: serde_json::Value) -> Result<serde_json::
             .to_string();
         let first = match py_find(&text, &declaration, 0) {
             Some(first) => first,
-            None => return Err(format!("ValueError: {}{}", MISSING_TABLE_REFUSAL, name)),
+            None => {
+                return Err(format!(
+                    "ValueError: {}{}",
+                    MISSING_TABLE_REFUSAL,
+                    err_value(&json!(name))
+                ));
+            }
         };
         let terminator_at = py_find(&text, EPG_TABLE_TERMINATOR, first);
         let close = match terminator_at {
@@ -553,10 +787,15 @@ pub fn epg_genre_call_rewrite(
     // name is refused by name first.
     let text = table_name(&name)?;
     if !is_genre_table(&text) {
-        return Err(format!("ValueError: {}{}", MISSING_TABLE_REFUSAL, text));
+        return Err(format!(
+            "ValueError: {}{}",
+            MISSING_TABLE_REFUSAL,
+            err_value(&name)
+        ));
     }
     let src = match &source {
-        Value::String(s) => s.clone(),
+        Value::String(s) => json!(s),
+        v if is_str_value(v) => str_value(v),
         v if type_name(v) == "bytes" => {
             return Err("TypeError: a bytes-like object is required, not 'str'".into());
         }
@@ -567,10 +806,11 @@ pub fn epg_genre_call_rewrite(
             ));
         }
     };
-    Ok(json!(src.replace(
+    Ok(str_replace(
+        &src,
         &format!("{}{}", text, EPG_INDEX_CALL),
-        &format!("{}{}", text, EPG_LAZY_INDEX_CALL)
-    )))
+        &format!("{}{}", text, EPG_LAZY_INDEX_CALL),
+    ))
 }
 
 /// Port of `epg_capability_row` (`tv_epg.py:368`).
@@ -675,7 +915,7 @@ pub fn epg_scan_row(availability: Option<serde_json::Value>) -> Result<serde_jso
     row["can_decode_now"] = json!(false);
     row["band"] = json!(EPG_SPECTRUM_BAND);
     row["band_label"] = json!(EPG_BAND_LABEL);
-    row["reason"] = json!(reason);
+    row["reason"] = reason;
     Ok(row)
 }
 

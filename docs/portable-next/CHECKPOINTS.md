@@ -6315,3 +6315,57 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
   --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP177 — SON TEKNİK SINIR KAPANDI: yalnız-surogat str'lerde tam uyum (17 crate onarıldı)
+
+- SAHİP TALİMATI ("hepsini sirayla otomize yap") devamı: CP175'te ÖLÇÜLEN
+  son açık teknik sınır — yalniz-surogat yerine koyması — tüm hatta
+  onarıldı ve tam ölçekte doğrulandı.
+- SINIR (CP175 ölçümü): Python'da yalniz-surogat taşıyan bir str, porta
+  kaydedicinin marker'ları ({"$utf16": ...}/{"$codepoints": ...}) olarak
+  geçer; Rust String bunu taşıyamaz. 27 crate'nin 17'si bu girdilerde
+  sapıyordu (U+FFFD koyma, karakteri düşürme, Python'ın hiç söylemediği
+  hata mesajı, farklı dala girme). Hiçbir kayıtlı vaka bu değerleri
+  içermiyor; yerleşik üreteç üretemiyor; süpürmeler dışlıyor — yalnızca
+  surogat probu ulaşıyor.
+- ONARIM (crate başına aynı desen): str predikati marker'ları kabul eder
+  (py_iter bir str marker'ını TEK KARAKTERLİ str değerleri olarak üretir,
+  surogat karakterler marker olarak); tüm str operasyonları (eşitlik/sıra,
+  len, strip, dilim, split, concat, repeat, startswith, fnmatch, dict(),
+  int()/float() reddi) KOD NOKTASI üzerinde çalışır; değer sonuçları
+  marker'ı taşır (str_value/str_replace/concat_suffix Value döndürür);
+  mesaj yollarında İKİ yazım vardır — key_error'ın literal_eval ile okuduğu
+  düz \uXXXX repr kaçışı ve lib.rs sınırının gerçek karaktere çevirdiği
+  \u{XXXX} sentineli.
+- SINIR MAKİNESİNİN ÜÇ DÜZELTMESİ (dürüst): dedektör 8 baytlık pencereyle
+  (\u{XXXX}) eşleşmeli; fallback YALNIZCA iki kaçış karakterini itmeli
+  (tüm ön eki iki kez itmek mesajı katladı); ayrıştırma sentinel nerede
+  durursa dursun tam dört hex + '}' okumali (geri kalanın sonuna
+  strip_suffix yapmak sonda karakter varken sentineli gizliyor).
+- KİMLER YAPTI: GLM-5.3 Flash (dab-radio, lyrics-sync, radio-buffer,
+  radio-capture), Step 5 Preview (record-formats, record-unified,
+  remote-gpu, remote-mobile), GPT-6.2 Astra (npu-backend,
+  record-ai-subtitles, tv-tune, tv-web-tv, worker), koordinatör (tv-epg,
+  tv-scan, tv-timeshift, tv-teletext + prob tasarımı + tüm yeniden
+  doğrulama). On crate zaten doğruydu, dokunulmadı.
+- DOĞRULAMA (tam ölçek, koordinatör): surogat yer değiştirme probu 27/27
+  crate'de SIFIR sapma — TOPLAM 1.050.562 KARŞILAŞTIRMA; derin probe
+  27/27 temiz; kapanış kapı süpürmesi 27/27 exit 0, 20 pass, FAIL yok,
+  49.629 kayıtlı vakanın tamamı eşleşiyor (port haritasıyla aynı toplam).
+- ARAÇ NOTU: birçok birim için yerleşik üreteç vaka üretmiyor; surogat
+  şeritleri kayıtlı vakalardan türetilen üreteçle doğruladı — her koşuda
+  kept: 0, hiçbir kayda bir şey eklenmedi.
+- HAT DURUMU: ölçülebilen HER teknik sınır kapandı — kapılar (49.629 kayıtlı
+  vaka, onarımlardan önce ve sonra), kap süpürmeleri, 2.154.612
+  karşılaştırmalık derin probe, düz fuzz, channel-handoff'in 800
+  elle-yazılmı taze vakası, argüman bağlama yazımları ve şimdi surogat
+  girdileri. Tek açık sınir POLİTİKA sınırı: pilotlar hiçbir yerde AÇIK
+  değil; tam çalışma zamanı paritesi, herkese açık sürüm, kurulum, merge
+  ve platform kabulü HOLD.
+- ÖZET BELGESİ güncellendi: `docs/portable-next/PILOT-LINE-SUMMARY.md`
+  sınir bölümü kapanışı kaydediyor.
+- KAYIT: `evidence/surrogate-fidelity-cp177-20261217.json`. Registry
+  DEĞİŞMEDİ: ağırlıklı ölçüm %30,51 (18,0/59), iki küresel bayrak false.
+- Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi).
+- Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.

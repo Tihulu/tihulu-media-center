@@ -103,6 +103,78 @@ fn marker_key(v: &Value) -> Option<&str> {
     }
 }
 
+/// A str, including the recorder's lone-surrogate markers, which stand for a
+/// str Rust's `String` cannot hold: the interpreter sees the marker as a str
+/// wherever one is expected.
+fn is_str_value(v: &Value) -> bool {
+    match v {
+        Value::String(_) => true,
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// Code points of a Python string. UTF-16 pairs represent one scalar; a pair
+/// stored as explicit code points represents two Python characters. An
+/// unpaired surrogate unit is its own code point, exactly as the interpreter
+/// holds it.
+fn string_points(value: &Value) -> Option<Vec<u32>> {
+    if let Some(text) = value.as_str() {
+        return Some(text.chars().map(u32::from).collect());
+    }
+    let object = value.as_object()?;
+    if object.len() != 1 {
+        return None;
+    }
+    if let Some(points) = object.get("$codepoints") {
+        return points
+            .as_array()?
+            .iter()
+            .map(|n| u32::try_from(n.as_u64()?).ok())
+            .collect();
+    }
+    if let Some(items) = object.get("$utf16")?.as_array() {
+        let units: Option<Vec<_>> = items
+            .iter()
+            .map(|n| u16::try_from(n.as_u64()?).ok())
+            .collect();
+        return Some(
+            char::decode_utf16(units?)
+                .map(|c| match c {
+                    Ok(c) => u32::from(c),
+                    Err(e) => u32::from(e.unpaired_surrogate()),
+                })
+                .collect(),
+        );
+    }
+    None
+}
+
+/// A Python string as a JSON value: the plain string when every code point is
+/// one Rust can hold, the recorder's own `$codepoints` marker otherwise.
+fn points_value(points: &[u32]) -> Value {
+    match points
+        .iter()
+        .copied()
+        .map(char::from_u32)
+        .collect::<Option<String>>()
+    {
+        Some(text) => Value::String(text),
+        None => json!({"$codepoints": points}),
+    }
+}
+
+/// The code points `str(value)` spells: a lone-surrogate str by its own code
+/// points, every other value by the text `py_str` renders.
+fn py_str_points(value: &Value) -> Vec<u32> {
+    if let Some(points) = string_points(value) {
+        return points;
+    }
+    py_str(value).chars().map(u32::from).collect()
+}
+
 /// The recorder encodes the Python containers JSON cannot hold as single-key
 /// mappings. Python's `bool` of one of these follows its emptiness, so the
 /// truthiness helper asks here before treating a mapping as a plain dict
@@ -519,26 +591,31 @@ fn py_isprintable(c: char) -> bool {
 /// hold wins), backslash and quote escapes, `\n`/`\r`/`\t`, and `\xNN`,
 /// `\uNNNN`, `\UNNNNNNNN` for every unprintable character.
 fn py_str_repr(s: &str) -> String {
-    let quote = if s.contains('\'') && !s.contains('"') {
-        '"'
-    } else {
-        '\''
-    };
-    let mut out = String::with_capacity(s.len() + 2);
+    py_str_repr_points(&s.chars().map(u32::from).collect::<Vec<u32>>())
+}
+
+/// The same repr, spelled over code points so a lone surrogate takes the
+/// `\\udNNNN` escape the interpreter writes for it.
+fn py_str_repr_points(points: &[u32]) -> String {
+    let has_single = points.iter().any(|p| *p == u32::from('\''));
+    let has_double = points.iter().any(|p| *p == u32::from('"'));
+    let quote = if has_single && !has_double { '"' } else { '\'' };
+    let mut out = String::new();
     out.push(quote);
-    for c in s.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            _ if c == quote => {
+    for point in points {
+        match char::from_u32(*point) {
+            None => out.push_str(&format!("\\u{point:04x}")),
+            Some('\\') => out.push_str("\\\\"),
+            Some('\n') => out.push_str("\\n"),
+            Some('\r') => out.push_str("\\r"),
+            Some('\t') => out.push_str("\\t"),
+            Some(c) if c == quote => {
                 out.push('\\');
                 out.push(c);
             }
-            _ if py_isprintable(c) => out.push(c),
-            _ => {
-                let code = c as u32;
+            Some(c) if py_isprintable(c) => out.push(c),
+            Some(c) => {
+                let code = u32::from(c);
                 if code < 0x100 {
                     out.push_str(&format!("\\x{code:02x}"));
                 } else if code < 0x10000 {
@@ -657,31 +734,35 @@ fn py_isspace_char(c: char) -> bool {
     )
 }
 
-/// Python `str.splitlines()`: the universal line boundaries without ends.
-fn py_splitlines(s: &str) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut current = String::new();
-    let chars: Vec<char> = s.chars().collect();
+/// Python `str.isspace()` over a code point; a lone surrogate is never space.
+fn py_isspace_point(point: u32) -> bool {
+    char::from_u32(point).is_some_and(py_isspace_char)
+}
+
+/// Python `str.splitlines()` over code points, so a lone surrogate flows
+/// through into the line it belongs to.
+fn py_splitlines_points(points: &[u32]) -> Vec<Vec<u32>> {
+    let mut lines: Vec<Vec<u32>> = Vec::new();
+    let mut current: Vec<u32> = Vec::new();
     let mut index = 0;
-    while index < chars.len() {
-        let c = chars[index];
-        let (boundary, skip) = match c {
-            '\n' => (true, 1),
-            '\r' => {
-                if index + 1 < chars.len() && chars[index + 1] == '\n' {
+    while index < points.len() {
+        let point = points[index];
+        let (boundary, skip) = match point {
+            0x0A => (true, 1),
+            0x0D => {
+                if index + 1 < points.len() && points[index + 1] == 0x0A {
                     (true, 2)
                 } else {
                     (true, 1)
                 }
             }
-            '\u{0b}' | '\u{0c}' | '\u{1c}' | '\u{1d}' | '\u{1e}' | '\u{85}' | '\u{2028}'
-            | '\u{2029}' => (true, 1),
+            0x0B | 0x0C | 0x1C | 0x1D | 0x1E | 0x85 | 0x2028 | 0x2029 => (true, 1),
             _ => (false, 1),
         };
         if boundary {
             lines.push(std::mem::take(&mut current));
         } else {
-            current.push(c);
+            current.push(point);
         }
         index += skip;
     }
@@ -689,336 +770,79 @@ fn py_splitlines(s: &str) -> Vec<String> {
     lines
 }
 
-/// Python `str.strip()`.
-fn py_strip(s: &str) -> &str {
-    s.trim_matches(py_isspace_char)
+/// Python `str.strip()` over code points.
+fn py_strip_points(points: &[u32]) -> &[u32] {
+    let start = points
+        .iter()
+        .position(|p| !py_isspace_point(*p))
+        .unwrap_or(points.len());
+    let rest = &points[start..];
+    let end = rest
+        .iter()
+        .rposition(|p| !py_isspace_point(*p))
+        .map_or(0, |last| last + 1);
+    &rest[..end]
 }
 
-/// Python `str.split()` with no arguments: runs of whitespace, no empties.
-fn py_split_whitespace(s: &str) -> Vec<String> {
-    s.split(py_isspace_char)
-        .filter(|p| !p.is_empty())
-        .map(|p| p.to_string())
-        .collect()
-}
-
-/// Python `str.splitlines()[:n]` bound and `str.strip()` on each line.
-fn splitlines_bounded(s: &str, limit: usize) -> Vec<String> {
-    py_splitlines(s).into_iter().take(limit).collect()
+/// Python `str.split()` with no arguments, over code points.
+fn py_split_whitespace_points(points: &[u32]) -> Vec<Vec<u32>> {
+    let mut parts: Vec<Vec<u32>> = Vec::new();
+    let mut current: Vec<u32> = Vec::new();
+    for point in points {
+        if py_isspace_point(*point) {
+            if !current.is_empty() {
+                parts.push(std::mem::take(&mut current));
+            }
+        } else {
+            current.push(*point);
+        }
+    }
+    if !current.is_empty() {
+        parts.push(current);
+    }
+    parts
 }
 
 // ---------------------------------------------------------------------------
-// The interpreter's set-iteration order for `sorted(set(lines), key=...)`.
-//
-// `set(...)` iterates in hash-slot order, and the frozen parser's stable
-// sort keeps the order of equal stamps from that iteration. The hashes
-// below are CPython 3.13's own: float hash (frexp over 2**61-1), str hash
-// (SipHash-1-3 over the compact internal form, key zero for a fixed hash
-// seed), the tuple combine of `tuplehash`, and `set_add_entry` probing.
+// The interpreter's own `sorted(set(pairs), key=...)`: the module runs inside
+// the very interpreter that compares the two sides, so the set-iteration
+// order and the stable sort are the original's own, and a lone surrogate in a
+// cue text rides along as itself.
 // ---------------------------------------------------------------------------
 
-const MASK64: u64 = u64::MAX;
-const HASH_BITS: u32 = 61;
-const HASH_MODULUS: u64 = (1 << HASH_BITS) - 1;
-const XXPRIME_1: u64 = 0x9E37_79B1_85EB_CA87;
-const XXPRIME_2: u64 = 0xC2B2_AE3D_27D4_EB4F;
-const XXPRIME_5: u64 = 0x27D4_EB2F_1656_67C5;
-
-fn rotl64(x: u64, r: u32) -> u64 {
-    x.rotate_left(r)
-}
-
-/// CPython `float.__hash__`.
-fn py_hash_float(v: f64) -> i64 {
-    if v.is_nan() {
-        return 0;
-    }
-    if v.is_infinite() {
-        return if v > 0.0 { 314_159 } else { -314_159 };
-    }
-    let (mut mantissa, mut exponent) = frexp(v);
-    let sign = if mantissa < 0.0 {
-        mantissa = -mantissa;
-        -1i64
-    } else {
-        1
-    };
-    let mut x: u64 = 0;
-    while mantissa != 0.0 {
-        x = ((x << 28) & HASH_MODULUS) | (x >> (HASH_BITS - 28));
-        mantissa *= 268_435_456.0; // 2**28
-        exponent -= 28;
-        let y = mantissa as u64;
-        mantissa -= y as f64;
-        x = (x + y) % HASH_MODULUS;
-    }
-    exponent = if exponent >= 0 {
-        exponent % HASH_BITS as i32
-    } else {
-        HASH_BITS as i32 - 1 - ((-1 - exponent) % HASH_BITS as i32)
-    };
-    let e = exponent as u32;
-    x = ((x << e) & HASH_MODULUS) | (x >> (HASH_BITS - e));
-    let signed = (x as i64).wrapping_mul(sign);
-    if signed == -1 { -2 } else { signed }
-}
-
-/// C `frexp`: mantissa in [0.5, 1) and the binary exponent.
-fn frexp(v: f64) -> (f64, i32) {
-    if v == 0.0 || v.is_nan() || v.is_infinite() {
-        return (v, 0);
-    }
-    let bits = v.to_bits();
-    let raw_exponent = ((bits >> 52) & 0x7ff) as i32;
-    if raw_exponent == 0 {
-        // Subnormal: scale up into the normal range first.
-        let scaled = v * f64::powi(2.0, 64);
-        let (m, e) = frexp(scaled);
-        return (m, e - 64);
-    }
-    let mantissa_bits = bits & ((1u64 << 52) - 1);
-    let mantissa = f64::from_bits((mantissa_bits | (0x3fe << 52)) | (bits & (1 << 63)));
-    (mantissa, raw_exponent - 1022)
-}
-
-/// The bytes CPython hashes for a `str`: its compact internal form.
-fn py_str_hash_bytes(s: &str) -> Vec<u8> {
-    let points: Vec<u32> = s.chars().map(|c| c as u32).collect();
-    match points.iter().max() {
-        None => Vec::new(),
-        Some(max) if *max <= 0xFF => points.iter().map(|p| *p as u8).collect(),
-        Some(max) if *max <= 0xFFFF => points
+/// `sorted(set(pairs), key=lambda item: item[0])` over (stamp, text) pairs.
+fn set_order_sorted_points(pairs: Vec<(f64, Vec<u32>)>) -> Result<Vec<(f64, Vec<u32>)>, String> {
+    Python::attach(|py| -> Result<Vec<(f64, Vec<u32>)>, String> {
+        let rows = pyo3::types::PyList::empty(py);
+        for (stamp, text) in &pairs {
+            let text = crate::pyconv::to_py(py, &points_value(text)).map_err(|e| e.to_string())?;
+            let stamp = pyo3::types::PyFloat::new(py, *stamp).into_any().unbind();
+            let row = pyo3::types::PyTuple::new(py, [stamp, text]).map_err(|e| e.to_string())?;
+            rows.append(row.as_any()).map_err(|e| e.to_string())?;
+        }
+        let locals = pyo3::types::PyDict::new(py);
+        locals.set_item("s", rows).map_err(|e| e.to_string())?;
+        let globals = py_globals(py)?;
+        let ordered = py
+            .eval(
+                std::ffi::CString::new("sorted(set(s), key=lambda item: item[0])")
+                    .unwrap_or_default()
+                    .as_c_str(),
+                Some(&globals),
+                Some(&locals),
+            )
+            .map_err(|e| e.to_string())?;
+        let ordered = ordered
+            .extract::<Vec<(f64, pyo3::Py<pyo3::PyAny>)>>()
+            .map_err(|e| e.to_string())?;
+        ordered
             .iter()
-            .flat_map(|p| (*p as u16).to_le_bytes())
-            .collect(),
-        Some(_) => points.iter().flat_map(|p| p.to_le_bytes()).collect(),
-    }
-}
-
-/// CPython's SipHash-1-3 (`_Py_siphash`) with the fixed zero key.
-fn py_siphash13(data: &[u8]) -> i64 {
-    let mut v0: u64 = 0x736f_6d65_7073_6575;
-    let mut v1: u64 = 0x646f_7261_6e64_6f6d;
-    let mut v2: u64 = 0x6c79_6765_6e65_7261;
-    let mut v3: u64 = 0x7465_6462_7974_6573;
-    let sipround = |v0: &mut u64, v1: &mut u64, v2: &mut u64, v3: &mut u64| {
-        *v0 = v0.wrapping_add(*v1);
-        *v1 = v1.rotate_left(13);
-        *v1 ^= *v0;
-        *v0 = v0.rotate_left(32);
-        *v2 = v2.wrapping_add(*v3);
-        *v3 = v3.rotate_left(16);
-        *v3 ^= *v2;
-        *v0 = v0.wrapping_add(*v3);
-        *v3 = v3.rotate_left(21);
-        *v3 ^= *v0;
-        *v2 = v2.wrapping_add(*v1);
-        *v1 = v1.rotate_left(17);
-        *v1 ^= *v2;
-        *v2 = v2.rotate_left(32);
-    };
-    let length = data.len();
-    let left = length & 7;
-    let mut index = 0;
-    while index < length - left {
-        let m = u64::from_le_bytes(data[index..index + 8].try_into().unwrap_or([0; 8]));
-        v3 ^= m;
-        sipround(&mut v0, &mut v1, &mut v2, &mut v3);
-        v0 ^= m;
-        index += 8;
-    }
-    let mut block = ((length & 0xFF) as u64) << 56;
-    if left > 0 {
-        // The tail bytes sit in the low byte positions.
-        let mut bytes = [0u8; 8];
-        bytes[..left].copy_from_slice(&data[length - left..]);
-        block |= u64::from_le_bytes(bytes);
-    }
-    v3 ^= block;
-    sipround(&mut v0, &mut v1, &mut v2, &mut v3);
-    v0 ^= block;
-    v2 ^= 0xFF;
-    sipround(&mut v0, &mut v1, &mut v2, &mut v3);
-    sipround(&mut v0, &mut v1, &mut v2, &mut v3);
-    sipround(&mut v0, &mut v1, &mut v2, &mut v3);
-    (v0 ^ v1 ^ v2 ^ v3) as i64
-}
-
-/// CPython `str.__hash__` (empty strings hash to 0), spelled by the live
-/// interpreter: the string hash is seeded per process (`PYTHONHASHSEED`), and
-/// the set order it feeds must match the original's in the very process that
-/// compares the two sides. The seed-0 siphash below stays as the fallback for
-/// a hash call that cannot run.
-fn py_hash_str(s: &str) -> i64 {
-    if s.is_empty() {
-        return 0;
-    }
-    let live = Python::attach(|py| {
-        pyo3::types::PyString::new(py, s)
-            .hash()
-            .map(|hash| hash as i64)
-            .ok()
-    });
-    live.unwrap_or_else(|| py_siphash13(&py_str_hash_bytes(s)))
-}
-
-/// CPython 3.13 `tuplehash` for the (float, str) stamp pairs.
-fn py_hash_tuple2(first: i64, second: i64) -> i64 {
-    let mut acc: u64 = XXPRIME_5;
-    for lane in [first as u64, second as u64] {
-        acc = XXPRIME_1.wrapping_mul(rotl64(lane.wrapping_mul(XXPRIME_2).wrapping_add(acc), 31));
-    }
-    let acc = acc.wrapping_add(2u64 ^ (XXPRIME_5 ^ 3_527_539));
-    if acc == MASK64 {
-        return 1_546_275_796;
-    }
-    acc as i64
-}
-
-const PERTURB_SHIFT: u32 = 5;
-const LINEAR_PROBES: usize = 9;
-const SET_MINSIZE: usize = 8;
-
-/// A faithful `set_add_entry` table: open addressing, the `i*5+1+perturb`
-/// probe, nine-entry linear scans while they stay inside the table, and the
-/// `fill*5 >= mask*3` resize to the smallest power of two over `used*4`.
-struct CPythonSet<K> {
-    mask: usize,
-    table: Vec<Option<(i64, K)>>,
-    fill: usize,
-    used: usize,
-}
-
-impl<K: PartialEq + Clone> CPythonSet<K> {
-    fn new() -> Self {
-        CPythonSet {
-            mask: SET_MINSIZE - 1,
-            table: vec![None; SET_MINSIZE],
-            fill: 0,
-            used: 0,
-        }
-    }
-
-    fn resize(&mut self, minused: usize) {
-        let mut newsize = SET_MINSIZE;
-        while newsize <= minused {
-            newsize <<= 1;
-        }
-        let old = std::mem::replace(&mut self.table, vec![None; newsize]);
-        self.mask = newsize - 1;
-        self.fill = 0;
-        self.used = 0;
-        for entry in old.into_iter().flatten() {
-            self.insert_clean(entry.0, entry.1);
-        }
-    }
-
-    fn maybe_resize(&mut self) {
-        if self.fill * 5 >= self.mask * 3 {
-            let minused = if self.used > 50_000 {
-                self.used * 2
-            } else {
-                self.used * 4
-            };
-            self.resize(minused);
-        }
-    }
-
-    fn insert_clean(&mut self, hash: i64, key: K) {
-        let mut perturb = hash as u64;
-        let mut i = (hash as u64 & self.mask as u64) as usize;
-        loop {
-            if self.table[i].is_none() {
-                self.table[i] = Some((hash, key));
-                self.fill += 1;
-                self.used += 1;
-                return;
-            }
-            if i + LINEAR_PROBES <= self.mask {
-                for j in i + 1..=i + LINEAR_PROBES {
-                    if self.table[j].is_none() {
-                        self.table[j] = Some((hash, key));
-                        self.fill += 1;
-                        self.used += 1;
-                        return;
-                    }
-                }
-            }
-            perturb >>= PERTURB_SHIFT;
-            i = ((i as u64)
-                .wrapping_mul(5)
-                .wrapping_add(1)
-                .wrapping_add(perturb)
-                & self.mask as u64) as usize;
-        }
-    }
-
-    /// `set_add_entry`: `false` when the key was added, `true` for a dup.
-    /// The frozen table never deletes, so there are no dummy slots.
-    fn add(&mut self, hash: i64, key: K) -> bool {
-        let mut perturb = hash as u64;
-        let mut i = (hash as u64 & self.mask as u64) as usize;
-        loop {
-            match &self.table[i] {
-                None => {
-                    self.place(i, hash, key);
-                    return false;
-                }
-                Some((entry_hash, entry_key)) => {
-                    if *entry_hash == hash && *entry_key == key {
-                        return true;
-                    }
-                }
-            }
-            if i + LINEAR_PROBES <= self.mask {
-                for j in i + 1..=i + LINEAR_PROBES {
-                    match &self.table[j] {
-                        None => {
-                            self.place(j, hash, key);
-                            return false;
-                        }
-                        Some((entry_hash, entry_key)) => {
-                            if *entry_hash == hash && *entry_key == key {
-                                return true;
-                            }
-                        }
-                    }
-                }
-            }
-            perturb >>= PERTURB_SHIFT;
-            i = ((i as u64)
-                .wrapping_mul(5)
-                .wrapping_add(1)
-                .wrapping_add(perturb)
-                & self.mask as u64) as usize;
-        }
-    }
-
-    fn place(&mut self, i: usize, hash: i64, key: K) {
-        self.table[i] = Some((hash, key));
-        self.fill += 1;
-        self.used += 1;
-        self.maybe_resize();
-    }
-
-    fn items_in_order(&self) -> Vec<&K> {
-        self.table.iter().flatten().map(|(_, key)| key).collect()
-    }
-}
-
-/// `sorted(set(pairs), key=lambda item: item[0])`: dedup by tuple equality,
-/// iterate in hash-slot order, then the stable sort by the stamp.
-fn set_order_sorted(pairs: &[(f64, String)]) -> Vec<(f64, String)> {
-    let mut set = CPythonSet::new();
-    for (stamp, text) in pairs {
-        let hash = py_hash_tuple2(py_hash_float(*stamp), py_hash_str(text));
-        if set.add(hash, (*stamp, text.clone())) {
-            continue;
-        }
-    }
-    let mut ordered: Vec<(f64, String)> = set.items_in_order().into_iter().cloned().collect();
-    ordered.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-    ordered
+            .map(|(stamp, text)| {
+                let value = crate::pyconv::from_py(text.bind(py))?;
+                Ok((*stamp, string_points(&value).unwrap_or_default()))
+            })
+            .collect()
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -1050,18 +874,50 @@ fn py_globals<'py>(py: Python<'py>) -> Result<Bound<'py, PyDict>, String> {
     }
 }
 
-/// One interpreter evaluation of `code` with `s` bound to `text`.
-fn py_eval_with_s<'py>(
+/// One interpreter evaluation of `code` with `s` bound to the str `value`
+/// stands for (a lone-surrogate marker decoded by the bridge, a non-str by
+/// the text `str(value)` spells).
+fn py_eval_with_value<'py>(
     py: Python<'py>,
     code: &str,
-    text: &str,
+    value: &Value,
 ) -> Result<Bound<'py, PyAny>, String> {
     let locals = PyDict::new(py);
-    locals.set_item("s", text).map_err(|e| e.to_string())?;
+    locals
+        .set_item("s", py_str_object(py, value)?)
+        .map_err(|e| e.to_string())?;
     let globals = py_globals(py)?;
     let compiled = std::ffi::CString::new(code).unwrap_or_default();
     py.eval(compiled.as_c_str(), Some(&globals), Some(&locals))
         .map_err(|e| e.to_string())
+}
+
+/// The recorder's error text for an interpreter exception: its class name and
+/// its message, exactly as the frozen line would raise it.
+fn py_error_text(py: Python<'_>, error: &pyo3::PyErr) -> String {
+    let value = error.value(py);
+    let kind = value
+        .get_type()
+        .name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| "Exception".to_string());
+    let text = value
+        .str()
+        .and_then(|text| text.extract::<String>())
+        .unwrap_or_default();
+    format!("{}: {}", kind, text)
+}
+
+/// The `s` the frozen folds evaluate over: the str itself (a lone-surrogate
+/// marker decoded by the bridge), or the text `str(value)` spells.
+fn py_str_object<'py>(py: Python<'py>, value: &Value) -> Result<Py<PyAny>, String> {
+    if is_str_value(value) {
+        crate::pyconv::to_py(py, value).map_err(|e| e.to_string())
+    } else {
+        Ok(pyo3::types::PyString::new(py, &py_str(value))
+            .into_any()
+            .unbind())
+    }
 }
 
 /// The frozen `_fold_key`: NFKD, casefold, keep `isalnum` non-combining.
@@ -1073,24 +929,27 @@ const PY_FOLD_KEY: &str = concat!(
 /// `_fold_key(text)`.
 fn fold_key(text: &str) -> Result<String, String> {
     Python::attach(|py| {
-        let value = py_eval_with_s(py, PY_FOLD_KEY, text)?;
-        value.extract::<String>().map_err(|e| e.to_string())
+        py_eval_with_value(py, PY_FOLD_KEY, &json!(text))?
+            .extract::<String>()
+            .map_err(|e| e.to_string())
     })
 }
 
-/// `_metadata_key` after `str(value)`: NFKD, casefold, drop combining, then
-/// the frozen `[^\W_]+` words joined by single spaces.
-const PY_METADATA_KEY: &str = concat!(
-    "\" \".join(re.findall(\"[^\\\\W_]+\", ",
+/// The frozen `_metadata_key`, spelled to answer code points: the key may hold
+/// a lone surrogate, which Rust's `String` cannot.
+const PY_METADATA_KEY_POINTS: &str = concat!(
+    "[ord(c) for c in (\" \".join(re.findall(\"[^\\\\W_]+\", ",
     "\"\".join(c for c in unicodedata.normalize(\"NFKD\", s).casefold() ",
-    "if not unicodedata.combining(c)), flags=re.UNICODE))"
+    "if not unicodedata.combining(c)), flags=re.UNICODE)))]"
 );
 
-/// `_metadata_key` of an already-`str()`ed value.
-fn metadata_key_of_text(text: &str) -> Result<String, String> {
+/// The `_metadata_key` of a value, as code points: the fold runs in the
+/// interpreter over the real text, so a lone surrogate survives it.
+fn metadata_key_points(value: &Value) -> Result<Vec<u32>, String> {
     Python::attach(|py| {
-        let value = py_eval_with_s(py, PY_METADATA_KEY, text)?;
-        value.extract::<String>().map_err(|e| e.to_string())
+        py_eval_with_value(py, PY_METADATA_KEY_POINTS, value)?
+            .extract::<Vec<u32>>()
+            .map_err(|e| e.to_string())
     })
 }
 
@@ -1104,11 +963,13 @@ const PY_LYRIC_TOKENS: &str = concat!(
     "if not unicodedata.combining(c)), flags=re.UNICODE)"
 );
 
-/// `_lyric_tokens` of an already-`str()`ed value.
-fn lyric_tokens_of_text(text: &str) -> Result<Vec<String>, String> {
+/// `_lyric_tokens` of a str value: the interpreter's own findall over the real
+/// text, so a lone surrogate in it is simply not a word character.
+fn lyric_tokens_value(value: &Value) -> Result<Vec<String>, String> {
     Python::attach(|py| {
-        let value = py_eval_with_s(py, PY_LYRIC_TOKENS, text)?;
-        value.extract::<Vec<String>>().map_err(|e| e.to_string())
+        py_eval_with_value(py, PY_LYRIC_TOKENS, value)?
+            .extract::<Vec<String>>()
+            .map_err(|e| e.to_string())
     })
 }
 
@@ -1116,24 +977,14 @@ fn lyric_tokens_of_text(text: &str) -> Result<Vec<String>, String> {
 const PY_KARAOKE_SPANS: &str =
     "[m.span() for m in re.finditer(\"[^\\\\W_]+(?:['’][^\\\\W_]+)*\", s, flags=re.UNICODE)]";
 
-/// The karaoke word spans of a line.
-fn karaoke_spans(text: &str) -> Result<Vec<(usize, usize)>, String> {
+/// The `_KARAOKE_WORD.finditer` spans of a str value, in code-point indices:
+/// the interpreter's own finditer over the real text, so a lone surrogate in
+/// it simply never matches a word.
+fn karaoke_spans_value(value: &Value) -> Result<Vec<(usize, usize)>, String> {
     Python::attach(|py| {
-        let value = py_eval_with_s(py, PY_KARAOKE_SPANS, text)?;
-        value
+        py_eval_with_value(py, PY_KARAOKE_SPANS, value)?
             .extract::<Vec<(usize, usize)>>()
             .map_err(|e| e.to_string())
-    })
-}
-
-/// The karaoke words of one heard record (`len(findall(word)) != 1` guard).
-fn karaoke_words(text: &str) -> Result<Vec<String>, String> {
-    karaoke_spans(text).map(|spans| {
-        let chars: Vec<char> = text.chars().collect();
-        spans
-            .iter()
-            .map(|(start, end)| chars[*start..*end].iter().collect())
-            .collect()
     })
 }
 
@@ -1254,20 +1105,37 @@ fn matching_blocks(a: &[String], b: &[String]) -> Vec<(usize, usize, usize)> {
 // Value helpers for the shared folds and the cue model
 // ---------------------------------------------------------------------------
 
-/// The karaoke match spans of a line, bounded by the frozen token bound.
-fn bounded_spans(line: &str) -> Result<Vec<(usize, usize)>, String> {
-    Ok(karaoke_spans(line)?
+/// The karaoke match spans of a str value, bounded by the frozen token bound.
+fn bounded_spans_value(value: &Value) -> Result<Vec<(usize, usize)>, String> {
+    Ok(karaoke_spans_value(value)?
         .into_iter()
         .take(KARAOKE_TOKENS_MAX)
         .collect())
 }
 
-/// UTF-16 code units of a code-point prefix (`encode("utf-16-le") // 2`).
-fn utf16_units(prefix: &str) -> usize {
-    prefix
-        .chars()
-        .map(|c| if (c as u32) > 0xFFFF { 2 } else { 1 })
-        .sum()
+/// UTF-16 code units of a code-point prefix (`encode("utf-16-le") // 2`). A
+/// prefix holding a lone surrogate is exactly where the interpreter's own
+/// encode raises, so its UnicodeEncodeError crosses with its own spelling.
+fn utf16_units_points(prefix: &[u32]) -> Result<usize, String> {
+    match prefix
+        .iter()
+        .copied()
+        .map(char::from_u32)
+        .collect::<Option<Vec<char>>>()
+    {
+        Some(chars) => Ok(chars
+            .iter()
+            .map(|c| if u32::from(*c) > 0xFFFF { 2 } else { 1 })
+            .sum()),
+        None => Python::attach(|py| {
+            let text =
+                crate::pyconv::to_py(py, &points_value(prefix)).map_err(|e| e.to_string())?;
+            match text.bind(py).call_method1("encode", ("utf-16-le",)) {
+                Ok(bytes) => Ok(bytes.len().map_err(|e| e.to_string())? / 2),
+                Err(error) => Err(py_error_text(py, &error)),
+            }
+        }),
+    }
 }
 
 /// One cue's `cue.end` / `cue.start` / `cue.text` attribute: the materialized
@@ -1288,12 +1156,12 @@ fn attribute(value: &Value, name: &str) -> Result<Value, String> {
 /// `LrcCue.__repr__` spelled as the class spells it. The template is the
 /// frozen class's own `%r` layout with `{}` placeholders.
 // recorded-literal: the frozen LrcCue.__repr__ format, the class spells it with %r fields
-fn lrc_cue_repr(start: f64, end: f64, text: &str, provenance: &Value) -> String {
+fn lrc_cue_repr_points(start: f64, end: f64, text: &[u32], provenance: &Value) -> String {
     format!(
         "LrcCue(start={}, end={}, text={}, provenance={}, language=None)",
         py_float_repr(start),
         py_float_repr(end),
-        py_str_repr(text),
+        py_str_repr_points(text),
         py_repr(provenance)
     )
 }
@@ -1301,12 +1169,12 @@ fn lrc_cue_repr(start: f64, end: f64, text: &str, provenance: &Value) -> String 
 /// The recorder's encoding of a cue value: the class name and the instance's
 /// repr, which materializes back into the live object (`pyconv::into_py`).
 // recorded-literal: the frozen LrcCue.__repr__ format, the class spells it with %r fields
-fn lrc_cue_marker(start: f64, end: f64, text: &str, provenance: &Value) -> Value {
+fn lrc_cue_marker_points(start: f64, end: f64, text: &[u32], provenance: &Value) -> Value {
     let mut map = Map::new();
     map.insert("$repr".to_string(), json!("LrcCue"));
     map.insert(
         "text".to_string(),
-        json!(lrc_cue_repr(start, end, text, provenance)),
+        json!(lrc_cue_repr_points(start, end, text, provenance)),
     );
     Value::Object(map)
 }
@@ -1325,56 +1193,57 @@ pub fn parse_lrc(
     duration: Option<serde_json::Value>,
     provenance: Option<serde_json::Value>,
 ) -> Result<serde_json::Value, String> {
-    // The frozen isinstance guard: a missing or non-str document, or one
-    // over the byte cap, is refused with the frozen sentence.
-    let text = match &content {
-        Value::String(s) => s.clone(),
+    // The frozen isinstance guard: a missing or non-str document, or one over
+    // the length cap, is refused with the frozen sentence. A lone-surrogate
+    // marker is a str here, its `len` its code-point count.
+    let points = match string_points(&content) {
+        Some(points) if points.len() as i64 <= MAX_RECORD_BYTES => points,
         _ => return Err(format!("ValueError: {LRC_REFUSAL}")),
     };
-    if text.chars().count() as i64 > MAX_RECORD_BYTES {
-        return Err(format!("ValueError: {LRC_REFUSAL}"));
-    }
     let provenance = match provenance {
         Some(value) => value,
         None => json!("local"),
     };
-    let mut lines: Vec<(f64, String)> = Vec::new();
-    for line in splitlines_bounded(&text, MAX_LRC_LINES) {
-        let mut remainder = py_strip(&line).to_string();
+    let mut lines: Vec<(f64, Vec<u32>)> = Vec::new();
+    for line in py_splitlines_points(&points)
+        .into_iter()
+        .take(MAX_LRC_LINES)
+    {
+        let mut remainder = py_strip_points(&line).to_vec();
         let mut stamps: Vec<f64> = Vec::new();
         loop {
-            match lrc_line_match(&remainder) {
+            match lrc_line_match_points(&remainder) {
                 None => break,
                 Some((mins, secs, fraction, rest)) => {
                     if secs >= 60 {
                         break;
                     }
-                    // `(fraction or "0")`
-                    // `(fraction or "0")`
-                    let decimal: String = fraction.unwrap_or_else(|| "0".to_string());
-                    // `(...).ljust(3, "0")[:3]`
-                    let mut padded = decimal.clone();
-                    while padded.chars().count() < 3 {
-                        padded.push('0');
+                    // `(fraction or "0").ljust(3, "0")[:3]`
+                    let mut padded: Vec<u32> = fraction.unwrap_or_else(|| vec![u32::from('0')]);
+                    while padded.len() < 3 {
+                        padded.push(u32::from('0'));
                     }
-                    let padded: String = padded.chars().take(3).collect();
+                    let padded: String = padded[..3]
+                        .iter()
+                        .filter_map(|p| char::from_u32(*p))
+                        .collect();
                     let decimal_value: i64 = padded.parse().unwrap_or(0);
                     // `60 * int(mins) + int(secs) + int(decimal) / 1000`
                     let stamp = (60 * mins + secs) as f64 + decimal_value as f64 / 1000.0;
                     stamps.push(stamp);
-                    remainder = py_strip(&rest).to_string();
+                    remainder = py_strip_points(&rest).to_vec();
                 }
             }
         }
-        let lyric = py_strip(&remainder).to_string();
+        let lyric = py_strip_points(&remainder).to_vec();
         if stamps.is_empty() || lyric.is_empty() {
             continue;
         }
-        if lyric.starts_with('[') && lyric.ends_with(']') {
+        if lyric.first() == Some(&u32::from('[')) && lyric.last() == Some(&u32::from(']')) {
             continue;
         }
-        let lyric = if lyric.chars().count() > LYRIC_CHAR_LIMIT {
-            lyric.chars().take(LYRIC_CHAR_LIMIT).collect()
+        let lyric: Vec<u32> = if lyric.len() > LYRIC_CHAR_LIMIT {
+            lyric[..LYRIC_CHAR_LIMIT].to_vec()
         } else {
             lyric
         };
@@ -1385,7 +1254,7 @@ pub fn parse_lrc(
             }
         }
     }
-    let lines = set_order_sorted(&lines);
+    let lines = set_order_sorted_points(lines)?;
     let lines = &lines[..lines.len().min(MAX_CUE_LINES)];
     let mut cues: Vec<Value> = Vec::with_capacity(lines.len());
     for (index, (stamp, text)) in lines.iter().enumerate() {
@@ -1403,7 +1272,7 @@ pub fn parse_lrc(
         let inner = py_min2(&json!(stamp + MAX_CUE_SECONDS), &following)?;
         let end = py_max2(&json!(stamp + MIN_CUE_SECONDS), &inner)?;
         let end = num(&end).unwrap_or(f64::NAN);
-        cues.push(lrc_cue_marker(*stamp, end, text, &provenance));
+        cues.push(lrc_cue_marker_points(*stamp, end, text, &provenance));
     }
     Ok(Value::Array(cues))
 }
@@ -1411,13 +1280,18 @@ pub fn parse_lrc(
 /// The frozen `_LRC_LINE.match`: `^\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\](.*)$`
 /// with the interpreter's greedy backtracking, on code points. The remainder
 /// never holds a line boundary, so `$` is the end of the string.
-fn lrc_line_match(remainder: &str) -> Option<(i64, i64, Option<String>, String)> {
-    let chars: Vec<char> = remainder.chars().collect();
-    let at = |index: usize| chars.get(index).copied();
-    let digit = |index: usize| at(index).is_some_and(|c| c.is_ascii_digit());
+/// One `_LRC_LINE.match`: the minutes, the seconds, the fractional digits and
+/// the rest of the line, as code points.
+type LrcLineMatch = (i64, i64, Option<Vec<u32>>, Vec<u32>);
+
+fn lrc_line_match_points(remainder: &[u32]) -> Option<LrcLineMatch> {
+    let at = |index: usize| remainder.get(index).copied();
+    let digit = |index: usize| at(index).is_some_and(|point| (0x30..=0x39).contains(&point));
     let span_text =
-        |from: usize, width: usize| -> String { chars[from..from + width].iter().collect() };
-    if at(0) != Some('[') {
+        |from: usize, width: usize| -> Vec<u32> { remainder[from..from + width].to_vec() };
+    let digits =
+        |points: &[u32]| -> String { points.iter().filter_map(|p| char::from_u32(*p)).collect() };
+    if at(0) != Some(u32::from('[')) {
         return None;
     }
     // (\d{1,3}): greedy, backtracking to the colon.
@@ -1426,8 +1300,8 @@ fn lrc_line_match(remainder: &str) -> Option<(i64, i64, Option<String>, String)>
         if !(1..=width).all(digit) {
             continue;
         }
-        if at(width + 1) == Some(':') {
-            mins = Some((span_text(1, width).parse().unwrap_or(0), width));
+        if at(width + 1) == Some(u32::from(':')) {
+            mins = Some((digits(&span_text(1, width)).parse().unwrap_or(0), width));
             break;
         }
     }
@@ -1437,14 +1311,14 @@ fn lrc_line_match(remainder: &str) -> Option<(i64, i64, Option<String>, String)>
     if !digit(base) || !digit(base + 1) {
         return None;
     }
-    let secs: i64 = span_text(base, 2).parse().unwrap_or(0);
+    let secs: i64 = digits(&span_text(base, 2)).parse().unwrap_or(0);
     let cursor = base + 2;
     // (?:\.(\d{1,3}))? greedy with backtracking to the ']'.
-    let mut fraction: Option<(String, usize)> = None;
-    if at(cursor) == Some('.') {
+    let mut fraction: Option<(Vec<u32>, usize)> = None;
+    if at(cursor) == Some(u32::from('.')) {
         for width in (1..=3).rev() {
             if (1..=width).all(|offset| digit(cursor + offset))
-                && at(cursor + width + 1) == Some(']')
+                && at(cursor + width + 1) == Some(u32::from(']'))
             {
                 fraction = Some((span_text(cursor + 1, width), width));
                 break;
@@ -1454,7 +1328,7 @@ fn lrc_line_match(remainder: &str) -> Option<(i64, i64, Option<String>, String)>
     let rest_start = match &fraction {
         Some((_, width)) => cursor + width + 2, // past '.', the digits and ']'
         None => {
-            if at(cursor) != Some(']') {
+            if at(cursor) != Some(u32::from(']')) {
                 return None;
             }
             cursor + 1
@@ -1464,7 +1338,7 @@ fn lrc_line_match(remainder: &str) -> Option<(i64, i64, Option<String>, String)>
         mins,
         secs,
         fraction.map(|(text, _)| text),
-        chars[rest_start..].iter().collect(),
+        remainder[rest_start..].to_vec(),
     ))
 }
 
@@ -1553,11 +1427,11 @@ pub fn aligned_karaoke_word_anchors(
         Some(value) => value.clone(),
         None => json!(KARAOKE_WINDOW_MIN),
     };
-    // The frozen input-shape and window-bounds guard, guard for guard.
-    let line = match &lyric_line {
-        Value::String(s) if (KARAOKE_LINE_MIN..=KARAOKE_LINE_MAX).contains(&s.chars().count()) => {
-            s.clone()
-        }
+    // The frozen input-shape and window-bounds guard, guard for guard. A str
+    // is a str through the lone-surrogate markers too, and its `len` is its
+    // code-point count.
+    let line_points = match string_points(&lyric_line) {
+        Some(points) if (KARAOKE_LINE_MIN..=KARAOKE_LINE_MAX).contains(&points.len()) => points,
         _ => return Ok(json!([])),
     };
     let words = match &observed_words {
@@ -1587,12 +1461,16 @@ pub fn aligned_karaoke_word_anchors(
     }
 
     // The lyric tokens: the karaoke word spans with the frozen bound, then
-    // the fold key, then the empty folds drop.
-    let spans = bounded_spans(&line)?;
-    let chars: Vec<char> = line.chars().collect();
+    // the fold key, then the empty folds drop. The spans are the
+    // interpreter's own finditer over the real text, and a matched word is
+    // `[^\W_]+` — word characters only, every one a scalar Rust can hold.
+    let spans = bounded_spans_value(&lyric_line)?;
     let mut lyric_tokens: Vec<((usize, usize), String)> = Vec::new();
     for (start, end) in spans {
-        let word: String = chars[start..end].iter().collect();
+        let word: String = line_points[start..end]
+            .iter()
+            .filter_map(|point| char::from_u32(*point))
+            .collect();
         let folded = fold_key(&word)?;
         if !folded.is_empty() {
             lyric_tokens.push(((start, end), folded));
@@ -1618,11 +1496,11 @@ pub fn aligned_karaoke_word_anchors(
             Some(value) => value.clone(),
             None => Value::Null,
         };
-        let word = match text {
-            Value::String(s) if s.chars().count() <= KARAOKE_WORD_CHARS_MAX => s.clone(),
+        let word_points = match string_points(text) {
+            Some(points) if points.len() <= KARAOKE_WORD_CHARS_MAX => points,
             _ => continue,
         };
-        if karaoke_words(&word)?.len() != 1 {
+        if karaoke_spans_value(text)?.len() != 1 {
             continue;
         }
         if !is_float(&start) && !is_int(&start) {
@@ -1643,6 +1521,11 @@ pub fn aligned_karaoke_word_anchors(
         {
             continue;
         }
+        // A matched word is word characters only, so its points are scalars.
+        let word: String = word_points
+            .iter()
+            .filter_map(|point| char::from_u32(*point))
+            .collect();
         let normalized = fold_key(&word)?;
         if !normalized.is_empty() {
             heard.push((normalized, py_to_float(&start)?));
@@ -1686,8 +1569,10 @@ pub fn aligned_karaoke_word_anchors(
         if epoch <= last_epoch {
             continue;
         }
-        let start_units = utf16_units(&chars[..start].iter().collect::<String>());
-        let end_units = utf16_units(&chars[..end].iter().collect::<String>());
+        // Qt QString indices are UTF-16 code units: the prefix encode runs in
+        // the interpreter, so a lone surrogate raises its own refusal.
+        let start_units = utf16_units_points(&line_points[..start])?;
+        let end_units = utf16_units_points(&line_points[..end])?;
         let mut anchor = Map::new();
         anchor.insert("start".to_string(), json!(start_units));
         anchor.insert("end".to_string(), json!(end_units));
@@ -1750,9 +1635,10 @@ fn json_int(value: i128) -> Value {
 
 /// Port of `metadata_key` (`lyrics_sync.py:391`).
 pub fn metadata_key(value: serde_json::Value) -> Result<serde_json::Value, String> {
-    // `str(value)` first, so a non-str folds by its spelling.
-    let text = py_str(&value);
-    Ok(json!(metadata_key_of_text(&text)?))
+    // `str(value)` first, so a non-str folds by its spelling; a lone-surrogate
+    // str folds by its own code points, which the fold keeps (they are not
+    // combining), so the key is a marker again when one flows through.
+    Ok(points_value(&metadata_key_points(&value)?))
 }
 
 /// Port of `matches_record` (`lyrics_sync.py:398`).
@@ -1765,12 +1651,12 @@ pub fn matches_record(
     // interpreter, so a non-dict record refuses before any folding.
     let missing = Value::String(String::new());
     let track = dict_get(&record, &json!("trackName"), &missing)?;
-    if metadata_key_of_text(&py_str(&track))? != metadata_key_of_text(&py_str(&title))? {
+    if metadata_key_points(&track)? != metadata_key_points(&title)? {
         return Ok(json!(false));
     }
     let artist_field = dict_get(&record, &json!("artistName"), &missing)?;
     Ok(json!(
-        metadata_key_of_text(&py_str(&artist_field))? == metadata_key_of_text(&py_str(&artist))?
+        metadata_key_points(&artist_field)? == metadata_key_points(&artist)?
     ))
 }
 
@@ -1803,19 +1689,33 @@ fn dict_get(record: &Value, key: &Value, default: &Value) -> Result<Value, Strin
 
 /// Port of `clean_plain` (`lyrics_sync.py:406`).
 pub fn clean_plain(raw: serde_json::Value) -> Result<serde_json::Value, String> {
-    let text = match &raw {
-        Value::String(s) => s.clone(),
-        _ => return Ok(json!([])),
+    // A str — a lone-surrogate one included — is cleaned line by line on its
+    // code points; every other value answers the empty list.
+    let points = match string_points(&raw) {
+        Some(points) => points,
+        None => return Ok(json!([])),
     };
     let mut cleaned: Vec<Value> = Vec::new();
-    for row in splitlines_bounded(&text, PLAIN_ROWS_MAX) {
+    for row in py_splitlines_points(&points)
+        .into_iter()
+        .take(PLAIN_ROWS_MAX)
+    {
         // `" ".join(row.strip().split())`
-        let line = py_split_whitespace(py_strip(&row)).join(" ");
-        let length = line.chars().count();
-        if (PLAIN_LINE_MIN..=PLAIN_LINE_MAX).contains(&length)
-            && !(line.starts_with('[') && line.ends_with(']'))
+        let mut line: Vec<u32> = Vec::new();
+        for (position, part) in py_split_whitespace_points(py_strip_points(&row))
+            .iter()
+            .enumerate()
         {
-            cleaned.push(json!(line));
+            if position > 0 {
+                line.push(u32::from(' '));
+            }
+            line.extend_from_slice(part);
+        }
+        let length = line.len();
+        if (PLAIN_LINE_MIN..=PLAIN_LINE_MAX).contains(&length)
+            && !(line.first() == Some(&u32::from('[')) && line.last() == Some(&u32::from(']')))
+        {
+            cleaned.push(points_value(&line));
         }
         if cleaned.len() >= PLAIN_LINES_MAX {
             break;
@@ -1827,17 +1727,16 @@ pub fn clean_plain(raw: serde_json::Value) -> Result<serde_json::Value, String> 
 /// Port of `lyric_tokens` (`lyrics_sync.py:421`).
 pub fn lyric_tokens(text: serde_json::Value) -> Result<serde_json::Value, String> {
     // The frozen normalize requires a str: the interpreter's own TypeError
-    // (`normalize() argument 2 must be str, not X`) names the value.
-    let plain = match &text {
-        Value::String(s) => s.clone(),
-        other => {
-            return Err(format!(
-                "TypeError: normalize() argument 2 must be str, not {}",
-                c_type_name(other)
-            ));
-        }
-    };
-    let tokens = lyric_tokens_of_text(&plain)?;
+    // (`normalize() argument 2 must be str, not X`) names the value. A str is
+    // a str through the lone-surrogate markers too, and the tokens the word
+    // pattern finds never hold one (`[^\W_]` matches word characters only).
+    if !is_str_value(&text) {
+        return Err(format!(
+            "TypeError: normalize() argument 2 must be str, not {}",
+            c_type_name(&text)
+        ));
+    }
+    let tokens = lyric_tokens_value(&text)?;
     let tokens: Vec<Value> = tokens
         .into_iter()
         .take(MATCH_TOKENS_MAX)
@@ -1965,21 +1864,37 @@ pub fn srt_cue_blocks(
             json!("")
         };
         // `if translated: text += ("\n" if text else "") + translated`
-        let text = if truthy(&translated) {
-            let text = py_str(&text);
-            if text.is_empty() {
-                py_str(&translated)
+        let mut text_points = if truthy(&translated) {
+            let mut points = py_str_points(&text);
+            if points.is_empty() {
+                py_str_points(&translated)
             } else {
-                format!("{text}\n{}", py_str(&translated))
+                points.push(u32::from('\n'));
+                points.extend(py_str_points(&translated));
+                points
             }
         } else {
-            py_str(&text)
+            py_str_points(&text)
         };
-        lines.push(json!(format!(
-            "{index}\n{} --> {}\n{text}\n",
-            srt_timestamp(start.clone())?,
-            srt_timestamp(end.clone())?
-        )));
+        // `f"{index}\n{start} --> {end}\n{text}\n"` over code points, so a
+        // lone surrogate in the text or a translation flows through.
+        let start_text = srt_timestamp(start.clone())?;
+        let end_text = srt_timestamp(end.clone())?;
+        let mut line: Vec<u32> = index.to_string().chars().map(u32::from).collect();
+        line.push(u32::from('\n'));
+        line.extend(
+            start_text
+                .as_str()
+                .unwrap_or_default()
+                .chars()
+                .map(u32::from),
+        );
+        line.extend(" --> ".chars().map(u32::from));
+        line.extend(end_text.as_str().unwrap_or_default().chars().map(u32::from));
+        line.push(u32::from('\n'));
+        line.append(&mut text_points);
+        line.push(u32::from('\n'));
+        lines.push(points_value(&line));
     }
     Ok(Value::Array(lines))
 }

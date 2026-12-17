@@ -10,7 +10,10 @@
 
 #![forbid(unsafe_code)]
 
+use pyo3::prelude::*;
 use serde_json::{Map, Value, json};
+
+use crate::js;
 
 // ---------------------------------------------------------------------------
 // Frozen constants (quoted verbatim from remote_mobile.py)
@@ -207,36 +210,6 @@ fn dict_get<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
     o.get(key)
 }
 
-/// The mapping's (key, value) pairs in insertion order, through a plain
-/// object or the `$dict` marker.
-fn dict_items(v: &Value) -> Vec<(Value, Value)> {
-    let Some(o) = v.as_object() else {
-        return Vec::new();
-    };
-    if marker_key(v) == Some("$dict") {
-        return o
-            .values()
-            .next()
-            .and_then(Value::as_array)
-            .map(|pairs| {
-                pairs
-                    .iter()
-                    .filter_map(|pair| {
-                        if let [k, value] = pair.as_array().map(Vec::as_slice)? {
-                            Some((k.clone(), value.clone()))
-                        } else {
-                            None
-                        }
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-    }
-    o.iter()
-        .map(|(k, value)| (json!(k.clone()), value.clone()))
-        .collect()
-}
-
 /// Python truthiness of the JSON-decoded value.
 fn truthy(v: &Value) -> bool {
     match v {
@@ -346,82 +319,51 @@ fn type_name(v: &Value) -> String {
     }
 }
 
-/// Python `str()` for the value shapes this surface sees.
-fn py_str(v: &Value) -> String {
-    match v {
-        Value::Null => "None".to_string(),
-        Value::Bool(b) => if *b { "True" } else { "False" }.to_string(),
-        Value::Number(n) => {
-            if n.is_f64() {
-                float_str(n.as_f64().unwrap_or(f64::NAN))
-            } else {
-                n.to_string()
-            }
-        }
-        Value::String(s) => s.clone(),
-        Value::Array(a) => {
-            let inner: Vec<String> = a.iter().map(py_repr).collect();
-            format!("[{}]", inner.join(", "))
-        }
-        Value::Object(o) => match crate::pyconv::special_float(v) {
-            Some(f) => float_str(f),
-            None => match marker_key(v) {
-                Some("$int") => o
-                    .get("$int")
-                    .and_then(Value::as_str)
-                    .unwrap_or("0")
-                    .to_string(),
-                Some("$bytes") => bytes_str(marker_bytes(v).unwrap_or_default()),
-                Some("$tuple") => tuple_str(&marker_items(v).cloned().unwrap_or_default()),
-                Some("$set") => set_str(&marker_items(v).cloned().unwrap_or_default()),
-                Some("$dict") => dict_str(&dict_items(v)),
-                _ => dict_str(&dict_items(v)),
-            },
-        },
+/// Python `str()` for the value shapes this surface sees: a str (a
+/// lone-surrogate marker included) is itself, so the value-preserving paths
+/// echo the marker unchanged rather than spelling it, and `py_str` spells the
+/// shapes that have no Rust spelling of their own.
+fn rendered_str(v: &Value) -> Value {
+    if js::is_str_value(v) {
+        return v.clone();
     }
+    py_str(v)
 }
 
-/// Python `repr()` for the value shapes this surface sees.
-fn py_repr(v: &Value) -> String {
-    match v {
-        Value::String(s) => format!("'{}'", s),
-        other => py_str(other),
-    }
+/// Python `str()` for the value shapes this surface sees, delegated to the
+/// interpreter so the spelling is byte-exact by construction. A str (a
+/// lone-surrogate marker included) is itself, so `rendered_str` returns the
+/// marker unchanged and this spells only the shapes that have no Rust
+/// spelling of their own.
+fn py_str(v: &Value) -> Value {
+    pyo3::Python::attach(|py| {
+        let text = crate::pyconv::to_py(py, v)
+            .map_err(|e| e.to_string())?
+            .into_bound(py)
+            .str()
+            .map_err(|e| e.to_string())?;
+        crate::pyconv::from_py(&text)
+    })
+    .unwrap_or_else(|error| json!({"$repr": error}))
 }
 
-/// Python `str()`/`repr()` of a float: the shortest spelling that reads back
-/// as the same number, positional inside the interpreter's range and
-/// `e`+sign outside it, with `nan`/`inf` for the non-finite values.
-fn float_str(x: f64) -> String {
-    if x.is_nan() {
-        return "nan".to_string();
-    }
-    if x.is_infinite() {
-        return if x > 0.0 { "inf" } else { "-inf" }.to_string();
-    }
-    let shortest = format!("{:e}", x);
-    let exp: i32 = shortest
-        .split_once('e')
-        .and_then(|(_, e)| e.parse().ok())
-        .unwrap_or(0);
-    if (-4..16).contains(&exp) {
-        let text = format!("{}", x);
-        if text.contains('.') || text.contains('e') {
-            text
-        } else {
-            format!("{}.0", text)
+/// Python `repr()` of a str's code points: the ASCII escape for a lone
+/// surrogate (which a Rust char cannot hold) and the interpreter's escapes
+/// for the rest.
+fn repr_points(points: &[u32]) -> String {
+    let escaped = |p: &u32| match char::from_u32(*p) {
+        None => format!("\\u{p:04x}"),
+        Some('\\') => "\\\\".to_string(),
+        Some('\n') => "\\n".to_string(),
+        Some('\r') => "\\r".to_string(),
+        Some('\t') => "\\t".to_string(),
+        Some('\'') => "\\'".to_string(),
+        Some(c) if (c as u32) < 0x20 || (0x7F..0xA0).contains(&(c as u32)) => {
+            format!("\\x{:02x}", c as u32)
         }
-    } else {
-        let (mantissa, _) = shortest.split_once('e').unwrap_or((&shortest, "0"));
-        let sign = if exp < 0 { '-' } else { '+' };
-        let digits = exp.unsigned_abs().to_string();
-        let digits = if digits.len() < 2 {
-            format!("0{}", digits)
-        } else {
-            digits
-        };
-        format!("{}e{}{}", mantissa, sign, digits)
-    }
+        Some(c) => c.to_string(),
+    };
+    format!("'{}'", points.iter().map(escaped).collect::<String>())
 }
 
 /// Python `repr()` of a bytes value: the printable characters between `b'`
@@ -443,45 +385,25 @@ fn bytes_str(bytes: Vec<u8>) -> String {
     out
 }
 
-/// Python `str()` of a tuple: the items' reprs, with the one-item comma.
-fn tuple_str(items: &[Value]) -> String {
-    let inner: Vec<String> = items.iter().map(py_repr).collect();
-    if inner.len() == 1 {
-        format!("({},)", inner[0])
-    } else {
-        format!("({})", inner.join(", "))
-    }
-}
-
-/// Python `str()` of a set: the items' reprs, or `set()` when it is empty.
-fn set_str(items: &[Value]) -> String {
-    if items.is_empty() {
-        return "set()".to_string();
-    }
-    let inner: Vec<String> = items.iter().map(py_repr).collect();
-    format!("{{{}}}", inner.join(", "))
-}
-
-/// Python `str()` of a mapping: `'key': value` pairs, or `{}`.
-fn dict_str(pairs: &[(Value, Value)]) -> String {
-    if pairs.is_empty() {
-        return "{}".to_string();
-    }
-    let inner: Vec<String> = pairs
-        .iter()
-        .map(|(k, v)| format!("{}: {}", py_repr(k), py_repr(v)))
-        .collect();
-    format!("{{{}}}", inner.join(", "))
-}
-
 /// Python `==` on plain JSON values: numbers compare across int and float,
 /// lists and dicts structurally, and every other pair is unequal.
+/// Two strs compared by code point, so a lone surrogate orders as Python
+/// orders it; `None` for any other pair.
+fn str_cmp(a: &Value, b: &Value) -> Option<std::cmp::Ordering> {
+    (js::is_str_value(a) && js::is_str_value(b)).then(|| js::str_points(a).cmp(&js::str_points(b)))
+}
+
 fn py_eq(a: &Value, b: &Value) -> bool {
     // Numbers compare across int, float and the special floats: NaN equals
     // nothing, not even itself, and -0.0 equals 0. Two exact ints compare
     // exactly, so an integer JSON cannot hold still compares aright.
     if let (Some(x), Some(y)) = (int_of(a), int_of(b)) {
         return x == y;
+    }
+    // Two strs compare code point by code point, so a lone surrogate on
+    // either side answers exactly as the interpreter's `==` does.
+    if let Some(order) = str_cmp(a, b) {
+        return order.is_eq();
     }
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return x == y;
@@ -506,6 +428,9 @@ fn py_lt(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x < y);
     }
+    if let Some(order) = str_cmp(a, b) {
+        return Ok(order.is_lt());
+    }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x < y),
         _ => Err(py_cmp_error("<", a, b)),
@@ -519,6 +444,9 @@ fn py_ge(a: &Value, b: &Value) -> Result<bool, String> {
     }
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x >= y);
+    }
+    if let Some(order) = str_cmp(a, b) {
+        return Ok(order.is_ge());
     }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x >= y),
@@ -534,20 +462,21 @@ fn py_gt(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x > y);
     }
+    if let Some(order) = str_cmp(a, b) {
+        return Ok(order.is_gt());
+    }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x > y),
         _ => Err(py_cmp_error(">", a, b)),
     }
 }
 
-/// Python `x[:n]` on a string: the first `n` characters.
-fn str_head(text: &str, count: usize) -> String {
-    text.chars().take(count).collect()
-}
-
-/// Python's `str.strip()` emptiness, for the translation filter.
-fn blank(text: &str) -> bool {
-    text.trim().is_empty()
+/// Python's `str.strip()` emptiness over the code points of a str: a lone
+/// surrogate is not whitespace, so it stays.
+fn blank_points(points: &[u32]) -> bool {
+    !points
+        .iter()
+        .any(|&p| char::from_u32(p).is_none_or(|c| !c.is_whitespace()))
 }
 
 /// Python iteration over a plain JSON value: a dict yields its keys, a string
@@ -556,7 +485,12 @@ fn blank(text: &str) -> bool {
 fn py_iter(v: &Value) -> Result<Vec<Value>, String> {
     match v {
         Value::Array(rows) => Ok(rows.clone()),
-        Value::String(s) => Ok(s.chars().map(|c| json!(c.to_string())).collect()),
+        // A str iterates its code points, a lone surrogate included.
+        value if js::is_str_value(value) => Ok(js::str_points(value)
+            .unwrap_or_default()
+            .iter()
+            .map(|p| js::points_value(&[*p]))
+            .collect()),
         Value::Object(o) => match marker_key(v) {
             Some("$tuple") | Some("$set") => Ok(marker_items(v).cloned().unwrap_or_default()),
             Some("$bytes") => Ok(marker_bytes(v)
@@ -598,10 +532,10 @@ fn py_list_or_empty(v: &Value) -> Result<Value, String> {
 fn py_dict(v: &Value) -> Result<Value, String> {
     match v {
         Value::Object(_) if is_dict(v) => Ok(v.clone()),
-        Value::String(s) => {
-            // Every character of a non-empty string is a one-element
-            // sequence, which the interpreter refuses by name.
-            if s.is_empty() {
+        // Every character of a non-empty string is a one-element sequence,
+        // which the interpreter refuses by name.
+        value if js::is_str_value(value) => {
+            if js::str_points(value).unwrap_or_default().is_empty() {
                 Ok(json!({}))
             } else {
                 Err(
@@ -667,7 +601,13 @@ fn dict_from_pairs(items: Vec<Value>) -> Result<Value, String> {
 fn pair_of(item: &Value, index: usize) -> Result<Option<(Value, Value)>, String> {
     let elements = match item {
         Value::Array(items) => items.clone(),
-        Value::String(s) => s.chars().map(|c| json!(c.to_string())).collect(),
+        // A str's characters are one-element sequences, code point by code
+        // point, a lone surrogate included.
+        value if js::is_str_value(value) => js::str_points(value)
+            .unwrap_or_default()
+            .iter()
+            .map(|p| js::points_value(&[*p]))
+            .collect(),
         Value::Object(_) => match marker_key(item) {
             Some("$tuple") | Some("$set") => marker_items(item).cloned().unwrap_or_default(),
             Some("$bytes") => marker_bytes(item)
@@ -725,6 +665,17 @@ fn py_int(v: &Value) -> Result<i64, String> {
             .unwrap_or(i64::MAX)),
         Value::Number(n) => Ok(n.as_f64().unwrap_or(f64::NAN).trunc() as i64),
         Value::String(s) => parse_int_text(s),
+        // A lone-surrogate str IS a string to `int()`: the interpreter reads
+        // its code points and spells the str with its own repr in the refusal.
+        value if js::is_str_value(value) => {
+            let points = js::str_points(value).unwrap_or_default();
+            parse_int_text(&js::points_text(&points)).map_err(|_| {
+                format!(
+                    "ValueError: invalid literal for int() with base 10: {}",
+                    repr_points(&points)
+                )
+            })
+        }
         Value::Object(_) => match marker_key(v) {
             Some("$int") => parse_int_text(
                 v.as_object()
@@ -789,12 +740,6 @@ fn parse_int_text(text: &str) -> Result<i64, String> {
         }),
         Err(_) => Ok(i64::MAX),
     }
-}
-
-/// Python `str.upper()`: the full Unicode uppercase mapping, where one
-/// character may stand for several (as `ß` does for `SS`).
-fn py_upper(text: &str) -> String {
-    text.chars().flat_map(char::to_uppercase).collect()
 }
 
 /// Python `callable(x)` for a value the bridge can deliver: the recorder
@@ -959,7 +904,10 @@ pub fn snapshot_answer(
     out.insert(
         "channel".to_string(),
         if live {
-            json!(format!("Kaffeine DVB service {}", py_str(&service_id)))
+            js::join_text(
+                &[json!("Kaffeine DVB service "), rendered_str(&service_id)],
+                "",
+            )
         } else {
             Value::Null
         },
@@ -1057,6 +1005,27 @@ fn option_row(options: &Value, key: &str, default: Value) -> Result<Value, Strin
     })
 }
 
+/// Python `str(x or default)[:count]`, capped on the code points of the str.
+fn caption_cap(value: Option<&Value>, default: &str, count: usize) -> Value {
+    let text = match value {
+        Some(v) if truthy(v) => rendered_str(v),
+        _ => json!(default),
+    };
+    js::points_value(&js::points_head(
+        &js::str_points(&text).unwrap_or_default(),
+        count,
+    ))
+}
+
+/// Python `str(value)[:count]` over the code points of a str, a lone
+/// surrogate included, and the interpreter's repr of a key's own `str()`.
+fn caption_row(value: &Value) -> Value {
+    js::points_value(&js::points_head(
+        &js::str_points(value).unwrap_or_default(),
+        TRANSLATION_VALUE_MAX_CHARS,
+    ))
+}
+
 /// Port of `caption_event` (`remote_mobile.py:304`).
 pub fn caption_event(
     result: serde_json::Value,
@@ -1068,10 +1037,7 @@ pub fn caption_event(
     }
     // The original is capped at 1200 characters, and a falsy or missing one
     // is the empty string.
-    let original = match dict_get(&result, "original") {
-        Some(value) if truthy(value) => str_head(&py_str(value), ORIGINAL_MAX_CHARS),
-        _ => String::new(),
-    };
+    let original = caption_cap(dict_get(&result, "original"), "", ORIGINAL_MAX_CHARS);
     // The translations keep only non-empty strings, capped at six entries
     // with 8-character keys and 1200-character values. The frozen slice
     // takes the first six entries BEFORE filtering, so a dropped entry
@@ -1086,42 +1052,80 @@ pub fn caption_event(
         json!({})
     };
     let mut kept = Map::new();
-    for (key, value) in dict_items(&translations)
-        .into_iter()
-        .take(TRANSLATION_MAX_ITEMS)
-    {
-        let Some(text) = value.as_str() else {
-            continue;
-        };
-        if blank(text) {
+    // A `$dict` marker's pairs, or a plain object's entries, in insertion
+    // order: the frozen slice takes the first six BEFORE filtering.
+    let rows = match translations.as_object() {
+        Some(o) if marker_key(&translations) == Some("$dict") => o
+            .values()
+            .next()
+            .and_then(Value::as_array)
+            .map(|pairs| {
+                pairs
+                    .iter()
+                    .filter_map(|pair| pair.as_array().and_then(|p| p.first().cloned()))
+                    .collect::<Vec<Value>>()
+            })
+            .unwrap_or_default(),
+        Some(o) => o.iter().map(|(k, v)| json!([k, v.clone()])).collect(),
+        None => Vec::new(),
+    };
+    for row in rows.iter().take(TRANSLATION_MAX_ITEMS) {
+        let (key, value) = (row[0].clone(), row[1].clone());
+        // The frozen isinstance keeps a str only, and its own emptiness
+        // decides, code point by code point.
+        if !js::is_str_value(&value) {
             continue;
         }
+        let points = js::str_points(&value).unwrap_or_default();
+        if blank_points(&points) {
+            continue;
+        }
+        let text = value;
+        let key = caption_cap(Some(&key), "", TRANSLATION_KEY_MAX_CHARS);
+        // A repeated key keeps the LAST pair, as the interpreter's dict
+        // comprehension does.
         kept.insert(
-            str_head(&py_str(&key), TRANSLATION_KEY_MAX_CHARS),
-            json!(str_head(text, TRANSLATION_VALUE_MAX_CHARS)),
+            key.as_str().unwrap_or_default().to_string(),
+            caption_row(&text),
         );
     }
     // The joined `translated` line uses the frozen `[KEY] value` shape, with
     // the interpreter's full uppercase mapping of the key.
-    let translated = kept
+    // The joined `translated` line is a str, so a lone surrogate in either
+    // the key or the value survives the join.
+    let translated: Vec<Value> = kept
         .iter()
-        .map(|(key, value)| format!("[{}] {}", py_upper(key), value.as_str().unwrap_or_default()))
-        .collect::<Vec<_>>()
-        .join("\n");
-    let source = match dict_get(&result, "source") {
-        Some(value) if truthy(value) => str_head(&py_str(value), SOURCE_MAX_CHARS),
-        _ => "none".to_string(),
-    };
-    let source_language = match dict_get(&result, "source_language") {
-        Some(value) if truthy(value) => str_head(&py_str(value), SOURCE_LANGUAGE_MAX_CHARS),
-        _ => UNDETERMINED_LANGUAGE.to_string(),
-    };
+        .map(|(key, value)| {
+            let upper: Vec<u32> = js::str_points(&json!(key.clone()))
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|p| char::from_u32(*p))
+                .flat_map(|c| c.to_uppercase().map(u32::from).collect::<Vec<_>>())
+                .collect();
+            js::join_text(
+                &[
+                    json!("["),
+                    js::points_value(&upper),
+                    json!("] "),
+                    value.clone(),
+                ],
+                "",
+            )
+        })
+        .collect();
+    let translated = js::join_text(&translated, "\n");
+    let source = caption_cap(dict_get(&result, "source"), "none", SOURCE_MAX_CHARS);
+    let source_language = caption_cap(
+        dict_get(&result, "source_language"),
+        UNDETERMINED_LANGUAGE,
+        SOURCE_LANGUAGE_MAX_CHARS,
+    );
     Ok(obj(vec![
-        ("original", json!(original)),
-        ("translated", json!(translated)),
+        ("original", original),
+        ("translated", translated),
         ("translations", Value::Object(kept)),
-        ("source", json!(source)),
-        ("source_language", json!(source_language)),
+        ("source", source),
+        ("source_language", source_language),
         ("sequence", sequence),
     ]))
 }
@@ -1182,7 +1186,9 @@ fn subscript(item: &Value, key: &str) -> Result<Value, String> {
         Value::Array(_) => {
             Err("TypeError: list indices must be integers or slices, not str".to_string())
         }
-        Value::String(_) => {
+        // A lone-surrogate marker is a str, and its subscript answer is the
+        // interpreter's own string-index refusal.
+        value if js::is_str_value(value) => {
             Err("TypeError: string indices must be integers, not 'str'".to_string())
         }
         Value::Object(_) => match marker_key(item) {
@@ -1219,7 +1225,7 @@ pub fn remote_command_gate(
 ) -> Result<serde_json::Value, String> {
     // A non-mapping params or a non-string action is refused before any
     // control is considered.
-    if !is_dict(&params) || !action.is_string() {
+    if !is_dict(&params) || !js::is_str_value(&action) {
         return Err(format!("ValueError: {}", INVALID_COMMAND_REFUSAL));
     }
     Ok(action)

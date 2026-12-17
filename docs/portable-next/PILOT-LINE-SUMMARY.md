@@ -27,6 +27,7 @@ Total recorded cases: **49,629**, matched byte for byte by every pilot.
 | Full-pool replay | read-only replica (`sweep.py`, validated byte-exact against the tool) | clean: 103,980 variants in wave 2 plus the per-crate corpora |
 | Deep-substitution probe | `deep_probe.py` | clean: **2,154,612 comparisons**, every marker at every nested path of every recorded case |
 | Argument-binding spellings | eight-shape wrong-arity probe over every export | clean: zero divergences (CP173 closed tv-tune-rs's 17+2 refusals) |
+| Lone-surrogate strings | surrogate-substitution probe over every recorded case | clean: 1,050,562 comparisons across all 27 pilots, zero divergences (CP177 closed the last technical boundary) |
 | Checker self-test | `rust-anything selftest --strict` | 15 of 16 planted wrong ports refused, one correct port passed; the one gap is the tool's own documented one (a port printing extra real stdout) |
 | Obligations inventory | `rust-anything obligations` | 2,240 obligations inventoried; exports the only complete family; the rest recorded as partial/unknown with the tool's own wording |
 
@@ -58,7 +59,8 @@ cues). Both crates were exonerated, not "fixed".
 
 ## What is NOT proven (stated plainly, not hidden)
 
-The policy boundary is item 1; the only open technical boundary is item 3.
+The only open boundary is item 1 (policy). Every technical boundary the
+campaigns could measure has been measured and closed.
 
 1. **Full runtime parity** — the pilots reproduce the frozen decision halves
    on recorded and generated inputs; they are not switched on anywhere, no
@@ -70,10 +72,15 @@ The policy boundary is item 1; the only open technical boundary is item 3.
    CP172 closed the gap with a hand-crafted generator (real socket-path
    spellings and real marker payloads with boundary values): 800 fresh cases
    over four seeds, all byte-identical.
-3. **Lone-surrogate strings** — a str holding surrogates crosses as a marker
-   and Rust's `String` cannot hold one, so the ports substitute U+FFFD
-   (unreachable by recorded cases, the built-in generator and the required
-   sweeps; only an ad-hoc probe reaches it).
+3. ~~**Lone-surrogate strings**~~ — **closed in CP177**. Measured in CP175
+   (17 of 27 crates diverged on inputs no recorded case or generated input
+   can reach), then repaired across the whole line: every crate's string
+   family works on code points, the markers render by their own canonical
+   form on value paths and as Python's `\uXXXX`/`\u{XXXX}` spellings on
+   message paths, and the boundary converts the sentinel back into the real
+   character. Verified by the surrogate-substitution probe at full scale:
+   1,050,562 comparisons across all 27 pilots, zero divergences, with every
+   gate still 20/20 over the 49,629 recorded cases.
 4. ~~**tv-tune-rs's 17 pyo3 argument-binding refusals**~~ — **closed in
    CP173**: the twelve affected pyfunctions now use the crate's hand-written
    `bind_args` pattern, which spells the interpreter's binding errors exactly,
@@ -91,7 +98,7 @@ the rows that would move are data-fixture or hardware gated.
 
 ## Where the evidence lives
 
-- `CHECKPOINTS.md` — CP124–CP170, Turkish, append-only.
+- `CHECKPOINTS.md` — CP124–CP177, Turkish, append-only.
 - `evidence/` — one JSON per campaign: CP124–CP131 (feature pilots), CP140
   (version directory), CP136–CP163 (per-pilot gates), CP164 (line
   verification), CP165 (fresh-input round + obligations + claims audit),

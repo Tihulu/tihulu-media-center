@@ -122,6 +122,23 @@ fn bind_args(
 }
 
 fn error(message: String) -> PyErr {
+    // A refusal whose text the port could not spell in a Rust String (it holds
+    // a lone surrogate) crosses as the recorder's own marker, and the
+    // exception is raised with the str the interpreter would have printed.
+    for (prefix, is_runtime) in [
+        (port::MARKED_VALUE_ERROR, false),
+        (port::MARKED_RUNTIME_ERROR, true),
+    ] {
+        if let Some(encoded) = message.strip_prefix(prefix)
+            && let Ok(value) = serde_json::from_str(encoded)
+        {
+            return Python::attach(|py| match crate::pyconv::to_py(py, &value) {
+                Ok(text) if !is_runtime => pyo3::exceptions::PyValueError::new_err((text,)),
+                Ok(text) => pyo3::exceptions::PyRuntimeError::new_err((text,)),
+                Err(error) => error,
+            });
+        }
+    }
     use pyo3::exceptions as e;
     const ORIGINAL_PACKAGES: &[&str] = &["remote_gpu"];
     /// The subclass that prints the message, made once per original class and kept, so every raise

@@ -53,6 +53,57 @@ fn obj(pairs: Vec<(&str, Value)>) -> Value {
     Value::Object(map)
 }
 
+/// A str, including the recorder's lone-surrogate markers, which stand
+/// for a str Rust's String cannot hold.
+fn is_str_value(v: &Value) -> bool {
+    match v {
+        Value::String(_) => true,
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// A str that is a recorder marker for a lone surrogate (not a regular String).
+#[allow(dead_code)]
+fn is_str_marker(v: &Value) -> bool {
+    match v {
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// The code points of a str value (including marker values).
+fn str_codepoints(v: &Value) -> Vec<char> {
+    match v {
+        Value::String(s) => s.chars().collect(),
+        Value::Object(o) if o.len() == 1 => {
+            if let Some(Value::Array(points)) = o.get("$codepoints") {
+                return points
+                    .iter()
+                    .filter_map(|p| p.as_u64().and_then(|x| char::from_u32(x as u32)))
+                    .collect();
+            }
+            if let Some(Value::Array(units)) = o.get("$utf16") {
+                let mut chars = Vec::new();
+                for unit in units {
+                    if let Some(u) = unit.as_u64()
+                        && let Some(c) = char::from_u32(u as u32)
+                    {
+                        chars.push(c);
+                    }
+                }
+                return chars;
+            }
+            Vec::new()
+        }
+        _ => Vec::new(),
+    }
+}
+
 /// Python truthiness of the JSON-decoded value.
 fn truthy(v: &Value) -> bool {
     match v {
@@ -67,7 +118,13 @@ fn truthy(v: &Value) -> bool {
             Some(f) => f != 0.0,
             None => match recorder_container_empty(v) {
                 Some(empty) => !empty,
-                None => !o.is_empty(),
+                None => {
+                    if is_str_value(v) {
+                        !str_codepoints(v).is_empty()
+                    } else {
+                        !o.is_empty()
+                    }
+                }
             },
         },
     }
@@ -172,11 +229,61 @@ fn py_type_name(v: &Value) -> String {
 
 /// Python `==` on plain JSON values: numbers compare across int and float,
 /// lists and dicts structurally, and every other pair is unequal.
+/// The code points of a str value, surrogates included: Python compares by
+/// code point, and Rust's char cannot hold a lone surrogate (CP177).
+fn str_cps(v: &Value) -> Option<Vec<u32>> {
+    if !is_str_value(v) {
+        return None;
+    }
+    Some(match v {
+        Value::String(s) => s.chars().map(|c| c as u32).collect(),
+        Value::Object(o) => {
+            if let Some(Value::Array(points)) = o.get("$codepoints") {
+                points
+                    .iter()
+                    .filter_map(|p| p.as_u64())
+                    .map(|x| x as u32)
+                    .collect()
+            } else if let Some(Value::Array(units)) = o.get("$utf16") {
+                let mut cps = Vec::new();
+                let mut index = 0;
+                while index < units.len() {
+                    let unit = units[index].as_u64().unwrap_or(0) as u32;
+                    if (0xD800..0xDC00).contains(&unit) && index + 1 < units.len() && {
+                        let low = units[index + 1].as_u64().unwrap_or(0) as u32;
+                        (0xDC00..0xE000).contains(&low)
+                    } {
+                        let low = units[index + 1].as_u64().unwrap_or(0) as u32;
+                        cps.push(0x10000 + ((unit - 0xD800) << 10) + (low - 0xDC00));
+                        index += 2;
+                    } else {
+                        cps.push(unit);
+                        index += 1;
+                    }
+                }
+                cps
+            } else {
+                Vec::new()
+            }
+        }
+        _ => Vec::new(),
+    })
+}
+
+/// Python `==` for two str values: the code points, surrogates included.
+fn str_eq(a: &Value, b: &Value) -> Option<bool> {
+    let (x, y) = (str_cps(a)?, str_cps(b)?);
+    Some(x == y)
+}
+
 fn py_eq(a: &Value, b: &Value) -> bool {
     // Numbers compare across int, float and the special floats: NaN equals
     // nothing, not even itself, and -0.0 equals 0.
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return x == y;
+    }
+    if let Some(equal) = str_eq(a, b) {
+        return equal;
     }
     a == b
 }
@@ -188,8 +295,10 @@ fn py_ge(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x >= y);
     }
+    if let (Some(x), Some(y)) = (str_cps(a), str_cps(b)) {
+        return Ok(x >= y);
+    }
     match (a, b) {
-        (Value::String(x), Value::String(y)) => Ok(x >= y),
         (Value::Array(x), Value::Array(y)) => {
             for (xa, ya) in x.iter().zip(y.iter()) {
                 if !py_eq(xa, ya) {
@@ -207,8 +316,10 @@ fn py_le(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x <= y);
     }
+    if let (Some(x), Some(y)) = (str_cps(a), str_cps(b)) {
+        return Ok(x <= y);
+    }
     match (a, b) {
-        (Value::String(x), Value::String(y)) => Ok(x <= y),
         (Value::Array(x), Value::Array(y)) => {
             for (xa, ya) in x.iter().zip(y.iter()) {
                 if !py_eq(xa, ya) {

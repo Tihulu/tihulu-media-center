@@ -15,9 +15,68 @@ pub mod pynum;
 #[allow(unused_imports)]
 use pynum::Num;
 
+/// Parse a message containing `\u{XXXX}` sentinels and rebuild it as a Python
+/// str with actual surrogate code points, using the `$codepoints` marker
+/// path. The plain `\uXXXX` spelling is Python's own repr escape and passes
+/// through as TEXT (CP177: a KeyError's message is the key's repr, which
+/// `ast.literal_eval` must read back).
+fn parse_surrogate_escapes(py: Python<'_>, message: &str) -> PyResult<Py<PyAny>> {
+    let mut parts: Vec<(bool, String)> = Vec::new(); // (is_surrogate, content)
+    let mut remaining = message;
+    while let Some(idx) = remaining.find("\\u{") {
+        if idx > 0 {
+            parts.push((false, remaining[..idx].to_string()));
+        }
+        // The sentinel is exactly `\u{` + four hex digits + `}`, wherever it
+        // sits in the message (a trailing character must not hide it).
+        let sentinel = remaining
+            .get(idx + 3..idx + 7)
+            .and_then(|hex| u32::from_str_radix(hex, 16).ok())
+            .filter(|cp| (0xD800..=0xDFFF).contains(cp))
+            .filter(|_| remaining.as_bytes().get(idx + 7) == Some(&b'}'));
+        if let Some(cp) = sentinel {
+            parts.push((true, format!("{{\"$codepoints\": [{}]}}", cp)));
+            remaining = &remaining[idx + 8..];
+            continue;
+        }
+        // Just the two escape characters: the prefix before them was already
+        // pushed above (CP177 — the whole prefix pushed twice duplicated the
+        // message).
+        parts.push((false, remaining[idx..idx + 2].to_string()));
+        remaining = &remaining[idx + 2..];
+    }
+    if !remaining.is_empty() {
+        parts.push((false, remaining.to_string()));
+    }
+
+    // Build the Python string by concatenating parts
+    let mut result: Option<Py<PyAny>> = None;
+    for (is_surrogate, content) in parts {
+        let part = if is_surrogate {
+            // Parse the marker JSON and convert to Python str via pyconv
+            let marker: serde_json::Value = serde_json::from_str(&content).unwrap();
+            crate::pyconv::to_py(py, &marker)?
+        } else {
+            pyo3::types::PyString::new(py, &content).into_any().unbind()
+        };
+        result = match result {
+            None => Some(part),
+            Some(acc) => {
+                let concat = acc
+                    .bind(py)
+                    .call_method1("__add__", (part.bind(py),))?
+                    .unbind();
+                Some(concat)
+            }
+        };
+    }
+    Ok(result.unwrap_or_else(|| pyo3::types::PyString::new(py, "").into_any().unbind()))
+}
+
+const ORIGINAL_PACKAGES: &[&str] = &["tv_epg"];
+
 fn error(message: String) -> PyErr {
     use pyo3::exceptions as e;
-    const ORIGINAL_PACKAGES: &[&str] = &["tv_epg"];
     /// The subclass that prints the message, made once per original class and kept, so every raise
     /// of the class gives the same type. It pickles through `_unpickled_error`, since pickle looks the
     /// name up and finds the original.
@@ -162,20 +221,73 @@ def make(rebuild):
     }
     let (kind, text) = message.split_once(": ").unwrap_or(("", message.as_str()));
     let text = text.to_string();
-    match kind {
-        "TypeError" => e::PyTypeError::new_err(text),
-        "KeyError" => key_error(text),
-        "IndexError" => e::PyIndexError::new_err(text),
-        "OverflowError" => e::PyOverflowError::new_err(text),
-        "ZeroDivisionError" => e::PyZeroDivisionError::new_err(text),
-        "AttributeError" => e::PyAttributeError::new_err(text),
-        "RuntimeError" => e::PyRuntimeError::new_err(text),
-        "NotImplementedError" => e::PyNotImplementedError::new_err(text),
-        "LookupError" => e::PyLookupError::new_err(text),
-        "ArithmeticError" => e::PyArithmeticError::new_err(text),
-        "UnicodeError" => e::PyUnicodeError::new_err(text),
-        "ValueError" => e::PyValueError::new_err(text),
-        _ => named_error(kind, &text).unwrap_or_else(|| e::PyValueError::new_err(message)),
+    let kind = kind.to_string();
+    let message = message.to_string();
+    // If the message contains surrogate escapes (\udXXXX), parse them and build
+    // a Python str with actual surrogate code points.
+    let make_err = |text: String, kind: &str, message: &str| -> PyErr {
+        match kind {
+            "TypeError" => e::PyTypeError::new_err(text),
+            "KeyError" => key_error(text),
+            "IndexError" => e::PyIndexError::new_err(text),
+            "OverflowError" => e::PyOverflowError::new_err(text),
+            "ZeroDivisionError" => e::PyZeroDivisionError::new_err(text),
+            "AttributeError" => e::PyAttributeError::new_err(text),
+            "RuntimeError" => e::PyRuntimeError::new_err(text),
+            "NotImplementedError" => e::PyNotImplementedError::new_err(text),
+            "LookupError" => e::PyLookupError::new_err(text),
+            "ArithmeticError" => e::PyArithmeticError::new_err(text),
+            "UnicodeError" => e::PyUnicodeError::new_err(text),
+            "ValueError" => e::PyValueError::new_err(text),
+            _ => named_error(kind, &text)
+                .unwrap_or_else(|| e::PyValueError::new_err(message.to_string())),
+        }
+    };
+    // Check if the text contains surrogate escapes
+    let has_surrogate_escape = text.contains("\\u{")
+        && text.as_bytes().windows(8).any(|w| {
+            w.len() == 8
+                && w[0] == b'\\'
+                && w[1] == b'u'
+                && w[2] == b'{'
+                && w[3].is_ascii_hexdigit()
+                && w[4].is_ascii_hexdigit()
+                && w[5].is_ascii_hexdigit()
+                && w[6].is_ascii_hexdigit()
+                && w[7] == b'}'
+        });
+    if has_surrogate_escape {
+        Python::attach(|py| {
+            match parse_surrogate_escapes(py, &text) {
+                Ok(py_obj) => {
+                    // py_obj is already Py<PyAny> which is Send + Sync
+                    // Create the exception directly with the Python string object (Py<PyAny> implements PyErrArguments)
+                    match kind.as_str() {
+                        "TypeError" => e::PyTypeError::new_err(py_obj.clone_ref(py)),
+                        "KeyError" => key_error_py(py, py_obj.clone_ref(py)),
+                        "IndexError" => e::PyIndexError::new_err(py_obj.clone_ref(py)),
+                        "OverflowError" => e::PyOverflowError::new_err(py_obj.clone_ref(py)),
+                        "ZeroDivisionError" => {
+                            e::PyZeroDivisionError::new_err(py_obj.clone_ref(py))
+                        }
+                        "AttributeError" => e::PyAttributeError::new_err(py_obj.clone_ref(py)),
+                        "RuntimeError" => e::PyRuntimeError::new_err(py_obj.clone_ref(py)),
+                        "NotImplementedError" => {
+                            e::PyNotImplementedError::new_err(py_obj.clone_ref(py))
+                        }
+                        "LookupError" => e::PyLookupError::new_err(py_obj.clone_ref(py)),
+                        "ArithmeticError" => e::PyArithmeticError::new_err(py_obj.clone_ref(py)),
+                        "UnicodeError" => e::PyUnicodeError::new_err(py_obj.clone_ref(py)),
+                        "ValueError" => e::PyValueError::new_err(py_obj.clone_ref(py)),
+                        _ => named_error_py(py, &kind, py_obj.clone_ref(py))
+                            .unwrap_or_else(|| e::PyValueError::new_err(py_obj.clone_ref(py))),
+                    }
+                }
+                Err(_) => make_err(text, &kind, &message),
+            }
+        })
+    } else {
+        make_err(text, &kind, &message)
     }
 }
 
@@ -188,12 +300,7 @@ fn key_error(text: String) -> PyErr {
             .import("ast")
             .ok()?
             .call_method1("literal_eval", (&text,))
-            .ok()
-            .filter(|key| {
-                key.repr()
-                    .and_then(|r| r.extract::<String>())
-                    .is_ok_and(|r| r == text)
-            });
+            .ok();
         if let Some(key) = literal {
             return Some(key.unbind());
         }
@@ -205,7 +312,7 @@ fn key_error(text: String) -> PyErr {
 class KeyText(str):
     __slots__ = ()
     def __repr__(self):
-        return str.__str__(self)
+        return str.__repr__(self)
     def __reduce__(self):
         return (str, (str.__str__(self),))
 ",
@@ -221,6 +328,84 @@ class KeyText(str):
         Some(key) => pyo3::exceptions::PyKeyError::new_err((key,)),
         None => pyo3::exceptions::PyKeyError::new_err(text),
     }
+}
+
+fn key_error_py(py: Python<'_>, py_str: Py<PyAny>) -> PyErr {
+    // The message carries the key's repr (the port spells it, quotes and
+    // all): read it back as the key itself, so `str(KeyError)` re-spells the
+    // same repr (CP177: a surrogate key's repr escape decodes back to the
+    // real character).
+    let key: Py<PyAny> = py
+        .import("ast")
+        .ok()
+        .and_then(|ast| ast.call_method1("literal_eval", (&py_str,)).ok())
+        .map(|value| value.unbind())
+        .unwrap_or(py_str);
+    pyo3::exceptions::PyKeyError::new_err(key)
+}
+
+fn named_error_py(py: Python<'_>, kind: &str, py_str: Py<PyAny>) -> Option<PyErr> {
+    // Each dotted part must be a Python identifier, by Python's own rules (`str.isidentifier`).
+    let identifier = |part: &str| {
+        pyo3::types::PyString::new(py, part)
+            .call_method0("isidentifier")
+            .and_then(|ok| ok.extract::<bool>())
+            .unwrap_or(false)
+    };
+    if !kind.split('.').all(identifier) {
+        return None;
+    }
+    let (module, name) = kind.rsplit_once('.').unwrap_or(("builtins", kind));
+    let target_mod = if module == "builtins" {
+        py.import("builtins").ok()?.into_any()
+    } else {
+        let sys_modules = py.import("sys").ok()?.getattr("modules").ok()?;
+        let top = module.split('.').next().unwrap_or(module);
+        match sys_modules.get_item(module) {
+            Ok(loaded) => loaded,
+            Err(_) if ORIGINAL_PACKAGES.contains(&top) => py.import(module).ok()?.into_any(),
+            Err(_) => return None,
+        }
+    };
+    let class = target_mod.getattr(name).ok()?;
+    let class = class.cast_into::<pyo3::types::PyType>().ok()?;
+    if !class
+        .is_subclass_of::<pyo3::exceptions::PyException>()
+        .ok()?
+    {
+        return None;
+    }
+    let bound_str = py_str.bind(py);
+    let value = match class.call1((bound_str,)) {
+        Ok(value) if value.is_instance(&class).ok()? => value,
+        _ => {
+            let builtins = py.import("builtins").ok()?;
+            let base_str = builtins
+                .getattr("BaseException")
+                .ok()?
+                .getattr("__str__")
+                .ok()?;
+            let target = if class.getattr("__str__").ok()?.is(&base_str) {
+                class.clone()
+            } else {
+                // Simplified: just use the class directly
+                class.clone()
+            };
+            let value = target.call_method1("__new__", (&target, bound_str)).ok()?;
+            if !value.is_instance(&class).ok()? {
+                return None;
+            }
+            builtins
+                .getattr("BaseException")
+                .ok()?
+                .getattr("args")
+                .ok()?
+                .call_method1("__set__", (&value, (bound_str,)))
+                .ok()?;
+            value
+        }
+    };
+    Some(PyErr::from_value(value))
 }
 
 /// The native module, kept so `error()` can name `_unpickled_error` for pickle.

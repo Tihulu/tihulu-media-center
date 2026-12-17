@@ -186,6 +186,142 @@ fn type_name(v: &Value) -> String {
     }
 }
 
+/// A str, including the recorder's lone-surrogate markers, which stand for a
+/// str Rust's String cannot hold.
+fn is_str_value(v: &Value) -> bool {
+    match v {
+        Value::String(_) => true,
+        Value::Object(o) if o.len() == 1 => {
+            o.contains_key("$utf16") || o.contains_key("$codepoints")
+        }
+        _ => false,
+    }
+}
+
+/// The code points of a str, marker included: a UTF-16 pair stands for the
+/// one scalar it encodes, and a `$codepoints` payload holds the code points
+/// themselves, so a pair there is two Python characters.
+fn str_points(v: &Value) -> Option<Vec<u32>> {
+    if let Some(text) = v.as_str() {
+        return Some(text.chars().map(u32::from).collect());
+    }
+    let object = v.as_object()?;
+    if object.len() != 1 {
+        return None;
+    }
+    if let Some(points) = object.get("$codepoints") {
+        return points
+            .as_array()?
+            .iter()
+            .map(|n| u32::try_from(n.as_u64()?).ok())
+            .collect();
+    }
+    if let Some(items) = object.get("$utf16")?.as_array() {
+        let units: Option<Vec<_>> = items
+            .iter()
+            .map(|n| u16::try_from(n.as_u64()?).ok())
+            .collect();
+        return Some(
+            char::decode_utf16(units?)
+                .map(|c| match c {
+                    Ok(c) => u32::from(c),
+                    Err(e) => u32::from(e.unpaired_surrogate()),
+                })
+                .collect(),
+        );
+    }
+    None
+}
+
+/// The code points as a Python value: the plain text when every point is a
+/// scalar, the recorder's `$codepoints` marker when a lone surrogate is among
+/// them (which is how the original's own str crosses back).
+fn points_value(points: &[u32]) -> Value {
+    match points
+        .iter()
+        .copied()
+        .map(char::from_u32)
+        .collect::<Option<String>>()
+    {
+        Some(text) => Value::String(text),
+        None => json!({"$codepoints": points}),
+    }
+}
+
+/// Join already-rendered Python strings, code point by code point, so a lone
+/// surrogate survives the concatenation instead of being replaced.
+fn join_text(parts: &[Value], separator: &str) -> Value {
+    let mut points = Vec::new();
+    for (index, part) in parts.iter().enumerate() {
+        if index > 0 {
+            points.extend(separator.chars().map(u32::from));
+        }
+        points.extend(str_points(part).unwrap_or_default());
+    }
+    points_value(&points)
+}
+
+/// Python `str.strip()` on the code points: the interpreter's whitespace at
+/// both ends. A lone surrogate is not whitespace, so it stays.
+fn strip_points(points: &[u32]) -> &[u32] {
+    let nonspace = |&point: &u32| char::from_u32(point).is_none_or(|c| !c.is_whitespace());
+    let start = points.iter().position(nonspace).unwrap_or(points.len());
+    let end = points.iter().rposition(nonspace).map_or(start, |i| i + 1);
+    &points[start..end]
+}
+
+/// Python `startswith(prefix)` on the code points.
+fn points_startswith(points: &[u32], prefix: &str) -> bool {
+    let prefix: Vec<u32> = prefix.chars().map(u32::from).collect();
+    points.len() >= prefix.len() && points[..prefix.len()] == prefix[..]
+}
+
+/// Python `split_once(separator)` on the code points.
+fn points_split_once<'a>(points: &'a [u32], separator: &[u32]) -> Option<(&'a [u32], &'a [u32])> {
+    let width = separator.len();
+    points
+        .windows(width)
+        .position(|window| window == separator)
+        .map(|at| (&points[..at], &points[at + width..]))
+}
+
+/// Python `text.split(",")` on the code points, the empty parts included.
+fn split_commas(points: &[u32]) -> Vec<&[u32]> {
+    let mut parts = Vec::new();
+    let mut start = 0usize;
+    for (index, point) in points.iter().enumerate() {
+        if char::from_u32(*point) == Some(',') {
+            parts.push(&points[start..index]);
+            start = index + 1;
+        }
+    }
+    parts.push(&points[start..]);
+    parts
+}
+
+/// Python `repr()` of a str's code points: the ASCII escape for a lone
+/// surrogate (which a Rust char cannot hold) and the interpreter's escapes
+/// for the rest, exactly as `repr()` spells them.
+fn repr_points(points: &[u32]) -> String {
+    let mut out = String::from("'");
+    for point in points {
+        match char::from_u32(*point) {
+            None => out.push_str(&format!("\\u{point:04x}")),
+            Some('\\') => out.push_str("\\\\"),
+            Some('\n') => out.push_str("\\n"),
+            Some('\r') => out.push_str("\\r"),
+            Some('\t') => out.push_str("\\t"),
+            Some('\'') => out.push_str("\\'"),
+            Some(c) if (c as u32) < 0x20 || (0x7F..0xA0).contains(&(c as u32)) => {
+                out.push_str(&format!("\\x{:02x}", c as u32));
+            }
+            Some(c) => out.push(c),
+        }
+    }
+    out.push('\'');
+    out
+}
+
 /// Python `str()` for the value shapes this surface sees.
 fn py_str(v: &Value) -> String {
     match v {
@@ -215,6 +351,9 @@ fn py_str(v: &Value) -> String {
 fn py_repr(v: &Value) -> String {
     match v {
         Value::String(s) => format!("'{}'", s),
+        // A lone-surrogate marker is a str, and its repr is the interpreter's
+        // ASCII escape for the character Rust cannot hold.
+        other if is_str_value(other) => repr_points(&str_points(other).unwrap_or_default()),
         other => py_str(other),
     }
 }
@@ -237,6 +376,11 @@ fn special_str(x: f64) -> String {
 /// Python `==` on plain JSON values: numbers compare across int and float,
 /// lists and dicts structurally, and every other pair is unequal.
 fn py_eq(a: &Value, b: &Value) -> bool {
+    // Two strs compare code point by code point, so a lone surrogate on
+    // either side answers exactly as the interpreter's `==` does.
+    if is_str_value(a) && is_str_value(b) {
+        return str_points(a) == str_points(b);
+    }
     // Numbers compare across int, float and the special floats: NaN equals
     // nothing, not even itself, and -0.0 equals 0.
     if let (Some(x), Some(y)) = (num(a), num(b)) {
@@ -259,6 +403,11 @@ fn py_lt(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x < y);
     }
+    // Two strs compare by code point, so a lone surrogate orders as Python
+    // orders it.
+    if is_str_value(a) && is_str_value(b) {
+        return Ok(str_points(a) < str_points(b));
+    }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x < y),
         (Value::Array(x), Value::Array(y)) => {
@@ -277,6 +426,9 @@ fn py_lt(a: &Value, b: &Value) -> Result<bool, String> {
 fn py_gt(a: &Value, b: &Value) -> Result<bool, String> {
     if let (Some(x), Some(y)) = (num(a), num(b)) {
         return Ok(x > y);
+    }
+    if is_str_value(a) && is_str_value(b) {
+        return Ok(str_points(a) > str_points(b));
     }
     match (a, b) {
         (Value::String(x), Value::String(y)) => Ok(x > y),
@@ -416,6 +568,9 @@ fn py_len(v: &Value) -> Result<usize, String> {
     match v {
         Value::String(s) => Ok(s.chars().count()),
         Value::Array(a) => Ok(a.len()),
+        // A lone-surrogate str has the code-point count of the string it
+        // stands for, not the one key of the marker.
+        value if is_str_value(value) => Ok(str_points(value).map_or(0, |p| p.len())),
         Value::Object(o) if crate::pyconv::special_float(v).is_none() => Ok(o.len()),
         other => Err(format!(
             "TypeError: object of type '{}' has no len()",
@@ -450,10 +605,15 @@ fn py_iter(items: &Value) -> Result<Vec<Value>, String> {
     }
 }
 
-/// Python `left + suffix` with a fixed string right operand.
-fn concat_suffix(left: &Value, suffix: &str) -> Result<String, String> {
+/// Python `left + suffix` with a fixed string right operand: a str echoes its
+/// own code points (a lone surrogate included), and every other left operand
+/// spells its own concatenation refusal.
+fn concat_suffix(left: &Value, suffix: &str) -> Result<Value, String> {
+    if is_str_value(left) {
+        return Ok(join_text(&[left.clone(), json!(suffix)], ""));
+    }
     match left {
-        Value::String(s) => Ok(format!("{}{}", s, suffix)),
+        Value::String(s) => Ok(json!(format!("{}{}", s, suffix))),
         Value::Array(_) => {
             Err("TypeError: can only concatenate list (not \"str\") to list".to_string())
         }
@@ -467,22 +627,23 @@ fn concat_suffix(left: &Value, suffix: &str) -> Result<String, String> {
     }
 }
 
-/// The frozen scheme pattern `^[a-zA-Z][a-zA-Z0-9+.-]*://` on code points,
-/// exactly as the interpreter matches it.
-fn has_scheme_prefix(text: &str) -> bool {
-    let mut chars = text.char_indices();
-    match chars.next() {
-        Some((_, c)) if c.is_ascii_alphabetic() => {}
+/// The frozen scheme pattern `^[a-zA-Z][a-zA-Z0-9+.-]*://` on the code
+/// points of a str, exactly as the interpreter matches it.
+fn has_scheme_prefix(points: &[u32]) -> bool {
+    let mut rest = points.iter().copied();
+    match rest.next().and_then(char::from_u32) {
+        Some(c) if c.is_ascii_alphabetic() => {}
         _ => return false,
     }
-    for (index, c) in chars {
-        if c == ':' {
-            // The scheme characters never include ':', so the first colon
-            // ends the scheme and the frozen pattern needs "://" there.
-            return text[index..].starts_with("://");
-        }
-        if !(c.is_ascii_alphanumeric() || c == '+' || c == '-' || c == '.') {
-            return false;
+    for (index, point) in points.iter().enumerate().skip(1) {
+        match char::from_u32(*point) {
+            Some(':') => {
+                // The scheme characters never include ':', so the first colon
+                // ends the scheme and the frozen pattern needs "://" there.
+                return points_startswith(&points[index..], "://");
+            }
+            Some(c) if c.is_ascii_alphanumeric() || c == '+' || c == '-' || c == '.' => {}
+            _ => return false,
         }
     }
     false
@@ -508,21 +669,21 @@ pub fn is_local_file(path: serde_json::Value) -> Result<serde_json::Value, Strin
     if !truthy(&path) {
         return Ok(json!(false));
     }
-    let text = match &path {
-        Value::String(s) => s.clone(),
-        other if type_name(other) == "bytes" => {
+    if !is_str_value(&path) {
+        if type_name(&path) == "bytes" {
             return Err(
                 "TypeError: cannot use a string pattern on a bytes-like object".to_string(),
             );
         }
-        other => {
-            return Err(format!(
-                "TypeError: expected string or bytes-like object, got '{}'",
-                type_name(other)
-            ));
-        }
-    };
-    Ok(json!(!has_scheme_prefix(&text)))
+        return Err(format!(
+            "TypeError: expected string or bytes-like object, got '{}'",
+            type_name(&path)
+        ));
+    }
+    // The frozen pattern runs on the code points of the str, a lone surrogate
+    // included: the interpreter's `re` matches it just as any other str.
+    let points = str_points(&path).unwrap_or_default();
+    Ok(json!(!has_scheme_prefix(&points)))
 }
 
 /// Port of `supported_input` (`record_unified.py:219`).
@@ -538,20 +699,29 @@ pub fn supported_input(
     }
     // A local-file path never reaches here, so the url is a str past the
     // match: the frozen scheme split and the host answer follow.
-    let text = match &url {
-        Value::String(s) => s.clone(),
+    let points = if is_str_value(&url) {
+        str_points(&url).unwrap_or_default()
+    } else {
         // A truthy non-str was already refused by is_local_file above.
-        _ => return Ok(json!(false)),
+        return Ok(json!(false));
     };
-    let (scheme, rest) = match text.split_once("://") {
-        Some((scheme, rest)) => (scheme.to_lowercase(), rest),
-        None => return Ok(json!(false)),
+    let separator: Vec<u32> = b"://".iter().map(|b| u32::from(*b)).collect();
+    let Some((scheme, rest)) = points_split_once(&points, &separator) else {
+        return Ok(json!(false));
     };
+    let scheme: String = scheme
+        .iter()
+        .filter_map(|p| char::from_u32(*p))
+        .flat_map(char::to_lowercase)
+        .collect();
     if !ACCEPTED_SCHEMES.contains(&scheme.as_str()) {
         return Ok(json!(false));
     }
-    let host = rest.split('/').next().unwrap_or("");
-    Ok(json!(!host.is_empty()))
+    let host_end = rest
+        .iter()
+        .position(|p| char::from_u32(*p) == Some('/'))
+        .unwrap_or(rest.len());
+    Ok(json!(!rest[..host_end].is_empty()))
 }
 
 /// Port of `live_tv` (`record_unified.py:236`).
@@ -607,7 +777,11 @@ pub fn folder_usable(
         return Ok(json!(false));
     }
     let blank = match &folder {
-        Value::String(s) => s.trim().is_empty(),
+        // A str (a lone surrogate included) strips on its code points, so a
+        // path holding one is answered exactly like any other str.
+        value if is_str_value(value) => {
+            strip_points(&str_points(value).unwrap_or_default()).is_empty()
+        }
         bytes if let Some(empty) = bytes_strip_empty(bytes) => empty,
         other => {
             return Err(format!(
@@ -834,7 +1008,7 @@ pub fn recordings_folder(
     } else {
         json!("")
     };
-    Ok(json!(concat_suffix(&base, RECORDINGS_FOLDER_SUFFIX)?))
+    concat_suffix(&base, RECORDINGS_FOLDER_SUFFIX)
 }
 
 /// Port of `button_label` (`record_unified.py:412`).
@@ -887,10 +1061,12 @@ pub fn error_tail(
     text: serde_json::Value,
     limit: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
-    // The frozen isinstance check: only a str carries a tail.
-    let text = match &text {
-        Value::String(s) => s.clone(),
-        _ => return Ok(json!("")),
+    // The frozen isinstance check: only a str carries a tail, and a
+    // lone-surrogate str carries one too.
+    let points = if is_str_value(&text) {
+        str_points(&text).unwrap_or_default()
+    } else {
+        return Ok(json!(""));
     };
     // Negation runs before the slice checks its index type.
     if !is_int(&limit) {
@@ -917,21 +1093,21 @@ pub fn error_tail(
             i64::MAX
         }
     });
-    let chars: Vec<char> = text.chars().collect();
-    let tail = if limit == 0 {
+    let tail: Vec<u32> = if limit == 0 {
         // -0 is 0, so the slice reads the whole text, exactly as the
         // interpreter's `text[-0:]`.
-        text.clone()
+        points
     } else if limit > 0 {
-        let start = chars.len().saturating_sub(limit as usize);
-        chars[start..].iter().collect::<String>()
+        let start = points.len().saturating_sub(limit as usize);
+        points[start..].to_vec()
     } else {
-        chars
+        points
             .iter()
             .skip(limit.unsigned_abs() as usize)
-            .collect::<String>()
+            .copied()
+            .collect()
     };
-    Ok(json!(tail))
+    Ok(points_value(&tail))
 }
 
 /// Port of `targets_allowed` (`record_unified.py:434`).
@@ -944,25 +1120,27 @@ pub fn targets_allowed(targets: serde_json::Value) -> Result<serde_json::Value, 
             Err("TypeError: a bytes-like object is required, not 'str'".into())
         };
     }
-    let text = match truthy(&targets) {
-        true => match &targets {
-            Value::String(s) => s.clone(),
-            other => {
-                return Err(format!(
-                    "AttributeError: '{}' object has no attribute 'strip'",
-                    type_name(other)
-                ));
-            }
-        },
-        false => String::new(),
+    let points = if truthy(&targets) {
+        // A truthy str (a lone surrogate included) strips and splits on its
+        // code points; a truthy non-str has no `strip` to call.
+        if is_str_value(&targets) {
+            str_points(&targets).unwrap_or_default()
+        } else {
+            return Err(format!(
+                "AttributeError: '{}' object has no attribute 'strip'",
+                type_name(&targets)
+            ));
+        }
+    } else {
+        Vec::new()
     };
-    let text = text.trim();
-    if text.is_empty() {
+    let points = strip_points(&points);
+    if points.is_empty() {
         return Ok(json!(true));
     }
-    let count = text
-        .split(',')
-        .filter(|part| !part.trim().is_empty())
+    let count = split_commas(points)
+        .iter()
+        .filter(|part| !strip_points(part).is_empty())
         .count();
     Ok(json!(count <= MAX_TARGETS))
 }

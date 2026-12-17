@@ -290,6 +290,80 @@ pub fn utf16_string(units: &[u16]) -> serde_json::Value {
     }
 }
 
+/// Whether a value is a Python `str`, the recorder's lone-surrogate markers
+/// (`$utf16`, `$codepoints`) standing for a str Rust's `String` cannot hold.
+/// This is the read side of `pyconv::py_string_value`, which spells a str
+/// that way on the way in.
+pub fn is_str_value(value: &serde_json::Value) -> bool {
+    value.is_string()
+        || value.as_object().is_some_and(|o| {
+            o.len() == 1 && (o.contains_key("$utf16") || o.contains_key("$codepoints"))
+        })
+}
+
+/// The code points of a Python `str`, marker included: a UTF-16 pair stands
+/// for the one scalar it encodes, and a `$codepoints` payload holds the code
+/// points themselves, so a pair there is two Python characters.
+pub fn str_points(value: &serde_json::Value) -> Option<Vec<u32>> {
+    if let Some(text) = value.as_str() {
+        return Some(text.chars().map(u32::from).collect());
+    }
+    let object = value.as_object()?;
+    if object.len() != 1 {
+        return None;
+    }
+    // The recorder spells a str holding a surrogate PAIR as explicit code
+    // points, so `$codepoints` holds the code points themselves while
+    // `$utf16`'s units are read the way the interpreter's UTF-16 decoder
+    // reads them, an unpaired unit included.
+    if let Some(points) = object.get("$codepoints") {
+        return points
+            .as_array()?
+            .iter()
+            .map(|n| u32::try_from(n.as_u64()?).ok())
+            .collect();
+    }
+    let units: Vec<u16> = string_units(value)?;
+    let units = char::decode_utf16(units)
+        .map(|c| c.map_or_else(|e| u32::from(e.unpaired_surrogate()), u32::from))
+        .collect();
+    Some(units)
+}
+
+/// The code points as a Python value: the plain text when every point is a
+/// scalar, the recorder's `$codepoints` marker when a lone surrogate is among
+/// them (which is how the original's own str crosses back).
+pub fn points_value(points: &[u32]) -> serde_json::Value {
+    match points
+        .iter()
+        .copied()
+        .map(char::from_u32)
+        .collect::<Option<String>>()
+    {
+        Some(text) => serde_json::Value::String(text),
+        None => serde_json::json!({ "$codepoints": points }),
+    }
+}
+
+/// The code points as text, the ones a Rust `String` cannot hold dropped:
+/// for a refusal's own spelling of a str, never for the str's value.
+pub fn points_text(points: &[u32]) -> String {
+    points.iter().filter_map(|&p| char::from_u32(p)).collect()
+}
+
+/// Already-rendered Python strings joined, code point by code point, so a
+/// lone surrogate survives the concatenation instead of being replaced.
+pub fn join_text(parts: &[serde_json::Value], separator: &str) -> serde_json::Value {
+    let mut points = Vec::new();
+    for (index, part) in parts.iter().enumerate() {
+        if index > 0 {
+            points.extend(separator.chars().map(u32::from));
+        }
+        points.extend(str_points(part).unwrap_or_default());
+    }
+    points_value(&points)
+}
+
 /// The UTF-16 code units of a string received from JS, plain or marked.
 pub fn string_units(value: &serde_json::Value) -> Option<Vec<u16>> {
     match value {
