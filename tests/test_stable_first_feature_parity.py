@@ -17,7 +17,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "source" / "installed-package"
-SNAPSHOT = "7b8ccf8b3027eaa2fbac96c021eeb779bb75b51d"
+SNAPSHOT = "3bc08a80d6bb48db12099219b3d6f59982215226"
 HEAD = "HEAD"   # candidate branch tip under review
 
 TV = SRC / "kaffeine_next" / "captions_overlay.py"
