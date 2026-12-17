@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "installer/media-stable-first.sh"
-SNAPSHOT = "7b8ccf8b3027eaa2fbac96c021eeb779bb75b51d"
+SNAPSHOT = "3bc08a80d6bb48db12099219b3d6f59982215226"
 TREE = "e49e971995759d8622d9af505a590c0da9301dba"
 KAFFEINE = "e7ea15b86dafed3b20b151cbcb080578ab8e2d5c"
 REQUIRED = (

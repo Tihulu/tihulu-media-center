@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "source/installed-package"
-SNAPSHOT = "7821769eb7aed576dd426ec18ffce3696d93a00d"
+SNAPSHOT = "e27a1d9989454d454013d54cf28bc1665ac3abfd"
 PROTECTED = (
     "kaffeine_next/captions_overlay.py",
     "kaffeine_next/caption_timing.py",
