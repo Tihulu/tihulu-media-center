@@ -6424,3 +6424,21 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - KONUM: satırlar MISSING, ölçüm %30,51 (18,0/59) değişmedi. Kapılar:
   pytest 1918 passed / 20 skipped; guard --check exit 0; --require-ready
   exit 3 (HOLD değişmedi). Kurulum/merge/release HOLD.
+
+## CP180 — KAFFEINE'NİN TARAMA TABLOSUNDA TR BÖLÜMÜ YOK: bölgesel DVB-T kapsaması olmadığı doğrulandı
+
+- SAHİP TALİMATI ("antenleri kontrol etsene bağlı olmalılar") devamı:
+  RF spektrum profili ile anten test edildi — ANTEN BAĞLI ve RF alıyor
+  (742-858 MHz'de LTE bant 20 girişimi dahil güçlü pikler); ama demodülatör
+  üç güçlü kanalda (762/794/538 MHz) kilitlemedi.
+- KÖK NEDEN İHTİMALİ doğrulandı: kurulu Kaffeine'in scanfile.dvb'sinde
+  1079 dvb-t bölümü var ve **tr- (Türkiye) bölümü YOK** — ülkede ulusal
+  DVB-T yayını yok (analog kapatıldı, DVB-T ulusal olarak başlatılmadı).
+- SONUÇ: tv.epg/tv.timeshift satırlarının istediği "gerçek EIT/kayıt
+  kanıtı" bu konumda YAPILAMAZ — fiziksel önkoşul karşılanamıyor.
+  Kampanyanın araçları ve yöntemi hazır; DVB-T kapsaması olan bir konum
+  (veya uydu/alternatif kaynak) gerekir. Bu, satırların kalıcı nedeni
+  olarak registry'de dürüstçe belgelenmelidir (sahip kararıyla).
+- Konum ve ölçüm değişmedi: satırlar MISSING, ölçüm %30,51 (18,0/59).
+  Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
+  --require-ready exit 3 (HOLD değişmedi). Kurulum/merge/release HOLD.
