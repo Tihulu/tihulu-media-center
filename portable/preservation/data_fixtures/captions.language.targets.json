@@ -1,0 +1,93 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "captions.language.targets",
+  "purpose": "CP81 data fixture: the legacy persisted output-language list vs the single-pair session-scoped candidate translation worker.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "qsettings",
+    "store": "QSettings(\"TIHULU\", \"KaffeineTVFileCaptionDefaults\")",
+    "keys": [
+      "outputLanguages"
+    ],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/caption_timing.py",
+        "line": 52,
+        "match": "class CaptionConfig:",
+        "note": "registry baseline anchor (class D) for this row"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/caption_timing.py",
+        "line": 56,
+        "match": "target_languages: tuple[str, ...] = (\"tr\",)",
+        "note": "the caption config carries the target-language list"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+        "line": 2144,
+        "match": "file_video_defaults.setValue(\"outputLanguages\"",
+        "note": "grep-exact persisted write of the output language list"
+      }
+    ],
+    "negative_evidence": null
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/translation/worker.py"
+    ],
+    "claims": [
+      {
+        "check": "no_file_writes",
+        "sources": [
+          "portable/translation/worker.py"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": {
+      "format": "qsettings-ini",
+      "file": "synthetic-file-caption-defaults.conf",
+      "groups": {
+        "KaffeineTVFileCaptionDefaults": {
+          "outputLanguages": "synthetic-tr,synthetic-de",
+          "syntheticMarker": "synthetic-language-targets-marker"
+        }
+      }
+    },
+    "session_state": {
+      "translation": {
+        "source": "synthetic-de",
+        "target": "synthetic-tr"
+      },
+      "note": "one explicit request-scoped pair; the candidate has no remembered language choice"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate translation worker has no file write call, so the synthetic output-language store survives a candidate session byte-identically.",
+    "procedure": [
+      "materialize the synthetic defaults INI store in a test-owned temp dir and hash it",
+      "cross-check the candidate source for any file write call (none exists)",
+      "re-hash the store after a no-op session replay: identical"
+    ]
+  },
+  "rollback": {
+    "claim": "Restoring the synthetic defaults store from its backup reproduces the original bytes exactly.",
+    "procedure": [
+      "copy the synthetic store to a test-owned backup file",
+      "discard the request-scoped session pair",
+      "restore the backup over the store and assert byte-identity with the original hash"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate does not IMPORT outputLanguages and handles ONE pair per request; the up-to-three-targets behaviour is unimplemented (recorded in the PARTIAL candidate reason)",
+      "the legacy row is class D (documentation claim); the fixture proves coexistence of the located store, not a completed migration"
+    ]
+  }
+}

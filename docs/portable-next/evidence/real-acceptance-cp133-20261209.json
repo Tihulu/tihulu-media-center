@@ -1,0 +1,119 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "multi-row real acceptance round (radio.rf.lab, record.formats, record.ai.subtitles, record.unified surface)",
+  "date": "2026-12-09",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "b41f119",
+  "head_at_finish": "b41f119",
+  "head_note": "the commit carrying this evidence records itself; b41f119 is the verified head at evidence-write time, as in CP122-CP132",
+  "autonomy": "owner-authorized acceptance round (option B, single authorization recorded in the conversation): the coordinator executed the FROZEN decision halves on the REAL machine, receive-only and single-shot for the SDR, synthetic media only for ffmpeg. No installation, no merge, no release, no HOME data, no background process, no transmission; the TIHULU application, installed Kaffeine, settings and recordings were not touched",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP133",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/real-acceptance-cp133-20261209.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (code and tests)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference through a bounded git cat-file into a test-owned temp package under /tmp/opencode (cp133_frozen_textcenter, deleted after the run); nothing from the protected snapshot was imported at runtime"
+  },
+  "surface": {
+    "finding": "REAL ACCEPTANCE executed on the real machine: the frozen textcenter modules were materialised read-only into a test-owned package and REALLY RUN — a real single-shot FM survey on the real Nooelec NESDR SMArt v5 (RTL2838) dongle, and real ffmpeg decode/encode runs on test-owned synthetic media. Every frozen-vs-ported comparison passed EXACTLY",
+    "real_environment": {
+      "platform": "Linux",
+      "kernel_probe": "uname -s => Linux, /etc/os-release present",
+      "sdr_device": {
+        "usb_path": "1-1.2.2",
+        "usb_id": "0bda:2838",
+        "manufacturer": "Noeelec",
+        "product": "NESDR SMArt v5",
+        "state": "usb_present_not_tuned",
+        "rtl_usb_count": 1,
+        "dvb_frontends": ["adapter0/frontend0", "adapter1/frontend0"]
+      },
+      "decoders_present": ["rtl_test", "rtl_fm", "rtl_power", "redsea",
+                           "welle-cli", "rtl_433", "ffmpeg", "whisper-cli",
+                           "nvidia-smi", "dvbv5-scan", "dvbv5-zap",
+                           "multimon-ng"],
+      "ffmpeg": "ffmpeg 6.1.1-3ubuntu5",
+      "receiver_conflicts": []
+    },
+    "real_inventory_and_availability": {
+      "frozen_receiver_inventory": "executed on the real sysfs; returned the inventory above with rtl_usb_count=1, receiver_conflicts=[], tuner_may_be_busy=false, signal_verified=false and its own honesty note (a shared USB ID cannot prove brand, permissions, live signal or ownership)",
+      "frozen_find_receiver_conflicts": "executed on the real /proc; returned [] (no conflicting SDR owner)",
+      "frozen_availability_fm": {
+        "ready": true,
+        "reason": "Manual single-shot FM broadcast / RDS energy survey available; transmissions cannot be identified by power"
+      },
+      "ported_survey_availability_on_the_same_real_inputs": "IDENTICAL dict (asserted equal in the acceptance script)"
+    },
+    "real_survey": {
+      "command": ["rtl_power", "-d", "0", "-f", "87.5M:108M:125k", "-i", "2s", "-1"],
+      "command_provenance": "the frozen build_survey_command('rtl_power','fm'), asserted equal to the ported build_survey_command before the run; single-shot (-1), device 0, 2 s integration, the frozen FM range",
+      "run": "executed once, receive-only, bounded by the frozen 18 s deadline and the frozen 256001-byte read; returncode 0",
+      "real_candidates": [
+        {"frequency_hz": 98670898, "frequency_mhz": 98.671,
+         "relative_power_db": 16.5, "above_median_db": 10.3,
+         "verification": "unidentified_rf_energy"},
+        {"frequency_hz": 105877930, "frequency_mhz": 105.878,
+         "relative_power_db": 16.4, "above_median_db": 10.2,
+         "verification": "unidentified_rf_energy"}
+      ],
+      "frozen_parse_vs_ported_parse": "IDENTICAL dict on the same real payload (asserted equal): sweeps, bins_analyzed, relative_baseline_db, threshold_above_median_db 8.0, the same two candidates and the same honesty note",
+      "honesty": "the two candidates are RF energy peaks only: no broadcast service, RDS, DAB, NAVTEX or APRS decode is claimed, and no station is named"
+    },
+    "real_ffmpeg_runs": {
+      "decode": {
+        "command": ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
+                    "-i", "<test-owned synthetic.wav>", "-map", "0:a:0",
+                    "-vn", "-ac", "1", "-ar", "32000", "-f", "s16le",
+                    "pipe:1"],
+        "command_provenance": "the frozen postprocess.decode_audio_command, asserted equal to the ported decode_audio_command",
+        "input": "a test-owned synthetic 3 s stereo 440 Hz sine WAV (lavfi testsrc-free, no captured content)",
+        "real_output_bytes": 192000,
+        "ported_window_duration_on_real_bytes": 3.0,
+        "result": "the real PCM is exactly mono s16le at 32000 Hz for 3.0 s — the ported window arithmetic (len(pcm)/(SAMPLE_RATE*2)) verified on real bytes"
+      },
+      "encode": {
+        "command": ["ffmpeg", "-hide_banner", "-loglevel", "error",
+                    "-f", "s16le", "-ar", "32000", "-ac", "1", "-i",
+                    "pipe:0", "-vn", "-codec:a", "libmp3lame", "-b:a",
+                    "96k", "-f", "mp3", "pipe:1"],
+        "command_provenance": "the frozen live_fm.encode_argv, byte-equal to the ported fm_encode_argv (asserted before the run)",
+        "input": "the real 192000-byte PCM above",
+        "real_output_bytes": 36765,
+        "magic": "ID3v2 header (49 44 33 04)",
+        "result": "a real MP3 was produced by the frozen argument list on real input"
+      }
+    },
+    "rows_with_a_real_acceptance_record": ["radio.rf.lab", "record.formats",
+                                           "record.ai.subtitles",
+                                           "record.unified (shared decoder surface)"],
+    "what_was_NOT_done": [
+      "no rtl_fm RDS decode, no DAB decode, no tuner claim, no recording of any broadcast service — the frozen contract's honesty limits are preserved",
+      "no real TV relay (live_tv) run: it would need a pre-assigned local MPEG-TS endpoint, which is an operator provision, not a test fixture",
+      "no real Whisper/Argos transcription run (model assets are an owner provision)",
+      "no installation, no cmake build of Kaffeine, no dpkg, no system change"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (not used this round: the acceptance executed the already-shipped frozen-verified ports)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (not used this round)",
+    "coordinator_note": "the coordinator executed the acceptance, asserted every frozen-vs-ported equality inside the run (availability, command, parse) and recorded the real outputs; the script lives only under /tmp/opencode and the frozen package copy was deleted after the run"
+  },
+  "tests": {
+    "runner": "python3 /tmp/opencode/cp133_real.py (owner-authorized acceptance script, read-only against the repo)",
+    "assertions": "in-run assertEqual/assertTrue for: frozen==ported survey command; frozen==ported availability on the real inventory; frozen==ported parse on the real payload; frozen==ported decode command; the real 3.0 s window; the real MP3 output",
+    "result": "ALL REAL ACCEPTANCE COMPARISONS PASSED",
+    "gates": "portable/run_tests.py portable/analysis 1735 OK (20 skipped); portable/run_tests.py portable/host 203 OK; portable/run_tests.py portable/preservation 48 OK; portable/check.py passed true; guard --check ok, --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged: the two global claims must stay false (CP132), data_fixture_verified stays false, and PRESERVED is mechanically gated on a verified data fixture — so these rows keep their UNVERIFIED status with this real acceptance record referenced from their evidence files; the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed"
+}

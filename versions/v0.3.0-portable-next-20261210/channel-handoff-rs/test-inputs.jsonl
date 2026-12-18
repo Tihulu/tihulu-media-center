@@ -1,0 +1,66 @@
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-4242.sock"}]}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-0.sock"}]}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-9999999999.sock"}]}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-99999999999.sock"}]}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-.sock"}]}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/TIHULU-DVB-4242.SOCK"}]}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-4242.sockets"}]}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-4242.sock.bak"}]}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-tv-tune-4242.txt"}]}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd"}]}
+{"fn": "owner_marker_filename", "args": ["tihulu-dvb-4242.sock"]}
+{"fn": "owner_marker_filename", "args": ["./tihulu-dvb-4242.sock"]}
+{"fn": "owner_marker_filename", "args": ["run/user/4242/tihulu-dvb-4242.sock"]}
+{"fn": "owner_marker_filename", "args": [null]}
+{"fn": "owner_marker_filename", "args": [4242]}
+{"fn": "owner_marker_filename", "args": [{"$bytes": [116, 105, 104, 117, 108, 117, 45, 100, 118, 98, 45, 52, 50, 52, 50, 46, 115, 111, 99, 107]}]}
+{"fn": "owner_marker_filename", "args": ["/run/user/4242/tihulu-dvb-4242.sock"]}
+{"fn": "owner_marker_filename", "args": ["/run/user/tihulu-dvb-0.sock"]}
+{"fn": "owner_marker_filename", "args": ["/run/user/TIHULU-DVB-4242.SOCK"]}
+{"fn": "owner_marker_filename", "args": ["/run/user/tihulu-dvb-.sock"]}
+{"fn": "owner_marker_filename", "args": ["/run/user/tihulu-dvb-99999999999.sock"]}
+{"fn": "owner_marker_filename", "args": ["/run/user/tv-tune-4242.txt"]}
+{"fn": "owner_marker_filename", "args": [""]}
+{"fn": "owner_marker_filename", "args": ["/run/user/tihulu-dvb-4242.sock.bak"]}
+{"fn": "owner_marker_filename", "args": ["/x/tihulu-dvb-9999999999.sock"]}
+{"fn": "owner_marker_filename", "args": ["/x/tihulu-dvb-99999999999.sock"]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 55, 52, 57, 32, 52, 48, 57, 55, 32, 56, 49, 57, 51, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 55, 52, 57, 32, 52, 48, 57, 55, 32, 56, 49, 57, 51]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 55, 52, 57, 32, 52, 48, 57, 55, 32, 56, 49, 57, 51, 13, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 54, 53, 53, 51, 53, 32, 54, 53, 53, 51, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 55, 32, 48, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 48, 32, 48, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [48, 48, 55, 32, 48, 48, 48, 48, 53, 32, 48, 48, 48, 48, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 32, 54, 53, 53, 51, 53, 32, 54, 53, 53, 51, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [48, 32, 53, 32, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 54, 53, 53, 51, 54, 32, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 54, 53, 53, 51, 54, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 48, 32, 55, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 32, 53, 32, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 32, 53, 32, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [32, 49, 32, 53, 32, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 32, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 10, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 32, 57, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 0, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 45, 53, 32, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [43, 49, 32, 53, 32, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": []}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [97, 98, 99]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 10, 49, 55, 52, 57, 32, 52, 48, 57, 55, 32, 56, 49, 57, 51, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 49, 32, 49, 48, 49, 32, 53, 53, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 32, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120]}]}
+{"fn": "parse_tune_marker", "args": [null]}
+{"fn": "parse_tune_marker", "args": ["1 5 5"]}
+{"fn": "parse_tune_marker", "args": [1]}
+{"fn": "parse_tune_marker", "args": [{"$tuple": ["1", "5", "5"]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 50, 32, 48, 32, 48, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 50, 32, 48, 32, 56, 49, 57, 51, 10]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 32, 57]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 32, 53, 32, 53]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [32, 49, 32, 53, 32, 53]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 45, 53, 32, 53]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [43, 49, 32, 53, 32, 53]}]}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 13, 10]}]}

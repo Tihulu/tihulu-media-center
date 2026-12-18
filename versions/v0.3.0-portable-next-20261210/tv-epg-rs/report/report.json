@@ -1,0 +1,80 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:54:03Z",
+  "port": "764a7a2a91621348",
+  "crate_name": "tv-epg-rs",
+  "unit": "tv_epg.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "epg_table_qualifier",
+    "epg_table_declaration",
+    "epg_genre_table_rewrite",
+    "epg_genre_call_rewrite",
+    "epg_capability_row",
+    "epg_scan_row",
+    "epg_readiness"
+  ],
+  "cases": 351,
+  "matched": 351,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.3858896036472348,
+  "bench": [
+    {
+      "fn": "epg_table_qualifier",
+      "cases": 25,
+      "original_ns": 300.2714907668174,
+      "rust_ns": 358.9674300074632,
+      "speedup": 0.8364867273907679
+    },
+    {
+      "fn": "epg_table_declaration",
+      "cases": 24,
+      "original_ns": 304.7272134465867,
+      "rust_ns": 1240.403273811582,
+      "speedup": 0.24566785647880748
+    },
+    {
+      "fn": "epg_genre_table_rewrite",
+      "cases": 26,
+      "original_ns": 1596.0902010831162,
+      "rust_ns": 2498.241908083914,
+      "speedup": 0.6388853681136409
+    },
+    {
+      "fn": "epg_genre_call_rewrite",
+      "cases": 97,
+      "original_ns": 329.76869380645485,
+      "rust_ns": 485.9929554884948,
+      "speedup": 0.6785462424552812
+    },
+    {
+      "fn": "epg_capability_row",
+      "cases": 29,
+      "original_ns": 336.76960533503035,
+      "rust_ns": 1279.6805740265654,
+      "speedup": 0.26316692788058155
+    },
+    {
+      "fn": "epg_scan_row",
+      "cases": 28,
+      "original_ns": 551.6027861106935,
+      "rust_ns": 2495.963637261393,
+      "speedup": 0.2209979255610951
+    },
+    {
+      "fn": "epg_readiness",
+      "cases": 122,
+      "original_ns": 693.9502649009733,
+      "rust_ns": 2821.7341118353934,
+      "speedup": 0.24593042341951707
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/tv-epg-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/tv-epg-rs/report/card.svg"
+}

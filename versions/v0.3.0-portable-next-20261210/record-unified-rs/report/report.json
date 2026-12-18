@@ -1,0 +1,200 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:42:49Z",
+  "port": "3228ec01e934d5a8",
+  "crate_name": "record-unified-rs",
+  "unit": "record_unified.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "is_local_file",
+    "supported_input",
+    "live_tv",
+    "start_busy",
+    "nothing_recordable",
+    "folder_usable",
+    "capture_kind",
+    "destination_ok",
+    "stop_decision",
+    "destructor_order",
+    "source_changed",
+    "capture_finished",
+    "captions_gate",
+    "ai_finished",
+    "mux_finished",
+    "library_add",
+    "library_cap",
+    "recordings_folder",
+    "button_label",
+    "tooltip",
+    "error_tail",
+    "targets_allowed"
+  ],
+  "cases": 2936,
+  "matched": 2936,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.2025444334953922,
+  "bench": [
+    {
+      "fn": "is_local_file",
+      "cases": 22,
+      "original_ns": 316.2028254160129,
+      "rust_ns": 250.75256759965734,
+      "speedup": 1.2610153046203345
+    },
+    {
+      "fn": "supported_input",
+      "cases": 98,
+      "original_ns": 355.16271143100624,
+      "rust_ns": 391.31362979313406,
+      "speedup": 0.907616511131394
+    },
+    {
+      "fn": "live_tv",
+      "cases": 15,
+      "original_ns": 44.0176632158191,
+      "rust_ns": 188.1485842226768,
+      "speedup": 0.23395160477914362
+    },
+    {
+      "fn": "start_busy",
+      "cases": 215,
+      "original_ns": 55.68500704311379,
+      "rust_ns": 329.552388168383,
+      "speedup": 0.16897163862961248
+    },
+    {
+      "fn": "nothing_recordable",
+      "cases": 215,
+      "original_ns": 57.58125600978898,
+      "rust_ns": 329.19053320636266,
+      "speedup": 0.174917715430451
+    },
+    {
+      "fn": "folder_usable",
+      "cases": 93,
+      "original_ns": 170.0086755795414,
+      "rust_ns": 390.47502362124584,
+      "speedup": 0.4353893726745681
+    },
+    {
+      "fn": "capture_kind",
+      "cases": 14,
+      "original_ns": 44.02904922738155,
+      "rust_ns": 224.4305912131889,
+      "speedup": 0.19618113996570952
+    },
+    {
+      "fn": "destination_ok",
+      "cases": 92,
+      "original_ns": 49.03632243112365,
+      "rust_ns": 237.51208995763707,
+      "speedup": 0.20645821625278032
+    },
+    {
+      "fn": "stop_decision",
+      "cases": 216,
+      "original_ns": 82.45197583627531,
+      "rust_ns": 634.5463723981218,
+      "speedup": 0.12993845591562847
+    },
+    {
+      "fn": "destructor_order",
+      "cases": 14,
+      "original_ns": 107.68040522203988,
+      "rust_ns": 809.3921368683891,
+      "speedup": 0.1330386104795446
+    },
+    {
+      "fn": "source_changed",
+      "cases": 218,
+      "original_ns": 48.08667512938744,
+      "rust_ns": 418.391596062196,
+      "speedup": 0.11493222039344957
+    },
+    {
+      "fn": "capture_finished",
+      "cases": 231,
+      "original_ns": 73.6174181706602,
+      "rust_ns": 979.1051636032191,
+      "speedup": 0.07518846892783168
+    },
+    {
+      "fn": "captions_gate",
+      "cases": 215,
+      "original_ns": 57.90856805339495,
+      "rust_ns": 340.54927985231484,
+      "speedup": 0.17004460581595715
+    },
+    {
+      "fn": "ai_finished",
+      "cases": 225,
+      "original_ns": 84.69184959334768,
+      "rust_ns": 1002.4093293290101,
+      "speedup": 0.08448828947954672
+    },
+    {
+      "fn": "mux_finished",
+      "cases": 219,
+      "original_ns": 84.39760619885777,
+      "rust_ns": 762.2908675770321,
+      "speedup": 0.11071575141273629
+    },
+    {
+      "fn": "library_add",
+      "cases": 215,
+      "original_ns": 181.03756764131575,
+      "rust_ns": 975.4256105869688,
+      "speedup": 0.18559853839840765
+    },
+    {
+      "fn": "library_cap",
+      "cases": 14,
+      "original_ns": 93.14618052867833,
+      "rust_ns": 3353.3328196245134,
+      "speedup": 0.02777719526781368
+    },
+    {
+      "fn": "recordings_folder",
+      "cases": 215,
+      "original_ns": 116.77240356771809,
+      "rust_ns": 471.48732699334954,
+      "speedup": 0.24766817023984442
+    },
+    {
+      "fn": "button_label",
+      "cases": 14,
+      "original_ns": 46.23178710599724,
+      "rust_ns": 261.6523129252652,
+      "speedup": 0.17669168137337374
+    },
+    {
+      "fn": "tooltip",
+      "cases": 224,
+      "original_ns": 602.2244777615603,
+      "rust_ns": 1019.3065068475332,
+      "speedup": 0.5908178489158221
+    },
+    {
+      "fn": "error_tail",
+      "cases": 136,
+      "original_ns": 56.968935133757576,
+      "rust_ns": 284.81949697056245,
+      "speedup": 0.200017680459725
+    },
+    {
+      "fn": "targets_allowed",
+      "cases": 16,
+      "original_ns": 198.4752834053611,
+      "rust_ns": 316.7901482520789,
+      "speedup": 0.626519746590821
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/record-unified-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/record-unified-rs/report/card.svg"
+}

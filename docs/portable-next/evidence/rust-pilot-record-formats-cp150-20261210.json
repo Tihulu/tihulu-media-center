@@ -1,0 +1,62 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "record.formats Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the record-formats surface proven byte-identical",
+  "date": "2026-12-10",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "626181d",
+  "head_at_finish": "626181d",
+  "head_note": "the commit carrying this evidence records itself; 626181d (CP149) is the verified head at evidence-write time, as in CP122-CP149",
+  "autonomy": "owner instruction 'GPT 6.2 Astra GLM 5.3 step 5 preview modelleriyle subagentlar calistirabilirsin devam et' (2026-12-10): the byte-identical Rust proof continues with parallel subagents; this pilot was executed by the GLM-5.3 Flash subagent lane and re-verified by the coordinator. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP150",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/record-formats-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-record-formats-cp150-20261210.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/record_formats.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the record.formats surface (CP125) is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/record_formats.py (24 exported functions) is byte-identical on all 2255 recorded cases, error messages included",
+    "unit": "portable/analysis/record_formats.py (the frozen decision surface: the FM/TV encode argv, the recording names, the flag and lease guards, the size and write decisions, the listings and the medium/backend grouping)",
+    "crate": "record-formats-rs under versions/v0.3.0-portable-next-20261210 (1263 lines of Rust for 431 counted Python lines, 2.9x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded via `record --messages --from-tests -- python3 -m unittest test_record_formats` (2255 cases)",
+    "coverage_note": "188 of 201 original lines (93%); the unexercised lines are the strftime-success name branches and the fm/tv dispatcher branches (record_formats.py 320-321, 334-335, 541-581): no harness-crossable input reaches them (a recorded datetime always decodes to the recorder's moment dict and the recorded surface never passes kind exactly \"fm\"/\"tv\"). The port implements them; direct native calls were spot-checked to produce the exact frozen outputs (e.g. 20261207T090501Z-FM-101500000-abcdef0123.mp3)",
+    "moment_convention": "a caller-supplied datetime.datetime still computes the frozen strftime through the port's {\"$moment\": fields} input convention, a recorded moment reproduces the dict behaviour the original was measured on, and utc_moment answers a real datetime through a $datetime output marker",
+    "literals_note": "one value exempted via `// recorded-literal:` (the tuner-lease refusal the frozen module spells as adjacent literal pieces); zero suppression markers otherwise",
+    "semantics_fixed_this_round": [
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} honoured through truthiness, type_name, str(), the comparisons and int()",
+      "the interpreter's str()/repr() spellings (Unicode dict/list repr, the float spelling, the quote choice and escapes) and int()'s string/bytes/float rules, so a substituted value prints exactly as the frozen .arg()/format would print it",
+      "the strict `type(x) is int/bool/str` checks, `==` across int/float, `is not None` and the and/or short-circuit that keeps the guards in the frozen order",
+      "the manual (*args, **kwargs) binder for the two functions with Python defaults (tv_encode_argv's pcm_fd=None and tv_recordings_listed's archive_exists=True), so an absent argument gets the frozen default while an explicit None stays None",
+      "dict()/list()/iteration with the interpreter's error spellings, character-slicing caps, min/max keeping the winning operand and key-order-preserving result maps"
+    ],
+    "not_claimed": [
+      "no ffmpeg run, no tuner, no DVB device, no file write, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/z-ai/glm-5.3-flash (subagent lane: port.rs/lib.rs, the $moment/$datetime conventions, the binder, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate record-formats-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (1 exempted via recorded-literal), runtime, spawns, tests, error cases, panics, build, recording (2255 cases unchanged), coverage 188 of 201 original lines (93%), api (all 24 exports), behavior 2255/2255, held-out 304 fresh + 3 perturbed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): record.formats keeps its CP125 PARTIAL/parity_verified row; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

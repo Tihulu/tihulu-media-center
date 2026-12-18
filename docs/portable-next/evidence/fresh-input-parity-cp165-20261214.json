@@ -1,0 +1,50 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "fresh-input parity fuzz of all 27 Rust pilots, obligations inventory of the ported originals, and an independent audit of the preservation claims",
+  "date": "2026-12-14",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "dd0f8eb",
+  "head_at_finish": "dd0f8eb",
+  "head_note": "the commit carrying this evidence records itself; dd0f8eb (CP164) is the verified head at evidence-write time, as in CP122-CP164",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin...' (2026-12-14): with the bridged units exhausted, five parallel lanes (GLM-5.3 Flash fuzz A + the claims audit, Step 5 Preview fuzz B, Nemotron 3 Ultra 550B fuzz C, GPT-6.2 Astra obligations) pushed the proof one level past the recorded cases. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no pilot source changed",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP165",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/fresh-input-parity-cp165-20261214.json"
+    ],
+    "unchanged_paths": [
+      "portable/**",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "versions/v0.3.0-portable-next-20261210/** (no pilot source, no recording)"
+    ],
+    "note": "the only repository edits are documentation: the evidence-pointer lines the audit found missing from CP124-CP132 and CP140, the CP136 21/21 note, and this evidence file. Fuzz runs wrote only gitignored build artifacts; the coordinator verified `git status --porcelain` clean after the lanes (only CHECKPOINTS.md modified by this checkpoint's own edits)"
+  },
+  "surface": {
+    "fuzz_round": "`rust-anything fuzz --json` on all 27 pilots from versions/v0.3.0-portable-next-20261210/, three lanes, distinct seeds 4101-4109 / 4201-4209 / 4301-4309, one round with the built-in generator, no --keep: 22,739 fresh cases in total (lane A 6,075 + lane B 10,901 + lane C 5,763) and ZERO mismatches — no fresh input was found on which any port's return value or raised exception differs from the original Python",
+    "fuzz_thin_coverage": "honest limits of that number: four crates added little or no fresh coverage and are NOT counted as newly proven. channel-handoff-rs: 0 fresh cases (its two exports are untyped, so the generator emits only its canonical 90-input corpus, which is already the whole 90-case recording; seed-independent — the coordinator re-ran it on a different seed and got 0 again). singing-rs: 0 fresh cases (the generator's alphabet is exhausted by the 341 recorded cases). tv-web-tv-rs: 0 fresh cases (no fuzzable functions; its 564 cases were recorded from tests). tv-epg-rs: 2 fresh cases, dab-radio-rs: 1-2 fresh cases depending on seed. For these, parity rests on the recorded cases and the gates, not on fresh inputs",
+    "fuzz_coordinator_recheck": "the coordinator independently re-ran channel-handoff-rs (0 fresh, 0 mismatches), tv-epg-rs (2 fresh, 2 matched, 0 mismatches) and dab-radio-rs (2 fresh, 2 matched, 0 mismatches) with a different seed; the lanes' numbers reproduce",
+    "obligations_inventory": "`rust-anything obligations portable/analysis --json` and `--evidence --json`, both exit 0, nothing written: 2,240 obligations inventoried. export 2,001 (the only family called complete), error-path 220 (partial by the tool's own definition: explicit failure statements only, errors raised by called code not followed), flag 12 (partial), env 7 (partial), command 0 and route 0 (unknown - not enumerated, which does not prove absence). The tool names the sites it could not enumerate verbatim: '1 site could not be enumerated (first at worker.py:634)' and '2 sites could not be enumerated (first at speakers_sound.py:448)'",
+    "obligations_evidence_caveat": "the `--evidence` run marked all 2,240 obligations 'uncovered': it looked for recorded cases under the folder it was given and found none, because the crates live under versions/v0.3.0-portable-next-20261210/, outside that subfolder. That zero is a discovery artifact of the invocation, NOT a coverage verdict on the port line; the claim of the line stays what the gates and diffs prove. A manual cross-check by the lane (bridge export names, cases.jsonl function names, and the map's 'In Rust' column) agrees exactly across all 27 pilots: 463 unit-qualified exports, none omitted from the map",
+    "obligations_unported": "1,538 inventoried exports sit outside the pilot interfaces (1,360 values, 109 methods, 69 other exports): mostly module constants and class methods kept in Python by design, 184 of them inside the two unported units (radio_language.py 17 exports, install_oneline.py 167 exports fenced by the owner's rules). 34 inventoried literal raises were matched to recorded exception cases by outcome (e.g. error:remote_gpu.py#validate_worker_port 'Port out of range' to remote-gpu-rs/cases.jsonl:1347); exhaustive branch coverage of failure paths is NOT claimed",
+    "claims_audit": "an independent lane re-derived every standing number: the weighted metric recomputes exactly (59 rows, 18 PARTIAL / 36 UNVERIFIED / 5 MISSING, weights 0.5/0.25/0.0 -> 18.0/59 = 30.51%); the registry matches (both global flags false, 0 of 59 data_fixture_verified true, 19 parity_verified rows, all of them UNVERIFIED per CP133 policy - counting parity as 1.0 would give 54.66%, a scheme the claims never use); 117 evidence files all parse, 83 carry the portable-next-evidence/1 fields and every file named by CP124-CP164 is fully compliant; the live gates were re-run by the lane and by the coordinator: pytest portable/analysis portable/host 1918 passed / 20 skipped (exit 0), guard.py --check exit 0, guard.py --require-ready exit 3 (HOLD unchanged)",
+    "audit_gaps_found": "two structural honesty gaps, now recorded and one closed: (1) 10 of the 41 checkpoint sections (CP124-CP132 and CP140) named no evidence file - CLOSED by this checkpoint, which adds the exact pointer to each (CP132's evidence is the registry's owner_review block; CP140's is the version directory's manifest.json); (2) 34 older evidence files (mostly 2026-11-30..12-03 era, auxiliary reports) lack the schema fields - left untouched rather than retro-fitted with guessed values. CP136's gate ran as 21/21 on an early tool version while the later 26 pilots say 20/20: both places say it, so a note was added instead of a rewrite"
+  },
+  "pairing": {
+    "writers": "nvidia/z-ai/glm-5.3-flash (fuzz A: first 9 pilots; claims audit), nvidia/stepfun-ai/step-5-preview (fuzz B: pilots 10-18), nvidia/nvidia/nemotron-3-ultra-550b-a55b (fuzz C: pilots 19-27), openai/gpt-6.2-astra (obligations inventory)",
+    "reviewer": "rust-anything fuzz 5.2.0 / obligations on toolchain 1.97 plus the coordinator's independent re-runs and live gate checks",
+    "coordinator_note": "the coordinator verified the surprising lane numbers himself on different seeds, re-ran all three repo gates, closed the ten missing evidence pointers in CHECKPOINTS.md, and committed only documentation - no pilot source, no recording, no registry value was touched"
+  },
+  "tests": {
+    "runner": "the five lanes' commands, each re-checked by the coordinator",
+    "result": "fuzz: 22,739 fresh cases, 0 mismatches, with the four thin-coverage crates named and excluded from the new-proof count; obligations: both runs exit 0, inventory reported with its own completeness limits; audit: metric, registry, evidence corpus and gates all reproduce as claimed",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (re-run live by the coordinator, exit 0); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59). Fresh-input parity of a pilot is still not a row promotion - the rows that would move are data-fixture or hardware gated"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

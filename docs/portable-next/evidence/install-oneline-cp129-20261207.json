@@ -1,0 +1,83 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "install.oneline",
+  "date": "2026-12-07",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "1c1e90a",
+  "head_at_finish": "1c1e90a",
+  "head_note": "the commit carrying this evidence records itself; 1c1e90a is the verified head at evidence-write time, as in CP122-CP128",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release execution; the owner authorized this row as an OFFLINE decision-surface port only (single approval, recorded here); no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP129",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/install_oneline.py",
+      "portable/analysis/test_install_oneline.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/install-oneline-cp129-20261207.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**",
+      "any installer artifact, installed package or settings"
+    ],
+    "note": "the frozen blob is read only as TEST reference (bounded git cat-file at 7821769...); it is never imported or executed at runtime"
+  },
+  "surface": {
+    "finding": "REAL IMPLEMENTATION, and the registry candidate reason 'source archive only; no installer' is FALSIFIED: source/installed-package/kaffeine_next/install.sh (blob 7eb12290feae60bc3f588cf831153f71c21e3771, 283 lines) — its line 3 is the contract itself: Install TIHULU's Kaffeine-based TV application alongside system Kaffeine. A one-line bash installer that builds and patches a pinned Kaffeine alongside the system Kaffeine, with its strict mode (set -Eeuo pipefail) quoted and never applied",
+    "portable_contract": "the frozen installer decisions, ported as pure comparisons and sentences: the platform guard (kernel name + os-release presence) and the os-release distro gate (the padded case subject ' $ID $ID_LIKE ' against the four frozen family markers), the root/user refusal, the argument gate (the three frozen flags, the usage exit 2 — the only exit-2 decision), the dependency decision (the frozen 31-package APT list under -y --no-install-recommends and the optional analogue pair), the target-directory and permission plans (the frozen path layout, the two mode-755 helpers, the mode-755 launcher and its symlink, the test -x decoy check), the coexistence decisions (the three-term legacy migration guard with cp -n over config.dvb/*.db/*.sqlite, the kaffeinerc no-clobber copy, the preserved-system-Kaffeine banners), the build-environment decision (the clean env -i and the four Conda/Qt markers), the version/tag pins (the pinned TIHULU_SOURCE_BRANCH override, the upstream SHA e7ea15b86dafed3b20b151cbcb080578ab8e2d5c with its refusal, the SQL iterator-fix gate, the always-forced sidecar reinstall at the pinned preview version, the worktree-cleanup guard), the configure/build failure decisions with the launcher-withheld companion, the custom-logo decisions (the regular-file guard, the frozen 8-byte PNG signature and 4 MiB bound, the kept-legacy-portrait notice, the icon target), the launcher decisions (the XWayland xcb platform, the NVIDIA-aware VLC profile with explicit-wins, the first-argument-only session cases with their shift, the autoplay opt-in and the cleaned environment), the AI baseline decision with its opt-out and failure notice, the DAB opt-in that invokes the separate welle installer, and the nine frozen closing sentences with the $HOME/$APPROOT holes",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/install.sh (blob 7eb12290feae60bc3f588cf831153f71c21e3771, ref 7821769...: header 3, strict mode 4, platform guard 5-7, os-release sourcing and distro case 9-12, root refusal 13-16, argument loop 21-28, banners 29-30, APT list 32-40, analogue 41-44, path layout 46-55, migration guard 56-63, kaffeinerc copy 65-68, conda detection 74-79, worktree cleanup 98-101, branch pin 106-108, clone 111-114, upstream SHA 115-120, SQL fix gate 129-138, helper installs 140-146, configure gate 149-155, build gate 156-162, test -x and symlink 164-168, icon targets 169-171 and 188-190, logo guards 179-196, sidecar reinstall 198-201, launcher heredoc 204-243, chmod 245, desktop entry 246-256, AI baseline 259-270, closing sentences 271-279, DAB opt-in 280-282)",
+      "source/installed-package/kaffeine_next/install_welle.sh (blob 44c79231154dfd649db8324e0ccf9e74ef3e0300, 64 lines) — the welle.io DAB+ BACKEND installer, a radio/welle row: REPORTED and deliberately NOT ported; only the two decisions install.sh itself makes about it (copy onto disk mode 755, the --with-dab invocation gate) are ported here",
+      "source/installed-package/kaffeine_next/dvb_diagnostics.sh and packaging/build-deb.sh — the read-only diagnostics and the deb build process are other surfaces/process halves, quoted by name, not ported"
+    ],
+    "sibling_row_findings": [
+      "install.preservation: the registry anchor is README-only (kaffeine_next/README.md line 32, DOC_ONLY), but the real implementation lives INSIDE this row's blob (the preserved-system-Kaffeine banners 29-30, the migration guard 56-63, the rc copy 65-68) — ported here; the preservation row itself is not re-implemented and stays MISSING with this cross-reference",
+      "install.rollback: names a versions/ table plus README; that table does NOT exist at the frozen ref (the root tree carries only README.md, READY_FOR_REVIEW.txt, SECURITY-REVIEW.txt, manifest.json and source/), so the only tag/rollback-related decisions available — the pinned branch, the pinned upstream SHA, the forced sidecar reinstall, the worktree cleanup — are ported here and the row itself remains unresolved offline"
+    ],
+    "excluded_by_design": [
+      "bash, sudo, apt-get, dpkg, cmake, git, mkdir, cp, ln, chmod, mktemp and the python3 logo probe are IO and are NEVER executed: no shell, no package manager, no filesystem, no network, no install, no HOME read; the ported halves are comparisons, plans and sentences only",
+      "the strict mode (set -Eeuo pipefail) is quoted, never applied: this port cannot fail open because it executes nothing",
+      "the launcher and desktop heredocs are quoted as text with their dollar holes preserved; the frozen script's exact set -e failure propagation (e.g. a test -x abort) is modeled as an exit decision, not replicated"
+    ],
+    "deliberate_offline_boundaries": [
+      "no bash, no sudo, no apt/dpkg, no cmake, no git, no mkdir/cp/ln/chmod, no filesystem, no network, no clock, no HOME read, no installer artifact touched",
+      "an os-release payload is a plain mapping, a version/SHA is a plain string, an EUID is a plain integer, an environment is a plain mapping, a refusal is a plain sentence and an exit decision is a plain integer"
+    ],
+    "honesty_rules": [
+      "nothing in the port claims an installation happened, completed or was verified: every decision is a comparison, a plan or a quoted sentence",
+      "the coexistence guards never alter a system Kaffeine file: the migration copies settings/channels only, once, no-clobber, never through a symlink",
+      "an unknown launcher case falls through unchanged, exactly like the frozen case without a *) branch; the first-argument-only semantics are reproduced, not tidied",
+      "the dollar holes of the frozen heredocs and closing echoes stay text; HOME is a caller-supplied string and is never read"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (paired writer; this round the writer COMPLETED and reported the anchors, the machine-verified quotes and the validation output)",
+    "writer_report": "module complete (1049 lines): the platform/distro/root guards, the argument gate, the dependency plan, the path/permission plans, the coexistence guards, the build-environment decision, the version/SHA/SQL/sidecar/worktree pins, the build-failure and logo decisions, the launcher decisions, the AI/DAB/final decisions and the two quoted heredocs; 236 quote checks and 127 synthetic-exercise checks reported passing with throwaway harnesses under /tmp, py_compile and import OK, only the new untracked module touched",
+    "coordinator_writer_fix": "the coordinator independently re-read the frozen installer and verified every cited line anchor, sentence, pin, heredoc and exit mapping verbatim, then wrote portable/analysis/test_install_oneline.py. Two corrections this round, one in the MODULE and one in the tests: (1) the candidate defect — the frozen launcher case matches only ${1:-} (the first argument, no *) branch), while the ported launcher_argument_decisions scanned the whole argv; the coordinator corrected the module to first-argument-only semantics with the shift applied to the remainder; (2) the coordinator's own test expectations — the exit-1 statements sometimes sit on the line after the echo (within a two-line window), and the frozen empty case subject ' $ID $ID_LIKE ' with both names empty is three spaces, not two. No other candidate defect was found: the module shipped clean apart from the launcher case"
+  ,
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (the paired reviewer model RAN this round and completed its adversarial pre-review before the module existed: it re-resolved the installer blob, re-derived the frozen lines and published the eleven decision halves with their line anchors)",
+    "reviewer_note": "the reviewer's frozen findings (the guard order, the exit mapping, the SHA/SQL pins, the launcher cases and the logo probe) were verified verbatim by the coordinator against the blob"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_install_oneline.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_install_oneline.py: 53 tests",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_install_oneline.py -q: 53 passed (also 53 passed with -W error::ResourceWarning, so no ResourceWarning is hidden); portable/run_tests.py portable/analysis: 1682 -> 1735 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the UI tests and the bridge build; portable/preservation/guard.py --check: ran below",
+    "parity_method": "the frozen anchor is a BASH installer and cannot be executed here, so the parity layer proves: every quoted sentence, constant and refusal VERBATIM present in the sha1-verified blob; both heredoc bodies (the quoted launcher and the unquoted desktop entry) BYTE-CONTAINED in the blob; the frozen exit mapping read from the exit statements (exit 2 only for the usage gate, exit 1 for every other refusal, within its two-line window); the guard ORDER verified positionally (platform, distro, root, usage, revision, SQL-fix, configure, logo); the pins and markers (the upstream SHA, the branch pin, both SQL markers, the sidecar deb and --reinstall, the APT list, the conda markers, the launcher cases and cleaned variables, the PNG signature bytes and the 4 MiB bound) present in the blob and equal to the ported constants; the cited blob ids re-resolved from the frozen tree; and the AST-level honesty checks prove future-annotations-only imports and no shell/package-manager/filesystem/network/HOME/clock call. Limitation: the frozen execution halves (apt/dpkg/cmake/git outcomes, real uname and os-release reads, filesystem side effects) are quoted, never executed — stated here instead of being papered over"
+  },
+  "registry": {
+    "row": "install.oneline",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP129: offline ports of the frozen one-line installer decisions (platform/distro/root gates, coexistence, pins, launcher) with the frozen bash script quoted verbatim",
+    "why_not_promoted": "a real installation on a real machine (the apt/dpkg/cmake pipeline, the real coexistence against a system Kaffeine) is a separate owner-authorized acceptance gate (HOLD); this row's port is a decision surface, not an installer",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the registry baseline anchor is the source-archive row; the located real implementation is the frozen install.sh, recorded in this evidence trail, and the baseline label itself is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; no installer artifact, installed package or owner setting was touched"
+}

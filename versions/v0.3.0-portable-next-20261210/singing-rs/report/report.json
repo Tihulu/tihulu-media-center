@@ -1,0 +1,48 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:49:54Z",
+  "port": "988641795e960b58",
+  "crate_name": "singing-rs",
+  "unit": "singing.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "ffmpeg_audio_filter",
+    "whisper_vad_settings"
+  ],
+  "cases": 341,
+  "matched": 341,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.25526202509582996,
+  "bench": [
+    {
+      "fn": "ffmpeg_audio_filter",
+      "cases": 178,
+      "original_ns": 202.5330678935436,
+      "rust_ns": 575.1082810581825,
+      "speedup": 0.3521651044928247
+    },
+    {
+      "fn": "whisper_vad_settings",
+      "cases": 163,
+      "original_ns": 159.21605789240232,
+      "rust_ns": 860.5195992503869,
+      "speedup": 0.1850231627857147
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "ASRDecodeVariant",
+      "file": "singing.py",
+      "line": 150,
+      "reason": "class: public attribute `request`"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/singing-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/singing-rs/report/card.svg"
+}

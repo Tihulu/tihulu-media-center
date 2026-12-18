@@ -1,0 +1,202 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:51:32Z",
+  "port": "5e078a6e74d190ca",
+  "crate_name": "speakers-sound-rs",
+  "unit": "speakers_sound.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "decode_mono_wave",
+    "rms",
+    "vad_ok",
+    "scan_voice_windows",
+    "cluster_windows",
+    "speaker_pcm_ok",
+    "speaker_pcm_gate",
+    "separation_pcm_gate",
+    "acoustic_pcm_gate",
+    "speaker_provider",
+    "classify_event_scores",
+    "voice_prediction",
+    "sound_prefix",
+    "decorate_caption",
+    "decorate_result",
+    "accept_two_transcripts"
+  ],
+  "cases": 1643,
+  "matched": 1643,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.8112849876014402,
+  "bench": [
+    {
+      "fn": "decode_mono_wave",
+      "cases": 17,
+      "original_ns": 146.52024567902737,
+      "rust_ns": 113.18861334045998,
+      "speedup": 1.2944786702025335
+    },
+    {
+      "fn": "rms",
+      "cases": 26,
+      "original_ns": 501257.44230801787,
+      "rust_ns": 202029.48076950214,
+      "speedup": 2.481110382498624
+    },
+    {
+      "fn": "vad_ok",
+      "cases": 23,
+      "original_ns": 379593.86231804,
+      "rust_ns": 229779.70869582667,
+      "speedup": 1.6519903540330942
+    },
+    {
+      "fn": "scan_voice_windows",
+      "cases": 106,
+      "original_ns": 225320.24528295523,
+      "rust_ns": 294025.5283020925,
+      "speedup": 0.7663288510494675
+    },
+    {
+      "fn": "cluster_windows",
+      "cases": 230,
+      "original_ns": 252.28415716764408,
+      "rust_ns": 591.1580931002641,
+      "speedup": 0.4267625870510668
+    },
+    {
+      "fn": "speaker_pcm_ok",
+      "cases": 16,
+      "original_ns": 63.92172414495337,
+      "rust_ns": 55.10508949029881,
+      "speedup": 1.1599967396152533
+    },
+    {
+      "fn": "speaker_pcm_gate",
+      "cases": 15,
+      "original_ns": 189.15241824064202,
+      "rust_ns": 248.66998383636215,
+      "speedup": 0.7606564142663643
+    },
+    {
+      "fn": "separation_pcm_gate",
+      "cases": 14,
+      "original_ns": 166.18363500941382,
+      "rust_ns": 270.64169887105487,
+      "speedup": 0.614035589129932
+    },
+    {
+      "fn": "acoustic_pcm_gate",
+      "cases": 15,
+      "original_ns": 175.07733543395977,
+      "rust_ns": 250.59010675023927,
+      "speedup": 0.6986602053227011
+    },
+    {
+      "fn": "speaker_provider",
+      "cases": 13,
+      "original_ns": 172.44380104295695,
+      "rust_ns": 388.77395002354706,
+      "speedup": 0.44355801367996095
+    },
+    {
+      "fn": "classify_event_scores",
+      "cases": 80,
+      "original_ns": 1506.8839457834579,
+      "rust_ns": 3431.8430327969468,
+      "speedup": 0.4390888310982422
+    },
+    {
+      "fn": "voice_prediction",
+      "cases": 326,
+      "original_ns": 303.85250561862546,
+      "rust_ns": 262.562854595569,
+      "speedup": 1.1572562542658815
+    },
+    {
+      "fn": "sound_prefix",
+      "cases": 355,
+      "original_ns": 342.8694904221033,
+      "rust_ns": 713.5626547169222,
+      "speedup": 0.4805036925007282
+    },
+    {
+      "fn": "decorate_caption",
+      "cases": 247,
+      "original_ns": 207.26347697447818,
+      "rust_ns": 316.18832542731235,
+      "speedup": 0.6555064191392019
+    },
+    {
+      "fn": "decorate_result",
+      "cases": 104,
+      "original_ns": 559.2584078717811,
+      "rust_ns": 725.6734104916172,
+      "speedup": 0.7706750719898968
+    },
+    {
+      "fn": "accept_two_transcripts",
+      "cases": 56,
+      "original_ns": 32020.94961734729,
+      "rust_ns": 32673.177933727915,
+      "speedup": 0.9800378060039473
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "acoustic_model_dir",
+      "file": "speakers_sound.py",
+      "line": 435,
+      "reason": "reads the environment (`Path.home`): the recording would hold this machine's value"
+    },
+    {
+      "name": "diarize_with_pyannote",
+      "file": "speakers_sound.py",
+      "line": 459,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "diarize_clip",
+      "file": "speakers_sound.py",
+      "line": 471,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "detect_sound_events",
+      "file": "speakers_sound.py",
+      "line": 482,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "detect_voice_type",
+      "file": "speakers_sound.py",
+      "line": 493,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "separate_tracks",
+      "file": "speakers_sound.py",
+      "line": 499,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "VoiceClusters",
+      "file": "speakers_sound.py",
+      "line": 314,
+      "reason": "class: public attribute `centroids`, public attribute `channel`, public attribute `counts`, public attribute `maximum`, public attribute `threshold`"
+    },
+    {
+      "name": "SpeakerSoundSurface",
+      "file": "speakers_sound.py",
+      "line": 688,
+      "reason": "class: public attribute `channel`, public attribute `overlap_separation`, public attribute `provider`, public attribute `show_sound_events`, public attribute `show_voice_types`, public attribute `speaker_enabled`"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/speakers-sound-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/speakers-sound-rs/report/card.svg"
+}

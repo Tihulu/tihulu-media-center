@@ -1,0 +1,51 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "empty-container truthiness fix in the Rust ports plus the first wave of recorder-marker decoding repairs, all proven by gates and fresh-input fuzz",
+  "date": "2026-12-15",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "af1abb5",
+  "head_at_finish": "af1abb5",
+  "head_note": "the commit carrying this evidence records itself; af1abb5 (CP165) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin...' continued (CP166): with the fresh-input round (CP165) done, five lanes turned to closing its honest gaps — custom generators for the four thin-coverage crates, a classes-only bridgeability probe, and second-seed rounds — and one of those lanes found REAL parity bugs, which this checkpoint fixes. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP166",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/*/src/port.rs (18 crates)",
+      "versions/v0.3.0-portable-next-20261210/worker-rs/src/lib.rs",
+      "versions/v0.3.0-portable-next-20261210/tv-scan-rs/src/lib.rs",
+      "portable/analysis/rust/audit.jsonl (the tool's own gate/fuzz appends)",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/marker-decoding-cp166-20261215.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals; read-only reference for the fixes)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "19 of the 27 pilot crates changed source; 8 crates were swept and found clean and stay untouched (channel-handoff-rs, channel-prefs-rs, fm-rds-rs, model-market-rs, radio-rf-lab-rs, remote-hub-rs, speakers-sound-rs, tv-teletext-rs — plus translation-market-rs, whose truthy already decoded every marker)"
+  },
+  "surface": {
+    "round_1_custom_generators": "the four thin-coverage crates of CP165 got hand-written generators (seeds 4601/4602 and 4611/4612): channel-handoff-rs produced 0 fresh cases again (its untyped exports make the generator emit the same canonical 90-input corpus as the recording — its parity still rests on the recorded cases, stated honestly); singing-rs and tv-web-tv-rs and tv-epg-rs and dab-radio-rs were freshly covered and channel-handoff stayed clean",
+    "bug_family_1_truthiness": "the custom generators found a REAL bug family: the ports treated the recorder's empty-container markers ({\"$bytes\": []}, {\"$tuple\": []}, {\"$set\": []}) as truthy while Python's bool() says falsy — 14 mismatches (11 in singing-rs, 3 in tv-web-tv-rs). No recording ever contained an empty one, which is why every gate had passed. Fixed in all 19 crates that have a truthy helper with a shared `recorder_container_empty` (plus record-formats-rs and translation-market-rs, which already had partial or complete marker arms)",
+    "bug_family_2_marker_decoding": "the follow-up empty-container sweep (a generator that varies one parameter at a time into every container marker, /tmp/opencode/gen_empty.py, seeds 47xx) found 156 more mismatches in nine crates, one root cause: the recorder's single-key markers reach the ports as raw JSON objects and several ports reasoned about them as plain dicts — error messages named 'dict' where Python names 'set'/'bytes'/'tuple' (tv-timeshift 58, tv-epg 51, tv-tune 15), results carried marker keys instead of the decoded elements (record-unified 11), a boundary refused a non-bool word_times before Python's own checks ran (worker 10), a bytes source was refused before `in` itself refuses it (tv-scan 7), a ValueError prefix was added to Python's JSONDecodeError (remote-gpu 1), and a bytes-concatenation error was worded differently (record-formats 3). All nine are fixed and re-verified",
+    "fixes_by": "singing-rs, tv-web-tv-rs, worker-rs, tv-timeshift-rs, tv-scan-rs by the coordinator (the tv-web-tv fix took two passes: the unhashable-url set literal and Python's int-in-bytes membership); tv-epg-rs, record-formats-rs, tv-tune-rs, record-unified-rs, remote-gpu-rs by two GPT-6.2 Astra fix lanes",
+    "verification": "every fixed crate: `rust-anything gate` exit 0 with 20 passes and no FAIL (recorded cases all still match — e.g. record-unified 2936/2936, tv-tune 3341/3341, worker 3628/3628, tv-epg 351/351), the corpus seed replayed at 0 mismatches with the same 200 cases, and the plain built-in generator on fresh seeds also at 0 mismatches (worker 1947, record-unified 1796, tv-tune 1533, record-formats 1219, remote-gpu 685, tv-timeshift 221, tv-web-tv 199/200 per seed). The coordinator re-verified the five lane-fixed crates himself",
+    "classes_only_probe": "a Nemotron lane settled radio_language.py in a scratch copy: `rust-anything analyze` says bridgeable: 0 and bridge refuses with 'every export of `radio_language.py` must stay in Python: RadioLanguageDecision (class: special methods...), RadioLanguageLock (class: public attributes...)'; record has no concept of class methods. The standing decision (classes-only, nothing to bridge) is now evidenced, not assumed",
+    "still_open": "the sweep of the remaining sixteen crates is still running in two lanes (GLM-5.3 Flash: channel-handoff, channel-prefs, dab-radio, fm-rds, lyrics-sync, model-market; Step 5 Preview: npu-backend, queue-integrity, radio-buffer, radio-capture, radio-rf-lab, record-ai-subtitles — plus channel-handoff's zero-fresh-coverage gap from CP165, which this round could not close either). Until those come back, the claim 'byte identity beyond the recordings' is TRUE for the seventeen swept-and-fixed-or-clean crates and UNPROVEN for the rest — stated plainly, not hidden"
+  },
+  "pairing": {
+    "writers": "nvidia/z-ai/glm-5.3-flash (custom generators A: channel-handoff, singing, tv-web-tv), nvidia/stepfun-ai/step-5-preview (custom generators B: tv-epg, dab-radio — first attempt died in a provider 429, relaunched on GPT-6.2 Astra), nvidia/nvidia/nemotron-3-ultra-550b-a55b (classes-only probe; its two fix-lane attempts died in transport errors and its crates were taken by the coordinator), openai/gpt-6.2-astra (thin-coverage retry, the empty-container sweep of six crates, and two fix lanes), coordinator (sweep design, the corpus, five crates fixed and all re-verification)",
+    "reviewer": "rust-anything gate / fuzz 5.2.0 on toolchain 1.97 plus the coordinator's independent re-runs of every verification step"
+  },
+  "tests": {
+    "runner": "the lanes' commands plus the coordinator's re-verification",
+    "result": "gates: 11 fixed crates + 8 preventive patches all exit 0 with 20 passes; fuzz: 0 mismatches on every corpus replay and every fresh-seed run reported here",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59). A faithful-port repair is not a row promotion"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

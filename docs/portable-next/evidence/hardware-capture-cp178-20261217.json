@@ -1,0 +1,47 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "the tv.epg / tv.timeshift hardware-fixture campaign: prepared, tooling tested, attempted at this workstation — negative finding (no DVB-T signal in range)",
+  "date": "2026-12-17",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "e651c9c",
+  "head_at_finish": "e651c9c",
+  "head_note": "the commit carrying this evidence records itself; e651c9c (the closing gate sweep after CP177) is the verified head at evidence-write time",
+  "autonomy": "owner approval 'onay' (2026-12-17) for the hardware-fixture campaign: the only registry rows that can still move are tv.epg and tv.timeshift, both MISSING with DOC_ONLY baselines and blockers naming real EIT / real recording evidence. The campaign was prepared and attempted in full; it is recorded here, including the negative result, rather than claiming a capture that did not happen",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP178",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/hardware-capture-cp178-20261217.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (no app, tuner service or recording touched)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "all 27 pilot crates"
+    ],
+    "note": "the capture tooling lives outside the repository (/tmp/opencode: dvb-t-initial.conf, epg_extract.py — tested end-to-end against a synthetic transport stream carrying one EIT section with a content descriptor); nothing was installed, no system service was started or changed, and no SDR hardware was used beyond read-only tuning attempts"
+  },
+  "surface": {
+    "the_goal": "tv.epg and tv.timeshift are the only rows whose status can still change: both MISSING, baseline DOC_ONLY (no frozen implementation exists — verified in CP118/CP119), candidates already ported and green (tv-epg-rs 351/351, tv-timeshift-rs 722/722), blocker notes requiring real evidence. A real DVB-T capture would produce the fixture and the byte-identical comparison the schema earns",
+    "the_tooling": "prepared and tested: a DVBv5 scan file generator (UHF 474-858 MHz, 8 MHz bandwidth), and an EIT extractor (PID 0x0012, section reassembly, EN 300 468 events with event id, MJD+BCD start, duration, running status and the content descriptor's genre nibbles) that was verified end-to-end against a synthetic transport stream (event 1001, genre nibble 6 decoded exactly). The extractor emits structure only — ids, times, genre codes — so any future fixture stays synthetic-safe under the registry's rules",
+    "the_attempt": "the owner-approved capture was attempted on this workstation. Two tuners are present: adapter0 = Realtek RTL2832 (DVB-T), adapter1 = Silicon Labs Si2168 (DVB-T/T2/C). The RTL2832 scanned the whole UHF band (474-626 MHz and 634-858 MHz, 20 + 29 channels, QPSK/8K) and locked no service on any frequency; the Si2168 showed the noise floor (-62 dBm) on the eight frequencies tried and locked no service",
+    "the_negative_finding": "there is no DVB-T signal at this location: no multiplex is in range, or no antenna is connected to either tuner. The campaign's remaining steps (the EIT extraction, the candidate-vs-pilot comparison on real genre codes, the timeshift recording's measured parameters, the fixture and the registry proposal) are all prepared and blocked only on a locked signal",
+    "what_it_would_take": "an antenna within coverage of a DVB-T multiplex (or the machine relocated to coverage). With one, the prepared path is: dvbv5-scan to lock a mux and write channels.conf; dvbv5-zap -o to record a transport stream with EIT for five minutes; epg_extract.py for the real events; the candidate and the pilot on the real genre nibbles with a byte-identical diff; a ten-minute recording for the timeshift parameters; then the fixture, the evidence and the registry proposal under the CP133 rules",
+    "position": "the rows stay MISSING and the weighted metric stays 30.51% (18.0/59); this campaign's honest result is the prepared, tested path plus the negative finding, recorded so a future attempt does not repeat the reconnaissance"
+  },
+  "pairing": {
+    "writers": "coordinator (the plan, the tooling, the scans and this record)",
+    "reviewer": "the tooling's own test against a synthetic transport stream; the scans' own output (0 services, noise-floor readings)"
+  },
+  "tests": {
+    "runner": "dvbv5-scan on adapter0 (49 frequencies across UHF) and adapter1 (8 frequencies)",
+    "result": "0 services locked on either tuner; Si2168 signal at -62 dBm (noise floor); UHF 474-858 MHz has no receivable multiplex at this location",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59). A negative capture attempt is not evidence for a row and is not recorded as one"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

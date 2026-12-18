@@ -1,0 +1,27 @@
+{
+  "unit": "singing.py",
+  "files": 1,
+  "fingerprint": "5d19e9a03055c2b9",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 341,
+  "cases_hash": "54efbb0fe0c8fa67",
+  "coverage": {
+    "lines": 53,
+    "reached": 34,
+    "files": [
+      {
+        "file": "singing.py",
+        "lines": 53,
+        "reached": 34,
+        "missed": "144-147, 183, 187, 191-192, 196-198, 202-205, 209-212"
+      }
+    ]
+  },
+  "generated": 341,
+  "dropped": 0,
+  "inapplicable": 0
+}

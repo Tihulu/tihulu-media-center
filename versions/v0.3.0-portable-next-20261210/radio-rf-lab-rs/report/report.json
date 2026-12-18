@@ -1,0 +1,224 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:42:16Z",
+  "port": "7e471aacb94d233e",
+  "crate_name": "radio-rf-lab-rs",
+  "unit": "radio_rf_lab.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "survey_band",
+    "survey_bands",
+    "survey_bounds",
+    "survey_range",
+    "direct_sampling_required",
+    "build_survey_command",
+    "candidate_cap",
+    "peak_is_candidate",
+    "parse_power_csv",
+    "conflict_names",
+    "survey_available_reason",
+    "survey_availability",
+    "survey_idle_state",
+    "survey_running_note",
+    "survey_running_state",
+    "survey_snapshot",
+    "survey_stop_state",
+    "survey_finalize_state",
+    "survey_start_refusal",
+    "survey_preflight_refusal",
+    "survey_binary_refusal",
+    "survey_read_budget",
+    "survey_output_refusal",
+    "survey_stop_reason",
+    "survey_deadline_reached"
+  ],
+  "cases": 3468,
+  "matched": 3468,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.6388128008383085,
+  "bench": [
+    {
+      "fn": "survey_band",
+      "cases": 225,
+      "original_ns": 154.7582420301422,
+      "rust_ns": 151.18921844255752,
+      "speedup": 1.0236063366445716
+    },
+    {
+      "fn": "survey_bands",
+      "cases": 2,
+      "original_ns": 114.87128219252112,
+      "rust_ns": 153.83785821121296,
+      "speedup": 0.7467035977243498
+    },
+    {
+      "fn": "survey_bounds",
+      "cases": 213,
+      "original_ns": 216.3278257638345,
+      "rust_ns": 158.8914851307495,
+      "speedup": 1.3614815519272256
+    },
+    {
+      "fn": "survey_range",
+      "cases": 212,
+      "original_ns": 209.3726875492661,
+      "rust_ns": 169.6034209130019,
+      "speedup": 1.2344838707980061
+    },
+    {
+      "fn": "direct_sampling_required",
+      "cases": 218,
+      "original_ns": 206.95252355624987,
+      "rust_ns": 154.72952482889045,
+      "speedup": 1.3375115304277634
+    },
+    {
+      "fn": "build_survey_command",
+      "cases": 245,
+      "original_ns": 194.1184795433603,
+      "rust_ns": 271.7084617893079,
+      "speedup": 0.7144366364779853
+    },
+    {
+      "fn": "candidate_cap",
+      "cases": 21,
+      "original_ns": 50.640289176226354,
+      "rust_ns": 244.0988650510577,
+      "speedup": 0.20745810991638172
+    },
+    {
+      "fn": "peak_is_candidate",
+      "cases": 311,
+      "original_ns": 208.46225197075051,
+      "rust_ns": 242.00531392784353,
+      "speedup": 0.8613953494959444
+    },
+    {
+      "fn": "parse_power_csv",
+      "cases": 352,
+      "original_ns": 1241.6333498058052,
+      "rust_ns": 1484.6369850869805,
+      "speedup": 0.8363211763399937
+    },
+    {
+      "fn": "conflict_names",
+      "cases": 16,
+      "original_ns": 248.27731985406484,
+      "rust_ns": 415.34127458826663,
+      "speedup": 0.5977670292946096
+    },
+    {
+      "fn": "survey_available_reason",
+      "cases": 212,
+      "original_ns": 206.57919323924085,
+      "rust_ns": 167.47765376216725,
+      "speedup": 1.2334731744725846
+    },
+    {
+      "fn": "survey_availability",
+      "cases": 299,
+      "original_ns": 359.88580573199783,
+      "rust_ns": 799.0761586248537,
+      "speedup": 0.4503773537072268
+    },
+    {
+      "fn": "survey_idle_state",
+      "cases": 2,
+      "original_ns": 189.56220286147501,
+      "rust_ns": 1073.0802214774926,
+      "speedup": 0.17665240591283324
+    },
+    {
+      "fn": "survey_running_note",
+      "cases": 213,
+      "original_ns": 211.40551801603226,
+      "rust_ns": 161.0485777027954,
+      "speedup": 1.3126816829526262
+    },
+    {
+      "fn": "survey_running_state",
+      "cases": 254,
+      "original_ns": 271.21759289365434,
+      "rust_ns": 1415.5624578171783,
+      "speedup": 0.1915970513317205
+    },
+    {
+      "fn": "survey_snapshot",
+      "cases": 11,
+      "original_ns": 305.20747392087554,
+      "rust_ns": 611.6542836860519,
+      "speedup": 0.4989868984184725
+    },
+    {
+      "fn": "survey_stop_state",
+      "cases": 11,
+      "original_ns": 219.13660248990115,
+      "rust_ns": 453.46845751981834,
+      "speedup": 0.4832455242608005
+    },
+    {
+      "fn": "survey_finalize_state",
+      "cases": 201,
+      "original_ns": 306.8757323124766,
+      "rust_ns": 740.2674313880053,
+      "speedup": 0.41454712081157347
+    },
+    {
+      "fn": "survey_start_refusal",
+      "cases": 90,
+      "original_ns": 116.59712953257487,
+      "rust_ns": 146.97060448474733,
+      "speedup": 0.7933363949977859
+    },
+    {
+      "fn": "survey_preflight_refusal",
+      "cases": 108,
+      "original_ns": 101.28040244946484,
+      "rust_ns": 242.80845423329154,
+      "speedup": 0.4171205766672117
+    },
+    {
+      "fn": "survey_binary_refusal",
+      "cases": 14,
+      "original_ns": 46.16863096698334,
+      "rust_ns": 63.011360772184744,
+      "speedup": 0.7327032839983305
+    },
+    {
+      "fn": "survey_read_budget",
+      "cases": 2,
+      "original_ns": 80.20784045738796,
+      "rust_ns": 80.42511637467334,
+      "speedup": 0.9972984071757738
+    },
+    {
+      "fn": "survey_output_refusal",
+      "cases": 19,
+      "original_ns": 48.81301204299895,
+      "rust_ns": 69.45754939781328,
+      "speedup": 0.7027747518621168
+    },
+    {
+      "fn": "survey_stop_reason",
+      "cases": 14,
+      "original_ns": 46.77389465125322,
+      "rust_ns": 61.58642078723018,
+      "speedup": 0.7594838935818088
+    },
+    {
+      "fn": "survey_deadline_reached",
+      "cases": 203,
+      "original_ns": 45.68685865574069,
+      "rust_ns": 117.09560489990668,
+      "speedup": 0.3901671518311368
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/radio-rf-lab-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/radio-rf-lab-rs/report/card.svg"
+}

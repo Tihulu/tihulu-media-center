@@ -1,0 +1,257 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../../../portable/analysis",
+  "unit": "lyrics_sync.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "lyrics-sync-rs",
+  "exports": [
+    {
+      "name": "parse_lrc",
+      "file": "lyrics_sync.py",
+      "line": 233,
+      "params": [
+        {
+          "name": "content",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "duration",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None",
+          "keyword_only": true
+        },
+        {
+          "name": "provenance",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false,
+          "default": "\"local\"",
+          "keyword_only": true
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cue_at",
+      "file": "lyrics_sync.py",
+      "line": 282,
+      "params": [
+        {
+          "name": "cues",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "position",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "aligned_karaoke_word_anchors",
+      "file": "lyrics_sync.py",
+      "line": 306,
+      "params": [
+        {
+          "name": "lyric_line",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "observed_words",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "capture_end_epoch_ms",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false,
+          "keyword_only": true
+        },
+        {
+          "name": "window_seconds",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "KARAOKE_WINDOW_MIN",
+          "keyword_only": true
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "metadata_key",
+      "file": "lyrics_sync.py",
+      "line": 391,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "matches_record",
+      "file": "lyrics_sync.py",
+      "line": 398,
+      "params": [
+        {
+          "name": "record",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "title",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "artist",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "clean_plain",
+      "file": "lyrics_sync.py",
+      "line": 406,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "lyric_tokens",
+      "file": "lyrics_sync.py",
+      "line": 421,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "srt_timestamp",
+      "file": "lyrics_sync.py",
+      "line": 428,
+      "params": [
+        {
+          "name": "seconds",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "srt_cue_blocks",
+      "file": "lyrics_sync.py",
+      "line": 440,
+      "params": [
+        {
+          "name": "cues",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "translations",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false,
+          "default": "None"
+        },
+        {
+          "name": "include_original",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false,
+          "default": "True"
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "LrcCue",
+      "file": "lyrics_sync.py",
+      "line": 194,
+      "reason": "class: public attribute `end`, public attribute `language`, public attribute `provenance`, public attribute `start`, public attribute `text`, special method `__eq__`, special method `__hash__`, special method `__repr__`"
+    },
+    {
+      "name": "LiveLyricMatcher",
+      "file": "lyrics_sync.py",
+      "line": 466,
+      "reason": "class: public attribute `last_match_at_chunk`, public attribute `last_match_index`, public attribute `last_match_text`, public attribute `lines`, public attribute `mode`, public attribute `position`, public attribute `previous_text`, public attribute `seen_chunks`, public attribute `threshold`, public attribute `unmatched_chunks`"
+    }
+  ],
+  "messages": true
+}

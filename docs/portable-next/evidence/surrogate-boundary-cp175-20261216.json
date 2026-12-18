@@ -1,0 +1,47 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "the lone-surrogate boundary measured across all 27 pilots: 17 crates diverge on surrogate-bearing str inputs, none reachable by any recorded case or generated input",
+  "date": "2026-12-16",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "c549d09",
+  "head_at_finish": "c549d09",
+  "head_note": "the commit carrying this evidence records itself; c549d09 (CP174) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin...' continued (CP175): with every known divergence class closed, the campaign turned to its last documented boundary - the lone-surrogate substitution - and MEASURED it instead of leaving it a note. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP175",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/PILOT-LINE-SUMMARY.md (boundary 3 now carries the measured numbers)",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/surrogate-boundary-cp175-20261216.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "all 27 pilot crates (probed, not edited, in this pass)"
+    ]
+  },
+  "surface": {
+    "the_probe": "a surrogate variant of the deep-substitution probe (/tmp/opencode/verify-round/sur_probe.py: every recorded case with codepoints markers holding 0xD800-style lone surrogates substituted at every nested path) was run across all 27 pilots at --max 60000",
+    "measurement": "17 of 27 crates diverge on surrogate-bearing str inputs, each at the probe's 200-row cap (so lower bounds): dab-radio-rs, lyrics-sync-rs, npu-backend-rs, radio-buffer-rs, radio-capture-rs, record-ai-subtitles-rs, record-formats-rs, record-unified-rs, remote-gpu-rs, remote-mobile-rs, tv-epg-rs, tv-scan-rs, tv-teletext-rs, tv-timeshift-rs, tv-tune-rs, tv-web-tv-rs, worker-rs. Ten crates handle them correctly: channel-handoff-rs, channel-prefs-rs, fm-rds-rs, model-market-rs, queue-integrity-rs, radio-rf-lab-rs, remote-hub-rs, singing-rs, speakers-sound-rs, translation-market-rs",
+    "behavior": "the divergences split into two shapes from one architectural cause (Rust's String cannot hold a lone surrogate): (a) the port substitutes U+FFFD and proceeds, so its OUTPUT differs (dab-radio's clean_text answers the replacement character where Python answers the surrogate; tv-tune's scan_source_list and record-formats' argv echo the substitution); (b) the port's str helpers refuse the marker with a divergent message or error kind (npu-backend's UnicodeEncodeError where Python answers the frozen detail; record-unified's 'expected string or bytes-like object' where Python answers True; worker's and radio-buffer's subscript/operand messages where Python spells its own refusals)",
+    "reachability": "these inputs are unreachable by every verification level the line runs: none of the 49,629 recorded cases contains one; the built-in generator cannot produce one; the container sweeps and the deep-substitution probe deliberately exclude them; only the surrogate-specific probe reaches them. In production the pilots are switched on nowhere, so no runtime path is affected today either",
+    "why_not_fixed_now": "a faithful representation needs a codepoint-preserving string type through each crate's pyconv and str helpers (encode the surrogate-bearing str as a codepoints marker, carry it through every comparison and format, and emit it back), which is a large architectural change across the 17 crates for an input class no caller in this line's surface can produce - and the decision-half functions take their strings from the app's own ids and labels, not from arbitrary filesystem bytes. The boundary is therefore measured, characterized and documented rather than repaired under a campaign whose value is elsewhere; if the owner wants it, it is a future campaign with a clear specification",
+    "position": "this is the pilot line's ONLY open technical boundary. Everything else the campaigns could measure is green: 27/27 gates 20/20 over 49,629 recorded cases (before and after the repairs), the container sweeps, the 2,154,612-comparison deep-substitution probe, the plain built-in fuzz, channel-handoff-rs's 800 hand-crafted fresh inputs, and the argument-binding spellings"
+  },
+  "pairing": {
+    "writers": "coordinator (the surrogate probe, the measurement and the characterization)",
+    "reviewer": "the same probe machinery the CP166-CP170 campaigns used (deep_probe.py's substitution loop), run read-only"
+  },
+  "tests": {
+    "runner": "the coordinator's surrogate probe across all 27 crates",
+    "result": "17 crates diverge (each at the 200-row cap, lower bounds), 10 crates clean on surrogate inputs; every divergence is on a surrogate-bearing str input only",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

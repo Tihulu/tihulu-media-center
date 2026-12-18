@@ -1,0 +1,51 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "post-repair closing gate sweep of all 27 pilots after the deep-substitution wave, plus the consolidated campaign summary document",
+  "date": "2026-12-16",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "3b4ad36",
+  "head_at_finish": "3b4ad36",
+  "head_note": "the commit carrying this evidence records itself; 3b4ad36 (CP170) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyum coklu subagentlar acabilirsin...' continued (CP171): with the deep-substitution wave committed, the closing pass re-gated all 27 pilots to prove the repairs left every recording byte-identical, and the consolidated owner summary was written. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP171",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/PILOT-LINE-SUMMARY.md (new, the consolidated campaign summary)",
+      "portable/analysis/rust/audit.jsonl (the tool's own gate appends)",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/post-repair-gates-cp171-20261216.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "all 27 pilot crates (gated, not edited, in this pass)"
+    ]
+  },
+  "surface": {
+    "post_repair_gates": "four parallel lanes re-gated all 27 pilots from the version directory after the CP166-CP170 repairs: EVERY crate exits 0 with exactly 20 pass lines and no FAIL, every recorded case matches byte for byte, and the per-lane recorded-case counts sum to 49,629 - identical to the port map's total, so not one recording moved",
+    "per_lane": {
+      "GLM-5.3 Flash": "channel-handoff 90/90, channel-prefs 3328/3328, dab-radio 1126/1126, fm-rds 2920/2920, lyrics-sync 1658/1658, model-market 3280/3280, npu-backend 1874/1874 (14,276)",
+      "Step 5 Preview": "queue-integrity 499/499, radio-buffer 1709/1709, radio-capture 1722/1722, radio-rf-lab 3468/3468, record-ai-subtitles 908/908, record-formats 2255/2255, record-unified 2936/2936 (13,497)",
+      "Nemotron 3 Ultra 550B": "remote-gpu 2006/2006, remote-hub 2218/2218, remote-mobile 1841/1841, singing 341/341, speakers-sound 1643/1643, translation-market 2277/2277, tv-epg 351/351 (10,677)",
+      "GPT-6.2 Astra": "tv-scan 1591/1591, tv-teletext 1333/1333, tv-timeshift 722/722, tv-tune 3341/3341, tv-web-tv 564/564, worker 3628/3628 (11,179)"
+    },
+    "campaign_summary_doc": "docs/portable-next/PILOT-LINE-SUMMARY.md - the consolidated owner-facing record: what the line is (27 Rust pilots, not an installable release), the seven verification levels and their all-green status, what the campaign found and fixed (~21,000 divergences in four waves, every one repaired and re-verified), the two probe-harness bugs that produced false mismatches and the two crates they exonerated, the four boundaries that are NOT proven (full runtime parity/HOLD, channel-handoff's zero fresh-input coverage, the lone-surrogate substitution, tv-tune's 17 pyo3 argument-binding refusals), the unchanged registry position (30.51% = 18.0/59) and where every piece of evidence lives",
+    "line_status": "with this pass the pilot line stands on: 27/27 gates 20/20 over 49,629 recorded cases (twice: CP169 and now CP171, after the repairs); the container sweeps, the plain built-in fuzz on fresh seeds, the validated full-pool replays and the 2,154,612-comparison deep-substitution probe all clean; and the three documented boundaries stated in the summary rather than hidden"
+  },
+  "pairing": {
+    "writers": "nvidia/z-ai/glm-5.3-flash (gate sweep A), nvidia/stepfun-ai/step-5-preview (gate sweep B), nvidia/nvidia/nemotron-3-ultra-550b-a55b (gate sweep C), openai/gpt-6.2-astra (gate sweep D), coordinator (the summary document and the recomputation of every lane's totals)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 plus the coordinator's arithmetic check across the four lanes"
+  },
+  "tests": {
+    "runner": "the four gate lanes plus the coordinator's recomputation",
+    "result": "27/27 gates exit 0, 20 pass, no FAIL; 49,629 recorded cases matched, matching the port map's total exactly",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

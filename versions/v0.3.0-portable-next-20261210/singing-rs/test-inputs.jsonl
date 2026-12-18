@@ -1,0 +1,315 @@
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": []}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": false, "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": true, "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": null, "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "", "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": [], "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": {"$float": "1.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": false}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": true}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": null}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": 0}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": 1}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": ""}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": "yes"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": "0"}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": []}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": {}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": {"$float": "0.0"}}}
+{"fn": "ffmpeg_audio_filter", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": false, "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true, "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": null, "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0, "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 1, "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "", "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes", "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "0", "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": [], "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {}, "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "0.0"}, "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": false}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": null}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": ""}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": "0"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": []}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": {}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": {"$float": "0.0"}}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": {"$float": "1.0"}, "music_transcription": {"$float": "1.0"}}}
+{"fn": "whisper_vad_settings", "args": []}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"music_transcription": true}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": "yes"}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"music_transcription": 1}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": 0}}
+{"fn": "whisper_vad_settings", "args": [], "kwargs": {"speech_priority": true}}

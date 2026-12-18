@@ -1,0 +1,80 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "record.unified",
+  "date": "2026-12-07",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "65371a6",
+  "head_at_finish": "65371a6",
+  "head_note": "the commit carrying this evidence records itself; 65371a6 is the verified head at evidence-write time, as in CP122/CP123",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP124",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/record_unified.py",
+      "portable/analysis/test_record_unified.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/record-unified-cp124-20261207.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "finding": "REAL IMPLEMENTATION, and the registry's own baseline anchor IS the implementation: source/installed-package/kaffeine_next/native_unified_recorder.h (blob 36b84f9486d48e73745eccd075ba9da8a06a0010, 483 lines, class TihuluUnifiedRecorder final : public QWidget at line 47), patched into the upstream Kaffeine tree by patch_upstream.py (blob e5de236e7c8fde637ea8d3264c6abd52a3d1d351), with the frozen companions README.md (blob 33f9224d48e3a01d2f9acec864f02eda4eee6031) and UNIFIED_RECORDING.md (blob 0148a549864a271974e1a7de5a451b208f0c4186)",
+    "portable_contract": "the frozen unified-recorder decisions: the supported-input decision (an existing local file or an http/https URL with a host) and the live-DVB decision (a live view with a device); the start guard order (the busy refusal, the nothing-recordable refusal, the folder refusal, the DVB-active refusal, the FFmpeg-presence refusal, the destination-exists refusal and the FFmpeg-start refusal); the stop decision (the DVB toggle versus the FFmpeg q-newline finalize with its 4000/850 ms escalation), the destructor order (q-newline, 2200 ms, terminate, 600 ms, then the AI/mux kills) and the source-changed finalize; the capture-finished decisions (the non-zero exit report, the 8192-byte minimum file, the library add and the optional captions gate with its clean-exit condition); the AI-finished decisions (the failure preservation sentence, the SRT existence, the MKV-destination-exists refusal) and the mux-finished decisions (ready versus preserved-on-failure); the library decision (a zero-size file is skipped, deduplication, the prepend and the 500-path cap); the folder decision (the saved folder, the Movies location, the home fallback and the /TIHULU Recordings suffix) and the frozen constants (8192 bytes, 500 paths, 1000/12000/4000/850/2200/600/750/950/850 ms, the TIHULU- prefix, the yyyyMMdd-HHmmsszzz timestamp shape, the matroska container, the 160k audio bitrate, the en,de,tr targets and the three button/tooltip labels)",
+    "frozen_anchors": [
+      "source/installed-package/kaffeine_next/native_unified_recorder.h (blob 36b84f9486d48e73745eccd075ba9da8a06a0010, ref 7821769...: class 47, buttons/labels 59-73, elapsed connection 85-94, capture finished 100-127 (8192 guard 114), AI finished 128-158 (srt path 131, mux start 147, 750 ms start wait 157), mux finished 160-170 (addToLibrary 163, error tail right(210) 167), destructor 171-183 (never-abandon comment 172, q-newline write 174), recordingsFolder 185-193, supportedInput 195-201, refreshButton 210-213, startRecording guards 221-349 (busy 224-225, nothing-recordable 234, folder 282, DVB active 292, FFmpeg missing 310, destination exists 317, start failure 342), stopRecording 351-377 (q-newline 367, finalizing sentence 376), addToLibrary 378-387 (500-path cap 384), openLibrary captions gate 455-465)",
+      "source/installed-package/kaffeine_next/patch_upstream.py (blob e5de236e7c8fde637ea8d3264c6abd52a3d1d351: the reproducible patch provenance, upstream Kaffeine v2.0.19, PATHS and the transform guards)",
+      "source/installed-package/kaffeine_next/README.md (blob 33f9224d48e3a01d2f9acec864f02eda4eee6031: the ownership sentence 79 'upstream Kaffeine owns USB DVB device, discovery/scanning, EPG, favorites, DVR/timeshift, built-in Teletext and existing libVLC player.')",
+      "source/installed-package/kaffeine_next/UNIFIED_RECORDING.md (blob 0148a549864a271974e1a7de5a451b208f0c4186: the unified-recording design record)"
+    ],
+    "excluded_by_design": [
+      "the frozen FFmpeg/media-captions argument lists, the QProcess escalation timings as live waits and the Kaffeine recording-model toggle are quoted as frozen decisions and NEVER executed: no process is started, no file is written, no settings key is touched and no DVB device is opened here",
+      "QSettings, QStandardPaths, QFileDialog and the Kaffeine recording model are quoted as frozen decisions; the folder decision takes the saved value, the Movies location and the home path as plain arguments",
+      "the Qt dialogs and the native window are quoted as frozen constants (titles, labels, sentences) and never constructed",
+      "the CP119 tv.timeshift buffered-delay surface, the CP122 remote.mobile row and the CP115/CP116 tune/scan rows are separate rows and are not duplicated here"
+    ],
+    "deliberate_offline_boundaries": [
+      "no tuner, no /dev/dvb, no DVB device manager, no Qt, no dialog, no QProcess, no $HOME write, no recordings folder, no socket, no subprocess, no network",
+      "a URL is a plain string, an elapsed state is a plain mapping, an exit state is a plain integer, a library is a plain list and a refusal is a plain sentence",
+      "the frozen header is a C++ widget, so it cannot be executed here; its decisions are verified by verbatim line presence, positional guard-order checks and an arithmetic reference, and that limitation is stated instead of being papered over"
+    ],
+    "honesty_rules": [
+      "a DRM/DVD or an overlay capture is never claimed as recorded: the nothing-recordable guard refuses a non-live source that is neither supported nor playing",
+      "an unexpected stream failure never manufactures a complete AI export: a non-zero capture exit or an undersized file stops the pipeline before captions are offered",
+      "a destination that already exists is never overwritten, and the finalizer is never abandoned with a still-open container",
+      "an unknown state or request raises the frozen refusal; nothing is guessed"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (paired writer; the writer stream was cut again this round — the OpenCode chat stream ended without finish_reason — so the coordinator completed and verified the work itself)",
+    "writer_report": "incomplete: the writer's stream ended mid-round; the module (442 lines) and this test file were completed by the coordinator on the CP101-CP123 pattern",
+    "coordinator_writer_fix": "the coordinator finished portable/analysis/record_unified.py and wrote portable/analysis/test_record_unified.py; the only corrections this round were TEST-side and mine, not the module's: the ownership sentence is quoted from the frozen README (Real TV bullet), not from patch_upstream.py, and its wrapped prose is matched with whitespace normalization",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (unavailable again this round: model not available; no silent omission, the coordinator's independent verification is recorded below)",
+    "reviewer_note": "the paired reviewer model stayed unreachable for the whole round; the frozen anchor was read and verified by the coordinator instead"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_record_unified.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_record_unified.py: 32 tests",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_record_unified.py -q: 32 passed (also 32 passed with -W error::ResourceWarning, so no ResourceWarning is hidden); portable/run_tests.py portable/analysis: 1489 -> 1521 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the 767 UI tests and the bridge build; portable/preservation/guard.py --check: ok true",
+    "parity_method": "the frozen blob is a C++ header, so it cannot be executed here (no Qt, no FFmpeg, no DVB device): the frozen decisions are verified by VERBATIM line presence in the sha1-verified blob for every quoted constant and sentence (the wrapped README ownership sentence with whitespace normalization), plus POSITIONAL guard-order checks inside the frozen startRecording / destructor / finish handlers, plus an arithmetic reference for the caps and timers — and that limitation is stated in the test docstring instead of being papered over; the cited blob ids (recorder header, patch_upstream.py, README.md) are re-resolved from the frozen tree at 7821769... and must match"
+  },
+  "registry": {
+    "row": "record.unified",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP124: offline ports of the frozen unified-recorder decisions (input/live gates, start guard order, finalize/destructor, capture/AI/mux finish, library/folder) with the frozen C++ header",
+    "why_not_promoted": "a real recording against a real source, the real FFmpeg process and the owner recordings folder are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the registry baseline anchor is the located real implementation; the baseline DOC_ONLY label itself is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

@@ -1,0 +1,65 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.word.cues",
+  "date": "2026-12-04",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "073b874de38165e6eb8b15c351cbe0cd9983cfb0",
+  "head_at_finish": "073b874de38165e6eb8b15c351cbe0cd9983cfb0",
+  "autonomy": "isolated development worktree only; registry/evidence/checkpoint documentation only — no code change, no fixture, no flag flip, no git push by another agent, no merge, no install, no hardware, no models, no HOME/data, no settings change, no non-loopback traffic, no subagents, no autoplay",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP98",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/feature-preservation.json",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/word-cues-cp98-20261204.json",
+      "docs/portable-next/evidence/captions-latency-cp98-20261204.json"
+    ],
+    "unchanged_paths": [
+      "portable/**",
+      "source/**",
+      "installer/**",
+      "portable/preservation/**"
+    ],
+    "note": "CP98 is a second registry-accuracy pass. The word-level timing surface itself shipped under CP85 (commit recorded in evidence/word-cues-20261202.json) and was NOT re-implemented, modified or re-tested as new code here; this session only re-read the shipped sources and re-ran their existing tests against HEAD 073b874."
+  },
+  "surface": {
+    "shipped_commit_note": "the surface was introduced by the CP85 work recorded in docs/portable-next/evidence/word-cues-20261202.json; this pass re-verified it in the shipped files at HEAD 073b874",
+    "entrypoints": {
+      "portable/analysis/worker.py": "the explicit additive --word-times CLI flag (default OFF), Worker.word_times / WhisperCppBackend.word_times / FullFileSession.word_times (asks -ojf instead of -oj on the native whisper-cpp route only), and _segment_words() — the single strict per-word validator producing one bounded {start_ms,end_ms,text} triple on the SAME absolute media clock as its cue",
+      "portable/host/analysis.py": "AnalysisConfig.word_times (default False), validate_analysis_config(word_times=) enforcing native CPU only (bad_word_times / bad_device), build_worker_command(..., word_times=) appending --word-times ONLY on the explicit whole-file command, valid_word / valid_words host-side validation, and the FULLFILE_MAX_WORDS 32768 accumulated bound with the fail-closed too_many_words code"
+    },
+    "contract": [
+      "opt-in: without --word-times every response is the frozen shape byte for byte; no words key appears anywhere",
+      "native-only: --word-times on the faster-whisper backend or a cuda device fails closed before any spawn (bad_word_times / bad_device); nothing is silently switched",
+      "each word is one bounded triple start_ms/end_ms/text on the cue's own absolute media clock, re-verified host-side",
+      "strict: a mistyped, out-of-segment, overlapping, zero-duration or empty/marker word fails closed — offsets are never clamped, interpolated or reordered",
+      "bounded: MAX_WORDS 256 per response, MAX_WORDS_PER_SEGMENT 64, MAX_WORD_TEXT_BYTES 400 per word text, FULLFILE_MAX_WORDS 32768 accumulated; the remainder is dropped, never unbounded",
+      "windowed route untouched: the frozen windowed session protocol fails closed on an unknown response field, so the extension lives only on the host-parsed whole-file route",
+      "words never publish for a superseded session: the real-bridge host test test_full_file_word_times_never_arrive_after_a_stale_identity proves a stale identity publishes none"
+    ],
+    "stated_gap": "word grouping / karaoke pacing, speaker labels and Qwen forced alignment are NOT implemented; the frozen legacy surface is wider than this word-level timing SOURCE"
+  },
+  "tests": {
+    "runner": "python3 -B -m unittest (stdlib only; real child processes and generated tmp assets only, no model download and no owner model)",
+    "analysis_suite": {"command": "python3 -B -m unittest discover -s portable/analysis -p \"test_*.py\"", "tests": 172, "pass": 172, "fail": 0, "errors": 0, "skipped": 0, "duration_s": 3.976},
+    "word_level_worker_tests": {"command": "python3 -B -m unittest portable.analysis.test_worker -k WordLevel", "tests": 14, "pass": 14, "fail": 0},
+    "word_native_worker_tests": {"command": "python3 -B -m unittest portable.analysis.test_worker_native -k Word", "tests": 14, "pass": 14, "fail": 0},
+    "host_analysis_suite": {"command": "python3 -B -m unittest discover -s portable/host -p \"test_analysis.py\"", "tests": 103, "pass": 103, "fail": 0, "errors": 0, "skipped": 0, "duration_s": 24.054},
+    "host_word_tests": {"command": "python3 -B -m unittest portable.host.test_analysis -k word", "tests": 12, "pass": 12, "fail": 0},
+    "coverage_note": "word-level cue fields, the absolute media clock, per-segment containment, reordered/mistyped rejection, bounded counts and text, zero-duration and marker tokens, publication, stale identity, unsolicited words, unflagged output, full-size words and padded/oversized lines are covered by these existing tests at HEAD 073b874"
+  },
+  "registry": {
+    "row": "asr.word.cues",
+    "changed": true,
+    "status_before": "MISSING",
+    "status_after": "UNVERIFIED",
+    "reason_before": "CP85: word-level timing SOURCE implemented and tested; row stays MISSING because the locked fixture harness needs one data fixture per PARTIAL row",
+    "reason_after": "CP98: word-level timing ships and is tested on the explicit whole-file native CPU route (--word-times, bounded strictly validated words[] per cue); UNVERIFIED under the CP83 fixture rule",
+    "entrypoint_recorded": ["portable/analysis/worker.py", "portable/host/analysis.py"],
+    "evidence_recorded": ["portable/analysis/test_worker.py", "portable/analysis/test_worker_native.py", "portable/host/test_analysis.py", "docs/portable-next/evidence/word-cues-20261202.json", "docs/portable-next/evidence/word-cues-cp98-20261204.json"],
+    "unchanged_flags": "data_fixture_verified stays false; baseline_identity_verified and runtime_parity_verified stay false; no PARTIAL and no PRESERVED",
+    "why_not_promoted": "PARTIAL promotion requires exactly one data fixture per PARTIAL row inside portable/preservation/** plus a real owner-side acceptance; the owner's schema-evolution decision on whether verified fixtures stop counting as blockers is still pending (CP83), so MISSING -> UNVERIFIED is the whole of this pass"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; no fixture added, no flag flipped, blockers unchanged at 120"
+}

@@ -1,0 +1,88 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "playback.seek",
+  "purpose": "CP81 data fixture: the seek row persists nothing on either side; its baseline concern is stale-ASR invalidation, not data loss.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "none",
+    "store": null,
+    "keys": [],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+        "line": 36,
+        "match": "TihuluMediaPanel",
+        "note": "registry baseline anchor (class S) for this row"
+      }
+    ],
+    "negative_evidence": {
+      "path": "source/installed-package/kaffeine_next/native_media_panel.h",
+      "persistence_writes": [
+        {
+          "line": 67,
+          "key": "transcribeBeforeOpen"
+        },
+        {
+          "line": 413,
+          "key": "fileCacheMs"
+        }
+      ],
+      "note": "The COMPLETE enumeration of persistence writes in this anchor file (re-derived by the harness). Neither key stores a seek position, so no persisted seek surface exists; the baseline concern for this row is that seek must not re-authorize stale ASR results."
+    }
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/app.js",
+      "portable/bridge/src/lib.rs"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/app.js"
+        ]
+      },
+      {
+        "check": "no_rust_fs_writes",
+        "sources": [
+          "portable/bridge/src/lib.rs"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": null,
+    "session_state": {
+      "positionMs": 44000,
+      "positionEpoch": 3,
+      "note": "the candidate keeps a session position epoch so a seek invalidates pending analysis; nothing is persisted"
+    }
+  },
+  "coexistence": {
+    "claim": "No persisted seek state exists on either side, so no seek value can be lost or silently migrated.",
+    "procedure": [
+      "re-derive the persistence-write enumeration of the frozen anchor file and compare it with the fixture list",
+      "cross-check the candidate sources for storage APIs and filesystem writes",
+      "assert no legacy store exists to clobber"
+    ]
+  },
+  "rollback": {
+    "claim": "Nothing needs restoring because nothing is persisted on either side; the rollback is a verified no-op.",
+    "procedure": [
+      "materialize an empty test-owned store dir",
+      "replay the session-only seek state",
+      "assert the store dir is unchanged and the session state is discarded without any write"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the stale-ASR invalidation behaviour itself is a runtime property verified elsewhere (CP8/CP12/CP40/CP46 evidence); this fixture covers only the data-preservation surface",
+      "a negative claim is bounded by the harness re-derivation of the frozen write enumeration"
+    ]
+  }
+}

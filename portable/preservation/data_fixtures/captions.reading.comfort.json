@@ -1,0 +1,100 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "captions.reading.comfort",
+  "purpose": "CP81 data fixture: the legacy readable-pacing saved preference vs the session-only comfort controls of the candidate.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "qsettings",
+    "store": "QSettings(\"TIHULU\", \"KaffeineTVFileCaptionDefaults\")",
+    "keys": [
+      "readablePacing"
+    ],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/caption_timing.py",
+        "line": 52,
+        "match": "class CaptionConfig:",
+        "note": "registry baseline anchor (class D) for this row"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+        "line": 2141,
+        "match": "file_video_defaults = QSettings(\"TIHULU\", \"KaffeineTVFileCaptionDefaults\")",
+        "note": "the persisted file-caption defaults group"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/captions_overlay.py",
+        "line": 2150,
+        "match": "file_video_defaults.setValue(\"readablePacing\"",
+        "note": "grep-exact persisted write of the comfort default"
+      }
+    ],
+    "negative_evidence": null
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/index.html",
+      "portable/ui/app.js",
+      "portable/ui/state.js"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/index.html",
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": {
+      "format": "qsettings-ini",
+      "file": "synthetic-file-caption-defaults.conf",
+      "groups": {
+        "KaffeineTVFileCaptionDefaults": {
+          "readablePacing": true,
+          "syntheticMarker": "synthetic-comfort-marker"
+        }
+      }
+    },
+    "session_state": {
+      "readingComfort": {
+        "fontScale": 125,
+        "weight": 700,
+        "maxWidthPercent": 60,
+        "lineSpacing": 1.5,
+        "applied": false
+      },
+      "note": "CP79 pending/applied comfort state is in-memory and bounded"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate exposes no storage API, so the synthetic comfort-default store survives a candidate preview/cancel session byte-identically.",
+    "procedure": [
+      "materialize the synthetic defaults INI store in a test-owned temp dir and hash it",
+      "cross-check the candidate sources for browser storage APIs",
+      "re-hash the store after a no-op preview/cancel replay: identical"
+    ]
+  },
+  "rollback": {
+    "claim": "Restoring the synthetic defaults store from its backup reproduces the original bytes exactly.",
+    "procedure": [
+      "copy the synthetic store to a test-owned backup file",
+      "discard the in-memory comfort state",
+      "restore the backup over the store and assert byte-identity with the original hash"
+    ]
+  },
+  "verified_outcome": true,
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate does not IMPORT readablePacing; comfort persistence stays unimplemented (recorded in the PARTIAL candidate reason)",
+      "the legacy comfort row also carries stable-hold/speech-priority behaviour that the candidate does not implement"
+    ]
+  }
+}

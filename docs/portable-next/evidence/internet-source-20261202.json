@@ -1,0 +1,143 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "playback.internet",
+  "date": "2026-12-02",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "3583d1e9b764f358bd8ec41e59ce64cdb9897524",
+  "head_at_finish": "3583d1e9b764f358bd8ec41e59ce64cdb9897524",
+  "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no model download, no non-loopback traffic, no subagents",
+  "scope": "portable/ui/{index.html, app.js, state.js, media-audio.js (UNCHANGED)} + portable/ui/internet-source.test.js + docs/portable-next/{CHECKPOINTS.md, feature-preservation.json, evidence/internet-source-20261202.json}. No host, server, bridge, Rust, Qt, shell, installer, packaging or registry code was touched; no other doc was written.",
+  "frozen_legacy_reference": {
+    "repo_snapshot": "7821769eb7aed576dd426ec18ffce3696d93a00d (stable-first-local-2026-11-12, frozen baseline)",
+    "feature_baseline_row": "FEATURE-PRESERVATION-BASELINE.md §3.1 playback.internet — Internet TV/IPTV and Internet radio playback (user-requested catalogs)",
+    "native_web_tv_dialog.h:72-91": "TihuluWebTvDialog: a direct LineEdit 'Or paste an HTTP(S) TV / HLS / MPEG-TS stream URL' plus 'Play selected / URL'",
+    "native_web_tv_dialog.h:179-186": "playUrl(): QUrl::fromUserInput(address.trimmed()), refusing an invalid URL, an empty host and any scheme other than http/https — the typed-URL path this port implements",
+    "browser_port_boundary": "the typed-URL half is ported; the legacy CATALOG download (iptv-org M3U, native_web_tv_dialog.h discover()) is NOT: this prototype performs no third-party network request, so an Internet source is always an owner-typed URL"
+  },
+  "implementation": {
+    "state.js": "pure sanitizer + SESSION-ONLY bounded registry. sanitizeInternetUrl(): http/https ONLY (javascript:, data:, file:, blob:, ws:, ftp: refused before anything else), NO credentials (userinfo refused, never cleaned), host/path/length bounds (MAX_INTERNET_URL_CHARS 2048, MAX_INTERNET_HOST_CHARS 253, MAX_INTERNET_PATH_CHARS 1024, port 1-65535), private/loopback/link-local/CGNAT/multicast/reserved IPv4 and IPv6 (including fc00::/7 and IPv4-mapped private literals) plus .local/.lan/.internal/localhost-style names refused, one trailing FQDN dot dropped, fragment dropped, scheme/host lowercased. addInternetSource() records at most MAX_INTERNET_SOURCES 8 entries (oldest dropped, a re-add replaces its entry) in state.internet.sources and never touches the media, the playback state or the transport; removeInternetSource()/clearInternetSources() are exact-bounds and never unload media; resetState() starts empty. Every denial is a stated code from InternetUrlError, mapped by INTERNET_ERROR_LABEL_KEYS to a catalog message.",
+    "app.js": "the shipped panel (#internet-source-panel) gained the visible session list, its delegated row click (reload through the SHARED paused loader / remove from the session) and the updateInternetSources() state mirror; the add button and the Enter key are the only two entry points; loadInternetSourcePaused() is the EXISTING source-change integration (enableTransportControls(false), ++sourceLoadToken token guard, userStopping=false, await stopAnalysisForSourceChange(), setExternalMediaSourcePaused(url) + videoPlayer.src/load()) — it never calls play(); STATIC_LABELS re-reads every new label from the en/tr/de catalog.",
+    "index.html": "one panel after the visible playlist: a label + text input (aria-label, placeholder) + Add Internet Source button, the session list <ol>, the honest status line and a limitation notice; no new CSS class and no stylesheet change (reuses .playlist-panel/.playlist-header/.playlist-items/.secondary-btn/.asr-status/.limitation-notice).",
+    "media-audio.js": "UNCHANGED — the element-local volume/mute control (CP62) is still the single audio owner and knows nothing about Internet sources."
+  },
+  "bounds_invalid_value_safe": {
+    "examples": [
+      "javascript:, data: and file: URLs are refused with bad_scheme before anything else",
+      "https://user:pass@example.com/live.mpd and https://token@cdn.example.com/stream.mp4 are refused with credentials",
+      "http://127.0.0.1/x, http://10.1.2.3/x, http://192.168.0.5/x, http://169.254.169.254/x, http://100.64.0.1/x, http://0.0.0.0/x, http://224.0.0.1/x and http://255.255.255.255/x are refused with private_host",
+      "http://[::1]/x, http://[::]/x, http://[fe80::1]/x, http://[fc00::1]/x, http://[fd12:3456::1]/x, http://[ff02::1]/x and http://[::ffff:10.0.0.1]/x are refused with private_host",
+      "http://localhost/x, http://media.local/x, http://server.lan/x, http://intranet/x, http://example..com/x and http://foo.123/x are refused with bad_host or private_host",
+      "only port 0 is bad_port: new URL() REFUSES a non-numeric or greater-than-65535 port (a TypeError), so 65536, 99999 and 'abc' are invalid_url, and a padded port the parser normalizes away (':00000000000000000080') is accepted exactly as the element loads it",
+      "a URL over 2048 chars, a host over 253 chars or a path+query over 1024 chars is refused with its own stated code",
+      "control characters, an empty/whitespace entry and a non-string value are refused (not_a_string / empty / invalid_url)",
+      "a denial records NOTHING: state.internet.sources stays empty"
+    ]
+  },
+  "session_only": {
+    "storage": "no file, no localStorage/sessionStorage/indexedDB, no cookie, no HOME path; state.internet is in-memory and resetState() clears it",
+    "bound": "MAX_INTERNET_SOURCES = 8 entries, oldest dropped first; a re-added URL replaces its entry instead of duplicating it",
+    "visibility": "the loaded row is DERIVED from state.media.src at render time, never remembered, so a row can never claim to be current after another source replaced it"
+  },
+  "no_autoplay": {
+    "claim": "the add and the row reload only LOAD the source; the transport Play stays the single explicit user action that starts sound",
+    "assertion": "elements.videoPlayer.play() remains exactly ONE call site in app.js (the toggle), asserted by the shipped guards and by internet-source.test.js",
+    "state": "loadInternetSourcePaused() uses setExternalMediaSourcePaused (the PAUSED loader); the autoplay-claiming setExternalMediaSource() is never called by the shipped code"
+  },
+  "integration_unchanged": {
+    "asr_translation": "the shipped stopAnalysisForSourceChange(), invalidatePendingAnalysisResponse(), invalidatePendingTranslationResponse() and analysis.fullfileInvalidate() are only CALLED; no analysis, translation, caption or cue logic was edited, and no ASR/whole-file route is opened for an Internet source",
+    "volume_mute": "media-audio.js is byte-identical (node --check OK, no internet/https reference in it); enableTransportControls(false) before the load and enableTransportControls(true) on loadedmetadata are the shipped gates",
+    "stop": "the user Stop transaction (stopPlayback, pause + rewind + STOPPED + caption cancel) is untouched; the Internet path never pauses, rewinds or unloads anything itself",
+    "source_invalidation": "the ++sourceLoadToken reentrancy guard and the await-boundary abandonment are the same shipped mechanism the file and configured paths use; ASR/translation start stays gated on a host-served configured media, which an Internet source never is"
+  },
+  "honest_errors": "every denial code has a stated en/tr/de catalog message; the status line states the code-specific reason (never a silent failure), and an unknown code falls back to the explicit 'refused' message",
+  "csp_note": "the page ships no Content-Security-Policy: where a stricter page policy blocks a remote media source, the element error path reports the real MediaError code through the shipped error.network / error.unsupported / error.decode messages — no failure is hidden",
+  "tests": {
+    "runner": "node --test (browser-less contract/state tests only, node:test + node:assert)",
+    "baseline": {
+      "command": "node --test *.test.js",
+      "tests": 581,
+      "suites": 113,
+      "pass": 578,
+      "fail": 3,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "note": "the 3 failures were the prior session's unfinished tr/de catalog rows for the SAME feature (state.js already carried the sanitizer and the English strings)"
+    },
+    "final": {
+      "command": "node --test *.test.js",
+      "tests": 633,
+      "suites": 120,
+      "pass": 633,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 403
+    },
+    "new_module": {
+      "command": "node --test internet-source.test.js",
+      "tests": 52,
+      "suites": 7,
+      "pass": 52,
+      "fail": 0,
+      "note": "sanitizer bounds and paths, the session registry and its bound, the derived current row, the wiring guards, the unchanged integration and the honest error codes — all read from the SHIPPED state.js/app.js/index.html sources, no monkey-patched copy"
+    },
+    "per_module_syntax": "node --check run independently for state.js, app.js, media-audio.js, bridge-client.js, analysis-client.js, analysis-adapter.js and internet-source.test.js: all OK",
+    "warnings": "no ResourceWarnings; the only warnings are the two pre-existing fullfile MockTimers ExperimentalWarnings recorded in the CP78 evidence, normal process exit",
+    "end_to_end_smoke": null,
+    "smoke_note": "no browser was driven; the network source loading is contract-tested only. Real stream playback, the element's own CSP/mixed-content behaviour and Qt/native acceptance are NOT claimed."
+  },
+  "changed_paths": [
+    "portable/ui/state.js",
+    "portable/ui/app.js",
+    "portable/ui/index.html",
+    "portable/ui/internet-source.test.js (new)",
+    "docs/portable-next/CHECKPOINTS.md",
+    "docs/portable-next/feature-preservation.json",
+    "docs/portable-next/evidence/internet-source-20261202.json (new)"
+  ],
+  "unchanged_paths": [
+    "portable/ui/media-audio.js",
+    "portable/ui/styles.css",
+    "portable/ui/system-font.css",
+    "portable/ui/bridge-client.js",
+    "portable/ui/analysis-client.js",
+    "portable/ui/analysis-adapter.js",
+    "portable/ui/*.test.js (all other suites)",
+    "portable/host/**",
+    "portable/bridge/**",
+    "source/**",
+    "installer/**",
+    "packaging/**",
+    "tools/**"
+  ],
+  "defects_fixed": [
+    "privateIPv6Verdict matched prefixes as STRINGS, so the rest of fe80::/10 (fe90-fef0), fec0::/10 site-local, the rest of ff00::/8 and every private IPv4 EMBEDDED in an IPv6 literal ('::127.0.0.1', '0::1', '::ffff:10.0.0.1' normalized to hex, '64:ff9b::10.0.0.1' NAT64) were accepted as public; the literal is now expanded to its 8 sixteen-bit groups and every prefix is tested as a value",
+    "the port was read from the TYPED authority because the code claimed the WHATWG parser 'silently drops' a bad port; it does not — new URL() throws — so ':65536' and ':abc' now return invalid_url, the port is read only from the PARSED authority, and bad_port is reserved for port 0 (a port the parser keeps but that is never dialable)",
+    "a partially written group is classified by the ADDRESS it denotes ('fd' is the group 0x00fd, which is NOT fc00::/7, and stays public), documented and asserted so the range test is a verdict rather than a guess",
+    "the two prior-session wiring guards sliced before the status call and read comments as code; both slices now cover the whole shipped handler (comments stripped)"
+  ],
+  "registry": {
+    "status_changed": true,
+    "feature": "playback.internet",
+    "from": "MISSING",
+    "to": "PARTIAL",
+    "data_fixture_verified": false,
+    "guard_command": "python3 -B portable/preservation/guard.py --check",
+    "guard_result": "ok:true with candidate PARTIAL 16->17, MISSING 39->38; blockers unchanged; release HOLD"
+  },
+  "limitations": [
+    "browser-less contract/state tests only: no element ever opened a real network stream during this change",
+    "the legacy station catalog (iptv-org M3U), favorites persistence (QSettings) and Qt/native acceptance are NOT implemented and NOT claimed",
+    "the source is loaded PAUSED; a blocked, geo-restricted or offline stream still surfaces through the element's own error codes",
+    "a page with a stricter Content-Security-Policy than the shipped prototype may refuse a remote media source; the failure is reported, not hidden",
+    "registry row is PARTIAL, not PRESERVED: no data fixture verified; final independent review and CI remain separate gates; installation, merge and release stay HOLD"
+  ],
+  "coordinator_notes": [
+    "The worktree carried an unfinished implementation of THIS feature (a sanitizer and the English strings in state.js) plus its own tests when the session began; they were completed, not rewritten. A delayed flush of the prior session's buffered writes then landed inside this session and briefly produced a SECOND panel with duplicate element ids; the two were consolidated into ONE shipped implementation (the ids and wiring the prior tests assert) and the required visible session list was added on top.",
+    "No git add/commit/push was performed; the change is left staged only in the working tree as uncommitted edits.",
+    "SINGLE-WRITER RE-WORK (independent verification pass, same uncommitted tree): the shipped behaviors above were RE-TESTED against ground truth instead of the prior expectations. Two prior claims were FALSE and were corrected: (a) the port had been validated from the typed text on the belief that the WHATWG parser silently drops it — it does not (new URL throws for non-numeric/>65535), so the pre-parse hack was removed and the sanitizer now reports invalid_url for those, with bad_port reserved for port 0; (b) the IPv6 verdict matched prefixes as strings, which left the fe80::/10 remainder, fec0::/10, the ff00::/8 remainder and embedded private IPv4 (::/96, ::ffff:0:0/96, 64:ff9b::/96) accepted — the literal is now expanded to eight 16-bit groups and masked by value. A 47-literal old-vs-new diff confirmed 10 additional private hosts refused and NO public host newly refused. Test counts grew 629 -> 633 (52 in internet-source.test.js) with the corrected expectations and the new coverage; no public IPv6 or IPv4 host changed its verdict."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "unit": "tv_timeshift.py",
+  "files": 1,
+  "fingerprint": "13ba5e5ceac14c3f",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 722,
+  "cases_hash": "016c5b95cc57c556",
+  "coverage": {
+    "lines": 93,
+    "reached": 93,
+    "files": [
+      {
+        "file": "tv_timeshift.py",
+        "lines": 93,
+        "reached": 93,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 722,
+  "dropped": 0,
+  "inapplicable": 0
+}

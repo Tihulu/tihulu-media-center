@@ -1,0 +1,89 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "media.audio.track",
+  "purpose": "CP81 data fixture attempt: the baseline claim 'per-channel audio preference is persisted' has NO located persisted store in the frozen source, so this row stays unverified.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "none",
+    "store": null,
+    "keys": [],
+    "anchors": [
+      {
+        "path": "source/installed-package/kaffeine_next/track_preferences.py",
+        "line": 25,
+        "match": "def recommended_track(tracks, preferred",
+        "note": "registry baseline anchor (class S) for this row"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/caption_timing.py",
+        "line": 60,
+        "match": "audio_pid: int | None = None",
+        "note": "the located audio-PID surface is a per-clip CaptionConfig field, not a persisted store"
+      },
+      {
+        "path": "source/installed-package/kaffeine_next/caption_timing.py",
+        "line": 61,
+        "match": "audio_language: str | None = None",
+        "note": "same: a runtime option field"
+      }
+    ],
+    "negative_evidence": {
+      "path": "source/installed-package/kaffeine_next/track_preferences.py",
+      "persistence_writes": [],
+      "note": "The COMPLETE enumeration of persistence writes in the anchor implementation file is EMPTY: the recommended_track() helper is a pure preference rule with no store. The exhaustive QSettings write set of the whole frozen tree contains no audio-preference key."
+    }
+  },
+  "candidate": {
+    "status": "session-only",
+    "sources": [
+      "portable/ui/app.js",
+      "portable/ui/state.js"
+    ],
+    "claims": [
+      {
+        "check": "no_browser_storage",
+        "sources": [
+          "portable/ui/app.js",
+          "portable/ui/state.js"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it.",
+    "legacy_store": null,
+    "session_state": {
+      "audioTracks": [
+        "synthetic-track-1",
+        "synthetic-track-2"
+      ],
+      "enabledTrack": "synthetic-track-2",
+      "note": "CP77 session-only selector state"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate is session-only (verified), but NO legacy persisted surface was located for this row, so coexistence of a persisted per-channel audio preference cannot be demonstrated either way.",
+    "procedure": [
+      "re-derive the persistence-write enumeration of the anchor implementation file (empty) and confirm the frozen tree has no audio-preference key",
+      "cross-check the candidate sources for browser storage APIs (session-only verified)",
+      "record that the data-preservation question for this row is OPEN, not satisfied"
+    ]
+  },
+  "rollback": {
+    "claim": "No rollback can be replayed against an unlocated store; the honest fixture therefore verifies nothing and claims nothing.",
+    "procedure": [
+      "materialize an empty test-owned store dir",
+      "assert no legacy store exists to restore"
+    ]
+  },
+  "verified_outcome": false,
+  "blocker_reason": "legacy_persisted_surface_unlocated: the baseline documentation claims a persisted per-channel audio preference, but the exhaustive write enumeration of the anchor file is empty and the only located audio surface is a per-clip runtime option (caption_timing.py:60-61). A data fixture cannot verify an unlocated store, so the registry flag stays false.",
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness (frozen anchors + candidate cross-check) plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate session-only behaviour IS verified by this harness; the row stays false because the LEGACY side could not be located",
+      "locating the store needs a frozen-source review or an owner-authorized export; neither is assumed here"
+    ]
+  }
+}

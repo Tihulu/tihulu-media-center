@@ -1,0 +1,75 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "radio.dab",
+  "date": "2026-12-05",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "7e82730",
+  "head_at_finish": "7e82730",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation by the writer",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP109",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/dab_radio.py",
+      "portable/analysis/test_dab_radio.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/radio-dab-cp109-20261205.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "contract": "offline candidate surface: the frozen read-only DAB bridge to an already-running welle-cli receiver — the label selection order and whitespace collapse, the service-id and decoder-time shapes, the channel preset regex and degradation, the local-endpoint allow-list, the mux-JSON refusals and derived per-service rows, and the archive plan with its frozen conditions and bounds",
+    "frozen_anchors": [
+      "source/installed-package/textcenter/dab_bridge.py (blob fa4aeb204333668f753f64608c1724b30a37258a, registry anchor line 1)",
+      "source/installed-package/textcenter/core.py (clean_text, utc_now)",
+      "source/installed-package/textcenter/media.py (MAX_IMAGE, the validated slide format)"
+    ],
+    "deliberate_offline_boundaries": [
+      "the HTTP half of _local_get (the proxy-disabling opener, the redirect refusal, the 1.3 s timeout, the non-200 and unreachable refusals, the bounded read) is quoted, never performed",
+      "the refresh fetcher calls, the store.import_data write, the MediaStore.save write (PNG/JPEG validation, the SQL insert, the retention bound) and the saved_mot_images counter belong to the live caller",
+      "no welle-cli process, no SDR, no /dev node, no 127.0.0.1:7979 connection, no archive write, no HOME"
+    ],
+    "honesty_rules": [
+      "an unknown-channel name is displayed as UNKNOWN, never archived with a fabricated frequency, and raises the frozen archive notice",
+      "a boot-uptime clock or any non-window value is never archived as a receive time",
+      "a response shorter than the frozen 40-byte floor is never a slide",
+      "Journaline stays unimplemented, exactly as in the frozen anchor"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (subagent ses_dba346c31ffejeGpWEesg6z8L6)",
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (launch failed with 'model not available')",
+    "interruption_log": "the writer subagent's stream terminated again ('OpenAI Chat stream ended without finish_reason') after producing the complete 444-line implementation; the coordinator wrote the test suite itself, following the CP101-CP108 pattern"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_dab_radio.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_dab_radio.py: 50 tests (contract, frozen-parity and honesty layers)",
+    "parity_method": "the three frozen blobs are written into a test-owned textcenter package directory and imported as textcenter.<name>, so the frozen relative imports resolve exactly as in the snapshot; the frozen parse_mux, _label, _safe_sid and _real_timestamp run directly on randomized synthetic input (a refusal is compared by its frozen message, because the frozen and candidate DABError classes are distinct types with the same base), and the frozen DABReader.refresh is executed verbatim against synthetic fetchers and a recording store/media stand-in",
+    "parity_scope": "120 randomized mux documents (services, labels, times, software names, channels) compared exactly except the wall-clock checked_at field; the three private helpers over 80 randomized values; the frozen refresh archive decision including the skipped short slide; the frozen quotes verified verbatim",
+    "coordinator_correction": "the channel regex is a SHAPE test (block 5-9 or 10-13 with an upper-case A-F letter): a well-formed but unpreset channel such as 9E keeps its name and only carries no frequency — the frozen behaviour was asserted as written, not as first assumed",
+    "analysis_suite": "764 tests OK (was 714 before this feature)",
+    "host_suite": "203 tests OK",
+    "ui_suite": "767 pass / 0 fail",
+    "check_py": "portable/check.py: passed true",
+    "guard_check": "python3 portable/preservation/guard.py --check: ok true, exit 0"
+  },
+  "registry": {
+    "row": "radio.dab",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP109: offline ports of the frozen read-only DAB bridge contracts (labels, sid/time shapes, channel presets, mux refusals, archive plan) with blob-imported and blob-executed parity tests",
+    "why_not_promoted": "the actual welle-cli receiver, the physical DAB reception and the archived library contents are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_status_unchanged": true
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

@@ -1,0 +1,60 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "asr.channel.handoff Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the channel-handoff surface proven byte-identical",
+  "date": "2026-12-11",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "f633c14",
+  "head_at_finish": "f633c14",
+  "head_note": "the commit carrying this evidence records itself; f633c14 (CP153) is the verified head at evidence-write time, as in CP122-CP153",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-11): the byte-identical Rust proof continues with parallel subagents; this pilot was executed by the GLM-5.3 Flash subagent lane and re-verified by the coordinator. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP154",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/channel-handoff-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-channel-handoff-cp154-20261211.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/channel_handoff.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the asr.channel.handoff surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own 47-test suite. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/channel_handoff.py's two module-level decisions (owner_marker_filename, parse_tune_marker) is byte-identical on all 90 recorded cases, error messages included",
+    "unit": "portable/analysis/channel_handoff.py (the frozen decision surface: the private socket-name contract and the tune-marker parsing)",
+    "crate": "channel-handoff-rs under versions/v0.3.0-portable-next-20261210 (228 lines of Rust for 242 counted Python lines, 0.9x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOLCHAIN=1.97; recorded from the unit's own 47-test suite plus the generator (90 cases; the scaffold's signatures were already correct — untyped single params — so no lib.rs edits and no bind_args were needed)",
+    "coverage_note": "28 of 73 original lines (38%); the remainder is the ChannelHandoff class body, which the bridge keeps in Python by design (its own scoping)",
+    "semantics_fixed_this_round": [
+      "the frozen `\\Z`-anchored socket/payload regexes: the Rust regex crate's `\\A…\\z` is exactly Python's fullmatch + `\\Z`, and the two frozen constant patterns are compiled in the INFALLIBLE-excused positions the original also treats as impossible",
+      "pathlib name / is_absolute parsing: empty parts and standalone dots are dropped, `..` is kept",
+      "the interpreter's exact TypeError spellings for `Path()` (\"…not '<type>'\") and for a str against the bytes pattern / non-str-non-bytes payloads",
+      "int() with arbitrary precision: a value that fits i64 crosses as a JSON int, a larger one as the recorder's {\"$int\": …} marker",
+      "the frozen bounds in the frozen guard order, and marker-faithful type dispatch ($path, $bytes, $tuple, $int, $num, $utf16/$codepoints mirroring the bridge's decode guards)"
+    ],
+    "not_claimed": [
+      "no tuner, no socket, no DVB device, no file system, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/z-ai/glm-5.3-flash (subagent lane: port.rs, gate-driven iteration)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator independently re-ran the gate from versions/v0.3.0-portable-next-20261210 (exit 0, 20 of 20 checks) after the subagent finished"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate channel-handoff-rs from versions/v0.3.0-portable-next-20261210 (coordinator re-verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (none), runtime, spawns, tests, error cases, panics (2 excused via INFALLIBLE for compiling the two frozen constant patterns), build, recording (90 cases unchanged), coverage 28 of 73 original lines (38%; the class body stays in Python), api (both exports), behavior 90/90, held-out: every generated input was already in the recording, 0 mismatches across the fuzz rounds (seeds 228847812, 7)",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): asr.channel.handoff keeps its UNVERIFIED row with data_fixture_verified false; this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

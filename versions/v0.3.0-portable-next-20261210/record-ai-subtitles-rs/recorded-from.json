@@ -1,0 +1,27 @@
+{
+  "unit": "record_ai_subtitles.py",
+  "files": 1,
+  "fingerprint": "82a3951937253e86",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 908,
+  "cases_hash": "808a078bd6605141",
+  "coverage": {
+    "lines": 235,
+    "reached": 218,
+    "files": [
+      {
+        "file": "record_ai_subtitles.py",
+        "lines": 235,
+        "reached": 218,
+        "missed": "472-474, 516-528, 786"
+      }
+    ]
+  },
+  "generated": 908,
+  "dropped": 0,
+  "inapplicable": 0
+}

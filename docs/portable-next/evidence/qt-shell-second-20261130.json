@@ -1,0 +1,19 @@
+{
+  "scope": "Second actual Linux QtWebEngine synthetic-media smoke, no inference",
+  "shell_unit_tests": 36,
+  "exit_code": 5,
+  "report": {
+    "loaded": true,
+    "wall_seconds": 11.553,
+    "media_duration": 0.0,
+    "play": false,
+    "seek": false,
+    "paused": false,
+    "navigation_denied": false,
+    "network_denied": false,
+    "closed_owned_host": true,
+    "ok": false
+  },
+  "passed": false,
+  "note": "UI load and owned-host cleanup confirmed; media and denial probes remain unconfirmed"
+}

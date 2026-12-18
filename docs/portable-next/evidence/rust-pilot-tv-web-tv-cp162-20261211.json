@@ -1,0 +1,66 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "tv.web.tv Rust pilot (rust-anything 5.2.0, pyo3): the ported frozen decision half of the tv-web-tv surface proven byte-identical",
+  "date": "2026-12-11",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "e62242a",
+  "head_at_finish": "e62242a",
+  "head_note": "the commit carrying this evidence records itself; e62242a (CP161) is the verified head at evidence-write time, as in CP122-CP161",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin glm 5.3ler ve nemotron550bler ve step 5 preview lerle, GPT 6.2 Astra larla' (2026-12-11): the byte-identical Rust proof continues with parallel subagents. This lane was written by the GLM-5.3 Flash subagent (bridge, recording, the full port — its diff was already exact at 564/564), whose provider died to HTTP 429 while polishing the gate; the coordinator finished the gate work (three mechanical findings) and re-verified from the version directory. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP162",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/tv-web-tv-rs/**",
+      "portable/analysis/rust/audit.jsonl",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/rust-pilot-tv-web-tv-cp162-20261211.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/tv_web_tv.py",
+      "portable/** (outside the new rust pilot)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**"
+    ],
+    "note": "the Python port of the tv.web.tv surface is untouched; the pilot is an additional Rust port of the same frozen decision half, recorded with --messages (error text compared) plus the unit's own tests. The crate lives under the version directory the owner opened in CP140, with its rust-anything.json root corrected and re-verified from that location. Build artifacts (target/, the abi3 .so) stay gitignored"
+  },
+  "surface": {
+    "finding": "RUST PILOT PASSES EVERY GATE: the Rust port of portable/analysis/tv_web_tv.py (11 exported functions) is byte-identical on all 564 recorded cases, error messages included",
+    "unit": "portable/analysis/tv_web_tv.py (the frozen decision surface: the region gate, the catalog path/URL derivation, the download acceptability, the playlist parse and the favorite-toggle decisions)",
+    "crate": "tv-web-tv-rs under versions/v0.3.0-portable-next-20261210 (701 lines of Rust for 236 counted Python lines, 3.0x)",
+    "toolchain": "rust-anything 5.2.0 with RUSTUP_TOOTCHAIN=1.97; recorded with --messages plus the unit's own tests (564 cases)",
+    "gate_work_finished_by_the_coordinator": [
+      "removed an unused `Map` import (clippy -D unused-imports)",
+      "an unused `FROZEN_REF` constant now carries the `#[allow(dead_code)]` the other pilots' reference constants carry (the frozen-ref provenance documentation)",
+      "`code.chars().all(|c| ('a'..='z').contains(&c))` restated as `c.is_ascii_lowercase()` (clippy manual_is_ascii_check)",
+      "the `#EXTINF` prefix slice restated as `line.strip_prefix(EXTINF_PREFIX)` (clippy manual_strip)"
+    ],
+    "coverage_note": "107 of 107 original lines (100%)",
+    "literals_note": "no recorded values written into the port",
+    "semantics_fixed_this_round": [
+      "the recorder's special-float encoding {\"$num\": NaN|Infinity|-Infinity|-0} honoured through truthiness, type_name, str(), the comparisons and int()",
+      "the interpreter's str()/repr() spellings (the quote choice and escapes) and int()'s string/bytes/float rules, so a substituted value prints exactly as the frozen .arg()/format would print it",
+      "the strict `type(x) is int/bool/str` checks, `==` across int/float, `is not None` and the and/or short-circuit that keeps the guards in the frozen order",
+      "the frozen URL and path shapes ported clause for clause, and the playlist parse's frozen skip/prefix rules"
+    ],
+    "not_claimed": [
+      "no HTTP request, no $HOME write, no subprocess, no network, no install: the pilot proves the ported decision half computes identically, nothing about the installed application",
+      "the crate starts no program, loads no library and includes no file outside itself, as the gate's runtime/spawns checks assert"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/z-ai/glm-5.3-flash (subagent lane: bridge, recording, the port of the eleven decisions)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 (message-exact comparison via --messages), fixed and re-run by the coordinator from the version directory",
+    "coordinator_note": "the coordinator found the diff already exact (564/564), applied the four mechanical gate fixes, ran fmt, moved the crate under the version directory with the corrected root and re-verified the gate there"
+  },
+  "tests": {
+    "runner": "RUSTUP_TOOLCHAIN=1.97 rust-anything gate tv-web-tv-rs from versions/v0.3.0-portable-next-20261210 (coordinator verification)",
+    "result": "GATE PASSED (exit 0): fmt, clippy, cargo test, unsafe, lockfile, advisories, ported, size, literals (none), runtime, spawns, tests, error cases, panics, build, recording (564 cases unchanged), coverage 107 of 107 original lines (100%), api (all 11 exports), behavior 564/564, held-out 100 perturbed inputs (no fresh input remained outside the recording)",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped; guard.py --check ok (exit 0)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): tv.web.tv keeps its UNVERIFIED row with data_fixture_verified false (real streaming remains a separate owner-authorized acceptance gate); this pilot proves only that the ported decision half computes identically. The two global claims stay false, and the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

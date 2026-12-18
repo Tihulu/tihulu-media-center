@@ -1,0 +1,21 @@
+{
+  "scope": "Real browser, host, Rust, native CPU ASR and existing Argos en-to-tr package; generated 36-second fixture",
+  "mocked_backends": false,
+  "muted": true,
+  "recognized_original_and_translated_red": true,
+  "paused_seeks": [
+    {"position_seconds": 0, "chapter": "red", "both_old_texts_cleared": true, "translated_keyword_seen": true, "rust_state": "user_paused", "passed": true},
+    {"position_seconds": 12, "chapter": "green", "both_old_texts_cleared": true, "translated_keyword_seen": true, "rust_state": "user_paused", "passed": true},
+    {"position_seconds": 24, "chapter": "blue", "both_old_texts_cleared": true, "translated_keyword_seen": true, "rust_state": "user_paused", "passed": true}
+  ],
+  "translation_only_stop": {"disabled_translation": true, "cleared_translation": true, "asr_remained_enabled": true, "original_unchanged": true, "user_pause_preserved": true, "passed": true},
+  "continuous": {"ended": true, "eof": true, "original_chapters_seen": ["red", "green", "blue"], "translated_keywords_seen": ["kırmızı", "yeşil", "mavi"], "errors": [], "pause_resume_positions_seconds": [29.937, 30.017], "pause_free_claimed": false, "passed": true},
+  "post_eof_paused_seeks": [
+    {"position_seconds": 24, "both_texts_cleared": true, "translated_keyword_seen": true, "rust_state": "user_paused", "passed": true},
+    {"position_seconds": 0, "both_texts_cleared": true, "translated_keyword_seen": true, "rust_state": "user_paused", "passed": true}
+  ],
+  "live_appearance": {"font_before_px": 16, "original_font_after_px": 16, "translated_font_after_px": 16, "rust_identity_unchanged": true, "passed": false},
+  "asr_stop": {"asr_enabled": false, "translation_enabled": true, "both_overlays_empty": true, "user_pause_preserved": true, "passed": false},
+  "overall_passed": false,
+  "not_claimed": ["translation quality improvement", "audible A/V synchronization", "packaging", "Windows/macOS real inference", "pause-free playback"]
+}

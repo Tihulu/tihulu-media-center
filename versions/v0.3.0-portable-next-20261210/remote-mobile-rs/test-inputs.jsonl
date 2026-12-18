@@ -1,0 +1,93 @@
+{"fn": "caption_event", "args": [{"original": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "translations": {"de": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "en": "   ", "tr": 5, "fr": "bonjour", "es": "hola", "it": "ciao", "pt": "ola"}, "source": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss", "source_language": "llllllllllllllllllllllllllllllllllllllll"}, 3]}
+{"fn": "caption_event", "args": [{}, 5]}
+{"fn": "caption_event", "args": [["not", "a", "mapping"], 1]}
+{"fn": "caption_event", "args": [{"original": "hallo", "translations": {"de": "hallo"}}, 1]}
+{"fn": "caption_event", "args": [{"original": "Guten Tag zusammen", "translations": {"tr": "Günaydın", "en": "Hello"}, "source": "live_radio_asr"}, 1]}
+{"fn": "caption_history_bounded", "args": [[{"sequence": 0}, {"sequence": 1}, {"sequence": 2}, {"sequence": 3}, {"sequence": 4}, {"sequence": 5}, {"sequence": 6}, {"sequence": 7}, {"sequence": 8}, {"sequence": 9}, {"sequence": 10}, {"sequence": 11}, {"sequence": 12}, {"sequence": 13}, {"sequence": 14}, {"sequence": 15}, {"sequence": 16}, {"sequence": 17}, {"sequence": 18}, {"sequence": 19}, {"sequence": 20}, {"sequence": 21}, {"sequence": 22}, {"sequence": 23}, {"sequence": 24}, {"sequence": 25}, {"sequence": 26}, {"sequence": 27}, {"sequence": 28}, {"sequence": 29}, {"sequence": 30}, {"sequence": 31}, {"sequence": 32}, {"sequence": 33}, {"sequence": 34}, {"sequence": 35}, {"sequence": 36}, {"sequence": 37}, {"sequence": 38}, {"sequence": 39}]]}
+{"fn": "caption_history_bounded", "args": [[{"sequence": 0}, {"sequence": 1}, {"sequence": 2}]]}
+{"fn": "command_class", "args": ["sources"]}
+{"fn": "command_class", "args": ["player_target"]}
+{"fn": "command_class", "args": ["video"]}
+{"fn": "command_class", "args": ["set_desktop_caption_mode"]}
+{"fn": "command_class", "args": ["set_desktop_caption_offset"]}
+{"fn": "command_class", "args": ["set_desktop_tv_buffer"]}
+{"fn": "command_class", "args": ["desktop_subtitles_running"]}
+{"fn": "command_class", "args": ["play"]}
+{"fn": "command_class", "args": ["pause"]}
+{"fn": "command_class", "args": ["stop"]}
+{"fn": "command_class", "args": ["next"]}
+{"fn": "command_class", "args": ["previous"]}
+{"fn": "command_class", "args": ["volume"]}
+{"fn": "command_class", "args": ["tv_channel"]}
+{"fn": "command_class", "args": ["open_url"]}
+{"fn": "desktop_caption_gate", "args": ["set_desktop_caption_mode", {"mode": "asr"}, {"$object": "function", "attrs": {}}]}
+{"fn": "desktop_caption_gate", "args": ["set_desktop_caption_mode", {"mode": "nope"}, {"$object": "function", "attrs": {}}]}
+{"fn": "desktop_caption_gate", "args": ["set_desktop_caption_offset", {"offset_ms": 10001}, {"$object": "function", "attrs": {}}]}
+{"fn": "desktop_caption_gate", "args": ["set_desktop_caption_offset", {"offset_ms": "5"}, {"$object": "function", "attrs": {}}]}
+{"fn": "desktop_caption_gate", "args": ["set_desktop_tv_buffer", {"buffer_ms": 20001}, {"$object": "function", "attrs": {}}]}
+{"fn": "desktop_caption_gate", "args": ["set_desktop_tv_buffer", {"buffer_ms": -1}, {"$object": "function", "attrs": {}}]}
+{"fn": "desktop_caption_gate", "args": ["desktop_subtitles_running", {"running": "yes"}, {"$object": "function", "attrs": {}}]}
+{"fn": "desktop_caption_gate", "args": ["set_desktop_caption_mode", {"mode": "asr"}, null]}
+{"fn": "history_keeps", "args": [{"received_epoch_ms": 910001}, 1000000]}
+{"fn": "history_keeps", "args": [{"received_epoch_ms": 909999}, 1000000]}
+{"fn": "history_resets", "args": ["stopped"]}
+{"fn": "history_resets", "args": ["channel_changed"]}
+{"fn": "history_resets", "args": ["live_radio_asr"]}
+{"fn": "host_buffer_verified", "args": [{"requested_ms": 6000, "primed": true, "effective_ms": 3500}, 6000]}
+{"fn": "host_buffer_verified", "args": [{"requested_ms": 3000, "primed": true, "effective_ms": 3500}, 6000]}
+{"fn": "host_buffer_verified", "args": [{"requested_ms": 6000, "primed": false, "effective_ms": 3500}, 6000]}
+{"fn": "host_buffer_verified", "args": [null, 6000]}
+{"fn": "host_buffer_verified", "args": ["x", 6000]}
+{"fn": "host_buffer_verified", "args": [{"requested_ms": 6000, "primed": false, "effective_ms": 100}, 6000]}
+{"fn": "host_buffer_verified", "args": [{"requested_ms": 5000, "primed": true, "effective_ms": 100}, 6000]}
+{"fn": "is_live", "args": [null, 1000000000]}
+{"fn": "is_live", "args": [null, null]}
+{"fn": "is_live", "args": [100, 0]}
+{"fn": "is_live", "args": [100, 7.999]}
+{"fn": "is_live", "args": [100, 8]}
+{"fn": "is_live", "args": [null, 1]}
+{"fn": "is_live", "args": [100, null]}
+{"fn": "is_live", "args": [100, 1]}
+{"fn": "is_live", "args": [100, 9]}
+{"fn": "is_streaming", "args": [100, 1, true, true]}
+{"fn": "is_streaming", "args": [100, 1, true, false]}
+{"fn": "is_streaming", "args": [100, 1, false, true]}
+{"fn": "is_streaming", "args": [null, 1, true, true]}
+{"fn": "is_streaming", "args": [100, 9, true, true]}
+{"fn": "mobile_source", "args": ["dvb", false, false]}
+{"fn": "mobile_source", "args": ["captions", true, true]}
+{"fn": "mobile_source", "args": ["dvb", true, true]}
+{"fn": "mobile_source", "args": ["captions", false, false]}
+{"fn": "player_target_gate", "args": ["phone"]}
+{"fn": "player_target_gate", "args": ["host"]}
+{"fn": "player_target_gate", "args": ["both"]}
+{"fn": "player_target_gate", "args": [""]}
+{"fn": "player_target_gate", "args": ["all"]}
+{"fn": "player_target_gate", "args": [null]}
+{"fn": "player_target_gate", "args": [5]}
+{"fn": "remote_command_gate", "args": ["sources", {}]}
+{"fn": "remote_command_gate", "args": [null, {}]}
+{"fn": "remote_command_gate", "args": [5, {}]}
+{"fn": "remote_command_gate", "args": ["sources", null]}
+{"fn": "remote_command_gate", "args": ["sources", []]}
+{"fn": "remote_command_gate", "args": ["sources", "x"]}
+{"fn": "service_change_decision", "args": [100, 200]}
+{"fn": "service_change_decision", "args": [100, 100]}
+{"fn": "service_change_decision", "args": [null, null]}
+{"fn": "should_expire", "args": [100, 12]}
+{"fn": "should_expire", "args": [100, 30]}
+{"fn": "should_expire", "args": [100, 11.999]}
+{"fn": "should_expire", "args": [null, 30]}
+{"fn": "snapshot_answer", "args": [], "kwargs": {"seconds_since_packet": 1000000000, "streaming": false, "options": {"mode": "teletext", "source": "de", "targets": {"$tuple": ["tr"]}, "page": 150, "playback_delay_ms": 6000, "offset_ms": 250, "on_video": true}, "caption": {"original": "", "translated": "", "source": "none"}, "caption_timing": {}, "caption_events": [], "mode": "phone", "server_epoch_ms": 1796884177956}}
+{"fn": "snapshot_answer", "args": []}
+{"fn": "snapshot_answer", "args": [100, 1, true, {"mode": "teletext", "source": "de", "targets": {"$tuple": ["tr"]}, "page": 150, "playback_delay_ms": 6000, "offset_ms": 250, "on_video": true}, {"original": "hallo"}, {"x": 1}, [{"sequence": 1}], "both"]}
+{"fn": "video_enable_gates", "args": [true, 100, 1]}
+{"fn": "video_enable_gates", "args": [false, 100, 1]}
+{"fn": "video_enable_gates", "args": [true, null, 1]}
+{"fn": "video_enable_gates", "args": [true, 100, 8]}
+{"fn": "video_enabled_gate", "args": [true]}
+{"fn": "video_enabled_gate", "args": [false]}
+{"fn": "video_enabled_gate", "args": [null]}
+{"fn": "video_enabled_gate", "args": ["true"]}
+{"fn": "video_enabled_gate", "args": [1]}
+{"fn": "video_enabled_gate", "args": [0]}

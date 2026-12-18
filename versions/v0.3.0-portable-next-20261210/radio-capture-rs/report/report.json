@@ -1,0 +1,112 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:42:08Z",
+  "port": "036fac835d3d00f8",
+  "crate_name": "radio-capture-rs",
+  "unit": "radio_capture.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "validate_capture_budget",
+    "window_seconds",
+    "fresh_bytes",
+    "carry_bytes",
+    "is_short_read",
+    "reader_stops",
+    "compose_window",
+    "window_item",
+    "bounded_admission",
+    "window_limit_reached",
+    "next_returns_none"
+  ],
+  "cases": 1722,
+  "matched": 1722,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.232049015772001,
+  "bench": [
+    {
+      "fn": "validate_capture_budget",
+      "cases": 227,
+      "original_ns": 155.38210111662232,
+      "rust_ns": 365.14342707960805,
+      "speedup": 0.42553717140510416
+    },
+    {
+      "fn": "window_seconds",
+      "cases": 31,
+      "original_ns": 48.163061727581734,
+      "rust_ns": 83.21301672756961,
+      "speedup": 0.5787924007762196
+    },
+    {
+      "fn": "fresh_bytes",
+      "cases": 91,
+      "original_ns": 187.94230393430647,
+      "rust_ns": 551.697349837544,
+      "speedup": 0.34066196618426575
+    },
+    {
+      "fn": "carry_bytes",
+      "cases": 13,
+      "original_ns": 152.93887201495912,
+      "rust_ns": 398.8617091725433,
+      "speedup": 0.38343834090326123
+    },
+    {
+      "fn": "is_short_read",
+      "cases": 95,
+      "original_ns": 232.8307688732035,
+      "rust_ns": 527.168041726889,
+      "speedup": 0.4416632846530303
+    },
+    {
+      "fn": "reader_stops",
+      "cases": 216,
+      "original_ns": 173.41286586188795,
+      "rust_ns": 509.36353276491855,
+      "speedup": 0.3404501003842406
+    },
+    {
+      "fn": "compose_window",
+      "cases": 215,
+      "original_ns": 250.10898224518084,
+      "rust_ns": 9328.500465122741,
+      "speedup": 0.026811274028476988
+    },
+    {
+      "fn": "window_item",
+      "cases": 211,
+      "original_ns": 53.396535521554945,
+      "rust_ns": 653.6136722686535,
+      "speedup": 0.08169433686449488
+    },
+    {
+      "fn": "bounded_admission",
+      "cases": 231,
+      "original_ns": 265.89496188870675,
+      "rust_ns": 2076.317748910671,
+      "speedup": 0.12806082403726843
+    },
+    {
+      "fn": "window_limit_reached",
+      "cases": 178,
+      "original_ns": 180.08850475313167,
+      "rust_ns": 329.52953225282135,
+      "speedup": 0.5465018674410169
+    },
+    {
+      "fn": "next_returns_none",
+      "cases": 214,
+      "original_ns": 48.7718522072995,
+      "rust_ns": 344.2974687896758,
+      "speedup": 0.14165614513156127
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/radio-capture-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/radio-capture-rs/report/card.svg"
+}

@@ -1,0 +1,70 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "ai.provision",
+  "date": "2026-12-04",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "e1570f0afb14350a1204489fe2926fcc30f95538",
+  "head_at_finish": "e1570f0afb14350a1204489fe2926fcc30f95538",
+  "autonomy": "isolated development worktree only; registry/evidence/checkpoint documentation only — no code change, no fixture, no flag flip, no git push by another agent, no merge, no install, no hardware, no models, no HOME/data, no settings change, no non-loopback traffic, no subagents, no autoplay",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP99",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/feature-preservation.json",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/ai-provision-cp99-20261204.json",
+      "docs/portable-next/evidence/ai-diagnostics-cp99-20261204.json"
+    ],
+    "unchanged_paths": [
+      "portable/**",
+      "source/**",
+      "installer/**",
+      "portable/preservation/**"
+    ],
+    "note": "CP99 is a third registry-accuracy pass. The readiness surface itself shipped earlier (recorded in evidence/ai-provision-readiness-20261202.json) and was NOT re-implemented, modified or re-tested as new code here; this session only re-read the shipped sources and re-ran their existing tests against HEAD e1570f0."
+  },
+  "surface": {
+    "shipped_commit_note": "the readiness panel was introduced by the work recorded in docs/portable-next/evidence/ai-provision-readiness-20261202.json; this pass re-verified it in the shipped files at HEAD e1570f0",
+    "entrypoints": {
+      "portable/ui/index.html": "the offline-AI companion READINESS panel inside the caption controls: the #ai-readiness-panel region with the whisper and Argos rows, the explicit Re-check button, the honest status span, and the shipped limitation notice (the companion is provisioned outside this UI)",
+      "portable/ui/analysis-client.js": "the ReadinessPanel class + assessReadiness pure decision layer riding ONE existing AnalysisClient: assessWhisper/assessArgos map the host snapshot to fixed short codes (present/absent/ready/unconfigured/error/unknown), the never-used initial snapshot is never read as an observation, transport failures never claim absent, and the only requests are the explicit recheck() GETs of the two EXISTING endpoints",
+      "portable/ui/app.js": "the wiring: the panel binds to the SAME AnalysisClient created in initAnalysis(), renderReadiness() re-renders only the readiness rows, and the ASR start gate carries the honest ready/disabled reason while the shipped visibility rule is untouched"
+    },
+    "contract": [
+      "READINESS ONLY: the panel PUBLISHES what the existing host endpoints report (whisper-cpp runtime binary + model present vs absent, Argos pairs configured vs unconfigured); it never installs, downloads, provisions or configures a companion component",
+      "no new route and no polling: the panel adds no endpoint, no cadence and no fetch outside the client's own bounded request contract; the two existing GETs are issued ONLY by the explicit recheck button",
+      "honesty: a transport failure, an unmapped error or the client's never-used initial snapshot report unknown with a fixed short code — never 'absent'; missing media is never reported as a missing companion",
+      "frozen keys: whisper/argos/asr/recheck with fixed reason codes; paths, model names and raw logs never reach the panel",
+      "the legacy companion (a whisper-cpp binary plus its model, or the faster-whisper model dir, plus the Argos package dir) is provisioned OUTSIDE the application: no starter-provisioning source ships in this candidate"
+    ],
+    "stated_gap": "no companion installation, model download or path configuration exists in this candidate surface, so ai.provision is an honest readiness REPORT of a provisioning state, never provisioning itself"
+  },
+  "tests": {
+    "runner": "node --test (browser-less contract/state tests only, node:test + node:assert, stub hosts that honor AbortSignal like the shipped client)",
+    "readiness_panel_tests": {"command": "node --test portable/ui/readiness-panel.test.js", "tests": 33, "suites": 3, "pass": 33, "fail": 0, "errors": 0, "skipped": 0, "cancelled": 0, "duration_ms": 43},
+    "analysis_client_tests": {"command": "node --test portable/ui/analysis-client.test.js", "tests": 21, "suites": 4, "pass": 21, "fail": 0, "errors": 0, "skipped": 0},
+    "full_ui_suite": {"command": "node --test portable/ui/*.test.js", "tests": 753, "suites": 141, "pass": 753, "fail": 0, "errors": 0, "skipped": 0, "cancelled": 0, "todo": 0},
+    "coverage_note": "the two suites above re-run at HEAD e1570f0 cover the frozen panel keys, the absent vs unknown distinction, the media_not_configured and transport/timeout mappings, the never-observed initial snapshot, the explicit recheck request contract (one outstanding, zero extra fetches), the wiring guards in app.js/index.html and the no-play/no-fetch/no-download assertions"
+  },
+  "gates": {
+    "ui_syntax": {"command": "for f in portable/ui/*.js; do case \"$f\" in *.test.js) ;; *) node --check \"$f\";; esac; done", "result": "all non-test modules parse OK"},
+    "node_test": "753 tests, 753 pass, 0 fail (command above)",
+    "check_py": {"command": "python3 -B portable/check.py", "result": "passed: true"},
+    "guard_check": {"command": "python3 -B portable/preservation/guard.py --check", "result": "ok:true, exit 0"},
+    "guard_ready": {"command": "python3 -B portable/preservation/guard.py --require-ready", "result": "ok:false, exit 3, exactly 120 blockers (unchanged)"},
+    "preservation_pytest": {"command": "python3 -B -m pytest portable/preservation -q", "result": "40 passed"}
+  },
+  "registry": {
+    "row": "ai.provision",
+    "changed": true,
+    "status_before": "MISSING",
+    "status_after": "UNVERIFIED",
+    "reason_before": "no starter-provisioning source",
+    "reason_after": "CP99: shipped UI readiness panel reports ASR runtime + Argos state from existing host endpoints, provisions nothing; no starter exists; UNVERIFIED under the CP83 fixture rule",
+    "entrypoint_recorded": ["portable/ui/index.html", "portable/ui/analysis-client.js", "portable/ui/app.js"],
+    "evidence_recorded": ["portable/ui/readiness-panel.test.js", "portable/ui/analysis-client.test.js", "docs/portable-next/evidence/ai-provision-readiness-20261202.json", "docs/portable-next/evidence/ai-provision-cp99-20261204.json"],
+    "unchanged_flags": "data_fixture_verified stays false; baseline_identity_verified and runtime_parity_verified stay false; no PARTIAL and no PRESERVED",
+    "why_not_promoted": "PARTIAL promotion requires exactly one data fixture per PARTIAL row inside portable/preservation/** plus a real owner-side acceptance; the owner's schema-evolution decision on whether verified fixtures stop counting as blockers is still pending (CP83), so MISSING -> UNVERIFIED is the whole of this pass. The surface reports readiness; it provisions nothing, so it is not PARTIAL implementation of the legacy provisioning contract"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; no fixture added, no flag flipped, blockers unchanged at 120"
+}

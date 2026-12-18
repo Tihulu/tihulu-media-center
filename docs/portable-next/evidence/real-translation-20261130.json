@@ -1,0 +1,14 @@
+{
+  "scope": "Standalone shipped translation supervisor and worker; not host/UI acceptance",
+  "backend": "Existing Argos 1.11.0 extracted en-to-tr package, explicit local CPU/int8 inference",
+  "synthetic_text": true,
+  "mocked_backend": false,
+  "same_owned_worker": true,
+  "requests": [
+    {"source_text": "This is the red chapter.", "translated_text": "Bu kırmızı bölüm.", "seconds": 3.633, "cue_id": "0", "start_ms": "0", "end_ms": "4000"},
+    {"source_text": "The green garden is quiet.", "translated_text": "Yeşil bahçe sessiz.", "seconds": 0.013, "cue_id": "1", "start_ms": "4000", "end_ms": "8000"}
+  ],
+  "identity_preserved": {"media": "1", "epoch": "1", "revision": "0", "generation": "1"},
+  "passed": true,
+  "not_claimed": ["translation quality improvement", "host/UI integration", "real Rust identity provider", "application startup speedup", "Windows/macOS inference"]
+}

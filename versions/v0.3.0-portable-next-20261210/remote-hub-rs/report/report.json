@@ -1,0 +1,264 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:46:25Z",
+  "port": "6362accd17dbbd8d",
+  "crate_name": "remote-hub-rs",
+  "unit": "remote_hub.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "native_pid_allowed",
+    "welle_port_allowed",
+    "hub_port_allowed",
+    "bind_allowed",
+    "catalog_entry_allowed",
+    "catalog_kind",
+    "dab_sid_allowed",
+    "dab_stream_allowed",
+    "dab_entry",
+    "dab_services",
+    "sniff_image",
+    "image_gate",
+    "slide_size_ok",
+    "segment_size_ok",
+    "recent_failures",
+    "pairing_allowed",
+    "pin_matches",
+    "session_live",
+    "session_expiry",
+    "post_body_allowed",
+    "origin_allowed",
+    "payload_object",
+    "hls_name_allowed",
+    "hls_mime",
+    "playback_target_allowed",
+    "source_kind_allowed",
+    "start_gate",
+    "control_gate",
+    "lyric_translations_ok",
+    "caption_content_kind"
+  ],
+  "cases": 2218,
+  "matched": 2218,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.2975470567432939,
+  "bench": [
+    {
+      "fn": "native_pid_allowed",
+      "cases": 19,
+      "original_ns": 54.5849451260354,
+      "rust_ns": 167.07940013866286,
+      "speedup": 0.32670062904663383
+    },
+    {
+      "fn": "welle_port_allowed",
+      "cases": 18,
+      "original_ns": 55.37266608197302,
+      "rust_ns": 189.1162926150424,
+      "speedup": 0.2927969098605767
+    },
+    {
+      "fn": "hub_port_allowed",
+      "cases": 14,
+      "original_ns": 51.1710185893587,
+      "rust_ns": 197.14669352977646,
+      "speedup": 0.25955808678896247
+    },
+    {
+      "fn": "bind_allowed",
+      "cases": 45,
+      "original_ns": 59.167771328445866,
+      "rust_ns": 261.89273836641826,
+      "speedup": 0.22592368042546984
+    },
+    {
+      "fn": "catalog_entry_allowed",
+      "cases": 213,
+      "original_ns": 341.2462878051238,
+      "rust_ns": 1326.7647807743247,
+      "speedup": 0.257201798502645
+    },
+    {
+      "fn": "catalog_kind",
+      "cases": 14,
+      "original_ns": 269.6398211849545,
+      "rust_ns": 1169.213116669644,
+      "speedup": 0.23061648671286675
+    },
+    {
+      "fn": "dab_sid_allowed",
+      "cases": 116,
+      "original_ns": 127.13987329508304,
+      "rust_ns": 105.54712249657675,
+      "speedup": 1.2045792465749752
+    },
+    {
+      "fn": "dab_stream_allowed",
+      "cases": 117,
+      "original_ns": 109.52879303648551,
+      "rust_ns": 103.95701962836102,
+      "speedup": 1.0535968944477552
+    },
+    {
+      "fn": "dab_entry",
+      "cases": 120,
+      "original_ns": 386.25227062142187,
+      "rust_ns": 784.799199624727,
+      "speedup": 0.492167003745823
+    },
+    {
+      "fn": "dab_services",
+      "cases": 15,
+      "original_ns": 2969.190917181325,
+      "rust_ns": 7683.426728112899,
+      "speedup": 0.3864409751338357
+    },
+    {
+      "fn": "sniff_image",
+      "cases": 16,
+      "original_ns": 248.59933080103562,
+      "rust_ns": 966.0526661495749,
+      "speedup": 0.25733517385950133
+    },
+    {
+      "fn": "image_gate",
+      "cases": 209,
+      "original_ns": 194.8487718783183,
+      "rust_ns": 1025.3745757171903,
+      "speedup": 0.19002691942311212
+    },
+    {
+      "fn": "slide_size_ok",
+      "cases": 14,
+      "original_ns": 211.64564232816383,
+      "rust_ns": 724.7454052635688,
+      "speedup": 0.29202757380875627
+    },
+    {
+      "fn": "segment_size_ok",
+      "cases": 14,
+      "original_ns": 207.40216678955187,
+      "rust_ns": 721.6156709966309,
+      "speedup": 0.2874136124332036
+    },
+    {
+      "fn": "recent_failures",
+      "cases": 175,
+      "original_ns": 235.53450223547887,
+      "rust_ns": 720.2659661720146,
+      "speedup": 0.3270104562725213
+    },
+    {
+      "fn": "pairing_allowed",
+      "cases": 91,
+      "original_ns": 305.17661738667965,
+      "rust_ns": 816.0496462007533,
+      "speedup": 0.3739682001058111
+    },
+    {
+      "fn": "pin_matches",
+      "cases": 92,
+      "original_ns": 85.62878559542568,
+      "rust_ns": 388.13271576133644,
+      "speedup": 0.22061728403250344
+    },
+    {
+      "fn": "session_live",
+      "cases": 92,
+      "original_ns": 69.5668993705296,
+      "rust_ns": 316.0924292213294,
+      "speedup": 0.22008404168964937
+    },
+    {
+      "fn": "session_expiry",
+      "cases": 13,
+      "original_ns": 200.78236985463803,
+      "rust_ns": 758.0670385997828,
+      "speedup": 0.2648609682667392
+    },
+    {
+      "fn": "post_body_allowed",
+      "cases": 18,
+      "original_ns": 187.97048916544566,
+      "rust_ns": 609.7596697891204,
+      "speedup": 0.30826979624686146
+    },
+    {
+      "fn": "origin_allowed",
+      "cases": 92,
+      "original_ns": 425.75991624507753,
+      "rust_ns": 817.3697940500451,
+      "speedup": 0.5208902009156084
+    },
+    {
+      "fn": "payload_object",
+      "cases": 14,
+      "original_ns": 123.6147252826122,
+      "rust_ns": 669.604116448701,
+      "speedup": 0.18460866987827493
+    },
+    {
+      "fn": "hls_name_allowed",
+      "cases": 18,
+      "original_ns": 271.05153348264025,
+      "rust_ns": 1142.1875456876671,
+      "speedup": 0.23730913062920028
+    },
+    {
+      "fn": "hls_mime",
+      "cases": 14,
+      "original_ns": 243.3233069896266,
+      "rust_ns": 897.9851863830654,
+      "speedup": 0.2709658362736386
+    },
+    {
+      "fn": "playback_target_allowed",
+      "cases": 15,
+      "original_ns": 53.9561458315183,
+      "rust_ns": 196.3838969405522,
+      "speedup": 0.2747483203668755
+    },
+    {
+      "fn": "source_kind_allowed",
+      "cases": 15,
+      "original_ns": 51.549221617394004,
+      "rust_ns": 196.16816728414187,
+      "speedup": 0.26278076780279536
+    },
+    {
+      "fn": "start_gate",
+      "cases": 223,
+      "original_ns": 230.99918719144884,
+      "rust_ns": 744.15540640744,
+      "speedup": 0.3104179385145422
+    },
+    {
+      "fn": "control_gate",
+      "cases": 218,
+      "original_ns": 192.4606474356385,
+      "rust_ns": 1089.914235402162,
+      "speedup": 0.1765832954412449
+    },
+    {
+      "fn": "lyric_translations_ok",
+      "cases": 93,
+      "original_ns": 66.64643556465661,
+      "rust_ns": 334.4080538174176,
+      "speedup": 0.1992967418214296
+    },
+    {
+      "fn": "caption_content_kind",
+      "cases": 91,
+      "original_ns": 75.03174853291088,
+      "rust_ns": 363.35344959141867,
+      "speedup": 0.20649796669684048
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/remote-hub-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/remote-hub-rs/report/card.svg"
+}

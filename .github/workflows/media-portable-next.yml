@@ -1,0 +1,55 @@
+name: Portable Next core and UX contracts
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'portable/**'
+      - 'docs/portable-next/feature-preservation.json'
+      - 'docs/portable-next/FEATURE-PRESERVATION-BASELINE.md'
+      - '.github/workflows/media-portable-next.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portable-next-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portable-contracts:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: Linux x64 core and UI contracts
+          - os: windows-2022
+            label: Windows x64 core and UI contracts
+          - os: macos-15
+            label: Apple Silicon core and UI contracts
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned public source references for preservation integrity
+        run: git fetch --no-tags --depth=1 origin 7821769eb7aed576dd426ec18ffce3696d93a00d c12128a2a534e2ef8c3fda4cadcc5e431d9ad583
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.96.0'
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Record actual platform and require Apple Silicon on macOS
+        run: |
+          node -e "console.log(JSON.stringify({platform:process.platform,arch:process.arch})); if(process.platform==='darwin' && process.arch!=='arm64')process.exit(1)"
+          rustc -vV
+          cargo --version
+      - name: Verification runner fail-closed tests
+        run: python -B -m unittest discover -s portable -p test_check.py -v
+      - name: Complete isolated gates including real Rust and resource-leak detection
+        run: python -B portable/check.py ${{ runner.os == 'Linux' && '--lint' || '' }}

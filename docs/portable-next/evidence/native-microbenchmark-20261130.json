@@ -1,0 +1,28 @@
+{
+  "scope": "Explicit existing native CPU CLI, three generated-speech windows; not application acceptance or a release comparison",
+  "window_ms": 5000,
+  "windows": [
+    {"position_ms": 0, "decoded_ms": 5000, "decode_ms": 31.221, "wav_write_ms": 0.102, "cli_wall_ms": 1594.990, "model_load_ms": 125.63, "cli_total_ms": 1560.93},
+    {"position_ms": 12000, "decoded_ms": 5000, "decode_ms": 25.987, "wav_write_ms": 0.106, "cli_wall_ms": 1524.665, "model_load_ms": 106.84, "cli_total_ms": 1491.93},
+    {"position_ms": 24000, "decoded_ms": 5000, "decode_ms": 25.502, "wav_write_ms": 0.129, "cli_wall_ms": 1512.289, "model_load_ms": 103.73, "cli_total_ms": 1477.41}
+  ],
+  "all_native_exit_codes_zero": true,
+  "all_nonempty_nonsilent_pcm": true,
+  "independent_silence_check": {
+    "position_ms": 6000,
+    "decoded_ms": 5000,
+    "decode_ms": 32.115,
+    "empty_decode": false,
+    "zero_pcm": true,
+    "cli_skipped": true,
+    "cli_wall_ms": null,
+    "model_load_ms": null,
+    "cli_total_ms": null,
+    "cli_returncode": null,
+    "cli_json_bytes": 0
+  },
+  "cli_wall_includes_spawn": true,
+  "load_and_total_times": "Native CLI-reported values; not independently isolated instrumentation",
+  "not_claimed": ["caption accuracy", "cold-cache timing", "whole-application speedup", "v0.2.4 comparison", "Windows/macOS performance"],
+  "decision": "No additional Rust port or persistent service justified by this sample alone"
+}

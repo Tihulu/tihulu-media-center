@@ -1,0 +1,118 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:41:46Z",
+  "port": "9237b02c2b548737",
+  "crate_name": "npu-backend-rs",
+  "unit": "npu_backend.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "parse_architecture",
+    "readiness",
+    "environment",
+    "validate_language",
+    "choose_backend",
+    "hardware_issue",
+    "profile_backend",
+    "npu_engine_name",
+    "npu_device_summary",
+    "requested_backend_choice"
+  ],
+  "cases": 1874,
+  "matched": 1874,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.49022493067135275,
+  "bench": [
+    {
+      "fn": "parse_architecture",
+      "cases": 424,
+      "original_ns": 230.26363602877373,
+      "rust_ns": 164.24382128013696,
+      "speedup": 1.4019622426832867
+    },
+    {
+      "fn": "readiness",
+      "cases": 235,
+      "original_ns": 378.44061070894134,
+      "rust_ns": 901.9337179937955,
+      "speedup": 0.4195880508278599
+    },
+    {
+      "fn": "environment",
+      "cases": 19,
+      "original_ns": 948.7446288474512,
+      "rust_ns": 459.2087263166774,
+      "speedup": 2.0660422471875726
+    },
+    {
+      "fn": "validate_language",
+      "cases": 22,
+      "original_ns": 435.0035754666508,
+      "rust_ns": 364.19559074213566,
+      "speedup": 1.1944229598722678
+    },
+    {
+      "fn": "choose_backend",
+      "cases": 435,
+      "original_ns": 255.60592592641714,
+      "rust_ns": 3045.6070175352697,
+      "speedup": 0.08392610223668066
+    },
+    {
+      "fn": "hardware_issue",
+      "cases": 242,
+      "original_ns": 170.54234855269218,
+      "rust_ns": 848.6703359949603,
+      "speedup": 0.20095240910329745
+    },
+    {
+      "fn": "profile_backend",
+      "cases": 46,
+      "original_ns": 214.10366443681184,
+      "rust_ns": 536.2721734842489,
+      "speedup": 0.39924440428401303
+    },
+    {
+      "fn": "npu_engine_name",
+      "cases": 17,
+      "original_ns": 74.02690082378125,
+      "rust_ns": 216.42429554633992,
+      "speedup": 0.34204524328892133
+    },
+    {
+      "fn": "npu_device_summary",
+      "cases": 206,
+      "original_ns": 424.0854131722852,
+      "rust_ns": 1699.5188064387685,
+      "speedup": 0.24953263921858487
+    },
+    {
+      "fn": "requested_backend_choice",
+      "cases": 228,
+      "original_ns": 633.7312932908985,
+      "rust_ns": 659.5504320127069,
+      "speedup": 0.9608534276249084
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "NpuAsrRequest",
+      "file": "npu_backend.py",
+      "line": 389,
+      "reason": "class: public attribute `language`, public attribute `model`, public attribute `npu_notice`, public attribute `profile`, public attribute `requested_backend`, public attribute `selected`, public attribute `settings`"
+    },
+    {
+      "name": "NpuBackendPlan",
+      "file": "npu_backend.py",
+      "line": 512,
+      "reason": "class: public attribute `issue`, public attribute `readiness`, public attribute `settings`"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/npu-backend-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/npu-backend-rs/report/card.svg"
+}

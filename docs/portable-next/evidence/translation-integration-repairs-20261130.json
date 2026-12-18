@@ -1,0 +1,29 @@
+{
+  "scope": "Actual browser with generated media, real Rust/native CPU ASR and existing offline Argos en-to-tr package",
+  "mocked_backends": false,
+  "original_red_visible": true,
+  "translated_red_visible": true,
+  "appearance": {
+    "controls_enabled_after_media_load": true,
+    "panel_open": true,
+    "original_and_translated_font_before_px": [16, 16],
+    "original_and_translated_font_live_preview_px": [24, 24],
+    "original_and_translated_font_after_cancel_px": [16, 16],
+    "rust_identity_unchanged": true,
+    "user_pause_preserved": true,
+    "processing_apply_clicked": false,
+    "passed": true
+  },
+  "asr_stop": {
+    "asr_enabled": false,
+    "translation_enabled": false,
+    "translation_identity": null,
+    "translation_cue_count": 0,
+    "both_overlays_hidden_and_empty": true,
+    "user_pause_preserved": true,
+    "passed": true
+  },
+  "repair_cases_passed": true,
+  "separate_gates": "Earlier seek/EOF/translation-only Stop evidence retained in translation-integration-initial-20261130.json. Final local leak-sensitive tests and integration CI remain separate.",
+  "not_claimed": ["translation quality improvement", "pause-free playback", "audible synchronization", "native packaging", "Windows/macOS real inference"]
+}

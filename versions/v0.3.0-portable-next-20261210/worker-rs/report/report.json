@@ -1,0 +1,324 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T19:29:58Z",
+  "port": "f857ea28536939bd",
+  "crate_name": "worker-rs",
+  "unit": "worker.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "bounded_ms",
+    "decimal_str",
+    "u64_str",
+    "u32_str",
+    "position_str",
+    "valid_source",
+    "parse_identity_argument",
+    "validate_media_file",
+    "validate_executable",
+    "validate_model_dir",
+    "validate_device",
+    "validate_backend",
+    "validate_whisper_cli",
+    "validate_model_file",
+    "whisper_entry",
+    "is_non_speech_marker",
+    "whisper_word",
+    "whisper_words",
+    "resolve_decoder",
+    "error_response",
+    "bounded_text",
+    "cue_response",
+    "startup_error"
+  ],
+  "cases": 3628,
+  "matched": 3628,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.4488823457721524,
+  "bench": [
+    {
+      "fn": "bounded_ms",
+      "cases": 50,
+      "original_ns": 76.86241949063457,
+      "rust_ns": 132.052486464437,
+      "speedup": 0.582059615449455
+    },
+    {
+      "fn": "decimal_str",
+      "cases": 30,
+      "original_ns": 79.22879529711155,
+      "rust_ns": 142.63372414717054,
+      "speedup": 0.5554702842601423
+    },
+    {
+      "fn": "u64_str",
+      "cases": 46,
+      "original_ns": 130.1029219684368,
+      "rust_ns": 135.35855895336962,
+      "speedup": 0.9611724812559258
+    },
+    {
+      "fn": "u32_str",
+      "cases": 27,
+      "original_ns": 105.47126771420665,
+      "rust_ns": 147.0173909721773,
+      "speedup": 0.7174067436291727
+    },
+    {
+      "fn": "position_str",
+      "cases": 30,
+      "original_ns": 117.84789884193063,
+      "rust_ns": 143.87047906852757,
+      "speedup": 0.8191249490856146
+    },
+    {
+      "fn": "valid_source",
+      "cases": 32,
+      "original_ns": 90.61062264401913,
+      "rust_ns": 146.5498763136078,
+      "speedup": 0.6182920444785496
+    },
+    {
+      "fn": "parse_identity_argument",
+      "cases": 45,
+      "original_ns": 368.9024125731994,
+      "rust_ns": 233.24903908952868,
+      "speedup": 1.5815817034581758
+    },
+    {
+      "fn": "validate_media_file",
+      "cases": 247,
+      "original_ns": 670.6014558819437,
+      "rust_ns": 1076.8582567505587,
+      "speedup": 0.6227388346405933
+    },
+    {
+      "fn": "validate_executable",
+      "cases": 228,
+      "original_ns": 675.0333198381173,
+      "rust_ns": 1055.8956224698682,
+      "speedup": 0.6392992881807128
+    },
+    {
+      "fn": "validate_model_dir",
+      "cases": 227,
+      "original_ns": 672.3721258151426,
+      "rust_ns": 1067.9005937477084,
+      "speedup": 0.6296205187558782
+    },
+    {
+      "fn": "validate_device",
+      "cases": 225,
+      "original_ns": 44.83733171936193,
+      "rust_ns": 132.93439925533025,
+      "speedup": 0.3372891589425383
+    },
+    {
+      "fn": "validate_backend",
+      "cases": 219,
+      "original_ns": 43.282229003330386,
+      "rust_ns": 133.49193640888092,
+      "speedup": 0.3242310372272862
+    },
+    {
+      "fn": "validate_whisper_cli",
+      "cases": 220,
+      "original_ns": 683.3600873553105,
+      "rust_ns": 1079.9647134811664,
+      "speedup": 0.6327614956534667
+    },
+    {
+      "fn": "validate_model_file",
+      "cases": 221,
+      "original_ns": 701.0942241199812,
+      "rust_ns": 1065.596329101366,
+      "speedup": 0.6579360354133584
+    },
+    {
+      "fn": "whisper_entry",
+      "cases": 47,
+      "original_ns": 500.1622803095619,
+      "rust_ns": 1258.6552487245508,
+      "speedup": 0.39737829784319234
+    },
+    {
+      "fn": "is_non_speech_marker",
+      "cases": 250,
+      "original_ns": 62.93953681525139,
+      "rust_ns": 109.96451676785631,
+      "speedup": 0.5723622370670866
+    },
+    {
+      "fn": "whisper_word",
+      "cases": 28,
+      "original_ns": 501.70063202261065,
+      "rust_ns": 1423.1586954033376,
+      "speedup": 0.35252613334201893
+    },
+    {
+      "fn": "whisper_words",
+      "cases": 28,
+      "original_ns": 14461.411002342422,
+      "rust_ns": 73204.50857150718,
+      "speedup": 0.19754809211260965
+    },
+    {
+      "fn": "resolve_decoder",
+      "cases": 223,
+      "original_ns": 1062.3308444045806,
+      "rust_ns": 2124.373043401391,
+      "speedup": 0.500067936610443
+    },
+    {
+      "fn": "error_response",
+      "cases": 302,
+      "original_ns": 344.1148429536577,
+      "rust_ns": 1631.5003570941092,
+      "speedup": 0.2109192569020126
+    },
+    {
+      "fn": "bounded_text",
+      "cases": 268,
+      "original_ns": 163.73706795001863,
+      "rust_ns": 196.7549462908275,
+      "speedup": 0.8321878104553241
+    },
+    {
+      "fn": "cue_response",
+      "cases": 393,
+      "original_ns": 2150.5902035745435,
+      "rust_ns": 394787.6310436237,
+      "speedup": 0.0054474609498008945
+    },
+    {
+      "fn": "startup_error",
+      "cases": 242,
+      "original_ns": 1845.3387691831676,
+      "rust_ns": 2854.488339187408,
+      "speedup": 0.6464691916410081
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "elapsed_ms",
+      "file": "worker.py",
+      "line": 146,
+      "reason": "reads time.monotonic(), which record --pin-clock does not pin, so its recorded value cannot be reproduced"
+    },
+    {
+      "name": "latency_fields",
+      "file": "worker.py",
+      "line": 177,
+      "reason": "publishes the clock-read total_ms, so a measured response cannot be reproduced"
+    },
+    {
+      "name": "with_latency",
+      "file": "worker.py",
+      "line": 193,
+      "reason": "attaches the clock-read latency fields, so a measured response cannot be reproduced"
+    },
+    {
+      "name": "load_backend",
+      "file": "worker.py",
+      "line": 880,
+      "reason": "builds a live Faster-Whisper model object that cannot cross the bridge"
+    },
+    {
+      "name": "validate_segment_shape",
+      "file": "worker.py",
+      "line": 1003,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "main",
+      "file": "worker.py",
+      "line": 1462,
+      "reason": "a command-line entry point: it stays in Python, and `app front-door` takes the command line over when the whole app moves"
+    },
+    {
+      "name": "WorkerError",
+      "file": "worker.py",
+      "line": 207,
+      "reason": "class: inherits from Exception, public attribute `code`"
+    },
+    {
+      "name": "WorkerStop",
+      "file": "worker.py",
+      "line": 215,
+      "reason": "class: inherits from Exception"
+    },
+    {
+      "name": "ChildCancelled",
+      "file": "worker.py",
+      "line": 219,
+      "reason": "class: inherits from Exception"
+    },
+    {
+      "name": "DecoderError",
+      "file": "worker.py",
+      "line": 252,
+      "reason": "class: inherits from WorkerError"
+    },
+    {
+      "name": "BackendError",
+      "file": "worker.py",
+      "line": 256,
+      "reason": "class: inherits from WorkerError"
+    },
+    {
+      "name": "AudioWindowExceeded",
+      "file": "worker.py",
+      "line": 260,
+      "reason": "class: inherits from BackendError"
+    },
+    {
+      "name": "BackendUnavailable",
+      "file": "worker.py",
+      "line": 264,
+      "reason": "class: inherits from BackendError"
+    },
+    {
+      "name": "FfmpegDecoder",
+      "file": "worker.py",
+      "line": 481,
+      "reason": "class: public attribute `exit_wait_s`, public attribute `ffmpeg`, public attribute `media`, public attribute `output_limit`, public attribute `stop`, public attribute `timeout_s`"
+    },
+    {
+      "name": "FasterWhisperBackend",
+      "file": "worker.py",
+      "line": 629,
+      "reason": "class: async or generator method `transcribe`"
+    },
+    {
+      "name": "StubBackend",
+      "file": "worker.py",
+      "line": 655,
+      "reason": "class: public attribute `calls`"
+    },
+    {
+      "name": "WhisperCppBackend",
+      "file": "worker.py",
+      "line": 692,
+      "reason": "class: async or generator method `transcribe`, public attribute `cli`, public attribute `exit_wait_s`, public attribute `model`, public attribute `output_limit`, public attribute `stop`, public attribute `timeout_s`, public attribute `word_times`"
+    },
+    {
+      "name": "Worker",
+      "file": "worker.py",
+      "line": 1098,
+      "reason": "class: public attribute `backend`, public attribute `decoder`, public attribute `latency`, public attribute `word_times`"
+    },
+    {
+      "name": "FullFileSession",
+      "file": "worker.py",
+      "line": 1271,
+      "reason": "class: `@property` method `language`, public attribute `backend`, public attribute `chunk_ms`, public attribute `decoder`, public attribute `identity`, public attribute `latency`, public attribute `max_chunks`, public attribute `source`, public attribute `stop`, public attribute `word_times`"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/worker-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/worker-rs/report/card.svg"
+}

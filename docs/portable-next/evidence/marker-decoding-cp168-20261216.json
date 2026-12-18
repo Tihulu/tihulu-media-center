@@ -1,0 +1,49 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "third and final wave of recorder-marker decoding repairs: the last six pilots swept, two more port families fixed, and all 27 pilots now proven clean against recorded cases, empty-container sweeps and fresh-seed fuzz",
+  "date": "2026-12-16",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "91335e5",
+  "head_at_finish": "91335e5",
+  "head_note": "the commit carrying this evidence records itself; 91335e5 (CP167) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin...' continued (CP168): the last sweep wave completed the 27-crate inventory; its two diverging crates were repaired and coordinated-verified. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP168",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/{dab-radio-rs,lyrics-sync-rs}/src/{lib.rs,port.rs}",
+      "portable/analysis/rust/audit.jsonl (the tool's own gate/fuzz appends)",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/marker-decoding-cp168-20261216.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals; read-only reference for the fixes)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "the other 25 pilot crates (already repaired in CP166/CP167 or swept clean)"
+    ],
+    "note": "the final sweep wave covered the last six pilots: channel-handoff-rs, channel-prefs-rs, fm-rds-rs and model-market-rs were clean (23, 200, 200, 200 fresh cases, 0 mismatches); dab-radio-rs and lyrics-sync-rs diverged and are repaired here"
+  },
+  "surface": {
+    "final_sweep": "the GLM-5.3 Flash sweep of the last six pilots (seeds 4701-4706, generator gen_empty.py) closed the 27-crate inventory: 4 clean, 38 mismatches in 2 crates (dab-radio 20 in six classes, lyrics-sync 18 in five classes). The whole-line totals across the three waves: 14 + 156 + 19,397 + 38 = 19,605 divergences found by fresh inputs beyond the recordings, every one fixed or documented",
+    "dab_radio_fixes": "six classes: the exported clean_text(value, limit: i64) and archive_plan(mux, include_images: bool) boundaries refused a decoded-container limit/flag at pyo3 extraction before the body (both parameters now cross as Bound<PyAny> through port_value, with Python's slice rules and truthiness inside); py_str/py_repr decoded no markers (b'', (1,), set(), dicts now spelled as Python does); type_name named a marker 'dict'; a regex refused a bytes-like with the wrong message; marker subscripts answered KeyError instead of the per-type subscript refusal. The lane also found and fixed further divergences its own deep probes exposed (dict-slicing KeyError, str-only concatenation, truthiness-vs-is-None for frequency_hz, len() on characters, json.loads' type refusal, fullmatch anchoring) and removed 17 unused scaffold helpers (1119 to 870 lines) so the size check passes",
+    "lyrics_sync_fixes": "five classes: py_str left $bytes raw and spelled an empty $set as {} instead of set() — which silently FLIPPED a decision (matches_record folds keys through findall: \"{}\" folds to \"\" but \"set()\" folds to \"set\"), so one case answered true where Python answers false; dict_get treated tuple markers as mappings; cue_at/srt_cue_blocks iterated the marker's own key instead of the decoded container's elements; type_name named a marker 'dict' in a float() refusal. A second sweep seed exposed three more (byte-valued durations, a tuple-valued timestamp), all fixed",
+    "verification": "the coordinator re-verified both crates: gates exit 0 with 20 passes and every recorded case matching (dab-radio 1126/1126, lyrics-sync 1658/1658), the corpus seeds replayed at 0 mismatches (dab-radio 4703/4951, lyrics-sync 4705/4961), fresh third seeds also clean (4964, 4963), and the plain built-in generator on fresh seeds clean (dab-radio 2/2, lyrics-sync 622/622)",
+    "known_boundary": "one divergence class is documented as UNFIXABLE with this architecture, not hidden: a str holding LONE SURROGATES crosses as {\"$utf16\"...}/{\"$codepoints\": ...} and Rust's String cannot hold a lone surrogate, so the port substitutes U+FFFD (the reference crate record-ai-subtitles-rs does exactly the same). It is unreachable by any recorded case, by the built-in generator and by the required container sweeps; only the dab-radio lane's own deep substitution probe reaches it (2,604 cases, all and only of that class)",
+    "line_status": "with this checkpoint all 27 pilots are swept AND clean: every crate passes its gate 20/20 with all recorded cases matching, its full/fresh-input sweeps at zero mismatches, and the plain built-in generator on fresh seeds. The standing claim is therefore 'byte-identical to the frozen Python decision halves on the recorded cases and on every fresh input the campaigns generated', with the two documented boundaries: channel-handoff-rs has zero fresh-input coverage (untyped exports make the generator emit the recording's own corpus - its proof is the recorded cases alone) and the lone-surrogate substitution above"
+  },
+  "pairing": {
+    "writers": "nvidia/z-ai/glm-5.3-flash (the final six-crate sweep), nvidia/stepfun-ai/step-5-preview (dab-radio repair), openai/gpt-6.2-astra (lyrics-sync repair; its first attempt died in a path-reading mistake and nothing was changed before the relaunch)",
+    "reviewer": "rust-anything gate 5.2.0 / fuzz on toolchain 1.97 plus the coordinator's independent re-runs of every verification step"
+  },
+  "tests": {
+    "runner": "the lanes' commands plus the coordinator's re-verification of both crates",
+    "result": "gates 20/20 exit 0 on both; every marker sweep seed at 0 mismatches; plain built-in-generator fuzz on fresh seeds 0 mismatches; the 4 already-clean crates of the final sweep reported 0 mismatches with 23/200/200/200 cases",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59). A faithful-port repair is not a row promotion; the pilot line's proof lives in the gates, the sweeps and this evidence, not in the registry"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

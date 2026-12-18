@@ -1,0 +1,160 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:47:36Z",
+  "port": "6aa5d229b7937fab",
+  "crate_name": "remote-mobile-rs",
+  "unit": "remote_mobile.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "service_change_decision",
+    "is_live",
+    "is_streaming",
+    "should_expire",
+    "mobile_source",
+    "snapshot_answer",
+    "caption_event",
+    "history_resets",
+    "host_buffer_verified",
+    "history_keeps",
+    "caption_history_bounded",
+    "remote_command_gate",
+    "desktop_caption_gate",
+    "command_class",
+    "player_target_gate",
+    "video_enabled_gate",
+    "video_enable_gates"
+  ],
+  "cases": 1841,
+  "matched": 1841,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.2639801343945584,
+  "bench": [
+    {
+      "fn": "service_change_decision",
+      "cases": 92,
+      "original_ns": 91.21709580668602,
+      "rust_ns": 576.427647657602,
+      "speedup": 0.15824552513634627
+    },
+    {
+      "fn": "is_live",
+      "cases": 98,
+      "original_ns": 147.8266606761174,
+      "rust_ns": 368.2237756583344,
+      "speedup": 0.40145876080875903
+    },
+    {
+      "fn": "is_streaming",
+      "cases": 221,
+      "original_ns": 183.4344001408256,
+      "rust_ns": 522.2493379491,
+      "speedup": 0.35123912432552223
+    },
+    {
+      "fn": "should_expire",
+      "cases": 93,
+      "original_ns": 203.0062226763677,
+      "rust_ns": 465.49032258041944,
+      "speedup": 0.4361126597670476
+    },
+    {
+      "fn": "mobile_source",
+      "cases": 215,
+      "original_ns": 101.05872143555516,
+      "rust_ns": 820.7275794335293,
+      "speedup": 0.12313308821095843
+    },
+    {
+      "fn": "snapshot_answer",
+      "cases": 221,
+      "original_ns": 672.1623454208531,
+      "rust_ns": 3182.3105832171955,
+      "speedup": 0.21121833581099503
+    },
+    {
+      "fn": "caption_event",
+      "cases": 93,
+      "original_ns": 357.52678162950684,
+      "rust_ns": 751.3270709468154,
+      "speedup": 0.4758603748683711
+    },
+    {
+      "fn": "history_resets",
+      "cases": 15,
+      "original_ns": 53.00738596899844,
+      "rust_ns": 226.66916904615434,
+      "speedup": 0.23385353284727084
+    },
+    {
+      "fn": "host_buffer_verified",
+      "cases": 96,
+      "original_ns": 63.110704693119004,
+      "rust_ns": 275.1143578408953,
+      "speedup": 0.22939807717929908
+    },
+    {
+      "fn": "history_keeps",
+      "cases": 90,
+      "original_ns": 199.62502894561192,
+      "rust_ns": 1139.0451047331148,
+      "speedup": 0.1752564741432125
+    },
+    {
+      "fn": "caption_history_bounded",
+      "cases": 14,
+      "original_ns": 143.48878206974481,
+      "rust_ns": 1513.1321171411255,
+      "speedup": 0.09482898449135359
+    },
+    {
+      "fn": "remote_command_gate",
+      "cases": 94,
+      "original_ns": 162.94584731693422,
+      "rust_ns": 486.53549340698595,
+      "speedup": 0.33491050401256206
+    },
+    {
+      "fn": "desktop_caption_gate",
+      "cases": 220,
+      "original_ns": 171.48038187270168,
+      "rust_ns": 626.8668544934327,
+      "speedup": 0.2735515215767373
+    },
+    {
+      "fn": "command_class",
+      "cases": 27,
+      "original_ns": 140.98326340946042,
+      "rust_ns": 439.08172207315994,
+      "speedup": 0.32108661399931776
+    },
+    {
+      "fn": "player_target_gate",
+      "cases": 19,
+      "original_ns": 156.9156752415662,
+      "rust_ns": 414.49048751998504,
+      "speedup": 0.3785748526593155
+    },
+    {
+      "fn": "video_enabled_gate",
+      "cases": 18,
+      "original_ns": 143.9592632903118,
+      "rust_ns": 379.81723027513704,
+      "speedup": 0.3790224661109468
+    },
+    {
+      "fn": "video_enable_gates",
+      "cases": 215,
+      "original_ns": 207.9312467532337,
+      "rust_ns": 641.9839451584706,
+      "speedup": 0.3238885463123332
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/remote-mobile-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/remote-mobile-rs/report/card.svg"
+}

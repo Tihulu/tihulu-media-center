@@ -1,0 +1,198 @@
+{
+  "scope": "feat/portable-next@b122637 portable-next worktree feature audit for 14 assigned TV/record/remote/install IDs; source-only inspection, no test/hardware/installation executed; source archive != installer/dependency/GPL completeness; no claim of exhaustive app features beyond 14 assigned",
+  "inspected_head": "b122637",
+  "features": [
+    {
+      "id": "tv.teletext",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no teletext implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/captions_overlay.py:39, teletext_match.py:69",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "tv.timeshift",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no timeshift/DVR implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/README.md DVR/timeshift",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "tv.web.tv",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no Web TV implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/native_web_tv_dialog.h:32",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "tv.hardware.panel",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no hardware panel implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/native_hardware_tab.h:42, HARDWARE_PANEL.md, tv_center/hardware_status.py:47, textcenter/dvb_hardware.py:21",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "record.unified",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no unified recorder implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/native_unified_recorder.h:47, UNIFIED_RECORDING.md",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "record.formats",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no recording format implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/UNIFIED_RECORDING.md, v0.2.4 versions/ notes",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "record.ai.subtitles",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no post-record subtitle AI implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/UNIFIED_RECORDING.md, live_srt.py:32",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "record.library",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no recordings library implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/UNIFIED_RECORDING.md Recordings section",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "remote.hub",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no remote hub implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/tv_center/remote_hub.py:47, streaming.py:38, web_control.py:19, bridge.py:14, REMOTE_MEDIA_HUB.md",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "remote.mobile",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no mobile client implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/mobile.py:14, REMOTE_MEDIA_HUB.md",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "settings.channels",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no channel preferences implementation in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/tv_center/channel_prefs.py:29, channels_ui.py:9",
+        "candidate entrypoint empty, no tests, no runtime evidence"
+      ]
+    },
+    {
+      "id": "install.oneline",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no installer implementation in candidate portable/ runtime; deterministic33-source bundle is NOT installer",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/README.md, kaffeine_next/install.sh, tv_center/install.sh:45",
+        "candidate entrypoint empty, no tests, no runtime evidence; portable package/source_bundle.py explicitly notes absence of runnable/binary/installer"
+      ]
+    },
+    {
+      "id": "install.preservation",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no install coexistence/preservation evidence in candidate portable/ runtime",
+        "baseline DOC_ONLY at 7821769:source/installed-package/kaffeine_next/README.md original Kaffeine preserved",
+        "candidate entrypoint empty, no tests, no runtime evidence; shared QSettings risk documented but not solved in baseline"
+      ]
+    },
+    {
+      "id": "install.rollback",
+      "candidate_status": "MISSING",
+      "source_paths": [],
+      "test_paths": [],
+      "runtime_evidence": [],
+      "data_preservation": "UNVERIFIED",
+      "blockers": [
+        "no installer tag rollback implementation in candidate portable/ runtime",
+        "baseline UNRESOLVED at 7821769: doc_only_installer_tag_no_implementation, versions/ table in README.md",
+        "candidate entrypoint empty, no tests, no runtime evidence; no PortableNext installer exists at all"
+      ]
+    }
+  ],
+  "discoveries": [
+    "portable-next worktree contains ONLY core playback state machine (Rust: time, hold, cue) and bridge protocol + translation/analysis workers + UI prototype",
+    "none of the 14 assigned TV/record/remote/install feature IDs have any candidate implementation in portable/ runtime",
+    "feature-preservation.json registry shows all 14 as candidate.status=MISSING with empty entrypoint/evidence",
+    "inventory uses frozen legacy ref 7821769 but installed binary parity not proven; accepted ref c12128a2 + current worktree may contain blobs",
+    "portable/package/source_bundle.py explicitly states: 'absence of any runnable/binary/installer'",
+    "No PortableNext installer exists; ExistingAppImage/native-disposable builds are OLDapp != PortableNext package",
+    "All 59 baseline IDs retained in registry; ZERO features status PRESERVED; readiness HOLD 120 (both global flags false per schema)",
+    "Physical DVB historical baseline acceptance != candidate readiness"
+  ]
+}

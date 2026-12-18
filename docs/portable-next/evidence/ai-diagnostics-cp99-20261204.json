@@ -1,0 +1,68 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "ai.diagnostics",
+  "date": "2026-12-04",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "e1570f0afb14350a1204489fe2926fcc30f95538",
+  "head_at_finish": "e1570f0afb14350a1204489fe2926fcc30f95538",
+  "autonomy": "isolated development worktree only; registry/evidence/checkpoint documentation only — no code change, no fixture, no flag flip, no git push by another agent, no merge, no install, no hardware, no models, no HOME/data, no settings change, no non-loopback traffic, no subagents, no autoplay",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP99",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/feature-preservation.json",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/ai-provision-cp99-20261204.json",
+      "docs/portable-next/evidence/ai-diagnostics-cp99-20261204.json"
+    ],
+    "unchanged_paths": [
+      "portable/**",
+      "source/**",
+      "installer/**",
+      "portable/preservation/**"
+    ],
+    "note": "CP99 is a third registry-accuracy pass. The diagnostics endpoint itself shipped earlier (recorded in evidence/ai-diagnostics-20261202.json) and was NOT re-implemented, modified or re-tested as new code here; this session only re-read the shipped sources and re-ran their existing tests against HEAD e1570f0. The registry row's entrypoint/evidence lists were previously EMPTY even though the surface is real: this pass fills them."
+  },
+  "surface": {
+    "shipped_commit_note": "the route + controller + HTTP tests were shipped and recorded in docs/portable-next/evidence/ai-diagnostics-20261202.json (CP90); this pass re-verified them in the shipped files at HEAD e1570f0",
+    "entrypoints": {
+      "portable/host/server.py": "the origin-gated route GET /api/analysis/diagnostics: _analysis_diagnostics_handle() serves the controller report (409 analysis_unavailable when no controller is bound), a wrong client/origin gate is refused, and every neighbouring /api path stays a 404",
+      "portable/host/analysis.py": "AnalysisController.analysis_diagnostics(): the bounded READ-ONLY report with exactly the frozen keys ok/policy/asr_enabled/analysis_status/backend_requested/device_requested/detected_devices/model_present, the frozen DIAGNOSTICS_POLICY sentence, the DIAGNOSTICS_DETECTED_NONE constant, and _model_present() reporting existence/readability of the already-validated local model (None = not answered, never False-as-working)"
+    },
+    "contract": [
+      "read-only: no RF access, no download, no model content read, no inference, no settings write, no playback change",
+      "detected_devices is ALWAYS empty: hardware detection is not probed and never represented as a working backend (a GPU/NPU request stays a requested configuration, not a claim)",
+      "model_present answers existence and readability of the ALREADY-validated local model; a transport-level failure to answer reports None (not answered), never False (absent)",
+      "privacy: no model path, media path or settings value is ever returned; the route is same-origin/client-gated like its neighbours",
+      "bounded: a fixed frozen key set and a one-sentence policy; the report is a readiness ANSWER, never a hardware claim or an acceptance proof"
+    ],
+    "stated_gap": "no hardware probing, no GPU/NPU acceptance, no real-device run and no Qt window surface are claimed; the report describes the effective configuration only"
+  },
+  "tests": {
+    "runner": "python3 -B -m unittest (stdlib only; a real loopback HTTP server on 127.0.0.1 plus a test-only fixture worker through the documented patch factory; no model download and no production worker)",
+    "diagnostics_http_tests": {"command": "python3 -B -m unittest portable.host.test_analysis.ReadinessDiagnosticsTests -v", "tests": 4, "pass": 4, "fail": 0, "errors": 0, "skipped": 0, "duration_s": 0.091},
+    "host_analysis_suite": {"command": "python3 -B -m unittest discover -s portable/host -p \"test_analysis.py\"", "tests": 103, "pass": 103, "fail": 0, "errors": 0, "skipped": 0, "duration_s": 24.027},
+    "coverage_note": "the 4 diagnostics tests at HEAD e1570f0 cover the bounded frozen key set with detected_devices empty, the no-private-path leak, a real readable model reporting present with still no hardware claim, and the origin gate (wrong origin 403, missing client header 403, neighbouring path 404). The wider 103-test host analysis suite passes with them."
+  },
+  "gates": {
+    "ui_syntax": {"command": "for f in portable/ui/*.js; do case \"$f\" in *.test.js) ;; *) node --check \"$f\";; esac; done", "result": "all non-test modules parse OK"},
+    "node_test": {"command": "node --test portable/ui/*.test.js", "tests": 753, "pass": 753, "fail": 0},
+    "check_py": {"command": "python3 -B portable/check.py", "result": "passed: true"},
+    "guard_check": {"command": "python3 -B portable/preservation/guard.py --check", "result": "ok:true, exit 0"},
+    "guard_ready": {"command": "python3 -B portable/preservation/guard.py --require-ready", "result": "ok:false, exit 3, exactly 120 blockers (unchanged)"},
+    "preservation_pytest": {"command": "python3 -B -m pytest portable/preservation -q", "result": "40 passed"}
+  },
+  "registry": {
+    "row": "ai.diagnostics",
+    "changed": true,
+    "status_before": "UNVERIFIED",
+    "status_after": "UNVERIFIED",
+    "reason_before": "only a bounded shell measurement harness exists",
+    "reason_after": "CP99: shipped read-only GET /api/analysis/diagnostics reports effective config + model presence; no RF access, no download, no inference; detected_devices always empty",
+    "entrypoint_recorded": ["portable/host/server.py", "portable/host/analysis.py"],
+    "evidence_recorded": ["portable/host/test_analysis.py", "docs/portable-next/evidence/ai-diagnostics-20261202.json", "docs/portable-next/evidence/ai-diagnostics-cp99-20261204.json"],
+    "unchanged_flags": "data_fixture_verified stays false; baseline_identity_verified and runtime_parity_verified stay false; no PARTIAL and no PRESERVED",
+    "why_not_promoted": "the stale reason mis-described the shipped surface; filling entrypoint/evidence and rewriting the reason is documentation accuracy only. Status stays UNVERIFIED: promotion still needs one data fixture per PARTIAL row plus owner-side acceptance, and the owner's schema-evolution decision on whether verified fixtures stop counting as blockers is still pending (CP83)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; no fixture added, no flag flipped, blockers unchanged at 120"
+}

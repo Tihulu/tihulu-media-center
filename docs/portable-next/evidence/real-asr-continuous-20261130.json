@@ -1,0 +1,32 @@
+{
+  "scope": "Chromium UI, loopback host, real Rust bridge and existing native CPU inference",
+  "generated_speech_input": true,
+  "muted": true,
+  "backend_mocked": false,
+  "diagnostic_wrapper": "pass-through worker tracing on generated input only",
+  "duration_seconds": 36,
+  "ended": true,
+  "recognized_chapters": ["red", "green", "blue"],
+  "errors": [],
+  "analysis_status": "ready",
+  "analysis_error": null,
+  "eof": true,
+  "actual_coverage_ms": {"start": 186, "end": 36000},
+  "events": [
+    {"event": "play", "position_seconds": 0, "elapsed_seconds": 0.269},
+    {"event": "pause", "position_seconds": 0.446, "elapsed_seconds": 0.780},
+    {"event": "play", "position_seconds": 0.515, "elapsed_seconds": 3.351},
+    {"event": "pause", "position_seconds": 36, "elapsed_seconds": 38.903},
+    {"event": "ended", "position_seconds": 36, "elapsed_seconds": 38.903}
+  ],
+  "intermediate_pauses_after_initial_analysis": 0,
+  "passed": true,
+  "not_claimed": [
+    "audible A/V sync",
+    "translation integration",
+    "desktop packaging",
+    "speedup over accepted release",
+    "macOS or Windows real inference",
+    "final host/platform gates"
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "subtitles.srt.export",
+  "date": "2026-12-04",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "c19aa8c876c31eaa92417566107402eb00231513",
+  "head_at_finish": "c19aa8c876c31eaa92417566107402eb00231513",
+  "autonomy": "isolated development worktree only; registry/evidence/checkpoint documentation only — no code change, no git commit/push by another agent, no merge, no install, no hardware, no models, no HOME/data, no settings change, no non-loopback traffic, no subagents, no autoplay",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP97",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/feature-preservation.json",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/srt-export-cp97-20261204.json",
+      "docs/portable-next/evidence/ai-profiles-cp97-20261204.json",
+      "docs/portable-next/evidence/ai-settings-cp97-20261204.json"
+    ],
+    "unchanged_paths": [
+      "portable/**",
+      "source/**",
+      "installer/**",
+      "portable/preservation/**"
+    ],
+    "note": "CP97 is an accuracy pass only: the SHIPPED candidate surfaces recorded here already existed (CP76/CP87 for the export, CP88 for the profiles, CP86 for the settings). No file under portable/** was touched, no fixture was added, no flag was flipped and no status was promoted."
+  },
+  "surface": {
+    "shipped_commit": "the export action rides the shipped whole-file pre-pass contract (CP76); the browser probe contract is CP87",
+    "entrypoints": {
+      "portable/ui/state.js": "buildSrtExport(cues) — a PURE in-memory SRT serializer: no DOM, no Blob, no download, no FileReader",
+      "portable/ui/app.js": "handleExportSrt() wires the click on #export-srt-btn, guards on the SHIPPED whole-file snapshot and hands the text to the browser download",
+      "portable/ui/index.html": "#export-srt-btn + #export-srt-status, shipped once, hidden and disabled between #fullfile-btn and #translation-btn"
+    },
+    "cue_source": "fullfileCues only — the bounded queue the SHIPPED whole-file pre-pass already accumulated (analysis-client.js caps it at MAX_FULLFILE_CUES); the windowed live queue is never used",
+    "invariants": [
+      "serializes ONLY already-existing cues: nothing is invented, repaired, interpolated or fetched",
+      "a malformed, non-finite, negative, inverted, zero-length or empty-text cue is DROPPED (never repaired), so numbering stays contiguous",
+      "numbering is in-memory 1..N over the emitted cues; the host cue_id is never echoed",
+      "times are HH:MM:SS,ms derived from the cue's own start_ms/end_ms — no time is invented for a cue that has none",
+      "block forgery is impossible: a blank line inside cue text never splits a block and an embedded '-->' is escaped, so the shipped parser re-reads exactly the shipped cues",
+      "no bound is added by the serializer: a 5000-cue snapshot is emitted whole — the snapshot arrives already bounded",
+      "the export runs only when the pre-pass is READY and the queue is non-empty; never while analyzing, cancelled or idle",
+      "no fetch, no socket, no XHR, no postMessage, no showSaveFilePicker, no media.play(), no autoplay, no navigation and no local path is ever chosen by the app",
+      "the anchor's download attribute only PROPOSES 'tihulu-subtitles.srt'; the OWNER confirms or renames it in the browser dialog, and the blob URL is revoked at once"
+    ],
+    "stated_gap": "the legacy alternative SRT source (an MKV remux) does NOT exist: no host route remuxes a container and no remux control is shipped, so today the export is a browser download of the cue snapshot only"
+  },
+  "tests": {
+    "runner": "node --test (portable/ui, dependency-free)",
+    "ui_suite_final": {"tests": 753, "suites": 141, "pass": 753, "fail": 0, "cancelled": 0, "skipped": 0, "todo": 0, "duration_ms": 411.7},
+    "per_module_syntax": "for f in portable/ui/*.js (non-test): node --check each file separately — all OK",
+    "feature_suite": "node --test portable/ui/srt-export.test.js -> 20 tests, 4 suites, 20 pass, 0 fail, 0 skipped, 0 todo, 51.7 ms",
+    "feature_suite_covers": "formatSrtTimestamp bounds, sequential in-memory numbering (cue_id never echoed), drop-not-repair of malformed/inverted/zero/negative/empty cues, block-forgery escaping with a real re-parse round trip, verbatim unicode, the honest no_cues refusal, a 5000-cue bound test, the index.html control contract and the app.js handler/render-gate source contract",
+    "preservation_suite": "python3 -B -m pytest portable/preservation -q -> 40 passed",
+    "check_py": "python3 -B portable/check.py -> passed: true (all stages exit 0)"
+  },
+  "registry": {
+    "row": "subtitles.srt.export",
+    "changed": true,
+    "status_before": "MISSING",
+    "status_after": "UNVERIFIED",
+    "reason_before": "no SRT sidecar or MKV remux source",
+    "reason_after": "CP97: explicit in-memory SRT export of the SHIPPED whole-file cue snapshot (no cue invented, repaired or fetched, no bound added), browser download only, no sidecar/remux; UNVERIFIED under the CP83 fixture rule",
+    "entrypoint_recorded": ["portable/ui/app.js", "portable/ui/state.js", "portable/ui/index.html"],
+    "evidence_recorded": ["portable/ui/srt-export.test.js", "docs/portable-next/evidence/srt-export-cp97-20261204.json"],
+    "why_not_promoted": "PARTIAL promotion requires exactly one data fixture per PARTIAL row inside portable/preservation/** (test_one_fixture_per_partial_row_and_no_orphans) plus a real owner-side browser download acceptance; the owner's schema-evolution decision on whether verified fixtures stop counting as blockers is still PENDING, so the row moves MISSING -> UNVERIFIED only"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; no fixture added, no flag flipped, blockers unchanged at 120"
+}

@@ -1,0 +1,26 @@
+{
+  "application_commit": "dddcb0c7c18e22218216cce17bf00615c486c2ca",
+  "scope": "Chromium UI, actual host/Rust bridge and existing native CPU inference",
+  "generated_fixture": "36 seconds, red/green/blue chapters",
+  "runtime_provenance": "Fresh explicit existing CLI selection; not asserted identical to the previous missing temporary runtime",
+  "mocked_backend": false,
+  "muted": true,
+  "continuous": {
+    "ended": true,
+    "eof": true,
+    "enabled": true,
+    "status": "ready",
+    "error": null,
+    "recognized_chapters": ["red", "green", "blue"],
+    "actual_coverage_ms": {"start": 190, "end": 36000},
+    "intermediate_pauses_after_initial_hold": 0
+  },
+  "paused_seeks_after_eof": [
+    {"position_seconds": 24, "chapter": "blue", "old_text_cleared": true, "recognized": true, "rust_state": "user_paused", "error": null, "passed": true},
+    {"position_seconds": 0, "chapter": "red", "old_text_cleared": true, "recognized": true, "rust_state": "user_paused", "error": null, "passed": true},
+    {"position_seconds": 12, "chapter": "green", "old_text_cleared": true, "recognized": true, "rust_state": "user_paused", "error": null, "passed": true}
+  ],
+  "stop": {"user_pause_preserved": true, "caption_empty": true, "caption_hidden": true},
+  "passed": true,
+  "not_claimed": ["audible A/V sync", "translation", "native desktop packaging", "Windows/macOS real inference", "speedup over v0.2.4"]
+}

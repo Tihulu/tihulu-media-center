@@ -1,0 +1,110 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "ai.languages",
+  "date": "2026-12-02",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "7b66140",
+  "head_at_finish": "7b66140",
+  "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no non-loopback traffic, no subagents",
+  "frozen_legacy_reference": {
+    "repo_snapshot": "7821769eb7aed576dd426ec18ffce3696d93a00d (stable-first-local-2026-11-12, frozen baseline)",
+    "installed_languages.py:25": "installed-language CATALOG that drives the UI language",
+    "language_codes.py:41": "language_code lookup behind the catalog",
+    "baseline_row_status": "DOC_ONLY (documentation_only_not_implementation)",
+    "browser_port_boundary": "a browser has no installed language packs, so the port ships a BOUNDED (en/tr/de) and FULL (every visible label in all three languages) catalog instead of a pack scan; there is NO partial map and NO fabricated or half-translated fallback: a missing entry degrades to the shipped English label (stated English-only), an unknown key stays visible as the key"
+  },
+  "implementation": {
+    "state.js": "LANGUAGE_STRINGS = { en, tr, de } with the FULL shipped string map (every static and dynamic label, status and error the UI can show, {placeholder} tokens for the composed ones); translate(key, language) resolves own entry -> English shipped label -> the key itself; translateWithParams substitutes {placeholder} values and leaves an unresolved token visible; setUiLanguage accepts ONLY the frozen UI_LANGUAGE_CODES (en/tr/de) and changes nothing for any other code (returns false); defaultState.ui.language = 'en'; the choice is SESSION-ONLY (in-memory state, no file, no storage API, no HOME path); the audio-track 'Audio N' fallback and the mode errors are read through the same catalog",
+    "app.js": "#language-select (bounded en/tr/de, always visible, added to the header actions) -> handleLanguageChange -> setUiLanguage + applyLanguage + render; applyLanguage states the honest current language (document.documentElement.lang + document.title) and re-applies every static label from the STATIC_LABELS / STATIC_OPTION_LABELS tables via translate(); the empty-state hint is REBUILT with its <kbd> button name in the current language; every dynamic label (playback status, analysis/ASR/full-file/translation statuses, backend status, transport aria, audio/caption track options, subtitle-file messages, play errors, export notes) is a translate()/translateWithParams() call; the mute button labels are re-applied after the CP62 control's own sync (volumechange + end of render) so that control stays untouched; the language is applied before the first render",
+    "index.html": "one <label for=\"language-select\"> + <select id=\"language-select\"> with exactly the three bounded options (English/T\u00fcrk\u00e7e/Deutsch endonyms) added to the header actions; EVERY shipped label stays byte-identical in the markup",
+    "visibility_and_autodetection": "visibility-preserving: no shipped control is hidden, removed, disabled or re-created by applying a language, and the selector itself is always visible; NO autodetection: navigator.language / navigator.languages are never read (engine and test enforced)",
+    "behavior": "no behavior change: the applied English labels are byte-identical to the shipped labels (proven label-by-label by the test), only the language selection rewrites text; no fetch, no postMessage, no WebSocket, no autoplay, no file write"
+  },
+  "tests": {
+    "runner": "node --test (browser-less contract/state tests only, node:test + node:assert)",
+    "baseline": {
+      "command": "node --test *.test.js",
+      "tests": 508,
+      "suites": 97,
+      "pass": 508,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "final": {
+      "command": "node --test *.test.js",
+      "tests": 538,
+      "suites": 105,
+      "pass": 538,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 395
+    },
+    "new_module": {
+      "command": "node --test language-catalog.test.js",
+      "tests": 30,
+      "suites": 8,
+      "pass": 30,
+      "fail": 0
+    },
+    "per_module_syntax": "node --check run INDEPENDENTLY for state.js, app.js, language-catalog.test.js, dom-contract.test.js, audio-track.test.js, external-subtitle.test.js, srt-export.test.js: all OK",
+    "warnings": "no ResourceWarnings; the only warnings are the two pre-existing ExperimentalWarning MockTimers notices from the fullfile-client tests",
+    "updated_wiring_assertions": "four pre-existing app.js wiring assertions were re-pointed at the shipped catalog calls (Buffering\u2026, error.blocked/error.aborted, 'No audio tracks', 'No captions available', export status texts) \u2014 same contract, same labels, now read through the map"
+  },
+  "end_to_end_smoke": {
+    "harness": "scratch fake-DOM smoke outside the repo (/tmp/opencode/language-catalog-smoke.mjs) driving the SHIPPED app.js",
+    "flow": "English startup (byte-identical shipped labels) -> explicit T\u00fcrk\u00e7e (title, html[lang], nav, mute, backing option, footer, statuses, aria-labels, rebuilt <kbd> hint) -> explicit Deutsch -> UNSHIPPED code 'fr' refused (no label changes, selector snaps back) -> English restore byte-identical",
+    "result": "SMOKE OK, 0 play() calls, 0 network calls (fetch/WebSocket stubbed as throwing counters)"
+  },
+  "changed_paths": [
+    "portable/ui/state.js",
+    "portable/ui/app.js",
+    "portable/ui/index.html",
+    "portable/ui/language-catalog.test.js",
+    "portable/ui/dom-contract.test.js",
+    "portable/ui/audio-track.test.js",
+    "portable/ui/external-subtitle.test.js",
+    "portable/ui/srt-export.test.js",
+    "docs/portable-next/CHECKPOINTS.md",
+    "docs/portable-next/evidence/ai-languages-catalog-20261202.json",
+    "docs/portable-next/feature-preservation.json"
+  ],
+  "unchanged_paths": [
+    "portable/ui/media-audio.js",
+    "portable/ui/styles.css",
+    "portable/ui/bridge-client.js",
+    "portable/ui/analysis-client.js",
+    "portable/ui/analysis-adapter.js",
+    "portable/host/",
+    "portable/bridge/",
+    "portable/core/",
+    "installer/",
+    "every other feature-preservation.json row"
+  ],
+  "registry": {
+    "status_changed": true,
+    "feature": "ai.languages",
+    "from": "MISSING",
+    "to": "PARTIAL",
+    "data_fixture_verified": false,
+    "blocker_count_unchanged": true,
+    "release_hold": true,
+    "guard_command": "python3 portable/preservation/guard.py --check",
+    "guard_result": "ok:true with candidate PARTIAL 14->15, MISSING 41->40"
+  },
+  "limitations": [
+    "Bounded to the three shipped languages en/tr/de: the frozen installed-language pack catalog, pack scanning and model downloads are NOT ported (a browser has no installed packs)",
+    "The language choice is SESSION-only: no settings surface, no persistence across reloads (a reload starts English), no per-channel or per-user preference migration",
+    "NO navigator-language autodetection by design: the default is English until an explicit selection",
+    "The mute/unmute toggle text is owned by the shipped CP62 media-audio.js module (out of scope); app.js re-applies the catalog labels for that button around its sync instead of editing the module",
+    "TV/Radio panels and their honest unavailability notices are translated but the backends remain unimplemented in this prototype",
+    "No Qt/native acceptance, no installation, no merge, no release; independent review and CI remain separate gates"
+  ],
+  "coordinator_corrections": [
+    "Independent review found the language selector had no shipped CSS; the coordinator added a minimal .language-select rule (styles.css) so the control renders consistently."
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "schema": "portable-next-data-fixture/1",
+  "feature_id": "translation.engines",
+  "purpose": "CP81 data fixture attempt: the legacy surface is owner-installed Argos packs plus a private API key that the candidate never maps (isolated temp environment), so no honest fixture can be built and the row stays unverified.",
+  "synthetic_only": true,
+  "baseline_ref": "7821769eb7aed576dd426ec18ffce3696d93a00d",
+  "legacy_persisted_surface": {
+    "kind": "qsettings",
+    "store": "owner-installed Argos language packages (user data) plus the DeepL API key (private data)",
+    "keys": [
+      "installed argos packages",
+      "deepl api key"
+    ],
+    "anchors": [
+      {
+        "path": "source/installed-package/tv_center/translation_service.py",
+        "line": 57,
+        "match": "class NLLBService:",
+        "note": "registry baseline anchor (class D) for this row"
+      },
+      {
+        "path": "source/installed-package/tv_center/translation_service.py",
+        "line": 64,
+        "match": "if not runtime[\"installed\"]:",
+        "note": "grep-exact readiness gate: a pack must be INSTALLED before the engine is used"
+      },
+      {
+        "path": "source/installed-package/tv_center/translation_service.py",
+        "line": 172,
+        "match": "A pack installed without using our Market",
+        "note": "grep-exact: installed packs are owner-managed user data"
+      }
+    ],
+    "negative_evidence": null
+  },
+  "candidate": {
+    "status": "persists-nothing",
+    "sources": [
+      "portable/translation/backend.py"
+    ],
+    "claims": [
+      {
+        "check": "isolated_env_guard",
+        "sources": [
+          "portable/translation/backend.py"
+        ]
+      }
+    ]
+  },
+  "synthetic_data": {
+    "note": "Every value below is synthetic and test-owned; no machine-private file, path or setting was read to build it. The private API-key surface is deliberately NOT materialized even in synthetic form, because a key-shaped fixture value could be mistaken for a real credential.",
+    "legacy_store": null,
+    "session_state": {
+      "engine": "synthetic-argos-cpu",
+      "env": {
+        "ARGOS_PACKAGES_DIR": "synthetic-owned-temp-packages"
+      },
+      "note": "the candidate forces its own isolated Argos environment in a worker-owned temp root and strips inherited owner env keys"
+    }
+  },
+  "coexistence": {
+    "claim": "The candidate strips inherited owner environment keys (including any translate API keys) and redirects the Argos package dir into an owned temp root, so an owner pack set cannot be read or rewritten by accident; but it also never maps the owner's installed packs, so migration is unverified.",
+    "procedure": [
+      "cross-check the candidate source for the isolation guard (cleared inherited env keys, owned temp package dir)",
+      "record that no synthetic store exists on either side of a mapping",
+      "record that the data-preservation question for the packs/key surface is OPEN, not satisfied"
+    ]
+  },
+  "rollback": {
+    "claim": "No rollback can be replayed against a surface the candidate does not map; the honest fixture therefore verifies nothing and claims nothing.",
+    "procedure": [
+      "materialize an empty test-owned store dir",
+      "assert no legacy store exists to restore"
+    ]
+  },
+  "verified_outcome": false,
+  "blocker_reason": "legacy_persisted_surface_without_candidate_mapping: the legacy surface is owner-installed packs plus a private API key. The candidate is source-verified to isolate itself from both, which proves coexistence by non-contact but provides no mapping to migrate; a fixture for the key surface is also forbidden as private data. The registry flag stays false.",
+  "review": {
+    "verified_by": "portable/preservation/test_data_fixtures.py CP81 harness plus coordinator review; no runtime acceptance is claimed",
+    "limits": [
+      "the candidate isolation guard IS verified by this harness; the row stays false because the packs/key mapping does not exist",
+      "offline Argos failover, NLLB and DeepL remain unimplemented (recorded in the PARTIAL candidate reason)"
+    ]
+  }
+}

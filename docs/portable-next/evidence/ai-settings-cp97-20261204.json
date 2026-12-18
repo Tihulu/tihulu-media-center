@@ -1,0 +1,66 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "ai.settings",
+  "date": "2026-12-04",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "c19aa8c876c31eaa92417566107402eb00231513",
+  "head_at_finish": "c19aa8c876c31eaa92417566107402eb00231513",
+  "autonomy": "isolated development worktree only; registry/evidence/checkpoint documentation only — no code change, no git commit/push by another agent, no merge, no install, no hardware, no models, no HOME/data, no settings change, no non-loopback traffic, no subagents, no autoplay",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP97",
+  "scope": {
+    "changed_paths": [
+      "docs/portable-next/feature-preservation.json",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/srt-export-cp97-20261204.json",
+      "docs/portable-next/evidence/ai-profiles-cp97-20261204.json",
+      "docs/portable-next/evidence/ai-settings-cp97-20261204.json"
+    ],
+    "unchanged_paths": [
+      "portable/**",
+      "source/**",
+      "installer/**",
+      "portable/preservation/**"
+    ],
+    "note": "CP97 records a panel that already shipped under CP86. Nothing about the panel was re-implemented or modified here; the registry row is corrected from MISSING because the surface and its tests are real."
+  },
+  "surface": {
+    "shipped_commit": "the read-only panel shipped under CP86 over the pre-existing host endpoints",
+    "entrypoints": {
+      "portable/ui/index.html": "#ai-settings-panel and its fixed child ids (title, badge, effective/change/locked heads + rows + notices), shipped once, inserted between the readiness panel and the caption controls",
+      "portable/ui/state.js": "the pure derivation layer: AI_SETTINGS_SOURCES, AI_SETTINGS_ROWS (7 rows), AI_SETTINGS_ROW_FIELDS, AI_SETTINGS_VALUE vocabulary, AI_SETTINGS_STATUS_TOKENS / AI_SETTINGS_TRANSLATION_TOKENS, AI_SETTINGS_PAIR_PATTERN, AI_SETTINGS_CHANGE_SURFACE (4 mutable UI preferences), AI_SETTINGS_LOCKED (3 locked groups) and deriveAiSettings()",
+      "portable/ui/app.js": "renderSettingsRows(deriveAiSettings(aiSettingsSnapshots())) and the element/STATIC_LABELS/applyLanguage wiring — it renders what the shipped client already published",
+      "portable/ui/analysis-client.js": "the SHIPPED AnalysisClient that already issues the two GETs (its own discover / fullfileDiscover and its own explicit re-check)"
+    },
+    "contract": [
+      "READ-ONLY: there is no form, no POST, no password, no token, no path field and no new route anywhere on this surface",
+      "the ONLY two sources are the EXISTING endpoints GET /api/analysis (windowed) and GET /api/analysis/fullfile (whole-file discovery); this surface and app.js never fetch, never poll and never store",
+      "a row shows a value ONLY when its endpoint actually ANSWERED: with no observation every row is not_checked, never a guessed 'disabled'",
+      "a host error message, path, model name or log never reaches a row: rows echo ONLY the fixed tokens the shipped client validates, or a pair built from two validated language codes",
+      "the change surface lists ONLY the already-shipped UI preferences with the control that owns each (language CP78, appearance/comfort CP50/CP79, volume CP62, playlist CP74) — session-only, never the analysis or translation configuration",
+      "the PRIVATE legacy keys (channels/station lists, models and companion paths, credentials, active_profile, remote GPU URL, Hailo paths, pi_cpu_threads) and the host device/worker flags are stated as LOCKED with no value at all"
+    ],
+    "stated_gap": "the legacy feature was a per-user PRIVATE settings file with a real mutability surface (asr_enabled, translation_enabled, backend, model_path, model_dir, translation_model, active_profile, remote_gpu_url, Hailo paths, pi_cpu_threads); a browser has no HOME, no settings file and no worker flags, and the host exposes only its CLI flags — so none of that mutability is ported"
+  },
+  "tests": {
+    "runner": "node --test (portable/ui, dependency-free)",
+    "ui_suite_final": {"tests": 753, "suites": 141, "pass": 753, "fail": 0, "cancelled": 0, "skipped": 0, "todo": 0, "duration_ms": 411.7},
+    "per_module_syntax": "for f in portable/ui/*.js (non-test): node --check each file separately — all OK",
+    "feature_suite": "node --test portable/ui/ai-settings.test.js -> 31 tests, 7 suites, 31 pass, 0 fail, 0 skipped, 0 todo, 46.45 ms",
+    "feature_suite_covers": "deriveAiSettings bounds and the frozen row/field/vocabulary sets driven through the SHIPPED AnalysisClient against stub hosts answering ONLY the two existing GETs (including a rejecting host), every row's source being one of those two routes, the not_checked honesty rule, the hostile-input leak probe (no path, file, token or model name reaches a row), the change surface and locked groups, the three-language catalog labels, and the app.js / index.html wiring source contract",
+    "preservation_suite": "python3 -B -m pytest portable/preservation -q -> 40 passed",
+    "check_py": "python3 -B portable/check.py -> passed: true (all stages exit 0)"
+  },
+  "registry": {
+    "row": "ai.settings",
+    "changed": true,
+    "status_before": "MISSING",
+    "status_after": "UNVERIFIED",
+    "reason_before": "no settings surface; CLI flags only",
+    "reason_after": "CP97: shipped READ-ONLY settings panel over the two EXISTING host endpoints via the shipped client — bounded tokens, no new route, no form, no storage; UNVERIFIED under the CP83 fixture rule",
+    "entrypoint_recorded": ["portable/ui/index.html", "portable/ui/app.js", "portable/ui/state.js", "portable/ui/analysis-client.js"],
+    "evidence_recorded": ["portable/ui/ai-settings.test.js", "docs/portable-next/evidence/ai-settings-cp97-20261204.json"],
+    "why_not_promoted": "PARTIAL promotion requires exactly one data fixture per PARTIAL row inside portable/preservation/** and a real owner-side acceptance of the read-only mirror; the legacy private-file MUTABILITY is not ported at all, so the row cannot honestly be more than UNVERIFIED"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; no fixture added, no flag flipped, blockers unchanged at 120"
+}

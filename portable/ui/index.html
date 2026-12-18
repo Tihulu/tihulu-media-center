@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TIHULU Portable — Media Player Prototype</title>
+  <link rel="stylesheet" href="system-font.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header" role="banner">
+    <nav class="main-nav" role="navigation" aria-label="Primary navigation">
+      <button class="nav-btn" data-mode="media" aria-pressed="true" aria-controls="media-panel">
+        Media
+      </button>
+      <button class="nav-btn" data-mode="tv" aria-pressed="false" aria-controls="tv-panel" disabled>
+        TV
+      </button>
+      <button class="nav-btn" data-mode="radio" aria-pressed="false" aria-controls="radio-panel" disabled>
+        Radio
+      </button>
+    </nav>
+    <div class="header-actions">
+      <button id="open-file-btn" class="primary-btn" aria-label="Open media file">
+        Open File
+      </button>
+      <button id="open-configured-btn" class="secondary-btn" aria-label="Open configured media" hidden>
+        Open Configured Media
+      </button>
+      <!-- The UI language selector (ai.languages): a BOUNDED en/tr/de catalog.
+           Visibility-preserving: it is ADDED to the header and never hides,
+           removes or disables any shipped control, so every existing control
+           keeps its place and its own visibility rules. The choice is an
+           EXPLICIT owner action (no navigator-language autodetection), it is
+           SESSION-only (in-memory state; no file, no storage API, no HOME
+           path) and every visible label is re-rendered from the same
+           catalog — English at first start, byte-identical to the shipped
+           labels. -->
+      <label class="language-label" for="language-select">Language</label>
+      <select id="language-select" class="language-select">
+        <option value="en">English</option>
+        <option value="tr">Türkçe</option>
+        <option value="de">Deutsch</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="app-main" role="main">
+    <section id="media-panel" class="content-panel" role="region" aria-label="Media playback">
+      <div class="video-container" role="region" aria-label="Video player">
+        <video id="video-player" class="video-element" playsinline aria-label="Media playback"></video>
+        <div id="caption-overlay" class="caption-overlay" aria-live="polite" aria-atomic="true" hidden></div>
+        <div id="translated-overlay" class="translated-overlay" aria-live="polite" aria-atomic="true" hidden></div>
+        <!-- External subtitle-file track overlay — SEPARATE from the generated
+             ASR/whole-file and translation overlays above, which never read it:
+             an owner-loaded .srt/.vtt track renders its own bounded cues here
+             while it is the active track. Reuses the caption box styling; the
+             two independent overlays are offset at render time so both can
+             stay visible without overlapping. -->
+        <div id="external-subtitle-overlay" class="caption-overlay" aria-live="polite" aria-atomic="true" hidden></div>
+        <div id="empty-state" class="empty-state" aria-live="polite">
+          <p>No media loaded</p>
+          <p class="empty-hint">Select <kbd>Open File</kbd> to choose a local media file</p>
+        </div>
+        <div id="error-state" class="error-state" aria-live="assertive" hidden>
+          <p class="error-message"></p>
+          <button class="secondary-btn" id="retry-btn">Try Another File</button>
+        </div>
+      </div>
+
+      <div class="transport-controls" role="group" aria-label="Playback controls">
+        <button id="rewind-btn" class="transport-btn" aria-label="Rewind 10 seconds" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+        </button>
+        <button id="play-pause-btn" class="transport-btn primary-transport" aria-label="Play" disabled>
+          <svg id="play-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="pause-icon" aria-hidden="true" viewBox="0 0 24 24" hidden><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+        <button id="stop-btn" class="transport-btn" aria-label="Stop" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+        </button>
+        <button id="forward-btn" class="transport-btn" aria-label="Forward 10 seconds" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6l8.5 6-8.5 6V6zm9 12V6l8.5 6-8.5 6v12z"/></svg>
+        </button>
+        <div class="time-display" role="group" aria-label="Media time">
+          <span id="current-time" aria-live="off">0:00</span>
+          <span aria-hidden="true">/</span>
+          <span id="duration" aria-live="off">0:00</span>
+        </div>
+        <input type="range" id="seek-slider" class="seek-slider" min="0" max="100" value="0" step="0.1" aria-label="Seek position" disabled>
+      </div>
+
+      <!-- The playback surface mode (playback.surface, CP84): the legacy row
+           asks for a VLC surface embedded / separate window with an optional
+           mpv backend; the frozen registry keeps that baseline UNRESOLVED
+           (a doc-only claim without a resolved source anchor). This candidate
+           therefore ships ONLY what it can prove: a session-only LAYOUT
+           choice over the EXISTING panels — the same <video> element, the
+           same caption overlays and the same controls, in ONE window. Each
+           bounded mode (normal / theater / split) changes ONLY a CSS layout
+           class on this media panel: no new window is opened, no popup or
+           iframe is created, no browser fullscreen is requested (the owner
+           has not consented to a fullscreen request), and switching a mode
+           never reloads, pauses or restarts the media. The choice lives in
+           session memory alone (no storage API) and every control is a real
+           button: reachable by mouse/pointer or by Tab + Enter — no
+           dedicated keyboard shortcut is claimed for this feature. -->
+      <div class="surface-controls" role="group" aria-label="Surface mode">
+        <button type="button" class="secondary-btn surface-btn" data-surface-mode="normal" aria-pressed="true" aria-label="Normal layout">Normal</button>
+        <button type="button" class="secondary-btn surface-btn" data-surface-mode="theater" aria-pressed="false" aria-label="Theater layout (larger video surface)">Theater</button>
+        <button type="button" class="secondary-btn surface-btn" data-surface-mode="split" aria-pressed="false" aria-label="Split layout (video beside the caption controls)">Split</button>
+      </div>
+      <p class="limitation-notice" id="surface-notice">Session-only: one window — no new window, no popup and no browser fullscreen request; changing the mode never restarts playback.</p>
+
+      <div class="audio-controls" role="group" aria-label="Audio controls">
+        <button id="mute-btn" class="secondary-btn" aria-label="Mute audio" aria-pressed="false" disabled>Mute</button>
+        <label for="volume-slider">Volume</label>
+        <input type="range" id="volume-slider" min="0" max="100" step="1" value="100" aria-label="Volume" disabled>
+        <!-- The audio-track selector (media.audio.track): it stays HIDDEN and
+             disabled until the video element exposes the REAL audioTracks API
+             AND the loaded source publishes real tracks — a browser without
+             the API (or a single-track source, stated below) never shows a
+             choice the element cannot honor. Selection enables the picked
+             track and disables the others through that same shipped API;
+             volume/mute above are untouched by it. -->
+        <select id="audio-track" aria-label="Audio track" hidden disabled>
+          <option value="">No audio tracks</option>
+        </select>
+      </div>
+
+      <!-- The visible playlist queue — the frozen legacy semantics
+           (acceptance_fixes.py:116-118): an opened source is APPENDED here and
+           playback is NEVER started by the queue. Selecting an item (click,
+           Previous/Next) only LOADS it paused; transport Play stays the one
+           explicit user action that starts sound. -->
+      <div class="playlist-panel" role="region" aria-label="Playlist">
+        <div class="playlist-header">
+          <span class="playlist-title">Playlist</span>
+          <button id="playlist-previous-btn" class="secondary-btn" aria-label="Previous playlist item" disabled>Previous</button>
+          <button id="playlist-next-btn" class="secondary-btn" aria-label="Next playlist item" disabled>Next</button>
+          <button id="playlist-clear-btn" class="secondary-btn" aria-label="Clear playlist" disabled>Clear</button>
+        </div>
+        <ol id="playlist-items" class="playlist-items" aria-label="Queued media"></ol>
+      </div>
+
+      <!-- The Internet source (playback.internet — IPTV / Web TV /
+           Internet radio): the browser port of the frozen "Web TV / Internet
+           channels..." action. The owner TYPES an http(s) URL; the baseline's
+           third-party catalog download stays OUT, because fetching a station
+           list is a network request this prototype never performs. The URL is
+           sanitized in state.js: http/https only, no credentials, no
+           private/loopback/local hosts, bounded host/path length; every denial
+           states its reason (nothing fails silently). A typed source is
+           recorded in a SESSION-ONLY bounded list (in-memory only: no file, no
+           storage API, no HOME path) and is listed below; clicking a row
+           RELOADS that source through the EXISTING media pipeline (state +
+           <video> element), PAUSED like every other open path — the transport
+           Play stays the single explicit user action that starts sound. -->
+      <div class="playlist-panel" id="internet-source-panel" role="region" aria-label="Internet source controls">
+        <div class="playlist-header">
+          <label for="internet-url-input">Internet source (IPTV / Web TV / Internet radio)</label>
+          <button id="internet-add-btn" class="secondary-btn" aria-label="Load the typed Internet source (http/https) through the media player">Add Internet Source</button>
+        </div>
+        <input type="text" id="internet-url-input" size="60" autocomplete="off" autocapitalize="off" spellcheck="false"
+               aria-label="Internet media URL (http or https)"
+               placeholder="Paste an http or https stream URL">
+        <ol id="internet-sources" class="playlist-items" aria-label="Session Internet sources"></ol>
+        <span id="internet-source-status" class="asr-status" hidden></span>
+        <p class="limitation-notice" id="internet-source-notice">Session-only: an added source is never stored, and no station catalog is downloaded; loading never starts playback.</p>
+      </div>
+
+      
+
+      <!-- The offline-AI companion READINESS panel (ai.provision): an honest
+           view of what the EXISTING host endpoints publish about provisioning
+           — the whisper-cpp runtime (binary + model) present vs absent, and
+           Argos translation ready vs unconfigured — with the fixed short codes
+           as the reason. It never downloads a model, never starts playback on
+           its own, and never publishes a path, model name or log: the caption
+           start below stays disabled until the host reports present, and the
+           only request this panel ever makes is the explicit Re-check. -->
+      <div class="playlist-panel" id="ai-readiness-panel" role="region" aria-label="Caption controls">
+        <ul class="playlist-items" id="readiness-rows" aria-label="Caption controls">
+          <li id="readiness-whisper-row"></li>
+          <li id="readiness-argos-row"></li>
+        </ul>
+        <button id="readiness-recheck-btn" class="secondary-btn" disabled></button>
+        <span id="readiness-status" class="asr-status" hidden></span>
+        <p class="limitation-notice" id="readiness-notice">Optional configured-media ASR and offline translation require explicitly configured workers — TV, Radio and native codecs: not implemented in this prototype</p>
+      </div>
+
+      <!-- The hardware inventory report (tv.hardware.panel): an HONEST view
+           of what this prototype can and cannot see. Every LIVE row is read
+           from the SHIPPED readiness publications (the two existing endpoint
+           GETs); every absent row is a FIXED statement, never a fabricated
+           detection. No tuner, no receiver and no accelerator is claimed:
+           detected hardware is never presented as a running backend, and
+           nothing on this panel starts, installs or configures anything. The
+           panel issues no request of its own — the readiness surface's
+           explicit Re-check is the only refresh, and nothing polls. -->
+      <div class="playlist-panel" id="hardware-panel" role="region" aria-label="Hardware inventory">
+        <div class="playlist-header">
+          <span class="playlist-title" id="hardware-heading">Hardware</span>
+        </div>
+        <ul class="playlist-items" id="hardware-rows" aria-label="Hardware rows" hidden></ul>
+        <p class="limitation-notice" id="hardware-notice">Every live row is read from the existing local host endpoints; no tuner, receiver or accelerator is detected here, detected hardware is never used as a backend, and nothing on this panel starts, installs or configures anything.</p>
+      </div>
+
+      <!-- The codec capability report (media.codecs): an HONEST tri-state
+           surface over the browser's OWN answer. A FIXED, bounded list of
+           well-known container/codec pairs is asked of the SHIPPED video
+           element's own canPlayType - no file is opened, probed, remuxed or
+           transcoded, nothing plays and no network request is made. Each row
+           states can / maybe / cannot, plus "not answered" when the element
+           could not answer at all; nothing here guarantees playback. The
+           explicit Recheck asks the same bounded list again. -->
+      <div class="playlist-panel" id="codec-report" role="region" aria-label="Format support report">
+        <div class="playlist-header">
+          <span class="playlist-title" id="codec-report-heading">Format support</span>
+          <button id="codec-recheck-btn" class="secondary-btn" aria-label="Recheck the format support answers">Recheck</button>
+        </div>
+        <ul class="playlist-items" id="codec-report-rows" aria-label="Format support rows" hidden></ul>
+        <p class="limitation-notice" id="codec-report-note">Answers come from this browser's own media element (canPlayType) over a fixed, bounded list of well-known container/codec pairs: can is a probably answer, maybe is a maybe answer and cannot is an empty answer. They are advisory — no file is opened, probed or converted here, and playback is never guaranteed.</p>
+      </div>
+
+      <!-- The read-only AI SETTINGS surface (ai.settings): the browser port
+           of the frozen legacy settings screen, reduced to what the EXISTING
+           host endpoints can actually prove. ONE panel, THREE parts:
+           (1) the EFFECTIVE analysis/translation configuration the shipped
+               discovery/snapshot ports already publish (ASR enabled, ASR
+               runtime available, ASR status, translation configured, the
+               translation pair, translation status, whole-file pre-pass
+               published) — each row carries the endpoint that backs it;
+           (2) the CHANGE surface: the mutable UI preferences that already
+               exist (interface language, caption appearance/reading comfort,
+               volume and mute, the session playlist), each named with the
+               shipped control that owns it;
+           (3) the LOCKS: the private legacy settings (channels and station
+               lists, models, companion paths, credentials) and the host
+               device/worker flags, which no endpoint publishes.
+           It is READ-ONLY by construction: there is no input, select,
+           textarea, button, password, token or path field anywhere in this
+           markup, no value is ever written, no route is added, and every
+           value is re-rendered from the same snapshots the caption readiness
+           panel already observes (the rows here issue no request of their
+           own). No shipped control above is hidden, moved or re-created. -->
+      <div class="playlist-panel" id="ai-settings-panel" role="region" aria-label="Settings (read-only)">
+        <div class="playlist-header">
+          <span class="playlist-title" id="ai-settings-title">Settings — read-only view</span>
+          <span class="demo-badge" id="ai-settings-badge">READ ONLY</span>
+        </div>
+        <p class="playlist-title" id="ai-settings-effective-head">Effective analysis and translation configuration</p>
+        <ul class="playlist-items" id="ai-settings-rows" aria-label="Effective configuration rows"></ul>
+        <p class="playlist-title" id="ai-settings-change-head">Change surface — UI preferences only</p>
+        <ul class="playlist-items" id="ai-settings-change-rows" aria-label="Mutable UI preference rows"></ul>
+        <p class="limitation-notice" id="ai-settings-change-notice">These are the only mutable settings on this surface: UI preferences, session-only. They never change the analysis or translation configuration above.</p>
+        <p class="playlist-title" id="ai-settings-locked-head">Not available on this surface (locked)</p>
+        <ul class="playlist-items" id="ai-settings-locked-rows" aria-label="Locked setting rows"></ul>
+        <p class="limitation-notice" id="ai-settings-locked-notice">This surface has no password, token or path field, and it adds no route.</p>
+        <p class="limitation-notice" id="ai-settings-notice">Read-only: every value above is read from the existing host endpoints through the same client as the caption readiness panel. This panel issues no request of its own, adds no route and stores nothing.</p>
+      </div>
+
+      <div class="caption-controls" role="group" aria-label="Caption controls">
+        <fieldset class="caption-fieldset">
+          <legend>Captions</legend>
+          <label class="toggle-label">
+            <input type="checkbox" id="caption-enabled" disabled>
+            <span class="toggle-slider"></span>
+            <span class="toggle-text">Show captions</span>
+          </label>
+          <select id="caption-track" disabled aria-label="Caption track">
+            <option value="">No captions available</option>
+          </select>
+          <!-- The external subtitle picker (the browser port of the frozen
+               legacy subtitleOpened/setExternalSubtitle route): an owner-picked
+               .srt/.vtt file is parsed locally into bounded cues and rendered
+               by the UI itself. Nothing is downloaded and no backend route is
+               used (a browser blob is never the analysis source). -->
+          <button id="caption-file-btn" class="secondary-btn" aria-label="Load subtitle file" disabled>Load Subtitles</button>
+          <span id="caption-file-status" class="asr-status" hidden></span>
+        </fieldset>
+        <button id="caption-options-btn" class="secondary-btn" aria-expanded="false" aria-controls="caption-options-panel" disabled>
+          Caption Options
+        </button>
+        <button id="asr-btn" class="secondary-btn" aria-label="Start captions analysis" hidden disabled>
+          Start Captions
+        </button>
+        <span id="asr-status" class="asr-status" hidden></span>
+        <!-- The whole-file captions pre-pass: an EXPLICIT user action only
+             (the frozen legacy semantics: a user-controlled full-file SRT
+             pass runs BEFORE playback, then the file plays with it). It stays
+             hidden and disabled until local configured media exists and the
+             host publishes the separate full-file endpoint, it is never
+             triggered implicitly, and while it runs the SAME control becomes
+             the bounded Cancel. -->
+        <button id="fullfile-btn" class="secondary-btn" aria-label="Start full-file captions pre-pass" hidden disabled>
+          Full-file SRT
+        </button>
+        <span id="fullfile-status" class="fullfile-status" hidden></span>
+        <!-- The SRT export (subtitles.srt.export): ONE explicit owner action
+             that turns the captions this UI already produced into an SRT
+             document held in MEMORY and handed to the browser's own download
+             (object URL + anchor download), so the OWNER picks the location.
+             It is visible only while the whole-file pre-pass is READY with a
+             non-empty generated cue queue, and disabled with an honest status
+             otherwise. Nothing is auto-saved, no directory is written and no
+             data leaves the machine. -->
+        <button id="export-srt-btn" class="secondary-btn" aria-label="Export captions as an SRT file" hidden disabled>
+          Export SRT
+        </button>
+        <span id="export-srt-status" class="asr-status" hidden></span>
+        <button id="translation-btn" class="secondary-btn" aria-label="Start translation" hidden disabled>
+          Start Translation
+        </button>
+      </div>
+
+      <div id="caption-options-panel" class="options-panel" role="region" aria-label="Caption appearance options" hidden>
+        <fieldset class="appearance-fieldset">
+          <legend>Appearance <span class="demo-badge">DEMO / PREVIEW</span></legend>
+          <p class="demo-notice">Preview only — does not affect processing settings</p>
+          <div class="option-row">
+            <label for="caption-size">Size</label>
+            <input type="range" id="caption-size" min="50" max="200" value="100" step="10" aria-label="Caption font size percentage">
+            <output id="caption-size-value" for="caption-size">100%</output>
+          </div>
+          <div class="option-row">
+            <label for="caption-color">Color</label>
+            <input type="color" id="caption-color" value="#ffffff" aria-label="Caption text color">
+          </div>
+          <div class="option-row">
+            <label for="caption-backing">Backing</label>
+            <select id="caption-backing" aria-label="Caption background style">
+              <option value="none">None</option>
+              <option value="shadow">Text shadow</option>
+              <option value="box">Semi-transparent box</option>
+            </select>
+          </div>
+          <div class="option-row">
+            <label for="caption-position">Position</label>
+            <select id="caption-position" aria-label="Caption vertical position">
+              <option value="bottom">Bottom</option>
+              <option value="top">Top</option>
+              <option value="center">Center</option>
+            </select>
+          </div>
+          <!-- Reading comfort (captions.reading.comfort, CP79): the existing
+               FONT SIZE control is extended with a bounded size SCALE, and
+               the comfort options (weight, maximum text width, line spacing)
+               follow the same row pattern, the same pending/preview/cancel
+               semantics and the same language catalog. Every option is bounded
+               in state.js; session-only, no persistence. -->
+          <div class="option-row">
+            <label for="caption-size-scale">Text size scale</label>
+            <select id="caption-size-scale" aria-label="Caption text size scale">
+              <option value="50">Small</option>
+              <option value="100">Default</option>
+              <option value="150">Large</option>
+              <option value="200">Extra large</option>
+            </select>
+          </div>
+          <div class="option-row">
+            <label for="caption-weight">Weight</label>
+            <select id="caption-weight" aria-label="Caption text weight">
+              <option value="normal">Regular</option>
+              <option value="bold">Bold</option>
+            </select>
+          </div>
+          <div class="option-row">
+            <label for="caption-max-width">Max width</label>
+            <input type="range" id="caption-max-width" min="40" max="100" value="100" step="5" aria-label="Caption maximum text width percentage">
+            <output id="caption-max-width-value" for="caption-max-width">100%</output>
+          </div>
+          <div class="option-row">
+            <label for="caption-line-spacing">Line spacing</label>
+            <select id="caption-line-spacing" aria-label="Caption line spacing">
+              <option value="normal">Standard</option>
+              <option value="relaxed">Relaxed</option>
+              <option value="loose">Loose</option>
+            </select>
+          </div>
+          <div class="demo-caption-preview" aria-label="Caption style preview">
+            <p class="preview-text">Sample caption text</p>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="status-bar" role="status" aria-live="polite" aria-label="Playback status">
+        <span id="playback-status" class="status-item">Stopped</span>
+        <span id="analysis-status" class="status-item analysis-status">Analysis: unsupported (backend not connected)</span>
+        <span id="translation-status" class="status-item translation-status" hidden></span>
+        <span id="buffering-status" class="status-item buffering-status" hidden>Buffering…</span>
+        <span id="backend-status" class="status-item backend-status">Backend: browser (native formats only)</span>
+      </div>
+    </section>
+
+    <section id="tv-panel" class="content-panel" role="region" aria-label="TV" hidden>
+      <div class="unavailable-notice">
+        <h2>TV Mode</h2>
+        <p>TV backend (DVB/SDR) is not implemented in this prototype.</p>
+        <p class="limitation-notice">This capability requires platform-specific hardware integration and is not available in the browser-based UX prototype.</p>
+      </div>
+    </section>
+
+    <section id="radio-panel" class="content-panel" role="region" aria-label="Radio" hidden>
+      <div class="unavailable-notice">
+        <h2>Radio Mode</h2>
+        <p>Radio backend (FM/DAB+) is not implemented in this prototype.</p>
+        <p class="limitation-notice">This capability requires platform-specific hardware integration and is not available in the browser-based UX prototype.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer" role="contentinfo">
+    <p>TIHULU Portable — UX Prototype v0.3.0-alpha.1</p>
+    <p class="footer-notice">Optional configured-media ASR and offline translation require explicitly configured workers &mdash; TV, Radio and native codecs: not implemented in this prototype</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

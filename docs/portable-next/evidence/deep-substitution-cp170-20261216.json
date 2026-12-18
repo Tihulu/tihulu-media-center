@@ -1,0 +1,49 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "the deep-substitution verification level: every recorder marker substituted at every nested path of every recorded case, the repairs it forced, and the all-27-crates clean inventory",
+  "date": "2026-12-16",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "02c141a",
+  "head_at_finish": "02c141a",
+  "head_note": "the commit carrying this evidence records itself; 02c141a (CP169) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin...' continued (CP170): after CP169's closing gates, the campaign added a deeper verification level - a probe that substitutes every recorder marker at every nested path of every recorded case - and repaired everything it found. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP170",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/{worker-rs,record-ai-subtitles-rs,record-unified-rs,speakers-sound-rs,remote-mobile-rs,remote-gpu-rs,record-formats-rs,tv-tune-rs,lyrics-sync-rs,remote-hub-rs}/src/{port.rs,lib.rs,pyconv.rs}",
+      "portable/analysis/rust/audit.jsonl (the tool's own gate/fuzz appends)",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/deep-substitution-cp170-20261216.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals; read-only reference for the fixes)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "the other 17 pilot crates (already clean at this level)",
+      "every recorded cases.jsonl (fuzz kept: 0 everywhere)"
+    ]
+  },
+  "surface": {
+    "the_probe": "/tmp/opencode/verify-round/deep_probe.py: for every recorded case it substitutes every recorder marker (empty and a few non-empty container markers) at EVERY nested path of every argument, deep-copies the arguments per side, calls the original Python and the Rust port with the decoded values and compares value, error text and printed text. It was validated on worker-rs, then run across all 27 pilots at --max 200000: 2,154,612 comparisons, ZERO mismatches on every crate",
+    "what_it_found": "the flat container sweeps of CP166-CP168 had substituted only top-level parameters one at a time; the deep probe substitutes at nested paths too and found a further ~1,600 divergences in ten crates, all now fixed: pyo3 boundaries that refused a non-bool/non-i64 before the port's own semantics could decide (worker, tv-tune, record-unified), Python methods that exist on bytes (bytes.strip, bytes.upper) where the ports had fabricated AttributeErrors (record-unified, record-ai-subtitles, worker), the interpreter's own keyword-unpacking errors for **-mappings (tv-tune: 'got an unexpected keyword argument' / 'missing 5 required keyword-only arguments', spelled in the frozen signature order), Python's dict-subscript KeyError for a slice key on a dict body (remote-gpu: KeyError: slice(None, 17, None)), the dict.update length-ValueError for a dict element whose key count is not 2 (remote-mobile), unhashable event types falling to the default answer instead of raising (speakers-sound), per-type concatenation refusals (record-unified), the regex's own bytes-subject refusal wording (record-formats), marker-aware py_get on non-mapping types (tv-tune), and pyconv input materialization that decoded a marker-shaped dict into the value it stands for while the original sees the dict itself (remote-hub, lyrics-sync)",
+    "fixes_by": "worker-rs, record-ai-subtitles-rs, remote-gpu-rs (slice KeyError) and remote-mobile-rs (dict-update keys) by the coordinator; record-unified-rs, remote-gpu-rs and record-formats-rs by GPT-6.2 Astra lanes; speakers-sound-rs and remote-mobile-rs by Nemotron 3 Ultra 550B; tv-tune-rs by Step 5 Preview; lyrics-sync-rs and remote-hub-rs by GLM-5.3 Flash",
+    "verification": "every repaired crate: gate exit 0 with 20 passes and every recorded case still matching byte for byte (worker 3628/3628, record-unified 2936/2936, speakers-sound 1643/1643, remote-mobile 1841/1841, remote-gpu 2006/2006, record-formats 2255/2255, tv-tune 3341/3341, lyrics-sync 1658/1658, remote-hub 2218/2218, record-ai-subtitles 908/908), the deep probe replayed at mismatched=0 on the full 200,000-case budget, and the plain built-in generator on fresh seeds clean. The coordinator re-ran every one of these himself",
+    "probe_harness_lessons": "the probe itself had two harness bugs, both found and fixed during the campaign and both documented because they produced FALSE mismatches: (1) it called the two sides with the same mutable decoded arguments, so an original that mutates its arguments in place (channel-prefs' toggle/swap) made the port answer on already-mutated state - 178 phantom mismatches; per-side deepcopy eliminated them and channel-prefs is clean at 135,637/135,637. (2) Its decoders left the recorder's $float and $path markers, and its enc used {\"$repr\": repr(v)} for opaque objects while the RECORDER's canonical form is {\"$repr\": \"<class name>\", \"text\": str(v)} - lyrics-sync's 174 wrapper-only rows were that convention gap, and 26 more were the original's PYTHONHASHSEED-dependent tie order for equal-stamp cues (proved by running under different hash seeds). Two crates were exonerated by these findings, not repaired",
+    "documented_boundaries": "three boundaries stay open and are stated plainly, not hidden: (1) channel-handoff-rs still has zero fresh-input coverage - its two untyped exports make every generator emit the recording's own 90-case corpus, so its proof is the recorded cases alone; (2) a str holding LONE SURROGATES crosses as {\"$utf16\"...}/{\"$codepoints\": ...} and Rust's String cannot hold one, so the port substitutes U+FFFD (the reference crate record-ai-subtitles-rs does the same) - unreachable by any recorded case, the built-in generator or the required sweeps, only by an ad-hoc probe; (3) 17 argument-binding refusals in tv-tune-rs's tool-generated pyo3 layer (the plural 'takes 1 positional arguments', a missing '-only' in 'missing N required keyword arguments', 'takes no arguments') - reachable only by direct wrong-arity calls, and repairing them means hand-writing ~20 bind_arg wrappers that 'rust-anything refresh' would clobber and that would push the crate past the gate's size ratio"
+  },
+  "pairing": {
+    "writers": "nvidia/z-ai/glm-5.3-flash (the first deep-probe inventory sweep; lyrics-sync + remote-hub repair), nvidia/stepfun-ai/step-5-preview (the second sweep and tv-tune repair), nvidia/nvidia/nemotron-3-ultra-550b-a55b (speakers-sound + remote-mobile repair), openai/gpt-6.2-astra (record-unified, remote-gpu + record-formats repairs; the remote-gpu/record-formats attempt had to be relaunched after a provider transport failure), coordinator (the probe's design and both harness fixes, the worker/record-ai-subtitles/remote-gpu/remote-mobile repairs, and every re-verification)",
+    "reviewer": "rust-anything gate 5.2.0 / fuzz on toolchain 1.97 plus the coordinator's independent re-runs"
+  },
+  "tests": {
+    "runner": "the lanes' commands plus the coordinator's re-verification of every crate",
+    "result": "gates: 27/27 exit 0, 20 passes, no FAIL, 49,629 recorded cases matching; deep probe: 27/27 at mismatched=0 over 2,154,612 comparisons; plain built-in-generator fuzz on fresh seeds 0 mismatches",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59). A faithful-port repair is not a row promotion"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}

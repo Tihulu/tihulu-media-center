@@ -1,0 +1,134 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:41:12Z",
+  "port": "c2d89278b6acc45a",
+  "crate_name": "dab-radio-rs",
+  "unit": "dab_radio.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "clean_text",
+    "decoder_label",
+    "safe_sid",
+    "decoder_timestamp",
+    "mot_slide_accepted",
+    "channel_label",
+    "normalized_channel",
+    "service_source_id",
+    "local_endpoint_allowed",
+    "local_endpoint_refusal",
+    "parse_mux",
+    "archive_plan"
+  ],
+  "cases": 1126,
+  "matched": 1126,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.34777953216846497,
+  "bench": [
+    {
+      "fn": "clean_text",
+      "cases": 234,
+      "original_ns": 380.4969583600387,
+      "rust_ns": 7757.403083032941,
+      "speedup": 0.049049527823591496
+    },
+    {
+      "fn": "decoder_label",
+      "cases": 237,
+      "original_ns": 457.1064898529165,
+      "rust_ns": 9245.114474424177,
+      "speedup": 0.049443031897275336
+    },
+    {
+      "fn": "safe_sid",
+      "cases": 83,
+      "original_ns": 104.38485334305538,
+      "rust_ns": 137.8246134853558,
+      "speedup": 0.7573745407539019
+    },
+    {
+      "fn": "decoder_timestamp",
+      "cases": 38,
+      "original_ns": 131.54924312197397,
+      "rust_ns": 101.83769791315923,
+      "speedup": 1.2917538968148208
+    },
+    {
+      "fn": "mot_slide_accepted",
+      "cases": 17,
+      "original_ns": 81.41638904352826,
+      "rust_ns": 312.5961001043863,
+      "speedup": 0.2604523505454502
+    },
+    {
+      "fn": "channel_label",
+      "cases": 14,
+      "original_ns": 277.9375986665552,
+      "rust_ns": 462.20629887584045,
+      "speedup": 0.6013280202856253
+    },
+    {
+      "fn": "normalized_channel",
+      "cases": 28,
+      "original_ns": 215.73261743702616,
+      "rust_ns": 278.22342153863326,
+      "speedup": 0.7753934454690408
+    },
+    {
+      "fn": "service_source_id",
+      "cases": 141,
+      "original_ns": 371.1533650849811,
+      "rust_ns": 442.40414035841894,
+      "speedup": 0.8389464094623681
+    },
+    {
+      "fn": "local_endpoint_allowed",
+      "cases": 28,
+      "original_ns": 231.24198128000214,
+      "rust_ns": 275.5639176055565,
+      "speedup": 0.8391591442352877
+    },
+    {
+      "fn": "local_endpoint_refusal",
+      "cases": 28,
+      "original_ns": 258.3999472896146,
+      "rust_ns": 262.2316289065551,
+      "speedup": 0.9853881790197555
+    },
+    {
+      "fn": "parse_mux",
+      "cases": 229,
+      "original_ns": 4531.494073597134,
+      "rust_ns": 32910.18153458453,
+      "speedup": 0.13769277051343803
+    },
+    {
+      "fn": "archive_plan",
+      "cases": 49,
+      "original_ns": 813.7332454491749,
+      "rust_ns": 7153.574853695237,
+      "speedup": 0.11375197185905371
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "utc_now",
+      "file": "dab_radio.py",
+      "line": 197,
+      "reason": "takes nothing and reads the clock or randomness (`datetime.now`): one recorded case is one moment"
+    },
+    {
+      "name": "DABError",
+      "file": "dab_radio.py",
+      "line": 185,
+      "reason": "class: inherits from RuntimeError"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/dab-radio-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/dab-radio-rs/report/card.svg"
+}

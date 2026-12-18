@@ -1,0 +1,96 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T19:03:31Z",
+  "port": "8da2a68c62d99f92",
+  "crate_name": "tv-web-tv-rs",
+  "unit": "tv_web_tv.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "region_allowed",
+    "catalog_path",
+    "catalog_url",
+    "download_acceptable",
+    "parse_playlist",
+    "catalog_status",
+    "play_url_decision",
+    "filter_hidden",
+    "toggle_favorite"
+  ],
+  "cases": 564,
+  "matched": 564,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 0.46001285439419043,
+  "bench": [
+    {
+      "fn": "region_allowed",
+      "cases": 29,
+      "original_ns": 95.16534518978848,
+      "rust_ns": 186.9326980594018,
+      "speedup": 0.5090888120576299
+    },
+    {
+      "fn": "catalog_path",
+      "cases": 17,
+      "original_ns": 181.61231316952063,
+      "rust_ns": 241.14011642345838,
+      "speedup": 0.753140190289189
+    },
+    {
+      "fn": "catalog_url",
+      "cases": 15,
+      "original_ns": 159.49440191334318,
+      "rust_ns": 246.54640435965507,
+      "speedup": 0.646914329688123
+    },
+    {
+      "fn": "download_acceptable",
+      "cases": 178,
+      "original_ns": 58.37534324346309,
+      "rust_ns": 183.3279462316129,
+      "speedup": 0.3184203196697182
+    },
+    {
+      "fn": "parse_playlist",
+      "cases": 20,
+      "original_ns": 507610.02999934135,
+      "rust_ns": 981325.4000012724,
+      "speedup": 0.51726983730237
+    },
+    {
+      "fn": "catalog_status",
+      "cases": 14,
+      "original_ns": 210.6831913442809,
+      "rust_ns": 576.5524040088247,
+      "speedup": 0.365418979921652
+    },
+    {
+      "fn": "play_url_decision",
+      "cases": 22,
+      "original_ns": 341.7582796854909,
+      "rust_ns": 816.5545977050066,
+      "speedup": 0.4185369608425823
+    },
+    {
+      "fn": "filter_hidden",
+      "cases": 94,
+      "original_ns": 63.058448846639486,
+      "rust_ns": 270.04514394950803,
+      "speedup": 0.23351076758643696
+    },
+    {
+      "fn": "toggle_favorite",
+      "cases": 175,
+      "original_ns": 226.8139954649169,
+      "rust_ns": 358.76167772022103,
+      "speedup": 0.6322135544304065
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/tv-web-tv-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/tv-web-tv-rs/report/card.svg"
+}

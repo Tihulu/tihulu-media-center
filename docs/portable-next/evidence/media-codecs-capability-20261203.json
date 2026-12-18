@@ -1,0 +1,75 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "media.codecs",
+  "date": "2026-12-03",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "39c5ff3bc11444f0c53dcad10e5a404e3f972858",
+  "head_at_finish": "39c5ff3bc11444f0c53dcad10e5a404e3f972858",
+  "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no models, no non-loopback traffic, no subagents, no autoplay",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP92",
+  "scope": {
+    "changed_paths": [
+      "portable/ui/state.js",
+      "portable/ui/app.js",
+      "portable/ui/index.html",
+      "portable/ui/media-codecs.test.js",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/media-codecs-capability-20261203.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/ui/media-audio.js",
+      "portable/host/**",
+      "portable/bridge/**",
+      "portable/shell/**",
+      "portable/preservation/**",
+      "portable/core/**"
+    ],
+    "note": "the CP62 volume/mute module, the CP77 audio-track selector, the caption/ASR/translation/playlist paths and every sibling test file are UNCHANGED; the ASR/translation paths were never touched by this feature"
+  },
+  "surface": {
+    "query": "ONE bounded pass over the SHIPPED CODEC_PROBE_SUITE (13 fixed container/codec pairs: MP4/H.264, MP4/HEVC, WebM/VP9+VP8, MKV, QuickTime, Ogg/Theora, MP4/AAC, MP3, WAV, FLAC, Ogg/Vorbis, WebM/Opus), asked of the SHIPPED <video> element's own HTMLMediaElement.canPlayType and NOTHING else",
+    "mapping": {
+      "probably": "can",
+      "maybe": "maybe",
+      "": "cannot",
+      "no canPlayType function / thrown setter / non-specification answer": "unknown"
+    },
+    "honesty_rules": [
+      "canPlayType is advisory by specification; no state is ever reported as a launch guarantee",
+      "a non-answer is UNKNOWN, never re-mapped into cannot",
+      "no file is opened, probed, remuxed or transcoded anywhere in this surface",
+      "the report is source-independent: a source change never retires it",
+      "the element is queried exactly once at startup; the explicit Recheck is the only other trigger; no timer, no source event and no play event ever probes"
+    ],
+    "bounds": {
+      "suite_entries": 13,
+      "MAX_CODEC_REPORT_ROWS": 24,
+      "MAX_CODEC_ANSWER_CHARS": 16,
+      "rows_list_cap": "MAX_CODEC_REPORT_ROWS first entries, malformed entries dropped, never repaired"
+    },
+    "ui": "the #codec-report panel (hidden empty rows list, one <li> per published row, textContent only — no innerHTML), every label through the shipped en/tr/de catalog"
+  },
+  "tests": {
+    "runner": "node --test (portable/ui, dependency-free)",
+    "ui_suite_baseline_head": {"tests": 723, "failed": 0, "skipped": 0},
+    "ui_suite_final": {"tests": 755, "suites": 141, "failed": 0, "cancelled": 0, "skipped": 0, "todo": 0, "duration_ms": 404},
+    "new_suite": "portable/ui/media-codecs.test.js (30 tests: canPlayTypeToSupport tri-state incl. non-answers, bounded frozen probe suite, codecProbeTarget strings, setCodecReport sanitizing/bounds/deep-clone/round-trip, app.js query & wiring source contract, index.html panel contract, untouch neighbours)",
+    "per_module_syntax": "node --check state.js / app.js / media-audio.js / media-codecs.test.js: all OK",
+    "preservation_suite": "python3 -B -m pytest portable/preservation -q: 40 passed"
+  },
+  "concurrent_work": {
+    "note": "a parallel session in the SAME worktree shipped an independent media.codecs surface under CP91 (formatCapabilityReport in media-audio.js + format.title/notice/can/maybe/cannot/unavailable catalog + a <details> format panel + format-capabilities.test.js + evidence/format-capabilities-20261203.json). That work was NOT deleted or modified; this CP92 surface (state registry + #codec-report panel) is the coordinator-assigned implementation of the same brief. Both are recorded here so the coordinator can reconcile them into ONE shipped surface; the registry row lists both evidence files.",
+    "coordination_recommendation": "keep one capability surface per feature; either route the CP91 helper through the state registry or retire it in favor of the CP92 registry"
+  },
+  "registry": {
+    "row": "media.codecs",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP92: bounded 13-pair canPlayType report over the SHIPPED video element; tri-state can/maybe/cannot, no API = unknown; no file probe, no transcode; candidate stays UNVERIFIED under the CP83 fixture rule",
+    "why_not_promoted": "promoting a row to PARTIAL requires exactly one data fixture per row inside portable/preservation/** (test_one_fixture_per_partial_row_and_no_orphans), and a real per-OS browser acceptance of the answers; both are outside this session's scope",
+    "candidate_evidence": "entrypoint portable/ui/{state.js,app.js,index.html}; evidence portable/ui/media-codecs.test.js + this file (+ the concurrent CP91 files)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

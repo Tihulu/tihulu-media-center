@@ -1,0 +1,126 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "playback.surface",
+  "date": "2026-12-02",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "12e2e5a27748b6af597a6cfde7348fd54aee36d3",
+  "head_at_finish": "12e2e5a27748b6af597a6cfde7348fd54aee36d3",
+  "autonomy": "isolated development worktree only; no git commit/push, no merge, no install, no hardware, no model download, no non-loopback traffic, no subagents",
+  "scope": "portable/ui/{index.html, app.js, state.js, styles.css} + portable/ui/surface-mode.test.js (new) + docs/portable-next/{CHECKPOINTS.md (CP84), feature-preservation.json (ONLY the playback.surface row), evidence/surface-mode-20261202.json (new)}. No host, server, bridge, Rust, Qt, shell, installer or packaging code was touched; no other doc and no other registry row was written.",
+  "frozen_legacy_reference": {
+    "registry_row": "docs/portable-next/feature-preservation.json playback.surface — baseline status UNRESOLVED, reason doc_only_surface_no_implementation, anchors []: RECORDED HONESTLY, the legacy surface is NOT confirmed",
+    "baseline_doc_row": "FEATURE-PRESERVATION-BASELINE.md §3.1 playback.surface (VLC surface embedded / separate window, optional mpv) is class D — a documentation CLAIM anchored on prose leads (README 'Video surface', versions/ v0.2.4 notes) that the baseline itself declares are contextual leads, not independently resolved SHA-qualified evidence",
+    "honest_position": "no legacy source anchor was resolved for this row in this session and none is ASSUMED: the candidate implements ONLY what it can prove (a session-only layout choice over the shipped panels). The legacy embedded/separate-window surface, any window-geometry persistence and the optional mpv backend remain UNRESOLVED legacy claims — nothing here claims parity with them"
+  },
+  "implementation": {
+    "state.js": "PURE bounded state only: SurfaceMode {NORMAL, THEATER, SPLIT}, the frozen SURFACE_MODES list, surfaceModeClass() (each mode one class; an unknown value falls back to the shipped normal class so the panel is never classless or multi-classed), defaultState.ui.surfaceMode = NORMAL and setSurfaceMode() — accepts exactly the three shipped codes, returns false for anything else without touching the current choice, and writes the ui key ALONE: the media element, the source, the playback/analysis/translation states, the captions and both queues are not part of that update. resetState() returns the layout to NORMAL (session-only). The en/tr/de catalog carries surface.panel.aria, the three mode labels, their three aria labels and the honest notice, all real translations.",
+    "index.html": "ONE new group in the existing media panel, right after the shipped transport bar: a role=group with three real <button type=button> elements (data-surface-mode normal/theater/split), each with its catalog text, its stated aria-label and an aria-pressed state, plus one limitation notice. NO new window, popup, iframe or second video element is shipped, and the three caption overlays stay exactly the shipped elements.",
+    "styles.css": "CSS layout classes on the EXISTING media panel only: .surface-controls / .surface-btn pressed styling, .surface-mode-theater (the video surface grows to min-height 55vh inside the same window and the caption overlays scale with it), .surface-mode-split (a two-column grid: the shipped video container beside the shipped caption controls; every other child spans the full width below them, so the transport bar, audio row, queues and status bar keep their shipped order) and the 768px responsive fallback. .surface-mode-normal carries no rules on purpose so the default rendering is byte-identical. No position:fixed box and no :fullscreen/::backdrop rule exists.",
+    "app.js": "the shipped handler is layout-ONLY: one delegated click on the group calls setSurfaceMode(button.dataset.surfaceMode), and render() calls applySurfaceMode(state.ui.surfaceMode), which toggles exactly one surface-mode class on elements.mediaPanel (the EXISTING panel) and sets the three buttons' aria-pressed. The media element is never referenced by this path; no play/pause/load/src write, no fullscreen request, no window.open, no transport or analysis call. Every new label is read from the bounded catalog through STATIC_LABELS, so a language change re-applies them."
+  },
+  "session_only": {
+    "storage": "no file, no localStorage/sessionStorage/indexedDB, no cookie, no HOME path; state.ui.surfaceMode is in-memory and resetState() clears it",
+    "lifetime": "the choice survives media loads, source changes and an unload (it is UI state, not source state) and a new session starts at the shipped NORMAL layout",
+    "no_persistence_claim": "the legacy row's window-geometry/surface preference (a QSettings surface) is NOT implemented and NOT claimed"
+  },
+  "reachability_without_shortcuts": {
+    "claim": "NO keyboard shortcut is bound to this feature (the shipped handleKeydown keeps exactly its five shipped cases and no surface case); the controls are real, never-disabled <button> elements reachable by mouse/pointer or by Tab + Enter",
+    "aria": "each button ships a stated aria-label from the bounded catalog in all three languages and an aria-pressed state, so the current layout is never a hidden state",
+    "during_playback": "the buttons are never disabled, because a layout switch cannot disturb playback"
+  },
+  "no_fullscreen_consent": {
+    "claim": "the owner never consented to a browser fullscreen request, so requestFullscreen/exitFullscreen/fullscreenEnabled are NOT used anywhere in app.js, state.js, index.html or styles.css, and no window.open / popup API is shipped either — an honest notice states the boundary in all three languages",
+    "verification": "asserted against the comment-stripped shipped sources by surface-mode.test.js"
+  },
+  "no_playback_disruption": {
+    "state": "setSurfaceMode() writes the ui key alone; asserted by deep-equality of the whole media/playback/caption/queue state surface before and after a switch while media is PLAYING, PAUSED, STOPPED and across a load/unload",
+    "dom": "applySurfaceMode() toggles one class list and three aria-pressed attributes on the EXISTING panel; it creates no node, moves no node and never references the video element",
+    "element": "the same single <video id=video-player> element, the same three caption overlays and the same controls exist in all three modes — a mode is a CSS class, nothing else"
+  },
+  "tests": {
+    "runner": "node --test (browser-less contract/state tests only, node:test + node:assert)",
+    "baseline": {
+      "command": "node --test *.test.js",
+      "tests": 666,
+      "suites": 123,
+      "pass": 666,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "final": {
+      "command": "node --test *.test.js",
+      "tests": 692,
+      "suites": 128,
+      "pass": 692,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 412.9
+    },
+    "new_module": {
+      "command": "node --test surface-mode.test.js",
+      "tests": 26,
+      "suites": 5,
+      "pass": 26,
+      "fail": 0,
+      "note": "bounded mode set and session-only lifetime; the no-disruption state contract (media/playback/caption/queue deep-equality across PLAYING/PAUSED/STOPPED and load/unload); one-window HTML contract (one video element, no iframe, three real never-disabled buttons with stated aria-labels); wiring guards read from the SHIPPED app.js/state.js sources with comments stripped (handler, applySurfaceMode, render call, unchanged handleKeydown); negative fullscreen/popup/window-API checks on comment-stripped sources; the three CSS layout classes and the responsive split fallback"
+    },
+    "per_module_syntax": "node --check run independently for state.js, app.js and surface-mode.test.js: all OK",
+    "warnings": "no ResourceWarnings; normal process exit; the only pre-existing warnings are the two fullfile MockTimers ExperimentalWarnings recorded in the CP78 evidence",
+    "end_to_end_smoke": null,
+    "smoke_note": "no browser was driven; the layout classes and the wiring are contract-tested only. Real on-screen rendering of theater/split, a real fullscreen decision and Qt/native acceptance are NOT claimed."
+  },
+  "changed_paths": [
+    "portable/ui/state.js",
+    "portable/ui/app.js",
+    "portable/ui/index.html",
+    "portable/ui/styles.css",
+    "portable/ui/surface-mode.test.js (new)",
+    "docs/portable-next/CHECKPOINTS.md",
+    "docs/portable-next/feature-preservation.json (playback.surface row only)",
+    "docs/portable-next/evidence/surface-mode-20261202.json (new)"
+  ],
+  "unchanged_paths": [
+    "portable/ui/media-audio.js",
+    "portable/ui/system-font.css",
+    "portable/ui/bridge-client.js",
+    "portable/ui/analysis-client.js",
+    "portable/ui/analysis-adapter.js",
+    "portable/ui/*.test.js (all other suites)",
+    "portable/host/**",
+    "portable/bridge/**",
+    "portable/core/**",
+    "portable/preservation/**",
+    "docs/portable-next/FEATURE-PRESERVATION-BASELINE.md",
+    "source/**",
+    "installer/**",
+    "packaging/**",
+    "tools/**"
+  ],
+  "registry": {
+    "status_changed": true,
+    "feature": "playback.surface",
+    "from": "MISSING",
+    "to": "PARTIAL",
+    "data_fixture_verified": false,
+    "baseline_status": "UNRESOLVED (unchanged — the legacy surface stays an unresolved doc-only claim)",
+    "guard_command": "python3 -B portable/preservation/guard.py --check",
+    "guard_result": "ok:true with candidate PARTIAL 17->18, MISSING 38->37; blockers unchanged; release HOLD"
+  },
+  "limitations": [
+    "browser-less contract/state tests only: no browser rendered the three layouts and no element was ever switched during a real playback in this session",
+    "the legacy row stays UNRESOLVED: no embedded/separate-window VLC surface, no window-geometry persistence and no mpv backend is implemented or claimed; a separate-window surface would need an owner decision and a Qt/native gate",
+    "no browser fullscreen is requested (no owner consent) and no popup is opened: the theater mode is a larger in-window surface, not fullscreen",
+    "the split layout is CSS-only over the EXISTING panels: on a very narrow window it falls back to the stacked layout (the shipped 768px responsive rule)",
+    "registry row is PARTIAL, not PRESERVED: no data fixture verified; final independent review and CI remain separate gates; installation, merge and release stay HOLD"
+  ],
+  "coordinator_notes": [
+    "The worktree was clean at HEAD 12e2e5a on feat/portable-next when this session began (git status --porcelain empty); no preexisting change was overwritten.",
+    "No git add/commit/push was performed; the change is left as uncommitted working-tree edits only.",
+    "The three-mode design deliberately stops at what the candidate can prove: ONE window, ONE video element, ONE CSS class per mode. Anything that would need a second surface (a real separate window, an embedded VLC surface, mpv) is recorded as the unresolved legacy half and is not implemented."
+  ]
+}

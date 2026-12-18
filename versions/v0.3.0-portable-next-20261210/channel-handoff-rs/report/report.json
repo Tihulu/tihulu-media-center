@@ -1,0 +1,48 @@
+{
+  "schema": "rust-anything/report@1",
+  "at": "2026-12-14T18:40:55Z",
+  "port": "f5c66fa294df33b2",
+  "crate_name": "channel-handoff-rs",
+  "unit": "channel_handoff.py",
+  "language": "Python",
+  "language_id": "python",
+  "functions": [
+    "owner_marker_filename",
+    "parse_tune_marker"
+  ],
+  "cases": 90,
+  "matched": 90,
+  "accepted": 0,
+  "comparison": "comparison: exact",
+  "speedup": 1.3201819896789873,
+  "bench": [
+    {
+      "fn": "owner_marker_filename",
+      "cases": 38,
+      "original_ns": 1249.9262758038292,
+      "rust_ns": 485.001881776329,
+      "speedup": 2.577157579731339
+    },
+    {
+      "fn": "parse_tune_marker",
+      "cases": 52,
+      "original_ns": 301.20064925633,
+      "rust_ns": 445.3785228206503,
+      "speedup": 0.6762801388553275
+    }
+  ],
+  "fallback_cases": 0,
+  "enabled": false,
+  "end_state": null,
+  "kept": [
+    {
+      "name": "ChannelHandoff",
+      "file": "channel_handoff.py",
+      "line": 149,
+      "reason": "class: public attribute `native_tune_state`, public attribute `program_epoch`, public attribute `program_id`"
+    }
+  ],
+  "machine": "AMD Ryzen 7 9800X3D 8-Core Processor, 16 cores, Linux",
+  "markdown": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/channel-handoff-rs/report/REPORT.md",
+  "svg": "/home/horseman/tihulu apps open code/media stable first/media-acceptance-fixes/worktrees/portable-next/versions/v0.3.0-portable-next-20261210/channel-handoff-rs/report/card.svg"
+}

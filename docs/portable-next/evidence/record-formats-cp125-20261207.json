@@ -1,0 +1,78 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "record.formats",
+  "date": "2026-12-07",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "3d928dd",
+  "head_at_finish": "3d928dd",
+  "head_note": "the commit carrying this evidence records itself; 3d928dd is the verified head at evidence-write time, as in CP122/CP123/CP124",
+  "autonomy": "isolated development worktree only; no hardware, no models, no network, no HOME data, no install/merge/release; no git mutation before the verified gates",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP125",
+  "scope": {
+    "changed_paths": [
+      "portable/analysis/record_formats.py",
+      "portable/analysis/test_record_formats.py",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/record-formats-cp125-20261207.json",
+      "docs/portable-next/feature-preservation.json"
+    ],
+    "unchanged_paths": [
+      "portable/analysis/** (other modules)",
+      "portable/host/**",
+      "portable/ui/**",
+      "portable/preservation/**",
+      "source/installed-package/**"
+    ],
+    "note": "the frozen blobs are read only as TEST reference (bounded git cat-file at 7821769...); they are never imported at runtime"
+  },
+  "surface": {
+    "finding": "REAL IMPLEMENTATION, and the registry reason 'no recording-format source' is FALSIFIED: the frozen snapshot carries two sibling modules that own every output-format decision of the local live-recording surfaces — source/installed-package/textcenter/live_fm.py (blob 971158c59267f68cb4a90871fe78d6360acf740d, 303 lines, class LiveFM, module function encode_argv at line 39) and source/installed-package/textcenter/live_tv.py (blob adaf7252852d63c590a8585001c6fe53d969bd9c, 307 lines, class LiveTV, module function tv_ffmpeg_argv at line 87); live_tv imports the recording cap from live_fm (its line 28). The registry baseline anchor names UNIFIED_RECORDING.md (blob 0148a549864a271974e1a7de5a451b208f0c4186), which is documentation only",
+    "portable_contract": "the frozen recording-format decisions: the two FFmpeg argument lists (the radio s16le 32 kHz mono PCM to libmp3lame 96k MP3 with -vn, and the TV libx264/ultrafast/zerolatency/crf 29/yuv420p/threads 2 video with aac 96k 44100 audio into a frag_keyframe+empty_moov+default_base_moof MP4) plus the optional second-output PCM speech tap appended only when a descriptor is supplied; the recording-name decisions (%Y%m%dT%H%M%SZ + -FM-/-TV- + frequency/channel id + the first ten session characters + .mp3/.mp4, both bound by the frozen conditional-expression precedence, both opened with the exclusive xb mode); the Boolean flag guards (two flags for FM, three for TV) and the upstream-tuner-lease gate; the encoder-availability refusals in the frozen order (rtl_fm before ffmpeg); the inclusive 1 GiB write gate with its two distinct cap sentences that never stop the live playback; the listing decisions (the frozen globs, the reverse sort, the 100 cap applied BEFORE the zero-size drop, the TV archive-exists gate and the {name, bytes} shape); the two name guards in their differing frozen orders (FM extension-marker-length, TV length-extension-marker) and the frozen state values (audio/mpeg, video/mp4, the rtl_fm U+2192 ffmpeg libmp3lame label)",
+    "frozen_anchors": [
+      "source/installed-package/textcenter/live_fm.py (blob 971158c59267f68cb4a90871fe78d6360acf740d, ref 7821769...: docstring 1-8, MAX_RECORD_BYTES 30, encode_argv 39-43, availability tool gates 76-79, Boolean flag guard 113-114, archive mkdir/chmod 133-134, name line 136, xb open 138, state values 149-150, PCM read 192, stream read 271 and write gate 276 with its cap sentence 283, recordings 289-295, recording guard 297-303)",
+      "source/installed-package/textcenter/live_tv.py (blob adaf7252852d63c590a8585001c6fe53d969bd9c, ref 7821769...: docstring 1-12, cap import 28, tv_ffmpeg_argv 87-100 (validate_local_tv_url 88, PCM tap 97-99), availability ffmpeg gate 133-135, Boolean flag guard 142-143, tuner-lease refusal 144-145, archive mkdir/chmod 159-160, name line 158, xb open 162, state value 189, PCM read 212, stream read 279 and write gate 283 with its cap sentence 290, recordings 295-299 with the archive gate 296, recording guard 301-307)"
+    ],
+    "excluded_by_design": [
+      "the frozen validate_local_tv_url/load_channels gates that tv_ffmpeg_argv calls first are the tv.tune surface and stay in portable/analysis/tv_tune.py (local_tv_url_allowed); the port takes the URL as a plain string and never validates, resolves or executes it",
+      "the frozen IO halves — the QProcess/Popen pipes, the mutex, the archive writes, the glob over a real directory, the HTTP server, the heartbeat watchdog, the transcript store, the speech pipeline, the SDR conflicts and the cooperative lock — are quoted, never executed: no FFmpeg is started, no pipe is opened, no tuner is touched, no archive is written and no browser is served",
+      "the frozen availability's platform/device, already-active and SDR-conflict gates belong to the radio/tv session rows; only the two tool gates that decide whether the recording can be encoded at all are ported",
+      "the CP124 record.unified row (matroska, aac, 160k, TIHULU-, yyyyMMdd-HHmmsszzz) and the record.ai.subtitles and record.library rows are separate rows and are not duplicated here"
+    ],
+    "deliberate_offline_boundaries": [
+      "no rtl_fm, no /dev/dvb, no tuner, no FFmpeg, no Qt, no socket, no subprocess, no archive directory, no $HOME write, no network, no clock read",
+      "a URL is a plain string, an archive entry is a plain {name, bytes} mapping, a recording name is a plain string, a pipe descriptor is a plain integer and a refusal is a plain sentence; the moment is caller-supplied (the port never reads a clock)"
+    ],
+    "honesty_rules": [
+      "the size cap never claims the live playback stopped: both frozen sentences continue the live playback, and the ported write decision clears only the recording flag",
+      "the exclusive xb mode is quoted as the frozen decision so a recording can never overwrite an existing file",
+      "no bitrate cap other than the frozen 96k, no container other than the frozen mp3/mp4 and no extra filter or second audio track is ever invented",
+      "an unknown medium is never guessed into a format, a backend, a name or a write decision"
+    ]
+  },
+  "pairing": {
+    "writer": "nvidia/stepfun-ai/step-5-preview (paired writer; this round the writer COMPLETED and reported the anchors, the machine-verified quotes and the validation output)",
+    "writer_report": "module complete (592 lines): the two encoder argv decisions, the recording-name decisions with the frozen conditional precedence, the flag/lease gates, the encoder-availability refusals, the inclusive size-cap write decisions, the listing decisions and both name guards; 37 quotes machine-verified against the blobs, 51 constants compared, the frozen encode_argv/tv_ffmpeg_argv slices executed (with the tv.tune-row guard stubbed) and compared exactly, a synthetic exercise (~40 checks) and an AST stdlib-only scan; py_compile and import OK; only the new untracked module touched",
+    "coordinator_writer_fix": "the coordinator independently re-read both frozen blobs and verified every cited line anchor and quote verbatim (including the U+2192 in the frozen backend label and the differing guard orders); then wrote portable/analysis/test_record_formats.py. The corrections this round were the COORDINATOR'S OWN test expectations, not the candidate's: the frozen function slices must include the return line (live_fm 39-43, live_tv 87-100), the indented frozen name lines (136/158) must be stripped before exec, the TV argv test must use a URL the frozen loopback guard accepts (/stream/das-erste), the write-gate expression needs the frozen MAX_RECORD_BYTES taken from the blob's own line 30 and a synthetic state holder, the TV state mapping's missing quoted backend key is asserted as '\"backend\"' (the unquoted translation kwarg may appear), and the honesty checks are AST-based over imports and calls rather than raw source text (the module docstring legitimately names the frozen paths and the CP124 boundary). No candidate defect was found: the module shipped clean"
+  ,
+    "reviewer": "nvidia/nvidia/nemotron-3-ultra-550b-a55b (the paired reviewer model was unreachable this round; the review that ran instead was an adversarial analysis completed BEFORE the module existed, and its 'no separate format source' premise was superseded by the writer's located live_fm.py/live_tv.py anchors — the coordinator's independent blob verification above is the recorded review)",
+    "reviewer_note": "the reviewer's early negative finding was based on keyword searches that missed the textcenter modules; the coordinator's exhaustive filename+content search also initially missed them because their encoders are libmp3lame/libx264 rather than the CP124 matroska keywords. The lesson is recorded: a registry reason is only falsified or confirmed by locating the real blobs, never by a search pattern"
+  },
+  "tests": {
+    "runner": "python3 -m pytest portable/analysis/test_record_formats.py -q (focused) / python3 -B portable/run_tests.py portable/analysis (full)",
+    "new_suite": "portable/analysis/test_record_formats.py: 45 tests",
+    "coordinator_verification": "python3 -m pytest portable/analysis/test_record_formats.py -q: 45 passed (also 45 passed with -W error::ResourceWarning, so no ResourceWarning is hidden); portable/run_tests.py portable/analysis: 1521 -> 1566 tests OK (20 skipped); portable/run_tests.py portable/host: 203 OK; portable/check.py: passed true including the UI tests and the bridge build; portable/preservation/guard.py --check: ran below",
+    "parity_method": "the frozen blobs are PYTHON modules, so their pure decision slices are materialised read-only through a bounded git cat-file and REALLY EXECUTED: the frozen encode_argv definition (live_fm 39-43), the frozen tv_ffmpeg_argv definition (live_tv 87-100, with the tv.tune-row URL guard stubbed by the ported local_tv_url_allowed and a URL the frozen loopback guard accepts), the frozen name lines (136/158, stripped and executed with a caller-supplied moment for record True and False) and the frozen write-gate CONDITION expression (executed inside an if/else over synthetic state near, on and over the cap, with the frozen MAX_RECORD_BYTES taken from the blob's own line 30) are compared EXACTLY with the ported halves; in addition every quoted constant, docstring, refusal and cap sentence is asserted VERBATIM present in the sha1-verified blobs (whitespace-normalized where the frozen source wraps), the cited blob ids are re-resolved from the frozen tree, and the AST-level honesty checks prove stdlib-only imports and no process/device/HOME/clock call"
+  },
+  "registry": {
+    "row": "record.formats",
+    "changed": true,
+    "status": "UNVERIFIED",
+    "reason_recorded": "CP125: offline ports of the frozen textcenter recording-format decisions (MP3/fragmented-MP4 encoders, naming, size-cap, listing guards) with the frozen Python modules executed verbatim",
+    "why_not_promoted": "a real recording against a real source, the real FFmpeg process and the real archive directory are separate owner-authorized acceptance gates (HOLD)",
+    "data_fixture_verified": false,
+    "global_flags_unchanged": true,
+    "baseline_row_note": "the registry baseline anchor is the UNIFIED_RECORDING.md documentation row; the located real implementation (live_fm.py/live_tv.py) is recorded in this evidence trail, and the baseline label itself is left for the owner (a registry schema decision)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD"
+}

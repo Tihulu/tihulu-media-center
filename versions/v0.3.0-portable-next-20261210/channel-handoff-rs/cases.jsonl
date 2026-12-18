@@ -1,0 +1,90 @@
+{"fn": "owner_marker_filename", "args": [{"a": "b"}], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'dict'", "post": true}
+{"fn": "owner_marker_filename", "args": [true], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'bool'", "post": true}
+{"fn": "owner_marker_filename", "args": [null], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'NoneType'", "post": true}
+{"fn": "owner_marker_filename", "args": ["x"], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": [["a", 1]], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'list'", "post": true}
+{"fn": "owner_marker_filename", "args": [0], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'int'", "post": true}
+{"fn": "owner_marker_filename", "args": [[]], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'list'", "post": true}
+{"fn": "owner_marker_filename", "args": [{"a": {"b": "c"}}], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'dict'", "post": true}
+{"fn": "owner_marker_filename", "args": [{}], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'dict'", "post": true}
+{"fn": "owner_marker_filename", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'dict'", "post": true}
+{"fn": "owner_marker_filename", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'dict'", "post": true}
+{"fn": "owner_marker_filename", "args": [[3, 1, 2]], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'list'", "post": true}
+{"fn": "parse_tune_marker", "args": [true], "error": "TypeError: expected string or bytes-like object, got 'bool'", "post": true}
+{"fn": "parse_tune_marker", "args": ["x"], "error": "TypeError: cannot use a bytes pattern on a string-like object", "post": true}
+{"fn": "parse_tune_marker", "args": [0], "error": "TypeError: expected string or bytes-like object, got 'int'", "post": true}
+{"fn": "parse_tune_marker", "args": [["a", 1]], "error": "TypeError: expected string or bytes-like object, got 'list'", "post": true}
+{"fn": "parse_tune_marker", "args": [{}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "parse_tune_marker", "args": [{"a": "b"}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "parse_tune_marker", "args": [[]], "error": "TypeError: expected string or bytes-like object, got 'list'", "post": true}
+{"fn": "parse_tune_marker", "args": [{"a": {"b": "c"}}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "parse_tune_marker", "args": [null], "error": "TypeError: expected string or bytes-like object, got 'NoneType'", "post": true}
+{"fn": "parse_tune_marker", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "parse_tune_marker", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "parse_tune_marker", "args": [[3, 1, 2]], "error": "TypeError: expected string or bytes-like object, got 'list'", "post": true}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-4242.sock"}], "ok": "tihulu-tv-tune-4242.txt", "post": true}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-0.sock"}], "ok": "tihulu-tv-tune-0.txt", "post": true}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-9999999999.sock"}], "ok": "tihulu-tv-tune-9999999999.txt", "post": true}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-99999999999.sock"}], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-.sock"}], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/TIHULU-DVB-4242.SOCK"}], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-4242.sockets"}], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-dvb-4242.sock.bak"}], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd/tihulu-tv-tune-4242.txt"}], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": [{"$path": "/tmp/opencode/tihulu-marker-1tlh45dd"}], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": ["tihulu-dvb-4242.sock"], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": ["./tihulu-dvb-4242.sock"], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": ["run/user/4242/tihulu-dvb-4242.sock"], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": [null], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'NoneType'", "post": true}
+{"fn": "owner_marker_filename", "args": [4242], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'int'", "post": true}
+{"fn": "owner_marker_filename", "args": [{"$bytes": [116, 105, 104, 117, 108, 117, 45, 100, 118, 98, 45, 52, 50, 52, 50, 46, 115, 111, 99, 107]}], "error": "TypeError: argument should be a str or an os.PathLike object where __fspath__ returns a str, not 'bytes'", "post": true}
+{"fn": "owner_marker_filename", "args": ["/run/user/4242/tihulu-dvb-4242.sock"], "ok": "tihulu-tv-tune-4242.txt", "post": true}
+{"fn": "owner_marker_filename", "args": ["/run/user/tihulu-dvb-0.sock"], "ok": "tihulu-tv-tune-0.txt", "post": true}
+{"fn": "owner_marker_filename", "args": ["/run/user/TIHULU-DVB-4242.SOCK"], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": ["/run/user/tihulu-dvb-.sock"], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": ["/run/user/tihulu-dvb-99999999999.sock"], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": ["/run/user/tv-tune-4242.txt"], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": [""], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": ["/run/user/tihulu-dvb-4242.sock.bak"], "ok": null, "post": true}
+{"fn": "owner_marker_filename", "args": ["/x/tihulu-dvb-9999999999.sock"], "ok": "tihulu-tv-tune-9999999999.txt", "post": true}
+{"fn": "owner_marker_filename", "args": ["/x/tihulu-dvb-99999999999.sock"], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 55, 52, 57, 32, 52, 48, 57, 55, 32, 56, 49, 57, 51, 10]}], "ok": {"$tuple": [1749, 4097, 8193]}, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 55, 52, 57, 32, 52, 48, 57, 55, 32, 56, 49, 57, 51]}], "ok": {"$tuple": [1749, 4097, 8193]}, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 55, 52, 57, 32, 52, 48, 57, 55, 32, 56, 49, 57, 51, 13, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 54, 53, 53, 51, 53, 32, 54, 53, 53, 51, 53, 10]}], "ok": {"$tuple": [1, 65535, 65535]}, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 55, 32, 48, 10]}], "ok": {"$tuple": [1, 7, 0]}, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 48, 32, 48, 10]}], "ok": {"$tuple": [1, 0, 0]}, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [48, 48, 55, 32, 48, 48, 48, 48, 53, 32, 48, 48, 48, 48, 53, 10]}], "ok": {"$tuple": [7, 5, 5]}, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 32, 54, 53, 53, 51, 53, 32, 54, 53, 53, 51, 53, 10]}], "ok": {"$tuple": [{"$int": "9999999999999999999"}, 65535, 65535]}, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [48, 32, 53, 32, 53, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 54, 53, 53, 51, 54, 32, 53, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 54, 53, 53, 51, 54, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 48, 32, 55, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 32, 53, 32, 53, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 32, 53, 32, 53, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [32, 49, 32, 53, 32, 53, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 32, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 10, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 32, 57, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 0, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 45, 53, 32, 53, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [43, 49, 32, 53, 32, 53, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": []}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [97, 98, 99]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 10, 49, 55, 52, 57, 32, 52, 48, 57, 55, 32, 56, 49, 57, 51, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 49, 32, 49, 48, 49, 32, 53, 53, 10]}], "ok": {"$tuple": [11, 101, 55]}, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 32, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [null], "error": "TypeError: expected string or bytes-like object, got 'NoneType'", "post": true}
+{"fn": "parse_tune_marker", "args": ["1 5 5"], "error": "TypeError: cannot use a bytes pattern on a string-like object", "post": true}
+{"fn": "parse_tune_marker", "args": [1], "error": "TypeError: expected string or bytes-like object, got 'int'", "post": true}
+{"fn": "parse_tune_marker", "args": [{"$tuple": ["1", "5", "5"]}], "error": "TypeError: expected string or bytes-like object, got 'tuple'", "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 50, 32, 48, 32, 48, 10]}], "ok": {"$tuple": [12, 0, 0]}, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 50, 32, 48, 32, 56, 49, 57, 51, 10]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 32, 57]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 32, 53, 32, 53]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [32, 49, 32, 53, 32, 53]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 45, 53, 32, 53]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [43, 49, 32, 53, 32, 53]}], "ok": null, "post": true}
+{"fn": "parse_tune_marker", "args": [{"$bytes": [49, 32, 53, 32, 53, 13, 10]}], "ok": null, "post": true}

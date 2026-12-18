@@ -1,0 +1,52 @@
+{
+  "schema": "portable-next-evidence/1",
+  "feature": "closing gate sweep of all 27 Rust pilots after the three repair waves, plus the radio-rf-lab literals hygiene fix",
+  "date": "2026-12-16",
+  "worktree": "media-acceptance-fixes/worktrees/portable-next",
+  "branch": "feat/portable-next",
+  "head_at_start": "5b53e7c",
+  "head_at_finish": "5b53e7c",
+  "head_note": "the commit carrying this evidence records itself; 5b53e7c (CP168) is the verified head at evidence-write time",
+  "autonomy": "owner instruction 'surekli sana devam demeyeyim coklu subagentlar acabilirsin...' continued (CP169): with every repair wave committed, the closing verification re-gated all 27 pilots from the version directory. No install, no merge, no release, no HOME/settings/recording/tuner touch, no registry flag flipped, no recording edited",
+  "checkpoint": "docs/portable-next/CHECKPOINTS.md CP169",
+  "scope": {
+    "changed_paths": [
+      "versions/v0.3.0-portable-next-20261210/radio-rf-lab-rs/src/port.rs (the two literals markers)",
+      "portable/analysis/rust/audit.jsonl (the tool's own gate appends)",
+      "docs/portable-next/CHECKPOINTS.md",
+      "docs/portable-next/evidence/port-line-cp169-20261216.json"
+    ],
+    "unchanged_paths": [
+      "portable/** (the originals)",
+      "docs/portable-next/feature-preservation.json",
+      "source/installed-package/**",
+      "the other 26 pilot crates"
+    ]
+  },
+  "surface": {
+    "closing_gate_sweep": "four parallel lanes re-gated all 27 pilots from versions/v0.3.0-portable-next-20261210/ (toolchain 1.97): EVERY crate exits 0 with exactly 20 pass lines and no FAIL, every recorded case matches byte for byte, every recording reports unchanged since record wrote it with 0 dropped, and every held-out report matches (fresh + perturbed inputs). The per-crate recorded-case counts sum to 49,629, identical to the port map's total",
+    "per_lane": {
+      "GLM-5.3 Flash": "channel-handoff 90/90, channel-prefs 3328/3328, dab-radio 1126/1126, fm-rds 2920/2920, lyrics-sync 1658/1658, model-market 3280/3280, npu-backend 1874/1874",
+      "Step 5 Preview": "queue-integrity 499/499, radio-buffer 1709/1709, radio-capture 1722/1722, radio-rf-lab 3468/3468, record-ai-subtitles 908/908, record-formats 2255/2255, record-unified 2936/2936",
+      "Nemotron 3 Ultra 550B": "remote-gpu 2006/2006, remote-hub 2218/2218, remote-mobile 1841/1841, singing 341/341, speakers-sound 1643/1643, translation-market 2277/2277, tv-epg 351/351",
+      "GPT-6.2 Astra": "tv-scan 1591/1591, tv-teletext 1333/1333, tv-timeshift 722/722, tv-tune 3341/3341, tv-web-tv 564/564, worker 3628/3628"
+    },
+    "literals_hygiene": "the closing sweep surfaced one hygiene item in radio-rf-lab-rs: the literals check tolerated two recorded module constants written into the port (the original's own constants, radio_rf_lab.py:247 and :259). The coordinator marked both with the line's recognized `// recorded-literal:` trailing marker and the check now reads 'no recorded values written into the port; 2 values exempted by // recorded-literal:' - gate still 20/20, behavior 3468/3468",
+    "arithmetic_note": "the GLM lane's summary line wrote 'total 13,276' while its own per-crate numbers sum to 14,276; the coordinator recomputed all four lanes (11,179 + 13,497 + 10,677 + 14,276 = 49,629), which matches the port map exactly, so the per-crate numbers stand and only the lane's summary line slipped",
+    "campaign_status": "the CP166-CP169 campaign in one table: 14 truthiness divergences (custom generators) + 156 + 19,397 + 38 marker-decoding divergences (three sweep waves) = 19,605 divergences found by inputs beyond the recordings, every one fixed and gate-verified, plus one documented unfixable class (lone-surrogate substitution) and one documented coverage gap (channel-handoff-rs's zero fresh inputs). All 27 pilots now pass gates 20/20, marker sweeps at zero mismatches, plain built-in fuzz on fresh seeds, and full-pool replays where those were run"
+  },
+  "pairing": {
+    "writers": "nvidia/z-ai/glm-5.3-flash (gate sweep A + the radio-rf-lab literals markers by the coordinator), nvidia/stepfun-ai/step-5-preview (gate sweep B), nvidia/nvidia/nemotron-3-ultra-550b-a55b (gate sweep C), openai/gpt-6.2-astra (gate sweep D)",
+    "reviewer": "rust-anything gate 5.2.0 on toolchain 1.97 plus the coordinator's recomputation of every lane's totals and his own radio-rf-lab re-gate"
+  },
+  "tests": {
+    "runner": "the four gate lanes plus the coordinator's arithmetic and his own radio-rf-lab gate",
+    "result": "27/27 gates exit 0, 20 pass, no FAIL; 49,629 recorded cases matched; held-out fresh/perturbed inputs matching on every crate that reports them",
+    "repo_gates": "python3 -m pytest portable/analysis portable/host -q -> 1918 passed, 20 skipped (unchanged); guard.py --check ok (exit 0); --require-ready exit 3 (HOLD unchanged)"
+  },
+  "registry": {
+    "changed": false,
+    "note": "the registry is deliberately unchanged (CP133 policy): the two global claims stay false and every data_fixture_verified stays false; the weighted metric is unchanged at 30.51% (18.0/59)"
+  },
+  "hold": "public releases, install, merge and platform acceptance remain HOLD; full runtime parity stays unclaimed; the installed application and the owner's data were not touched"
+}
