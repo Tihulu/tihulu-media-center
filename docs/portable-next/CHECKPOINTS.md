@@ -6406,3 +6406,21 @@ Evidence: `evidence/format-capabilities-20261203.json`.
 - Kapılar: pytest 1918 passed / 20 skipped; guard --check exit 0;
   --require-ready exit 3 (HOLD değişmedi).
 - Kurulum/merge/release HOLD; kurulu uygulama ve sahip verisi değişmedi.
+
+## CP179 — EXTENDED TUNER RECONNAISSANCE: 122 frekans denenmiş, 0 kilit (antene fiziksel göz gerekli)
+
+- SAHİP TALİMATI ("antenleri kontrol etsene bağlı olmalılar"): CP178'den
+  sonra taramalar iki tuner'da genişletildi. Sonuç: Si2168, geniş bantlı RF
+  alıyor (-53/-55 dBm — anten BAĞLI), ama hiçbir DVB-T/T2 mux kilidi yok.
+- DENENENLER: RTL2832'de QPSK 8MHz (49), QAM64 8MHz (49), QAM64 7MHz (6)
+  frekans; Si2168'de DVBT QPSK (8) ve DVBT2 (10) frekans — TOPLAM 122
+  frekans, 0 servis.
+- ÇIKARIM: anten bağlı ve RF alıyor; ya bölgede DVB-T/T2 yayını yok, ya
+  mux denenmeyen parametrelerde, ya da anten başka vericiye dönük. Bunlar
+  fiziksel göz/ayar gerektirir — otomasyon burada bitiyor.
+- HAZIR OLAN: kilid an çözülürse kampanya tek akşamda biter (tarama →
+  EIT'li TS kaydı → epg_extract → aday/pilot kıyası → fixture + registry
+  teklifi); araçlar test edilmiş durumda (CP178).
+- KONUM: satırlar MISSING, ölçüm %30,51 (18,0/59) değişmedi. Kapılar:
+  pytest 1918 passed / 20 skipped; guard --check exit 0; --require-ready
+  exit 3 (HOLD değişmedi). Kurulum/merge/release HOLD.
